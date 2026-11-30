@@ -1,10 +1,28 @@
 /* screen-kit — 목록 부품: 분류 줄(그림 칸 + 이름)·목록 머리(개수 + 정렬)·상품 격자·상품 칸. screen-kit.css(바탕)와 함께 쓴다.
  * 앱 화면이면 screen-kit-app.css(검색칸·칩 줄·구역 머리)도 함께 불러온다.
+ * 홈·목록에 같이 쓰는 꼬리표(.kit-tags)·하단 주문 바(.kit-actionbar)·개수 배지(.kit-count)는 바탕 파일 screen-kit.css에 있다.
  *
  * 상자 없는 칸 — 테두리·그림자·바탕을 두지 않는다. 둥근 사진(12, 5:4)이 곧 칸이고 이름·가격은 바탕 위에 바로 놓인다.
  * 상 받은 서비스의 상품 목록은 카드 테두리·그림자가 중앙값 0개였다. 흰 카드 + 그림자 격자는 "상자의 반복"으로 읽힌다.
  * 글자는 굵게 — 이름 15/600, 가격 17/800(승인된 앱 화면 꼴). 가격은 주 글자색, 색은 굵은 빨강 할인율 하나.
- * 순위·품절은 사진 위의 채운 칩이다(점이 아니다). 담기는 사진 오른쪽 아래 원 아이콘 버튼이다. */
+ * 순위·품절은 사진 위의 채운 칩이다(점이 아니다). 담기는 사진 오른쪽 아래 원 아이콘 버튼이다.
+ *
+ * 상품 칸 하나 — 순서는 사진(순위·담기·품절) → 이름 → 가격 → 보조 줄 → 꼬리표:
+ *   <li class="kit-cell">
+ *     <div class="kit-cell-media">
+ *       <img class="kit-frame" src="janchi.webp" alt="">
+ *       <span class="kit-cell-rank"><span aria-hidden="true">1</span><span class="kit-sr">주문 많은 순 1위</span></span>
+ *       <button type="button" class="kit-cell-add">(+ 아이콘 aria-hidden)<span class="kit-sr">잔치국수 담기, 담은 수 </span><span class="kit-count">1</span><span class="kit-sr">개</span></button>
+ *     </div>
+ *     <p class="kit-cell-name"><a class="kit-cell-link" href="/menu/janchi">잔치국수</a></p>
+ *     <p class="kit-cell-price"><span>7,000원</span></p>
+ *     <p class="kit-cell-note" data-tone="danger">오늘 3그릇 남았어요</p>
+ *     <ul class="kit-tags"><li class="kit-tag">멸치 육수</li><li class="kit-tag">곱빼기 가능</li></ul>
+ *   </li>
+ * 짧은 특징(멸치 육수·곱빼기 가능·다시 파는 날)은 꼬리표, 서둘러야 할 사실(얼마 안 남음·품절 사유)은 보조 줄 하나다.
+ * 정렬·순위에 쓰라고 받은 숫자(주문 수·후기 수)를 칸마다 "주문 412 · 후기 186" 줄로 더하지 않는다 — 보이라고 한 항목만 칸에 둔다.
+ * 담은 수는 담기 버튼의 개수 배지로 보인다. 배지 숫자는 버튼 이름 안에 낱말로 둔다(aria-label로 덮으면 보이는 숫자와 이름이 어긋난다).
+ * 담은 것이 있으면 화면 끝에 하단 주문 바(바탕의 .kit-actionbar, "2개 · 14,500원 주문하기")를 둔다. */
 
 /* ---------------- 분류 줄 — 그림 칸(60, 모서리 16) + 이름. 화면의 색은 그림이 낸다 ----------------
  * 그림은 layout-principles의 illustrations.ts(큰 칸에만 — 36). 고른 분류는 이름 굵기(800)와 주 글자색만 바꾼다 —
@@ -213,7 +231,8 @@
   color: var(--color-text-tertiary, #686868);
 }
 
-/* 보조 줄 하나(나오는 시각·한정 수량 같은 사실) — 14/500 보조 글자. 남은 수량처럼 서둘러야 할 사실만 빨강 700(data-tone="danger") */
+/* 보조 줄 하나(나오는 시각·한정 수량 같은 사실) — 14/500 보조 글자. 남은 수량처럼 서둘러야 할 사실만 빨강 700(data-tone="danger").
+ * 짧은 특징(멸치 육수·곱빼기 가능)은 이 줄에 가운뎃점으로 잇지 않고 꼬리표(.kit-tags, 바탕 파일)로 쓴다 */
 .kit-cell-note {
   margin: var(--space-1, 4px) 0 0;
   font-size: var(--text-small, 14px);
@@ -281,6 +300,15 @@
 .kit-cell-add:focus-visible {
   outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
   outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* 담은 수 — 담기 원(36)의 오른쪽 위에 걸친 개수 배지(.kit-count, 바탕 파일). 장바구니 배지(빨강)와 달리 주 글자색 —
+ * 새 소식이 아니라 내가 담은 수다. 숫자는 버튼 이름 안에 낱말로 둔다(위 마크업) */
+.kit-cell-add > .kit-count {
+  inset-block-start: -6px;
+  inset-inline-end: -6px;
+  background: var(--kit-cell-count-bg, var(--color-text, #1c1c1c));
+  outline: 2px solid var(--color-surface, #fff); /* 사진 위에서도 원과 배지가 갈리게 흰 테 */
 }
 
 /* 품절 — 같은 자리·같은 규격. 사진만 흐리게 + 사진 가운데 채운 알약 "품절", 글자는 옅은 글자색(흰 면 5.6:1이라 대비는 지킨다).

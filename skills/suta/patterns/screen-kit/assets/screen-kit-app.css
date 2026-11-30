@@ -1,5 +1,6 @@
-/* screen-kit — 앱 화면(모바일 폭) 부품: 회색 바탕·앱 머리·개수 배지·채운 칩 줄·검색칸·구역 머리·흰 둥근 카드·카드 머리·
- * 꼬리표·상태 칩·큰 상태 글자·진행 단계 막대·사진 줄(썸네일 + 이름 + 값)·행동 버튼 줄. screen-kit.css(바탕)와 함께 쓴다.
+/* screen-kit — 앱 화면(모바일 폭) 부품: 회색 바탕·앱 머리·채운 칩 줄·검색칸·구역 머리·흰 둥근 카드·카드 머리·
+ * 상태 칩·큰 상태 글자·진행 단계 막대·사진 줄(썸네일 + 이름 + 값)·행동 버튼 줄. screen-kit.css(바탕)와 함께 쓴다 —
+ * 개수 배지·꼬리표·하단 주문 바는 바탕 파일에 있다.
  *
  * 왜 이 꼴인가: suta 기본값으로 만든 앱 화면(글자 탭·상자 없는 칸·각진 사진·점 + 글자 상태)을 사용자가 세 번 거절했다 —
  * "프로덕션 제품의 생동감이 없다, 탁하고 죽었다", "글자 옆 동그라미는 전형적인 AI 슬롭". 국내 서비스 19곳·해외 제품 32곳·
@@ -49,25 +50,7 @@
   letter-spacing: -0.02em;
 }
 
-/* 개수 배지 — 아이콘 버튼 위 빨강 원 + 흰 숫자(새 소식의 수). 글자 앞 상태 점이 아니다.
- * 숫자는 보이는 장식이고, 뜻("장바구니, 2개")은 버튼 이름이 전한다 */
-.kit-count {
-  position: absolute;
-  inset-block-start: 4px;
-  inset-inline-end: 2px;
-  min-inline-size: 18px;
-  block-size: 18px;
-  padding: 0 var(--space-1, 4px);
-  border-radius: var(--radius-full, 999px);
-  background: var(--kit-count-bg, var(--color-danger, #c8341f));
-  color: #fff;
-  font-size: var(--text-caption, 12px);
-  font-weight: var(--weight-bold, 700);
-  font-variant-numeric: tabular-nums;
-  line-height: 18px;
-  text-align: center;
-}
-
+/* 개수 배지(.kit-count)는 바탕(screen-kit.css)에 있다 — 상품 칸의 담기 버튼도 쓴다. 머리 줄의 아이콘 버튼은 배지의 기준 자리다 */
 .kit-appbar .kit-icon-button {
   position: relative;
 }
@@ -325,28 +308,7 @@ a.kit-block-aside:focus-visible {
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
-/* ---------------- 꼬리표 — 사실 한 마디(멸치 육수·포장 할인). 옅은 회색 채움 + 12/600 ---------------- */
-.kit-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1, 4px);
-  margin: var(--space-2, 8px) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.kit-tag {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 24px;
-  padding: 0 var(--space-2, 8px);
-  border-radius: var(--radius-tag, 6px);
-  background: var(--color-canvas, #f3f3f3);
-  color: var(--color-text-secondary, #525252);
-  font-size: var(--text-caption, 12px);
-  font-weight: var(--weight-semibold, 600);
-  white-space: nowrap;
-}
+/* 꼬리표(.kit-tags·.kit-tag)는 바탕(screen-kit.css)에 있다 — 상품 칸·카드·상세가 함께 쓴다 */
 
 /* ---------------- 상태 칩 — 배달 완료·픽업 완료·취소됨. 점이 아니라 채운 작은 칩 ----------------
  * 옅은 회색 채움 + 주 글자 14/700. 손봐야 할 것·되돌린 것(취소·실패·대기 초과)만 빨강 글자(data-tone="danger").
@@ -518,8 +480,7 @@ a.kit-block-aside:focus-visible {
 /* 고대비(forced-colors)에서는 배경이 지워져 고른 칩·막대가 사라진다 — 테두리와 시스템 색으로 다시 그린다 */
 @media (forced-colors: active) {
   .kit-chip,
-  .kit-state,
-  .kit-tag {
+  .kit-state {
     border: 1px solid CanvasText;
   }
 

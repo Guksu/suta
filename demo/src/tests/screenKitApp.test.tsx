@@ -158,6 +158,43 @@ describe('ProductCell — 순위 칩·꼬리표', () => {
   })
 })
 
+describe('ProductCell — 담은 수 배지와 버튼 이름', () => {
+  const media = <PhotoFrame src="/a.webp" alt="" />
+
+  it('담은 수가 있으면 담기 원 위에 개수 배지를 두고, 보이는 숫자가 버튼 이름 안에 낱말로 들어간다', () => {
+    const { container } = render(
+      <ul>
+        <ProductCell name="잔치국수" price="7,000원" media={media} onAdd={() => {}} count={1} />
+      </ul>,
+    )
+    const button = screen.getByRole('button', { name: /^잔치국수 담기, 담은 수 1 ?개$/ })
+    expect(button).not.toHaveAttribute('aria-label')
+    const badge = button.querySelector('.kit-count')
+    expect(badge).toHaveTextContent('1')
+    expect(badge).not.toHaveAttribute('aria-hidden')
+    expect(container.querySelectorAll('.kit-count')).toHaveLength(1)
+  })
+
+  it('담은 것이 없으면 배지가 없고 이름은 "담기"뿐이다', () => {
+    const { container } = render(
+      <ul>
+        <ProductCell name="비빔국수" price="7,200원" media={media} onAdd={() => {}} />
+      </ul>,
+    )
+    expect(screen.getByRole('button', { name: '비빔국수 담기' })).toBeInTheDocument()
+    expect(container.querySelector('.kit-count')).toBeNull()
+  })
+
+  it('다른 언어의 낭독 글자로 바꿀 수 있다 — 숫자는 그대로 이름 안에 있다', () => {
+    render(
+      <ul>
+        <ProductCell name="Feast noodles" price="₩7,000" media={media} onAdd={() => {}} count={2} labels={{ add: (name) => `Add ${name}`, inCart: { before: ', ', after: ' in cart' } }} />
+      </ul>,
+    )
+    expect(screen.getByRole('button', { name: /^Add Feast noodles, 2 +in cart$/ })).toBeInTheDocument()
+  })
+})
+
 /* ---------------- 대시보드 — 막대 값 글자·목표 막대·지표 칸·기간 칩 ---------------- */
 
 describe('chartValueMarks — 값 글자를 둘 칸', () => {
@@ -246,6 +283,19 @@ describe('앱 화면 CSS — 승인된 꼴의 값', () => {
     expect(read('screen-kit-detail.css')).toMatch(/\.kit-hero\s*\{[^}]*--kit-frame-radius:\s*0px/)
   })
 
+  it('홈·상세가 함께 쓰는 하단 주문 바·꼬리표·개수 배지는 바탕(screen-kit.css) 한 곳에만 있다', () => {
+    const files = ['screen-kit.css', 'screen-kit-app.css', 'screen-kit-list.css', 'screen-kit-form.css', 'screen-kit-detail.css', 'screen-kit-settings.css', 'screen-kit-dashboard.css']
+    for (const part of ['kit-actionbar', 'kit-tags', 'kit-tag', 'kit-count']) {
+      const defining = files.filter((file) => new RegExp(`(^|,\\s*)\\.${part}\\s*\\{`, 'm').test(read(file)))
+      expect(defining, part).toEqual(['screen-kit.css'])
+    }
+  })
+
+  it('목록 파일의 상품 칸 예시가 꼬리표·담은 수 배지·하단 주문 바를 가리킨다 — 홈을 만들 때 여는 파일이다', () => {
+    const raw = readFileSync(resolve(assetsDir, 'screen-kit-list.css'), 'utf8')
+    for (const part of ['kit-tags', 'kit-tag', 'kit-count', 'kit-actionbar', 'kit-cell-note']) expect(raw, part).toContain(part)
+  })
+
   it('쪽 제목·구역 제목·가격은 800이다', () => {
     expect(read('screen-kit.css')).toMatch(/\.kit-head-title\s*\{[^}]*font-weight:\s*var\(--weight-extrabold,\s*800\)/)
     expect(read('screen-kit-app.css')).toMatch(/\.kit-block-title\s*\{[^}]*font-weight:\s*var\(--weight-extrabold,\s*800\)/)
@@ -262,7 +312,7 @@ describe('AppBar·ActionBar·SettingsRow — 하위 화면 머리·가운데 주
   })
 
   it('하단 고정 바를 가운데 한 줄("2개 · 14,500원 주문하기")로 둔다', async () => {
-    const { ActionBar } = await import('@skills/screen-kit/assets/ScreenKitDetail')
+    const { ActionBar } = await import('@skills/screen-kit/assets/ScreenKit')
     const { container } = render(<ActionBar label="2개 · 14,500원 주문하기" align="center" />)
     expect(container.querySelector('.kit-actionbar')).toHaveAttribute('data-align', 'center')
     expect(screen.getByRole('button', { name: '2개 · 14,500원 주문하기' })).toBeInTheDocument()

@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { ActionBar, CheckList, OptionSection, PickGroup } from '@skills/screen-kit/assets/ScreenKitDetail'
+import { ActionBar } from '@skills/screen-kit/assets/ScreenKit'
+import { CheckList, OptionSection, PickGroup } from '@skills/screen-kit/assets/ScreenKitDetail'
 import { ProfileRow, SettingsGroup, SettingsRow } from '@skills/screen-kit/assets/ScreenKitSettings'
 import { AnswerHead, BarChart, Metrics, Periods, barShare } from '@skills/screen-kit/assets/ScreenKitDashboard'
 

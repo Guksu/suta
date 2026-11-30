@@ -1,16 +1,16 @@
-# screen-kit — 앱 화면·표·순위·스위치 행 마크업
+# screen-kit — 앱 화면·홈 상품 칸·표·순위·스위치 행 마크업
 
 React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙은 `../PATTERN.md`의 "부품과 값"에 있다.
 
 ## 앱 화면 — 머리·검색칸·분류 줄·칩 줄·카드·상태
 
-`screen-kit.css` + `screen-kit-app.css`(분류 줄·상품 칸은 `screen-kit-list.css`도). 상태는 글자 앞 색 점이 아니라 상태 칩·큰 상태 글자·진행 단계다. 분류 줄은 요청에 분류가 있을 때, 하단 탭 바(`bottom-nav`)는 요청이 탭이나 오갈 화면 여럿을 말할 때만 둔다.
+`screen-kit.css`(개수 배지·꼬리표·하단 주문 바) + `screen-kit-app.css`(분류 줄·상품 칸은 `screen-kit-list.css`도). 상태는 글자 앞 색 점이 아니라 상태 칩·큰 상태 글자·진행 단계다. 분류 줄은 요청에 분류가 있을 때, 하단 탭 바(`bottom-nav`)는 요청이 탭이나 오갈 화면 여럿을 말할 때만 둔다.
 
 ```html
 <main class="kit-screen kit-app kit-canvas">
   <header class="kit-appbar">
     <h1 class="kit-appbar-title">주문 내역</h1>
-    <a class="kit-icon-button" href="/cart" aria-label="장바구니, 2개"><!-- cart 아이콘 --><span class="kit-count" aria-hidden="true">2</span></a>
+    <a class="kit-icon-button" href="/cart"><!-- cart 아이콘 aria-hidden --><span class="kit-sr">장바구니, 담은 메뉴 </span><span class="kit-count">2</span><span class="kit-sr">개</span></a>
   </header>
 
   <label class="kit-search">
@@ -58,6 +58,43 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 ```
 
 진행 단계의 `data-state`는 지금 단계 앞이 `done`, 지금이 `current`, 뒤가 `todo`다(React는 `Steps`·`stepStates`가 단다).
+
+## 홈·목록 — 상품 칸·담은 수·주문 바
+
+`screen-kit.css` + `screen-kit-app.css` + `screen-kit-list.css`. 짧은 특징(멸치 육수·곱빼기 가능·다시 파는 날)은 꼬리표, 서둘러야 할 사실(얼마 안 남음·품절 사유)은 보조 줄 하나다. 정렬·순위에 쓰라고 받은 숫자(주문 수·후기 수)를 칸마다 "주문 412 · 후기 186" 줄로 더하지 않는다 — 보이라고 한 항목만 칸에 둔다.
+
+```html
+<ul class="kit-grid">
+  <li class="kit-cell">
+    <div class="kit-cell-media">
+      <img class="kit-frame" src="/photos/janchi.webp" alt="" width="400" height="320" />
+      <span class="kit-cell-rank"><span aria-hidden="true">1</span><span class="kit-sr">주문 많은 순 1위</span></span>
+      <!-- 담은 수 배지 — 보이는 "1"이 버튼 이름 안에 낱말로 든다. aria-label을 쓰지 않는다 -->
+      <button type="button" class="kit-cell-add"><!-- + 아이콘 aria-hidden --><span class="kit-sr">잔치국수 담기, 담은 수 </span><span class="kit-count">1</span><span class="kit-sr">개</span></button>
+    </div>
+    <p class="kit-cell-name"><a class="kit-cell-link" href="/menu/janchi">잔치국수</a></p>
+    <p class="kit-cell-price"><span>7,000원</span></p>
+    <ul class="kit-tags"><li class="kit-tag">멸치 육수</li><li class="kit-tag">곱빼기 가능</li></ul>
+  </li>
+  <li class="kit-cell">
+    <div class="kit-cell-media">
+      <img class="kit-frame" src="/photos/deulkkae.webp" alt="" width="400" height="320" />
+      <button type="button" class="kit-cell-add"><!-- + 아이콘 --><span class="kit-sr">들깨 칼국수 담기</span></button>
+    </div>
+    <p class="kit-cell-name"><a class="kit-cell-link" href="/menu/deulkkae">들깨 칼국수</a></p>
+    <p class="kit-cell-price"><span>9,500원</span></p>
+    <p class="kit-cell-note" data-tone="danger">오늘 3그릇 남았어요</p>
+    <ul class="kit-tags"><li class="kit-tag">국산 들깨</li></ul>
+  </li>
+</ul>
+
+<!-- 담은 것이 있을 때만, 화면의 맨 끝 요소로 — 하단 탭 바가 있으면 그 바로 위 -->
+<div class="kit-actionbar" data-align="center">
+  <button type="button" class="kit-button">2개 · 14,500원 주문하기</button>
+</div>
+```
+
+보이는 글자가 있는 버튼·링크의 이름은 그 글자로 시작한다 — `aria-label`로 덮지 말고 보이는 글자 뒤에 `.kit-sr` 낭독 글자를 덧붙인다. 아이콘과 숫자 배지만 있는 버튼(장바구니·담기·알림)은 배지 숫자를 낭독 글자 문장 안에 둔다. `aria-hidden` 배지 + `aria-label="잔치국수 담기, 1개 담음"`은 맞지 않는다: axe는 화면에 보이는 글자("1")로 견주고 한글 "1개"를 한 낱말로 읽어 `label-content-name-mismatch`가 된다(WCAG 2.5.3 — 음성 명령은 보이는 글자로 누른다).
 
 ## 표·순위·스위치 행
 

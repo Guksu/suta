@@ -41,21 +41,21 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 
 | 파일 | 층 | 복사 대상 |
 |------|-----|----------|
-| `assets/screen-kit.css` | 바탕 — 화면 틀(컨테이너)·앱 화면 여백(`.kit-app`)·쪽 머리·탭 줄·버튼(작은 버튼)·사진 틀·상단 바·구역 띠·앱 화면 열·낭독 전용 글자 | 모든 화면 |
-| `assets/screen-kit-app.css` | 앱 화면 — 회색 바탕·앱 머리·개수 배지·머리 아래 한 줄·채운 칩 줄·검색칸·구역 머리·흰 둥근 카드·카드 머리·꼬리표·상태 칩·큰 상태 글자·진행 단계 막대·사진 줄·행동 버튼 줄 | 앱 화면(모바일 폭) 모두 |
-| `assets/screen-kit-list.css` | 목록 — 그림 분류 줄·목록 머리(개수·정렬)·상품 격자·상품 칸(할인·정가·순위 칩·품절 칩·꼬리표·담기) | 홈·목록 화면 |
+| `assets/screen-kit.css` | 바탕 — 화면 틀(컨테이너)·앱 화면 여백(`.kit-app`)·쪽 머리·탭 줄·버튼(작은 버튼)·하단 고정 바(홈의 주문 바·상세의 담기 바)·사진 틀·상단 바·개수 배지·꼬리표·구역 띠·앱 화면 열·낭독 전용 글자 | 모든 화면 |
+| `assets/screen-kit-app.css` | 앱 화면 — 회색 바탕·앱 머리·머리 아래 한 줄·채운 칩 줄·검색칸·구역 머리·흰 둥근 카드·카드 머리·상태 칩·큰 상태 글자·진행 단계 막대·사진 줄·행동 버튼 줄 | 앱 화면(모바일 폭) 모두 |
+| `assets/screen-kit-list.css` | 목록 — 그림 분류 줄·목록 머리(개수·정렬)·상품 격자·상품 칸(할인·정가·보조 줄·순위 칩·품절 칩·담기와 담은 수). 맨 위 주석에 상품 칸 마크업 한 벌(꼬리표·담은 수 배지·주문 바 포함) | 홈·목록 화면 |
 | `assets/screen-kit-form.css` | 예약·입력 — 본문 + 요약 두 열·구역 머리·사진 카드·날짜 띠·시간 칸·입력칸 묶음·요약 패널 | 예약·폼 화면 |
-| `assets/screen-kit-detail.css` | 상세 — 사진 머리·이름 묶음·옵션 구역·하나 고르는 칸·체크 행·수량 줄·하단 고정 바 | 상세 화면 |
+| `assets/screen-kit-detail.css` | 상세 — 사진 머리·이름 묶음·옵션 구역·하나 고르는 칸·체크 행·수량 줄(하단 고정 바는 바탕 파일) | 상세 화면 |
 | `assets/screen-kit-settings.css` | 설정 — 프로필 카드·묶음 이름·흰 둥근 묶음 안의 행(현재 값 + 꺾쇠, 스위치 자리, 읽기만 하는 줄)·묶음 아래 안내·글자 링크 | 설정 화면 |
 | `assets/screen-kit-dashboard.css` | 대시보드 — 답 머리(+ 늘고 준 색)·기간·목표 막대·회색 지표 칸·두 열 판·막대 줄·상자 없는 표·상태 표시·순위 목록 | 대시보드 화면 |
 | `assets/slotRange.ts` | 코어 — `timeSlots`·`pickSlotRange`·`inSlotRange`·`slotRangeTime` | 시간 칸이 있으면 |
-| `assets/ScreenKit.tsx` | React 래퍼 — `PageHead`·`PhotoFrame`·`ProductCell`·`FieldGroup`·`Field`·`SummaryPanel`. 바탕·앱·목록·예약 CSS를 불러온다 | React 프로젝트만 |
+| `assets/ScreenKit.tsx` | React 래퍼 — `PageHead`·`PhotoFrame`·`ProductCell`(+ 담은 수 `count`)·`ActionBar`·`FieldGroup`·`Field`·`SummaryPanel`. 바탕·앱·목록·예약 CSS를 불러온다 | React 프로젝트만 |
 | `assets/ScreenKitApp.tsx` | React 래퍼 — `AppBar`·`ChipRow`·`SearchField`·`CategoryRow`·`StateChip`·`Steps`(+ `stepStates`)·`ItemRow`. 바탕·앱 CSS를 불러온다(`CategoryRow`는 목록 CSS도 필요하다) | 앱 화면(React) |
-| `assets/ScreenKitDetail.tsx` | React 래퍼 — `OptionSection`·`PickGroup`·`CheckList`·`ActionBar`. 바탕·상세 CSS를 불러온다 | 상세 화면(React) |
+| `assets/ScreenKitDetail.tsx` | React 래퍼 — `OptionSection`·`PickGroup`·`CheckList`. 바탕·상세 CSS를 불러온다(`ActionBar`는 `ScreenKit.tsx`) | 상세 화면(React) |
 | `assets/ScreenKitSettings.tsx` | React 래퍼 — `ProfileRow`·`SettingsGroup`·`SettingsRow`. 바탕·앱·설정 CSS를 불러온다 | 설정 화면(React) |
 | `assets/ScreenKitDashboard.tsx` | React 래퍼 — `AnswerHead`·`Periods`·`Goal`·`Metrics`·`BarChart`(+ 막대 높이 `barShare`, 값 글자 칸 `chartValueMarks`). 바탕·앱·대시보드 CSS를 불러온다 | 대시보드 화면(React) |
 
-화면 유형마다 CSS 파일 하나다. 바탕(`screen-kit.css`)에, 앱 화면이면 `screen-kit-app.css`를, 그리고 그 화면의 파일을 더해 복사한다 — 홈·목록 `screen-kit-list.css`, 주문 내역은 앱 파일만, 상세 `-detail.css`, 설정 `-settings.css`, 대시보드 `-dashboard.css`, 폼·예약 `-form.css`. 값을 읽고 손으로 다시 그리지 말고 파일을 연다 — 0.25 시험 실행에서 파일을 열지 않은 홈은 분류 줄·순위 칩·꼬리표가 빠졌다. 하단 고정 바(`.kit-actionbar` — 홈의 주문 바도)는 상세 파일의 부품이다. 상세의 사진 머리·대시보드의 순위 사진을 React로 그리면 `ScreenKit.tsx`의 `PhotoFrame`을 쓴다 — 그 파일도 복사하고, 목록·예약 CSS가 없으면 그 두 import 줄을 지운다.
+화면 유형마다 CSS 파일 하나다. 바탕(`screen-kit.css`)에, 앱 화면이면 `screen-kit-app.css`를, 그리고 그 화면의 파일을 더해 복사한다 — 홈·목록 `screen-kit-list.css`, 주문 내역은 앱 파일만, 상세 `-detail.css`, 설정 `-settings.css`, 대시보드 `-dashboard.css`, 폼·예약 `-form.css`. 값을 읽고 손으로 다시 그리지 말고 파일을 연다 — 0.25 시험 실행에서 파일을 열지 않은 홈은 분류 줄·순위 칩·꼬리표가 빠졌다. 하단 고정 바(`.kit-actionbar` — 홈의 주문 바와 상세의 담기 바)·개수 배지(`.kit-count`)·꼬리표(`.kit-tags`)는 홈·목록과 상세가 함께 쓰므로 바탕 파일에 있다 — 0.25.1 시험 실행 두 번 모두 상세 파일에만 있던 주문 바를 찾지 못하고 손으로 그렸다. 상세의 사진 머리·대시보드의 순위 사진을 React로 그리면 `ScreenKit.tsx`의 `PhotoFrame`을 쓴다 — 그 파일도 복사하고, 목록·예약 CSS가 없으면 그 두 import 줄을 지운다.
 
 스위치는 `switch`, 수량 스테퍼는 `quantity-stepper`, 하단 탭 바는 `bottom-nav` 패턴의 파일이다(탭 바 기본값 60·라벨 12/600·현재 탭 700 + 채운 아이콘이 이 꼴에 맞춰져 있다) — 이 패턴은 그것을 놓는 자리만 정한다. 사진이 없을 때의 그림은 `layout-principles` 패턴의 파일이다. 경로로 가져와 함께 복사한다(import로 엮지 않는다).
 
@@ -76,7 +76,10 @@ TS가 아닌 프로젝트에 복사할 때는 타입 표기를 벗겨 .js·.jsx�
 | 목록 머리 | `.kit-list-head` · `-count` · `-sort` | 왼쪽 "메뉴 6"(숫자만 주 글자색), 오른쪽 정렬 글자 버튼. 14/500. 분류를 칩 줄로 그릴 때 정렬은 여기 글자 버튼이다(채운 고름 줄은 하나) |
 | 분류 줄 | `.kit-categories` · `.kit-category` · `-art` | 그림 칸 60(모서리 16, 옅은 회색) + 이름 14/500 보조색. 그림은 `illustrations.ts` 36. 고른 분류는 이름 800 + 주 글자색만 — 그림 칸은 그대로다(아래 칩 줄이 채운 고름이다). 칩 줄과 24 띄운다. 요청한 분류에 맞는 그림이 하나라도 없으면 줄 전체를 그림 없는 칩 줄로 |
 | 상품 격자 | `.kit-grid` | 모바일 2열(가로 12·세로 28), 화면 틀 600px 3열, 900px 4열(가로 24·세로 40). 세로 간격이 가로의 2배 이상이라 글이 위 사진에 붙어 읽힌다 |
-| 상품 칸 | `.kit-cell` · `-media` · `-name` · `-price` · `-discount` · `-original` · `-note` · `-rank` · `-add` · `-flag` · `-soldout` · `-link` | 테두리·그림자·바탕 없음. 둥근 사진(5:4, `--kit-cell-ratio`) → 이름 15/600 두 줄 말줄임 → 가격 17/800 주 글자색(할인율만 굵은 `--color-danger`, 정가 12 옅은 글자 취소선) → 보조 줄 14/500(남은 수량처럼 급한 사실만 `data-tone="danger"` 빨강 700) → 꼬리표(`.kit-tags`). 순위는 사진 왼쪽 위 검정 칩 24(모서리 6, 흰 숫자 14/800). 담기는 사진 오른쪽 아래 36 원(누르는 영역 44). 품절은 사진 흐리게 + 가운데 검정 알약 "품절" + 옅은 글자(흰 면 5.6:1) |
+| 상품 칸 | `.kit-cell` · `-media` · `-name` · `-price` · `-discount` · `-original` · `-note` · `-rank` · `-add` · `-flag` · `-soldout` · `-link` | 테두리·그림자·바탕 없음. 둥근 사진(5:4, `--kit-cell-ratio`) → 이름 15/600 두 줄 말줄임 → 가격 17/800 주 글자색(할인율만 굵은 `--color-danger`, 정가 12 옅은 글자 취소선) → 보조 줄 14/500(서둘러야 할 사실만, `data-tone="danger"` 빨강 700) → 꼬리표(`.kit-tags`). 짧은 특징(멸치 육수·곱빼기 가능·다시 파는 날)은 꼬리표, 서둘러야 할 사실(얼마 안 남음·품절 사유)은 보조 줄 하나다. 정렬·순위에 쓰라고 받은 숫자(주문 수·후기 수)를 칸마다 "주문 412 · 후기 186" 줄로 더하지 않는다. 순위는 사진 왼쪽 위 검정 칩 24(모서리 6, 흰 숫자 14/800). 담기는 사진 오른쪽 아래 36 원(누르는 영역 44), 담은 수는 그 원의 오른쪽 위 검정 개수 배지(`.kit-cell-add > .kit-count`, 숫자는 버튼 이름 안에). 품절은 사진 흐리게 + 가운데 검정 알약 "품절" + 옅은 글자(흰 면 5.6:1) |
+| 하단 고정 바 | `.kit-actionbar` · `-total` · `-space` · `[data-align="center"]` | 홈의 주문 바와 상세의 담기 바가 같은 부품이다. 큰 주 버튼 하나(56, 모서리 16, 17/700)에 행동 이름 왼쪽 + 합계 오른쪽. 홈의 주문 바는 담은 것이 있을 때만 두고 `data-align="center"`로 수량·금액을 버튼 글자에 넣는다("2개 · 14,500원 주문하기"). 하단 탭 바 위에 붙이면 `inset-block-end`를 탭 바 높이(60)로. 기본 `position: sticky` — 화면의 맨 끝 요소로 두면 스크롤하는 동안 아래에 붙고, 끝에서는 마지막 내용 아래 제자리로 와서 가리지 않는다. 아래 여백에 `env(safe-area-inset-bottom)`. 창에 고정하려면 `data-fixed` + 본문 끝 `.kit-actionbar-space`(바 높이 81 + 안전 영역) |
+| 개수 배지 | `.kit-count` | 아이콘 버튼 위 빨강 원 18 + 흰 숫자 12/700(장바구니에 담은 수·새 소식의 수). 상품 칸의 담기 원 위에서는 검정(내가 담은 수). 글자 앞 상태 점이 아니다. 보이는 숫자가 버튼 이름 안에 낱말로 들어가게 `aria-label`을 쓰지 않고 낭독 글자로 이름을 쓴다 — `<span class="kit-sr">장바구니, 담은 메뉴 </span><span class="kit-count">2</span><span class="kit-sr">개</span>` |
+| 꼬리표 | `.kit-tags` · `.kit-tag` | 짧은 특징 한 마디(멸치 육수·포장 할인·내일 다시 팔아요). 옅은 회색 채움 24(모서리 6) + 12/600 보조색. 색 배지(BEST·NEW)가 아니다. 서둘러야 할 사실은 꼬리표가 아니라 상품 칸의 보조 줄 |
 | 사진 틀 | `.kit-frame` | `aspect-ratio`(기본 1) + `object-fit: cover` + 옅은 무채색 바탕 + 모서리 12(`--radius-card`). 화면 폭 가득한 사진(`.kit-hero`)은 0. 사진이 없으면 같은 요소에 `art art--{장면} art--{색}` |
 | 버튼 | `.kit-button` · `.kit-button-outline` · `.kit-button-small` | 높이 48, 16/700, 모서리 12. 윤곽선 버튼은 600. 작은 버튼은 44·15/600 — 카드 끝 행동(가게에 전화·후기 쓰기). 채운 버튼은 주 행동 하나. 잠기면 회색 면(`--disabled-*`). 포커스·호버·눌림은 상태 토큰(`--focus-ring-*`·`--hover-mix`·`--motion-press-scale`) |
 | 본문 + 요약 | `.kit-split` | 좁으면 한 열, 화면 틀 960px 이상이면 본문 \| 340 패널(간격 72), 패널은 `position: sticky` |
@@ -93,14 +96,12 @@ TS가 아닌 프로젝트에 복사할 때는 타입 표기를 벗겨 .js·.jsx�
 |---|---|---|
 | 회색 바탕 | `.kit-canvas` | 흰 카드를 놓는 화면(주문 내역·설정)의 화면 틀에. 옅은 회색(`--color-canvas`). 흰 바탕에 흰 카드를 두면 카드가 보이지 않는다 |
 | 앱 머리 | `.kit-appbar` · `-title` · `.kit-icon-button` | 높이 56. 제목이 머리 줄에 든다 — 탭의 첫 화면 24/800, 뒤로 버튼이 있는 들어온 화면 20/800(`data-size="sub"`). 오른쪽 아이콘 버튼 44 |
-| 개수 배지 | `.kit-count` | 아이콘 버튼 위 빨강 원 18 + 흰 숫자 12/700. 새 소식의 수라 글자 앞 상태 점이 아니다. 뜻은 버튼 이름("장바구니, 2개")이 전한다 |
 | 머리 아래 한 줄 | `.kit-appbar-sub` | 평점·픽업 시간·위치 같은 사실 14/500 보조색, 숫자만 주 글자색 굵게. 사이는 가운뎃점 — 1px 세로 선을 긋지 않는다 |
 | 칩 줄 | `.kit-chips` · `.kit-chip` | 알약 36(누르는 영역 44), 좌우 16, 사이 8, 14/600. 고른 칩(`aria-pressed`·`aria-selected`·`aria-current`)은 검정 채움(`--kit-chip-on`) + 흰 글자 700, 나머지 옅은 회색 채움(회색 바탕 위면 흰 면). 한 화면 위쪽에 채운 고름 줄은 하나. 가로로 넘긴다 |
 | 검색칸 | `.kit-search` · `-input` | 회색 채움 48(모서리 12), 돋보기 20 + 입력 16/500(16 미만이면 iOS가 확대한다). 링은 칸 전체(`:focus-within`). 검색 화면으로 가는 버튼이면 `button.kit-search` |
 | 구역 머리 | `.kit-block-head` · `-title` · `-aside` | 제목 20/800 + 오른쪽 보조 14/500(개수·단위·전체 보기). 화면 여백 안에 바로 둘 때 `data-inset`(위 32) |
 | 흰 카드 | `.kit-card` | 모서리 16, 안쪽 20, 좌우 12 띄움, 카드 사이 12. 테두리·그림자 없음(놓인 것). 카드 안에 카드를 두지 않는다 |
 | 카드 머리 | `.kit-card-head` · `.kit-card-link` | 왼쪽 날짜·방식 14/500 보조색, 오른쪽 상태 칩이나 "주문 상세 >" 글자 링크 600(누르는 영역 44) |
-| 꼬리표 | `.kit-tags` · `.kit-tag` | 사실 한 마디(멸치 육수·포장 할인·내일 다시 팔아요). 옅은 회색 채움 24(모서리 6) + 12/600 보조색. 색 배지(BEST·NEW)가 아니다 |
 | 상태 칩 | `.kit-state` · `[data-tone="danger"]` | 배달 완료·픽업 완료·취소됨. 옅은 회색 채움 28(모서리 6) + 14/700 주 글자, 취소·실패·대기 초과만 빨강 글자. 색 점 + 글자로 그리지 않는다(검사 규칙 `status-dot`) |
 | 큰 상태 글자 | `.kit-state-title` · `.kit-state-sub` | 지금 진행 중인 하나 — "조리 중이에요" 24/800 + 한 줄 16/500(시각·남은 시간만 주 글자색 700) |
 | 진행 단계 | `.kit-steps` · `.kit-step` · `[data-state]` | `<ol>` 항목마다 칸 막대 6(사이 4) + 단계 이름 14. 지난·지금 단계는 주 글자색 막대, 지금 단계 이름 800 + `aria-current="step"`, 남은 단계는 옅은 글자. 지난 단계에 낭독 글자 "완료" |
@@ -120,7 +121,6 @@ TS가 아닌 프로젝트에 복사할 때는 타입 표기를 벗겨 .js·.jsx�
 | 하나 고르는 칸 | `.kit-picks` · `.kit-pick` · `-input` · `-face` · `-extra` | 숨긴 네이티브 라디오(화살표 키·폼 제출은 브라우저). 칸 높이 48, 회색 채움. 고른 칸은 주 글자색 채움 + 600 — 강조색이 아니라 주 글자색이라 브랜드색과 겹치지 않는다(`--kit-pick-on`). 2열(`--kit-pick-columns`) |
 | 체크 행 | `.kit-checks` · `.kit-check` · `-input` · `-box` · `-name` · `-price` | 행 전체가 라벨인 실제 `input[type=checkbox]` + 그린 상자 22(테두리 흰 면 3.45:1) + 이름 16 + 오른쪽 추가 금액 16 보조색. 행 높이 52, 행 사이 1px 선 |
 | 수량 줄 | `.kit-qty` | 왼쪽 제목, 오른쪽 끝 스테퍼. 자리만 — 스테퍼는 `quantity-stepper`(터치 화면이면 `--qty-height: 2.75rem`) |
-| 하단 고정 바 | `.kit-actionbar` · `-total` · `-space` · `[data-align="center"]` | 큰 주 버튼 하나(56, 모서리 16, 17/700)에 행동 이름 왼쪽 + 합계 오른쪽. 홈의 주문 바는 `data-align="center"`로 수량·금액을 버튼 글자에 넣는다("2개 · 14,500원 주문하기"). 하단 탭 바 위에 붙이면 `inset-block-end`를 탭 바 높이(60)로. 기본 `position: sticky` — 화면의 맨 끝 요소로 두면 스크롤하는 동안 아래에 붙고, 끝에서는 마지막 내용 아래 제자리로 와서 가리지 않는다. 아래 여백에 `env(safe-area-inset-bottom)`. 창에 고정하려면 `data-fixed` + 본문 끝 `.kit-actionbar-space`(바 높이 81 + 안전 영역) |
 
 ### 설정 — `screen-kit-settings.css`
 
@@ -156,15 +156,14 @@ TS가 아닌 프로젝트에 복사할 때는 타입 표기를 벗겨 .js·.jsx�
 앱 홈·메뉴 목록. 사진이 있으면 `src`, 없으면 `art`(+ 그림)를 준다. 분류마다 맞는 그림이 있어서 그림 분류 줄이고, 채운 고름은 정렬 칩 줄 하나다.
 
 ```tsx
-import { PhotoFrame, ProductCell } from './ScreenKit'
+import { ActionBar, PhotoFrame, ProductCell } from './ScreenKit'
 import { AppBar, CategoryRow, ChipRow, SearchField } from './ScreenKitApp'
-import { ActionBar } from './ScreenKitDetail'
 import { BottomNav } from './BottomNav' // bottom-nav 패턴
 import { Illustration } from './Illustration' // layout-principles — content-art.css도 함께 불러온다
 
 const HomeScreen = ({ items, cart }) => (
   <main className="kit-screen kit-app">
-    <AppBar title="성수 국수집" actions={<a className="kit-icon-button" href="/cart" aria-label={`장바구니, ${cart.count}개`}><CartIcon /><span className="kit-count" aria-hidden="true">{cart.count}</span></a>} />
+    <AppBar title="성수 국수집" actions={<a className="kit-icon-button" href="/cart"><CartIcon /><span className="kit-sr">장바구니, 담은 메뉴 </span><span className="kit-count">{cart.count}</span><span className="kit-sr">개</span></a>} />
     <p className="kit-appbar-sub"><b>★ 4.8</b><span>후기 1,284</span><span aria-hidden="true">·</span><span>픽업 15분</span></p>
     <SearchField label="메뉴 검색" placeholder="메뉴를 찾아보세요" value={query} onChange={setQuery} />
     <CategoryRow label="메뉴 분류" value={category} onChange={setCategory}
@@ -175,14 +174,17 @@ const HomeScreen = ({ items, cart }) => (
       {items.map((item, index) => (
         <ProductCell key={item.id} name={item.name} href={`/menu/${item.id}`} price={item.priceText}
           rank={index < 3 ? index + 1 : undefined} tags={item.tags} note={item.left} noteTone={item.left ? 'danger' : undefined} soldOut={item.soldOut}
+          onAdd={() => add(item.id)} count={cart.countOf(item.id)}
           media={item.photo ? <PhotoFrame src={item.photo} alt="" /> : <PhotoFrame art={{ scene: 'dish', tone: 'clay' }} alt=""><Illustration name="dumpling" /></PhotoFrame>} />
       ))}
     </ul>
-    <ActionBar label={`${cart.count}개 · ${cart.totalText} 주문하기`} align="center" />
+    {cart.count > 0 && <ActionBar label={`${cart.count}개 · ${cart.totalText} 주문하기`} align="center" />}
     <BottomNav items={TABS} path="/home" />
   </main>
 )
 ```
+
+`tags`는 짧은 특징(멸치 육수·곱빼기 가능), `note`는 서둘러야 할 사실(오늘 3그릇 남았어요) 하나다. 정렬·순위에 쓰라고 받은 주문 수·후기 수는 칸에 줄로 더하지 않는다. `count`를 주면 담기 원 위에 담은 수 배지가 붙고, 버튼 이름이 "잔치국수 담기, 담은 수 1개"가 된다(다른 언어는 `labels.inCart`).
 
 요청한 분류에 맞는 그림이 하나라도 없으면(칼국수 등) 분류 이름을 바꾸지 말고 `CategoryRow` 대신 `ChipRow`로 그린다. 그때 정렬은 목록 머리의 글자 버튼(`.kit-list-sort`)으로 내린다.
 
@@ -325,8 +327,8 @@ const BookingScreen = () => {
 메뉴 상세. 합계는 늘 (기본가 + 고른 옵션) × 수량 한 곳에서 계산하고, 하단 바를 화면의 맨 끝에 둔다.
 
 ```tsx
-import { PhotoFrame } from './ScreenKit'
-import { ActionBar, CheckList, OptionSection, PickGroup } from './ScreenKitDetail'
+import { ActionBar, PhotoFrame } from './ScreenKit'
+import { CheckList, OptionSection, PickGroup } from './ScreenKitDetail'
 import { QuantityStepper } from './QuantityStepper' // quantity-stepper 패턴
 
 <main className="kit-screen">
@@ -456,6 +458,8 @@ import { AnswerHead, BarChart, Goal, Metrics, Periods } from './ScreenKitDashboa
 | 사진을 불러오는 중이다 | 틀이 비율대로 자리를 잡고 옅은 무채색 바탕이 보인다. 글이 밀리지 않는다. `width`·`height`도 주면 더 일찍 자리를 잡는다 | `assets` |
 | 사진 틀과 `.art`를 같은 요소에 쓴다 | 그림이 깨지지 않는다 — 틀은 `.art`에 비율·모서리를 변수로만 넘기고, 모양 속성은 사진(`:not(.art)`)에만 준다. 불러오는 순서와 상관없다 | `assets` |
 | 이름이 길다 | 두 줄에서 말줄임. 가격 줄은 칸 폭에서 줄을 바꾸고 칸 밖으로 나가지 않는다 | `assets` |
+| 담은 수를 담기 버튼에 보인다 | 담기 원 위 검정 개수 배지(`count`). 숫자는 버튼 이름 안에 낱말로 든다 — 이름을 `aria-label`로 덮고 배지에 `aria-hidden`을 달면 화면의 "1"과 이름 "잔치국수 담기, 1개 담음"이 어긋난다(axe `label-content-name-mismatch`, 0.25.1 시험 실행 2곳. axe는 화면에 보이는 글자로 견주고, 한글 "1개"는 한 낱말로 읽는다) | `assets` |
+| 보이는 글자가 있는 버튼·링크에 긴 이름을 준다 | 이름은 보이는 글자로 시작한다 — `aria-label`로 덮지 말고 보이는 글자 뒤에 `.kit-sr` 낭독 글자를 덧붙인다(막대 "12시" + " 매출 218,000원", 날짜 "토 28" + "11월"). 아이콘과 숫자 배지만 있는 버튼은 낭독 글자로 이름을 쓰고 배지 숫자를 그 문장 안에 둔다(WCAG 2.5.3 — 음성 명령은 보이는 글자로 누른다) | 프로젝트 |
 | 품절 | 담기 버튼이 없고 사진 위 "품절", 글자는 옅은 글자색(대비 4.5:1 이상). 칸의 자리·규격은 같다 | `assets` |
 | 칸 전체를 눌러 상세로 간다 | `href`를 주면 이름 링크가 칸을 덮고, 담기 버튼은 그 위에서 따로 눌린다. 칸을 통째로 `a`로 감싸지 않는다 | `assets` |
 | 시간 칸 사이에 예약된 칸이 낀다 | 이어서 고를 수 없으니 누른 칸에서 새로 시작한다. 예약된 칸은 눌러도 그대로다 | `assets`(`pickSlotRange`) |
@@ -498,7 +502,7 @@ import { AnswerHead, BarChart, Goal, Metrics, Periods } from './ScreenKitDashboa
 | 쪽 제목 크기 | `--kit-title-size`(`--text-title`, 24)·`--kit-title-size-wide`(`--text-hero`, 40)·`--kit-appbar-title-size`(24) |
 | 칩·검색 | `--kit-chip-gap`(8)·`--kit-chip-bg`(옅은 회색)·`--kit-chip-on`(고른 칩 채움, 주 글자색)·`--kit-chip-on-text`·`--kit-search-height`(48)·`--kit-search-radius`(12) |
 | 카드·상태 | `--kit-card-inline`(12)·`--kit-card-gap`(12)·`--kit-card-padding`(20)·`--kit-card-radius`(16)·`--kit-state-bg`·`--kit-steps-track`·`--kit-steps-fill`·`--kit-item-thumb`(56)·`--kit-count-bg`(개수 배지, 오류 빨강) |
-| 분류·상품 칸 | `--kit-category-size`(60)·`--kit-category-radius`(16)·`--kit-cell-ratio`(5 / 4) |
+| 분류·상품 칸 | `--kit-category-size`(60)·`--kit-category-radius`(16)·`--kit-cell-ratio`(5 / 4)·`--kit-cell-count-bg`(담은 수 배지, 주 글자색) |
 | 탭 | `--kit-tab-gap`(24)·`--kit-tab-current`(주 글자색 — 강조색으로 바꿀 수 있다) |
 | 격자 | `--kit-grid-columns`(2)·`--kit-grid-columns-mid`(3)·`--kit-grid-columns-wide`(4)·`--kit-grid-row-gap`(28)·`--kit-grid-column-gap`(12)·`--kit-grid-row-gap-wide`(40)·`--kit-grid-column-gap-wide`(24) |
 | 사진 틀 | `--kit-frame-ratio`(1 — 장소 `4 / 3`, 옷 `4 / 5`, 상품 칸 안은 `--kit-cell-ratio`)·`--kit-frame-radius`(`--radius-card`, 12 — 넓은 화면 웹은 0) |
@@ -507,7 +511,8 @@ import { AnswerHead, BarChart, Goal, Metrics, Periods } from './ScreenKitDashboa
 | 날짜·시간 | `--kit-day-count`(7)·`--kit-slot-columns`(4)·`--kit-slot-columns-wide`(6)·`--kit-accent-text`(강조 글자색 — 기본은 `--color-accent-text`, 없으면 강조색. `scripts/palette.mjs`가 흰 면 4.5:1을 지킨 값을 낸다) |
 | 입력칸 묶음 | `--kit-fields-line`·`--kit-fields-radius` |
 | 요약·두 열 | `--kit-aside-width`(340)·`--kit-split-gap`(72)·`--kit-sticky-top`(24)·`--kit-summary-padding`(24)·`--kit-summary-padding-wide`(32)·`--kit-summary-radius`(12)·`--kit-summary-line`·`--kit-summary-button-height`(52) |
-| 상세 | `--kit-hero-ratio`(1)·`--kit-info-name-size`(26)·`--kit-info-price-size`(22)·`--kit-pick-columns`(2)·`--kit-pick-on`(고른 칸 채움, 주 글자색)·`--kit-pick-on-text`·`--kit-pick-radius`·`--kit-check-line`(체크 상자 테두리)·`--kit-actionbar-button-height`(56)·`--kit-actionbar-button-radius`(16)·`--kit-actionbar-height`(81, 고정 바 자리) |
+| 상세 | `--kit-hero-ratio`(1)·`--kit-info-name-size`(26)·`--kit-info-price-size`(22)·`--kit-pick-columns`(2)·`--kit-pick-on`(고른 칸 채움, 주 글자색)·`--kit-pick-on-text`·`--kit-pick-radius`·`--kit-check-line`(체크 상자 테두리) |
+| 하단 고정 바 | `--kit-actionbar-button-height`(56)·`--kit-actionbar-button-radius`(16)·`--kit-actionbar-height`(81, 고정 바 자리) |
 | 설정 | `--kit-row-height`(56)·`--kit-rows-radius`(흰 묶음 모서리 16 — 폭 가득 목록이면 0)·`--kit-chevron`(꺾쇠 색)·`--kit-row-hover`·`--kit-band`(띠 높이 8)·`--kit-column-width`(넓을 때 열 폭 560) |
 | 대시보드 | `--kit-answer-size`(clamp 32~40)·`--kit-answer-size-wide`(56)·`--kit-trend-up`(완료 초록)·`--kit-trend-down`(오류 빨강)·`--kit-goal-track`·`--kit-goal-fill`·`--kit-metric-bg`·`--kit-metric-radius`(16)·`--kit-chart-height`(200)·`--kit-chart-bar`(무채색 막대)·`--kit-chart-emphasis`(강조 막대, 주 글자색)·`--kit-attention`(손봐야 할 상태 글자색, 오류 빨강)·`--kit-board-aside`(320)·`--kit-board-gap`(72) |
 

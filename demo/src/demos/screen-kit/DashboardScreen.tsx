@@ -74,7 +74,8 @@ const COPY = defineCopy({
     periodLabel: '기간',
     periods: { today: '오늘', week: '이번 주', month: '이번 달' } as Record<PeriodId, string>,
     switchShop: '가게 바꾸기',
-    alerts: (n: number) => `알림, 새 소식 ${n}개`,
+    /** 배지 숫자 앞뒤의 낭독 글자 — 보이는 숫자가 버튼 이름 안에 낱말로 든다 */
+    alerts: { before: '알림, 새 소식 ', after: '개' },
     settings: '설정',
     goalLeft: (amount: string) => `목표까지 ${amount} 남았어요`,
     goalDone: '목표를 채웠어요',
@@ -129,7 +130,7 @@ const COPY = defineCopy({
     periodLabel: 'Period',
     periods: { today: 'Today', week: 'This week', month: 'This month' } as Record<PeriodId, string>,
     switchShop: 'Switch shop',
-    alerts: (n: number) => `Notifications, ${n} new`,
+    alerts: { before: 'Notifications, ', after: ' new' },
     settings: 'Settings',
     goalLeft: (amount: string) => `${amount} to go`,
     goalDone: 'Goal reached',
@@ -228,11 +229,11 @@ export const DashboardScreen = ({ frame = 'phone' }: { frame?: 'phone' | 'wide' 
             size="sub"
             actions={
               <>
-                <button type="button" className="kit-icon-button" aria-label={t.alerts(3)}>
+                <button type="button" className="kit-icon-button">
                   <Icon name="bell" />
-                  <span className="kit-count" aria-hidden="true">
-                    3
-                  </span>
+                  <span className="kit-sr">{t.alerts.before}</span>
+                  <span className="kit-count">3</span>
+                  <span className="kit-sr">{t.alerts.after}</span>
                 </button>
                 <button type="button" className="kit-icon-button" aria-label={t.settings}>
                   <Icon name="settings" />

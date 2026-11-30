@@ -4,7 +4,8 @@ import './screen-kit-detail.css'
 
 /* screen-kit 상세 부품의 얇은 React 래퍼 — 마크업과 접근성 연결(이름·묶음·상태)만 한다. 모양은 CSS가 정한다.
  * 사진 머리·이름 묶음·수량 줄은 마크업이 짧고 프로젝트마다 버튼·아이콘이 달라 래퍼 없이 클래스로 쓴다(PATTERN.md).
- * 수량 스테퍼는 quantity-stepper 패턴이다 — 이 파일은 그것을 import하지 않는다(패턴은 따로 복사한다). */
+ * 수량 스테퍼는 quantity-stepper 패턴이다 — 이 파일은 그것을 import하지 않는다(패턴은 따로 복사한다).
+ * 하단 고정 바(ActionBar)는 홈의 주문 바와 같은 부품이라 ScreenKit.tsx(바탕)에 있다. */
 
 /* ---------------- 옵션 구역 ---------------- */
 
@@ -132,30 +133,3 @@ export const CheckList = ({ options, values, onChange, label, labelledBy, name, 
     </div>
   )
 }
-
-/* ---------------- 하단 고정 바 ---------------- */
-
-type ActionBarProps = {
-  /** 행동 이름 — "담기"·"예약하기" */
-  label: ReactNode
-  /** 형식을 맞춘 합계 — 버튼 오른쪽 끝 */
-  total?: ReactNode
-  onClick?: () => void
-  type?: 'button' | 'submit'
-  disabled?: boolean
-  /** 창에 고정(position: fixed) — 본문 끝에 <div className="kit-actionbar-space" />를 둔다. 기본은 sticky */
-  fixed?: boolean
-  /** center — 합계를 행동 이름에 넣은 한 줄("2개 · 14,500원 주문하기")을 가운데에 */
-  align?: 'center'
-  className?: string
-}
-
-/** 화면의 맨 끝 요소로 둔다 — sticky라 스크롤하는 동안 아래에 붙고, 끝에서는 마지막 내용 아래 제자리로 온다 */
-export const ActionBar = ({ label, total, onClick, type = 'button', disabled, fixed, align, className }: ActionBarProps) => (
-  <div className={className ? `kit-actionbar ${className}` : 'kit-actionbar'} data-fixed={fixed ? '' : undefined} data-align={align}>
-    <button type={type} className="kit-button" onClick={onClick} disabled={disabled}>
-      <span>{label}</span>
-      {total !== undefined && <span className="kit-actionbar-total"> {total}</span>}
-    </button>
-  </div>
-)
