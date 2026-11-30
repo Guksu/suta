@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import './screen-kit.css'
+import './screen-kit-app.css'
 import './screen-kit-settings.css'
 
 /* screen-kit 설정 부품의 얇은 React 래퍼 — 마크업과 접근성 연결만 한다. 모양은 CSS가 정한다.
@@ -22,23 +23,40 @@ type ProfileRowProps = {
   initial?: string
   /** 사진이 있으면 원 안 img(alt="" — 이름이 옆 글자로 있다) */
   photo?: string
+  /** 사진·첫 글자 대신 원 안에 둘 그림(채운 사람 아이콘 등) */
+  avatar?: ReactNode
+  /** 오른쪽 작은 버튼(.kit-profile-action "내 정보 수정") — 있으면 카드 전체는 링크가 아니다 */
+  action?: ReactNode
   href?: string
   onClick?: () => void
   className?: string
 }
 
-/** 행 전체가 내 정보로 들어가는 링크(또는 버튼). 상자를 씌우지 않는다 */
-export const ProfileRow = ({ name, sub, initial, photo, href, onClick, className }: ProfileRowProps) => {
+/** 흰 둥근 프로필 카드. 행 전체가 내 정보로 들어가는 링크(또는 버튼)이거나, 오른쪽에 작은 버튼이 따로 있다 */
+export const ProfileRow = ({ name, sub, initial, photo, avatar, action, href, onClick, className }: ProfileRowProps) => {
   const classes = className ? `kit-profile ${className}` : 'kit-profile'
-  const body = (
+  const face = (
     <>
       <span className="kit-profile-avatar" aria-hidden="true">
-        {photo ? <img src={photo} alt="" /> : (initial ?? [...name][0])}
+        {photo ? <img src={photo} alt="" /> : (avatar ?? initial ?? [...name][0])}
       </span>
       <span className="kit-profile-text">
         <span className="kit-profile-name">{name}</span>
         {sub && <span className="kit-profile-sub"> {sub}</span>}
       </span>
+    </>
+  )
+  if (action) {
+    return (
+      <div className={classes}>
+        {face}
+        {action}
+      </div>
+    )
+  }
+  const body = (
+    <>
+      {face}
       <span className="kit-chevron">
         <ChevronIcon />
       </span>
@@ -86,7 +104,7 @@ type SettingsRowProps = {
   label: ReactNode
   /** 오른쪽 현재 값("한국어") — 보이는 글자라 이름에 함께 읽힌다 */
   value?: ReactNode
-  /** 다른 화면으로 가면 href(링크), 그 자리에서 시트로 고르면 onClick(버튼) */
+  /** 다른 화면으로 가면 href(링크), 그 자리에서 시트로 고르면 onClick(버튼). 둘 다 없으면 읽기만 하는 줄(앱 버전) — 꺾쇠가 없다 */
   href?: string
   onClick?: () => void
   className?: string
@@ -94,18 +112,25 @@ type SettingsRowProps = {
 
 /** 행 전체가 누르는 영역 — 왼쪽 라벨, 오른쪽 현재 값 + 꺾쇠 */
 export const SettingsRow = ({ label, value, href, onClick, className }: SettingsRowProps) => {
+  const readOnly = !href && !onClick
   const body = (
     <>
       <span className="kit-row-label">{label}</span>
       {value !== undefined && <span className="kit-row-value"> {value}</span>}
-      <span className="kit-chevron">
-        <ChevronIcon />
-      </span>
+      {!readOnly && (
+        <span className="kit-chevron">
+          <ChevronIcon />
+        </span>
+      )}
     </>
   )
   return (
     <li className={className ? `kit-row ${className}` : 'kit-row'}>
-      {href ? (
+      {readOnly ? (
+        <div className="kit-row-link" data-static="">
+          {body}
+        </div>
+      ) : href ? (
         <a className="kit-row-link" href={href} onClick={onClick}>
           {body}
         </a>

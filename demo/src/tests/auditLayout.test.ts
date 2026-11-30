@@ -163,16 +163,16 @@ describe('auditLayout — 강조와 효과 (effect-overuse·gradient-text)', () 
 })
 
 describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing 척도)', () => {
-  it('글자 크기 7종 이상, 굵기 4종 이상, 반경 4종 이상(0·50%·알약 제외)이면 파일마다 한 번 warn', () => {
-    const sizes = [12, 13, 14, 15, 16, 18, 20].map((px, i) => `.s${i} { font-size: ${px}px; }`)
-    const weights = [400, 500, 600, 700].map((w, i) => `.w${i} { font-weight: ${w}; }`)
+  it('글자 크기 9종 이상, 굵기 5종 이상, 반경 4종 이상(0·50%·알약 제외)이면 파일마다 한 번 warn — 앱 화면의 기본 꼴은 글자 8단계(12·14·15·16·17·20·24·40)·굵기 4단계(500·600·700·800)다', () => {
+    const sizes = [12, 13, 14, 15, 16, 17, 20, 24, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+    const weights = [400, 500, 600, 700, 800].map((w, i) => `.w${i} { font-weight: ${w}; }`)
     const radii = ['4px', '8px', '12px', '16px', '50%', '999px', '0'].map((r, i) => `.r${i} { border-radius: ${r}; }`)
     const found = rules(audit('a.css', [...sizes, ...weights, ...radii].join('\n')))
     expect(found.filter((r) => r === 'font-size-variety')).toHaveLength(1)
     expect(found.filter((r) => r === 'font-weight-variety')).toHaveLength(1)
     expect(found.filter((r) => r === 'radius-variety')).toHaveLength(1)
 
-    const fewer = rules(audit('b.css', [...sizes.slice(0, 6), ...weights.slice(0, 3), ...radii.slice(1)].join('\n')))
+    const fewer = rules(audit('b.css', [...sizes.slice(0, 8), ...weights.slice(1), ...radii.slice(1)].join('\n')))
     expect(fewer).not.toContain('font-size-variety')
     expect(fewer).not.toContain('font-weight-variety')
     expect(fewer).not.toContain('radius-variety')
@@ -191,8 +191,8 @@ describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing
   it('파일 단위 요약 지적은 관여한 줄 전체를 lines로 준다', () => {
     const text = `.a { padding: 10px; }\n.b { color: red; }\n.c { gap: 6px; }`
     expect(audit('a.css', text).find((f) => f.rule === 'spacing-off-scale')?.lines).toEqual([1, 3])
-    const sizes = [12, 13, 14, 15, 16, 18, 20].map((px, i) => `.s${i} { font-size: ${px}px; }`).join('\n')
-    expect(audit('b.css', sizes).find((f) => f.rule === 'font-size-variety')?.lines).toEqual([1, 2, 3, 4, 5, 6, 7])
+    const sizes = [12, 13, 14, 15, 16, 18, 20, 24, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`).join('\n')
+    expect(audit('b.css', sizes).find((f) => f.rule === 'font-size-variety')?.lines).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
   })
 
   it('Tailwind 간격의 반 단계(1.5·2.5)와 임의값도 척도 밖으로 센다', () => {
@@ -1308,5 +1308,79 @@ describe('auditLayout — 색각 이상에서 가까워지는 뜻 짝 (cvd-pair)
     const findings = found('tokens.css', css)
     expect(findings).toHaveLength(1)
     expect(findings[0].lines).toEqual([2, 3])
+  })
+})
+
+describe('auditLayout — 글자 앞 색 점으로 표시한 상태 (status-dot)', () => {
+  const page = ({ css, body }: { css: string; body: string }) => `<!doctype html><html><head><style>${css}</style></head><body>${body}</body></html>`
+  const found = (text: string, file = 'index.html') => audit(file, text).filter((f) => f.rule === 'status-dot')
+
+  it('글자 앞 ::before의 작은 유채색 원을 알린다 — warn이고 사용 문제가 아니라 취향이다(글자가 뜻을 전한다)', () => {
+    const css = '.status { font-size: 14px; }\n.status::before { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #16a34a; content: ""; }'
+    const findings = found(css, 'a.css')
+    expect(findings).toHaveLength(1)
+    expect(findings[0].severity).toBe('warn')
+    expect(findings[0].line).toBe(2)
+    expect(findings[0].fix).toMatch(/칩/)
+  })
+
+  it('토큰 사슬 색(var(--color-danger, #c8341f))·알약 반경(999px)·논리 크기 속성도 같은 꼴로 본다', () => {
+    const css = '.state[data-attention]::before { inline-size: 6px; block-size: 6px; border-radius: var(--radius-full, 999px); background: var(--kit-attention, var(--color-danger, #c8341f)); content: ""; }'
+    expect(found(css, 'a.css')).toHaveLength(1)
+  })
+
+  it('점 요소 바로 뒤에 글자가 오는 마크업을 알린다 — 마크업 줄에', () => {
+    const html = page({ css: '.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }', body: '<ul>\n<li><span class="dot"></span>배송 준비 중</li>\n</ul>' })
+    const findings = found(html)
+    expect(findings).toHaveLength(1)
+    expect(findings[0].line).toBe(2)
+  })
+
+  it('Tailwind의 작은 원(w-2 h-2 rounded-full bg-색) 뒤에 글자·식이 오면 알린다', () => {
+    const tsx = 'export const S = ({ s }) => (\n  <p className="flex items-center gap-1.5">\n    <span className="h-2 w-2 rounded-full bg-emerald-500" />\n    {s}\n  </p>\n)'
+    const findings = found(tsx, 'S.tsx')
+    expect(findings).toHaveLength(1)
+    expect(findings[0].line).toBe(3)
+    expect(found('export const S = () => (<span><span className="size-1.5 rounded-full bg-red-500"></span>취소됨</span>)', 'S.tsx')).toHaveLength(1)
+  })
+
+  it('모양(.dot)과 색(.dot--ok — 폴백 없는 변수)이 다른 규칙에 나뉘어 있어도 함께 본다(BEM 변형)', () => {
+    const html = page({
+      css: '.dot { display: inline-block; width: 7px; height: 7px; border-radius: 999px; }\n.dot--ok { background: var(--ok-art); }\n.dot--now { background: var(--title); }',
+      body: '<p><span class="st"><span class="dot dot--ok"></span>배달 완료</span></p>\n<p><span class="dot dot--now"></span>조리 중이에요</p>',
+    })
+    expect(found(html).map((f) => f.line)).toEqual([3, 4]) // <style> 세 줄 뒤의 마크업 두 줄
+    // 색이 없거나 회색 글자 변수(--color-text-tertiary)인 점은 가운뎃점이라 조용하다
+    const quiet = page({ css: '.sep { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--color-text-tertiary); }', body: '<p>18:42<span class="sep"></span>포장</p>' })
+    expect(found(quiet)).toEqual([])
+  })
+
+  it('CSS만 있을 때는 이름이 상태(status·state)인 점만 알린다 — 쓰는 곳을 모르는 .dot은 조용하다', () => {
+    expect(found('.status-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }', 'a.css')).toHaveLength(1)
+    expect(found('.dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }', 'a.css')).toEqual([])
+  })
+
+  it('무채색 점(메타 사이 가운뎃점)·큰 원(12px 이상)·떠 있는 점(absolute — 아이콘 위 배지·아바타 위 접속 표시)은 조용하다', () => {
+    expect(found('.meta::before { width: 4px; height: 4px; border-radius: 50%; background: #9e9e9e; content: ""; }', 'a.css')).toEqual([])
+    expect(found('.status::before { width: 12px; height: 12px; border-radius: 50%; background: #16a34a; content: ""; }', 'a.css')).toEqual([])
+    expect(found('.status::before { position: absolute; top: 0; right: 0; width: 8px; height: 8px; border-radius: 50%; background: #c8341f; content: ""; }', 'a.css')).toEqual([])
+  })
+
+  it('점이 상태가 아닌 자리는 조용하다 — 캐러셀 페이지 점·안 읽음 배지·스위치·라디오·타임라인 마디·차트 범례·목록 글머리', () => {
+    const dot = 'width: 8px; height: 8px; border-radius: 50%; background: #2563eb; content: "";'
+    for (const selector of ['.carousel-dot', '.pagination span::before', '.unread-badge::before', '.switch-thumb::before', '.radio-input:checked::before', '.timeline-item::before', '.chart-legend li::before', '.legend-swatch::before', 'ul.features li::before', '.step::before']) {
+      expect(found(`${selector} { ${dot} }`, 'a.css'), selector).toEqual([])
+    }
+    // 캐러셀 점 버튼 — 뒤에 글자가 아니라 다음 버튼이 온다
+    expect(found('export const D = () => (<div><button className="h-2 w-2 rounded-full bg-blue-500" aria-label="1번째" /><button className="h-2 w-2 rounded-full bg-gray-300" aria-label="2번째" /></div>)', 'D.tsx')).toEqual([])
+    // 차트 범례 — 조상의 이름이 범례다
+    expect(found('export const L = () => (<ul className="chart-legend"><li><span className="h-2.5 w-2.5 rounded-full bg-blue-500" />매출</li></ul>)', 'L.tsx')).toEqual([])
+    // 안 읽음 점 — 뒤에 글자가 아니라 블록(제목 묶음)이 온다
+    expect(found('export const N = () => (<li><span className="h-2 w-2 rounded-full bg-red-500" aria-label="안 읽음" /><div><b>새 주문</b></div></li>)', 'N.tsx')).toEqual([])
+  })
+
+  it('무시 주석이 있으면 건너뛴다', () => {
+    const css = '/* layout-audit-ignore: status-dot — 지도 범례의 노선 색 */\n.line-tag::before { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; content: ""; }'
+    expect(found(css, 'a.css')).toEqual([])
   })
 })

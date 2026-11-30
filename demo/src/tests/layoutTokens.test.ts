@@ -79,9 +79,22 @@ describe('layoutTokens — 원칙이 값에 들어 있다', () => {
     expect(TEXT.title / TEXT.body).toBeGreaterThanOrEqual(1.5)
   })
 
-  it('굵기는 3종, 반경은 3종 + 완전 둥근 것이다 (P2·P10)', () => {
-    expect(Object.keys(WEIGHT)).toHaveLength(3)
-    expect(Object.keys(RADIUS).filter((name) => name !== 'full')).toHaveLength(3)
+  it('굵기는 다섯 단계이고 앱 화면의 기본 네 단계(500·600·700·800)가 토큰에 있다 (P2, 2026-11-30 승인된 앱 화면 꼴)', () => {
+    expect(Object.values(WEIGHT)).toEqual([400, 500, 600, 700, 800])
+    expect(cssVar('--weight-medium')).toBe('500')
+    expect(cssVar('--weight-extrabold')).toBe('800')
+  })
+
+  it('반경은 역할로 다섯 + 완전 둥근 것이고, 앱 화면의 꼬리표 6·사진 12·흰 카드 16이 토큰에 있다 (P10)', () => {
+    expect(Object.keys(RADIUS).filter((name) => name !== 'full')).toHaveLength(5)
+    expect([RADIUS.tag, RADIUS.card, RADIUS.surface]).toEqual([6, 12, 16])
+  })
+
+  it('앱 화면의 이름 15·가격 17이 글자 단계에 있고, 단계는 작은 쪽부터 커진다', () => {
+    expect(TEXT.name).toBe(15)
+    expect(TEXT.price).toBe(17)
+    const steps = Object.values(TEXT)
+    expect([...steps].sort((a, b) => a - b)).toEqual(steps)
   })
 })
 

@@ -1,8 +1,84 @@
-/* screen-kit — 목록 부품: 목록 머리(개수 + 정렬)·상품 격자·상품 칸. screen-kit.css(바탕)와 함께 쓴다.
+/* screen-kit — 목록 부품: 분류 줄(그림 칸 + 이름)·목록 머리(개수 + 정렬)·상품 격자·상품 칸. screen-kit.css(바탕)와 함께 쓴다.
+ * 앱 화면이면 screen-kit-app.css(검색칸·칩 줄·구역 머리)도 함께 불러온다.
  *
- * 상자 없는 칸 — 테두리·그림자·바탕을 두지 않는다. 사진이 곧 칸이고 이름·가격은 흰 바탕 위에 바로 놓인다.
+ * 상자 없는 칸 — 테두리·그림자·바탕을 두지 않는다. 둥근 사진(12, 5:4)이 곧 칸이고 이름·가격은 바탕 위에 바로 놓인다.
  * 상 받은 서비스의 상품 목록은 카드 테두리·그림자가 중앙값 0개였다. 흰 카드 + 그림자 격자는 "상자의 반복"으로 읽힌다.
- * 가격은 주 글자색(국내 수상작 5곳 중 4곳), 색은 할인율 빨강 하나. 담기는 사진 오른쪽 아래 원 아이콘 버튼이다. */
+ * 글자는 굵게 — 이름 15/600, 가격 17/800(승인된 앱 화면 꼴). 가격은 주 글자색, 색은 굵은 빨강 할인율 하나.
+ * 순위·품절은 사진 위의 채운 칩이다(점이 아니다). 담기는 사진 오른쪽 아래 원 아이콘 버튼이다. */
+
+/* ---------------- 분류 줄 — 그림 칸(60, 모서리 16) + 이름. 화면의 색은 그림이 낸다 ----------------
+ * 그림은 layout-principles의 illustrations.ts(큰 칸에만 — 36). 고른 분류는 이름 굵기(800)와 주 글자색만 바꾼다 —
+ * 아래 정렬 칩 줄이 이미 채운 고름이라, 그림 칸까지 테두리·채움으로 고르면 두 줄이 모두 "선택"으로 읽힌다(한 줄에 채운 고름은 하나).
+ * 요청한 분류에 맞는 그림이 하나라도 없으면 그림을 바꾸거나 분류를 바꾸지 않는다 — 줄 전체를 그림 없는 칩 줄(.kit-chips)로 그리고,
+ * 정렬은 글자 버튼(.kit-list-sort)으로 내린다 */
+.kit-categories {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  display: grid;
+  grid-auto-columns: minmax(64px, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-1, 4px);
+  margin: 0;
+  padding: var(--space-5, 20px) calc(var(--_inline) - var(--space-2, 8px)) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.kit-categories::-webkit-scrollbar {
+  display: none;
+}
+
+.kit-category {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-2, 8px);
+  min-inline-size: 0;
+  inline-size: 100%;
+  padding: 0 0 var(--space-1, 4px);
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary, #525252);
+  font: inherit;
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-medium, 500);
+  line-height: var(--leading-tight, 1.3);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kit-category-art {
+  display: grid;
+  place-items: center;
+  inline-size: var(--kit-category-size, 60px);
+  block-size: var(--kit-category-size, 60px);
+  border-radius: var(--kit-category-radius, var(--radius-surface, 16px));
+  background: var(--color-canvas, #f3f3f3);
+}
+
+.kit-category[aria-pressed='true'],
+.kit-category[aria-selected='true'],
+.kit-category[aria-current='page'],
+.kit-category[aria-current='true'] {
+  color: var(--color-text, #1c1c1c);
+  font-weight: var(--weight-extrabold, 800);
+}
+
+.kit-category:focus-visible {
+  outline: none;
+}
+
+/* 링은 그림 칸에 — 이름까지 감싸면 줄 높이가 칸마다 달라 보인다 */
+.kit-category:focus-visible .kit-category-art {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* 분류 줄 바로 아래의 칩 줄(정렬) — 두 고름 줄 사이를 벌린다 */
+.kit-categories + .kit-chips {
+  margin-block-start: var(--space-6, 24px);
+}
 
 /* ---------------- 목록 머리 — 왼쪽 개수, 오른쪽 정렬 ---------------- */
 .kit-list-head {
@@ -13,6 +89,7 @@
   gap: var(--space-4, 16px);
   padding: var(--space-2, 8px) var(--_inline);
   font-size: var(--text-small, 14px);
+  font-weight: var(--weight-medium, 500);
   color: var(--color-text-secondary, #525252);
 }
 
@@ -22,7 +99,7 @@
 
 /* 개수의 숫자만 주 글자색 */
 .kit-list-count b {
-  font-weight: var(--weight-semibold, 600);
+  font-weight: var(--weight-bold, 700);
   font-variant-numeric: tabular-nums;
   color: var(--color-text, #1c1c1c);
 }
@@ -66,18 +143,22 @@
   min-inline-size: 0;
 }
 
-/* 사진 자리 — 담기 버튼·품절 표시의 기준점 */
+/* 사진 자리 — 담기 버튼·순위·품절 표시의 기준점. 메뉴·상품 사진은 5:4(--kit-cell-ratio), 모서리는 틀의 12 */
 .kit-cell-media {
   position: relative;
 }
 
-/* 이름 15/400 두 줄 말줄임 — 이름까지 굵으면 가격과 무게가 같아진다 */
+.kit-cell-media > .kit-frame {
+  --_ratio: var(--kit-frame-ratio, var(--kit-cell-ratio, 5 / 4));
+}
+
+/* 이름 15/600 두 줄 말줄임 — 가격(17/800)이 한 단계 앞에 선다 */
 .kit-cell-name {
   display: -webkit-box;
-  margin: var(--space-2, 8px) 0 0;
+  margin: var(--space-3, 12px) 0 0;
   overflow: hidden;
-  font-size: 15px;
-  font-weight: var(--weight-regular, 400);
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
   line-height: 1.4;
   color: var(--color-text, #1c1c1c);
   -webkit-box-orient: vertical;
@@ -108,15 +189,15 @@
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
-/* 가격 줄 — 할인율(빨강) + 판매가(16/700 주 글자색) + 정가(12 옅은 글자 취소선) */
+/* 가격 줄 — 할인율(굵은 빨강) + 판매가(17/800 주 글자색) + 정가(12 옅은 글자 취소선) */
 .kit-cell-price {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 var(--space-1, 4px);
-  margin: var(--space-1, 4px) 0 0;
-  font-size: var(--text-body, 16px);
-  font-weight: var(--weight-bold, 700);
+  margin: 2px 0 0;
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-extrabold, 800);
   line-height: var(--leading-tight, 1.3);
   font-variant-numeric: tabular-nums;
   color: var(--color-text, #1c1c1c);
@@ -128,16 +209,41 @@
 
 .kit-cell-original {
   font-size: var(--text-caption, 12px);
-  font-weight: var(--weight-regular, 400);
+  font-weight: var(--weight-medium, 500);
   color: var(--color-text-tertiary, #686868);
 }
 
-/* 보조 줄 하나(나오는 시각·한정 수량 같은 사실) — 12 옅은 글자 */
+/* 보조 줄 하나(나오는 시각·한정 수량 같은 사실) — 14/500 보조 글자. 남은 수량처럼 서둘러야 할 사실만 빨강 700(data-tone="danger") */
 .kit-cell-note {
   margin: var(--space-1, 4px) 0 0;
-  font-size: var(--text-caption, 12px);
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-medium, 500);
   line-height: var(--leading-body, 1.5);
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-secondary, #525252);
+}
+
+.kit-cell-note[data-tone='danger'] {
+  color: var(--color-danger, #c8341f);
+  font-weight: var(--weight-bold, 700);
+}
+
+/* 순위 칩 — 사진 왼쪽 위 검정 채운 네모(24, 모서리 6) + 흰 숫자 14/800 */
+.kit-cell-rank {
+  position: absolute;
+  inset-inline-start: var(--space-2, 8px);
+  inset-block-start: var(--space-2, 8px);
+  display: grid;
+  place-items: center;
+  min-inline-size: 24px;
+  block-size: 24px;
+  padding: 0 var(--space-1, 4px);
+  border-radius: var(--radius-tag, 6px);
+  background: var(--color-text, #1c1c1c);
+  color: var(--color-surface, #fff);
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-extrabold, 800);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 /* 담기 — 보이는 원은 36, 누르는 영역은 ::before로 44(사진 안쪽으로만 넓힌다) */
@@ -177,7 +283,8 @@
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
-/* 품절 — 같은 자리·같은 규격. 사진만 흐리게 + 사진 위 "품절", 글자는 옅은 글자색(흰 면 5.6:1이라 대비는 지킨다) */
+/* 품절 — 같은 자리·같은 규격. 사진만 흐리게 + 사진 가운데 채운 알약 "품절", 글자는 옅은 글자색(흰 면 5.6:1이라 대비는 지킨다).
+ * 다시 파는 날은 꼬리표로 적는다(내일 다시 팔아요) */
 .kit-cell-soldout .kit-frame {
   opacity: 0.45;
 }
@@ -190,18 +297,35 @@
 
 .kit-cell-flag {
   position: absolute;
-  inset-inline-start: var(--space-2, 8px);
-  inset-block-start: var(--space-2, 8px);
-  padding: 2px var(--space-2, 8px);
-  border-radius: 4px;
-  background: rgb(28 28 28 / 0.82);
-  color: #fff;
-  font-size: var(--text-caption, 12px);
-  font-weight: var(--weight-semibold, 600);
-  line-height: var(--leading-body, 1.5);
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-text, #1c1c1c);
+  color: var(--color-surface, #fff);
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-bold, 700);
+  line-height: 1;
+  white-space: nowrap;
+  translate: -50% -50%;
+}
+
+/* 오른쪽에서 왼쪽으로 쓰는 글에서도 가운데 — translate는 논리 방향이 없어 거꾸로 민다 */
+[dir='rtl'] .kit-cell-flag {
+  translate: 50% -50%;
 }
 
 @media (hover: hover) and (pointer: fine) {
+  /* 배경을 명시해 프로젝트의 전역 button:hover 배경이 분류 칸 전체에 새어 들지 않게 — 호버는 그림 칸만 어둡게 */
+  .kit-category:hover {
+    background: none;
+    color: var(--color-text, #1c1c1c);
+  }
+
+  .kit-category:hover .kit-category-art {
+    background: color-mix(in srgb, var(--color-canvas, #f3f3f3), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
+  }
+
   .kit-list-sort:hover {
     background: none;
     color: var(--color-text, #1c1c1c);

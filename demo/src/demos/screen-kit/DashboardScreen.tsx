@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import { PhotoFrame } from '@skills/screen-kit/assets/ScreenKit'
-import { AnswerHead, BarChart, Metrics, Periods } from '@skills/screen-kit/assets/ScreenKitDashboard'
+import { AppBar } from '@skills/screen-kit/assets/ScreenKitApp'
+import { AnswerHead, BarChart, Goal, Metrics, Periods } from '@skills/screen-kit/assets/ScreenKitDashboard'
+import { Icon } from '@skills/layout-principles/assets/Icon'
 import { photoSrc, type DishId } from '../../shared/dishes'
 import type { Lang } from '../../i18n'
 import { defineCopy, useDemoLang } from '../../demoLang'
+import { OwnerTabs } from './AppTabs'
 
-/* 사장님 매출 대시보드 — 답 머리 · 지표 줄 · 막대 줄 | 순위 목록 · 상자 없는 표.
+/* 사장님 매출 대시보드 — (휴대폰) 앱 머리 · 기간 칩 · 답 머리 · 목표 막대 · 회색 지표 칸 · 막대 줄 · 순위 목록 · 상자 없는 표 · 하단 탭 바.
+ * (넓은 틀) 사이트 머리 아래 같은 부품이 두 열 판으로. 막대의 값 글자는 가장 높은 막대와 지금 막대에만 둔다.
  * 견본 숫자는 이 한곳에 모았다. 합계는 막대 값의 합, 주문당 금액은 합계 ÷ 주문 수, 순위의 금액은 그릇 수 × 메뉴 가격,
  * 표의 금액은 메뉴 가격 × 수량에서 계산한다 — 지표·차트·표의 숫자가 서로 맞는다 */
 
@@ -18,9 +22,10 @@ const PHOTO: Record<MenuId, DishId> = { janchi: 'janchi', deulkkae: 'deulkkae', 
 /** 막대 값의 단위는 천 원. null은 아직 오지 않은 시간·쉬는 날 */
 const PERIODS: Record<
   PeriodId,
-  { bars: (number | null)[]; emphasis: number; orders: number; previous: { total: number; orders: number }; bowls: Record<MenuId, number> }
+  { bars: (number | null)[]; emphasis: number; goal: number; orders: number; previous: { total: number; orders: number }; bowls: Record<MenuId, number> }
 > = {
   today: {
+    goal: 1500000,
     bars: [98, 236, 204, 86, 44, 52, 214, 350, null, null, null], // 11시 ~ 21시, 지금 18시
     emphasis: 7,
     orders: 148,
@@ -28,6 +33,7 @@ const PERIODS: Record<
     bowls: { janchi: 38, deulkkae: 27, bibim: 24, mandu: 22 },
   },
   week: {
+    goal: 6000000,
     bars: [1046, null, 982, 1108, 1284, null, null], // 월 ~ 일, 화요일 휴무, 오늘 금요일
     emphasis: 4,
     orders: 512,
@@ -35,6 +41,7 @@ const PERIODS: Record<
     bowls: { janchi: 131, deulkkae: 96, bibim: 88, mandu: 79 },
   },
   month: {
+    goal: 26000000,
     bars: [6210, 5840, 6030, 4420], // 1~8일, 9~15일, 16~22일, 23~27일
     emphasis: 3,
     orders: 2604,
@@ -66,8 +73,14 @@ const COPY = defineCopy({
     who: '김국수 사장님',
     periodLabel: '기간',
     periods: { today: '오늘', week: '이번 주', month: '이번 달' } as Record<PeriodId, string>,
+    switchShop: '가게 바꾸기',
+    alerts: (n: number) => `알림, 새 소식 ${n}개`,
+    settings: '설정',
+    goalLeft: (amount: string) => `목표까지 ${amount} 남았어요`,
+    goalDone: '목표를 채웠어요',
+    goalName: (goal: string, percent: number) => `목표 ${goal}의 ${percent}%`,
     answer: {
-      today: '오늘 매출 · 11월 27일 금요일',
+      today: '오늘 매출 · 18:42 기준',
       week: '이번 주 매출 · 11월 23일 ~ 27일',
       month: '이번 달 매출 · 11월 1일 ~ 27일',
     } as Record<PeriodId, string>,
@@ -76,12 +89,12 @@ const COPY = defineCopy({
     signed: (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toLocaleString('ko-KR')}원`,
     metricOrders: '주문',
     metricAverage: '주문당 금액',
-    metricWaiting: '지금 픽업 대기',
+    metricWaiting: '픽업 대기',
     metricSoldOut: '품절',
     count: (n: number) => `${n.toLocaleString('ko-KR')}건`,
     previousCount: (period: PeriodId, n: number) => `${period === 'month' ? '지난달' : '지난주'} ${n.toLocaleString('ko-KR')}건`,
     previousWon: (period: PeriodId, n: number) => `${period === 'month' ? '지난달' : '지난주'} ${n.toLocaleString('ko-KR')}원`,
-    longest: (minutes: number) => `가장 오래 기다린 주문 ${minutes}분`,
+    longest: (minutes: number) => `${minutes}분째 기다리는 주문`,
     items: (n: number) => `${n}개`,
     soldOutName: '메밀국수',
     chartTitle: { today: '시간대별 매출', week: '요일별 매출', month: '주별 매출' } as Record<PeriodId, string>,
@@ -100,7 +113,7 @@ const COPY = defineCopy({
     now: { today: '지금', week: '오늘', month: '이번 주' } as Record<PeriodId, string>,
     chartLabel: (title: string, parts: string[]) => `${title} 막대 그래프, 단위 천 원. ${parts.join(', ')}`,
     noData: '없음',
-    rankTitle: '잘 나간 메뉴',
+    rankTitle: '많이 팔린 메뉴',
     menu: { janchi: '잔치국수', deulkkae: '들깨 칼국수', bibim: '비빔국수', mandu: '손만두' } as Record<MenuId, string>,
     bowls: (n: number) => `${n.toLocaleString('ko-KR')}그릇`,
     ordersTitle: '최근 주문',
@@ -115,8 +128,14 @@ const COPY = defineCopy({
     who: 'Owner: Alex Kim',
     periodLabel: 'Period',
     periods: { today: 'Today', week: 'This week', month: 'This month' } as Record<PeriodId, string>,
+    switchShop: 'Switch shop',
+    alerts: (n: number) => `Notifications, ${n} new`,
+    settings: 'Settings',
+    goalLeft: (amount: string) => `${amount} to go`,
+    goalDone: 'Goal reached',
+    goalName: (goal: string, percent: number) => `${percent}% of the ${goal} goal`,
     answer: {
-      today: 'Sales today · Fri, Nov 27',
+      today: 'Sales today · as of 6:42 PM',
       week: 'Sales this week · Nov 23 – 27',
       month: 'Sales this month · Nov 1 – 27',
     } as Record<PeriodId, string>,
@@ -130,7 +149,7 @@ const COPY = defineCopy({
     count: (n: number) => n.toLocaleString('en-US'),
     previousCount: (period: PeriodId, n: number) => `${period === 'month' ? 'Last month' : 'Last week'} ${n.toLocaleString('en-US')}`,
     previousWon: (period: PeriodId, n: number) => `${period === 'month' ? 'Last month' : 'Last week'} ₩${n.toLocaleString('en-US')}`,
-    longest: (minutes: number) => `Longest wait ${minutes} min`,
+    longest: (minutes: number) => `One order waiting ${minutes} min`,
     items: (n: number) => `${n} item${n === 1 ? '' : 's'}`,
     soldOutName: 'Cold soba',
     chartTitle: { today: 'Sales by hour', week: 'Sales by day', month: 'Sales by week' } as Record<PeriodId, string>,
@@ -173,7 +192,7 @@ const chartParts = ({ lang, period }: { lang: Lang; period: PeriodId }) => {
   })
 }
 
-export const DashboardScreen = () => {
+export const DashboardScreen = ({ frame = 'phone' }: { frame?: 'phone' | 'wide' }) => {
   const lang = useDemoLang()
   const t = COPY[lang]
   const [period, setPeriod] = useState<PeriodId>('today')
@@ -183,41 +202,84 @@ export const DashboardScreen = () => {
   const diff = total - data.previous.total
   const percent = ((diff / data.previous.total) * 100).toFixed(1)
   const waiting = ORDERS.filter((order) => order.status === 'ready').length
+  const goalPercent = Math.round((total / data.goal) * 100)
+  const phone = frame === 'phone'
+
+  const periods = (
+    <Periods
+      label={t.periodLabel}
+      value={period}
+      onChange={(value) => setPeriod(value as PeriodId)}
+      options={(['today', 'week', 'month'] as const).map((id) => ({ value: id, label: t.periods[id] }))}
+    />
+  )
 
   return (
-    <div className="kit-screen skd-site">
-      <header className="skd-site-head">
-        <div className="skd-site-inner">
-          <span className="skd-logo">{t.shop}</span>
-          <nav className="skd-site-nav" aria-label={t.siteLabel}>
-            {t.site.map((item, index) => (
-              <a key={item} href="#/screen-kit" aria-current={index === 0 ? 'page' : undefined}>
-                {item}
-              </a>
-            ))}
-          </nav>
-          <span className="skd-who">{t.who}</span>
-        </div>
-      </header>
+    <div className={phone ? 'kit-screen kit-app skd-app' : 'kit-screen skd-site'}>
+      {phone ? (
+        <>
+          <AppBar
+            title={
+              <button type="button" className="skd-shop-switch" aria-label={`${t.shop}, ${t.switchShop}`}>
+                {t.shop}
+                <Icon name="chevron-down" size={20} strokeWidth={2.25} />
+              </button>
+            }
+            size="sub"
+            actions={
+              <>
+                <button type="button" className="kit-icon-button" aria-label={t.alerts(3)}>
+                  <Icon name="bell" />
+                  <span className="kit-count" aria-hidden="true">
+                    3
+                  </span>
+                </button>
+                <button type="button" className="kit-icon-button" aria-label={t.settings}>
+                  <Icon name="settings" />
+                </button>
+              </>
+            }
+          />
+          {periods}
+        </>
+      ) : (
+        <header className="skd-site-head">
+          <div className="skd-site-inner">
+            <span className="skd-logo">{t.shop}</span>
+            <nav className="skd-site-nav" aria-label={t.siteLabel}>
+              {t.site.map((item, index) => (
+                <a key={item} href="#/screen-kit" aria-current={index === 0 ? 'page' : undefined}>
+                  {item}
+                </a>
+              ))}
+            </nav>
+            <span className="skd-who">{t.who}</span>
+          </div>
+        </header>
+      )}
 
-      <div className="skd-site-inner skd-flush">
+      <div className={phone ? undefined : 'skd-site-inner skd-flush'}>
         <AnswerHead
           level={2}
           label={t.answer[period]}
           value={t.won(total)}
           compare={
             <>
-              {t.compareWith[period]} <b>{t.signed(diff)}</b> ({percent}%)
+              <b data-trend={diff >= 0 ? 'up' : 'down'}>
+                <Icon name="arrow-up" size={16} strokeWidth={2.75} className={diff >= 0 ? undefined : 'skd-flip'} />
+                {t.signed(diff)} ({percent}%)
+              </b>{' '}
+              {t.compareWith[period]}
             </>
           }
-          aside={
-            <Periods
-              label={t.periodLabel}
-              value={period}
-              onChange={(value) => setPeriod(value as PeriodId)}
-              options={(['today', 'week', 'month'] as const).map((id) => ({ value: id, label: t.periods[id] }))}
-            />
-          }
+          aside={phone ? undefined : periods}
+        />
+
+        <Goal
+          label={total >= data.goal ? t.goalDone : t.goalLeft(t.won(data.goal - total))}
+          value={`${goalPercent}%`}
+          ratio={total / data.goal}
+          name={t.goalName(t.won(data.goal), goalPercent)}
         />
 
         <Metrics
@@ -228,7 +290,7 @@ export const DashboardScreen = () => {
               value: t.won(Math.round(total / data.orders)),
               sub: t.previousWon(period, Math.round(data.previous.total / data.previous.orders)),
             },
-            { label: t.metricWaiting, value: t.count(waiting), sub: t.longest(6) },
+            { label: t.metricWaiting, value: t.count(waiting), sub: t.longest(6), tone: 'danger' },
             { label: t.metricSoldOut, value: t.items(1), sub: t.soldOutName },
           ]}
         />
@@ -261,7 +323,8 @@ export const DashboardScreen = () => {
             <ol className="kit-ranks">
               {RANKED.map((id) => (
                 <li key={id} className="kit-rank">
-                  <PhotoFrame src={photoSrc(PHOTO[id])} alt="" width={56} height={56} />
+                  <span className="kit-rank-number">{RANKED.indexOf(id) + 1}</span>
+                  <PhotoFrame src={photoSrc(PHOTO[id])} alt="" width={48} height={48} />
                   <span className="kit-rank-text">
                     <span className="kit-rank-name">{t.menu[id]}</span>
                     <span className="kit-rank-sub">{t.bowls(data.bowls[id])}</span>
@@ -310,6 +373,7 @@ export const DashboardScreen = () => {
           </section>
         </div>
       </div>
+      {phone && <OwnerTabs current="home" />}
     </div>
   )
 }

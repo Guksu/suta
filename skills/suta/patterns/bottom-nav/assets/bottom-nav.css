@@ -1,11 +1,11 @@
 /* bottom-nav — 하단 탭 바(GNB). 화면 아래에 붙고, 홈 표시줄(안전 영역)만큼 아래를 더 비운다.
  * 커스터마이즈: --bottom-nav-height, --bottom-nav-bg, --bottom-nav-line, --bottom-nav-color, --bottom-nav-current,
  *              --bottom-nav-badge-bg, --bottom-nav-max-width, --bottom-nav-z, --bottom-nav-duration.
- * 본문은 탭 바에 가리지 않게 아래를 비운다: padding-bottom: calc(var(--bottom-nav-height, 56px) + env(safe-area-inset-bottom)).
+ * 본문은 탭 바에 가리지 않게 아래를 비운다: padding-bottom: calc(var(--bottom-nav-height, 60px) + env(safe-area-inset-bottom)).
  * env()가 0이 아니려면 viewport 메타에 viewport-fit=cover가 있어야 한다. */
 
 .bottom-nav {
-  --_height: var(--bottom-nav-height, 56px);
+  --_height: var(--bottom-nav-height, 60px);
   --_color: var(--bottom-nav-color, #686868);
   --_current: var(--bottom-nav-current, #1c1c1c);
   --_duration: var(--bottom-nav-duration, var(--motion-duration-base, 250ms));
@@ -58,16 +58,18 @@
   padding-inline: 2px;
   color: var(--_color);
   font-size: 12px;
+  /* 라벨도 600 — 400 라벨은 아이콘 아래에서 흐려 보인다(승인된 앱 화면 꼴, 2026-11-30) */
+  font-weight: var(--weight-semibold, 600);
   line-height: 1.2;
   text-decoration: none;
   word-break: keep-all;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 현재 탭 — 색과 굵기를 함께 바꾼다(색만 바꾸면 색을 구별하기 어려운 사람이 알아보지 못한다) */
+/* 현재 탭 — 색과 굵기를 함께 바꾼다(색만 바꾸면 색을 구별하기 어려운 사람이 알아보지 못한다). 채운 아이콘(currentIcon)을 함께 쓴다 */
 .bottom-nav-link[aria-current='page'] {
   color: var(--_current);
-  font-weight: 600;
+  font-weight: var(--weight-bold, 700);
 }
 
 .bottom-nav-link:focus-visible {

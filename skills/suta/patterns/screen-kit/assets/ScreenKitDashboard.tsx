@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import './screen-kit.css'
+import './screen-kit-app.css'
 import './screen-kit-dashboard.css'
 
 /* screen-kit 대시보드 부품의 얇은 React 래퍼 — 마크업과 접근성 연결만 한다. 모양은 CSS가 정한다.
@@ -11,9 +12,9 @@ import './screen-kit-dashboard.css'
 type AnswerHeadProps = {
   /** 무엇의 값인가 — 화면의 제목(h1)이 된다. "오늘 매출 · 11월 27일 금요일" */
   label: ReactNode
-  /** 화면이 답하는 값 하나 — 56/700 */
+  /** 화면이 답하는 값 하나 — 40/800(넓은 화면 56) */
   value: ReactNode
-  /** 비교 한 줄 — 무엇과 비교했는지 + 차이. 차이는 <b>로 */
+  /** 비교 한 줄 — 무엇과 비교했는지 + 차이. 차이는 <b data-trend="up|down">으로(늘면 초록·줄면 빨강, 부호·화살표를 함께) */
   compare?: ReactNode
   /** 오른쪽 — 기간 고르기(Periods) 등 */
   aside?: ReactNode
@@ -47,32 +48,61 @@ type PeriodsProps = {
   className?: string
 }
 
-/** 알약 글자 버튼 묶음 — 고른 것은 aria-pressed + 옅은 바탕 + 굵게 */
+/** 채운 칩 줄 — 고른 것은 aria-pressed + 검정 채움 + 흰 글자(screen-kit-app.css .kit-chip) */
 export const Periods = ({ label, options, value, onChange, className }: PeriodsProps) => (
-  <div className={className ? `kit-periods ${className}` : 'kit-periods'} role="group" aria-label={label}>
+  <div className={className ? `kit-chips kit-periods ${className}` : 'kit-chips kit-periods'} role="group" aria-label={label}>
     {options.map((option) => (
-      <button key={option.value} type="button" className="kit-period" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
+      <button key={option.value} type="button" className="kit-chip kit-period" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
         {option.label}
       </button>
     ))}
   </div>
 )
 
-/* ---------------- 지표 줄 ---------------- */
+/* ---------------- 목표 막대 ---------------- */
 
-type MetricsProps = {
-  items: { label: ReactNode; value: ReactNode; sub?: ReactNode }[]
+type GoalProps = {
+  /** 막대 위 왼쪽 한 줄 — "목표까지 216,000원 남았어요" */
+  label: ReactNode
+  /** 오른쪽 굵은 값 — "86%" */
+  value: ReactNode
+  /** 채움 비율(0~1, 넘으면 자른다) */
+  ratio: number
+  /** 막대 그림의 이름 — 값을 말하는 문장("목표 1,500,000원의 86%") */
+  name: string
   className?: string
 }
 
-/** 정의 목록 — 칸마다 라벨(dt) → 값 → 보조(dd 둘) */
+export const Goal = ({ label, value, ratio, name, className }: GoalProps) => (
+  <div className={className ? `kit-goal ${className}` : 'kit-goal'}>
+    <p className="kit-goal-line">
+      <span>{label}</span>
+      <b>{value}</b>
+    </p>
+    <div className="kit-goal-bar" role="img" aria-label={name} style={{ '--kit-goal-value': String(Math.min(1, Math.max(0, ratio))) } as CSSProperties} />
+  </div>
+)
+
+/* ---------------- 지표 칸 ---------------- */
+
+type MetricsProps = {
+  /** tone="danger" — 손봐야 할 보조 줄만 빨강 굵게(대기 초과 등) */
+  items: { label: ReactNode; value: ReactNode; sub?: ReactNode; tone?: 'danger' }[]
+  className?: string
+}
+
+/** 정의 목록 — 칸마다 라벨(dt) → 값 → 보조(dd 둘). 회색 채움 칸이다 */
 export const Metrics = ({ items, className }: MetricsProps) => (
   <dl className={className ? `kit-metrics ${className}` : 'kit-metrics'}>
     {items.map((item, index) => (
       <div key={index} className="kit-metric">
         <dt>{item.label}</dt>
         <dd className="kit-metric-value">{item.value}</dd>
-        {item.sub && <dd className="kit-metric-sub">{item.sub}</dd>}
+        {item.sub && (
+          <dd className="kit-metric-sub" data-tone={item.tone}>
+            {item.sub}
+          </dd>
+        )}
       </div>
     ))}
   </dl>
@@ -89,6 +119,16 @@ export const barShare = ({ values }: { values: (number | null)[] }) => {
   return values.map((value) => (value === null ? null : max > 0 ? Math.max(0, value) / max : 0))
 }
 
+/**
+ * 값 글자를 둘 칸 — 가장 높은 칸(같으면 첫 칸)과 강조한 칸(지금·오늘)만. 막대마다 값을 붙이면 어수선하고,
+ * 화면이 묻는 것은 "언제가 가장 많았나"와 "지금은 얼마인가"다. 나머지는 축과 막대 높이가 말한다. 값이 없는 칸(null)은 늘 false.
+ */
+export const chartValueMarks = ({ values, emphasis }: { values: (number | null)[]; emphasis?: number }) => {
+  const max = Math.max(0, ...values.map((value) => value ?? 0))
+  const top = max > 0 ? values.findIndex((value) => value === max) : -1
+  return values.map((value, index) => value !== null && (index === top || index === emphasis))
+}
+
 type BarChartProps = {
   /** 그림의 이름 — 값을 말하는 문장. "시간대별 매출, 단위 천 원. 11시 98, 12시 236, …, 18시 350이 가장 많다" */
   label: string
@@ -97,12 +137,15 @@ type BarChartProps = {
   emphasis?: number
   /** 막대 위 값 글자 — 기본은 숫자 그대로 */
   format?: (value: number) => string
+  /** 값 글자를 둘 칸 — 'key'(기본: 가장 높은 칸과 강조한 칸)·'all'(모든 칸, 칸이 5개 이하일 때) */
+  values?: 'key' | 'all'
   className?: string
 }
 
-/** role="img" 하나 — 안쪽 글자(값·축)는 보이는 그림의 일부이고, 낭독은 label이 맡는다 */
-export const BarChart = ({ label, data, emphasis, format = String, className }: BarChartProps) => {
+/** role="img" 하나 — 안쪽 글자(값·축)는 보이는 그림의 일부이고, 낭독은 label이 맡는다(모든 값을 label에 적는다) */
+export const BarChart = ({ label, data, emphasis, format = String, values = 'key', className }: BarChartProps) => {
   const shares = barShare({ values: data.map((item) => item.value) })
+  const marks = chartValueMarks({ values: data.map((item) => item.value), emphasis })
   return (
     <div className={className ? `kit-chart ${className}` : 'kit-chart'} role="img" aria-label={label}>
       {data.map((item, index) => {
@@ -115,7 +158,7 @@ export const BarChart = ({ label, data, emphasis, format = String, className }: 
             data-emphasis={index === emphasis ? '' : undefined}
             style={{ '--kit-chart-value': String(share ?? 0) } as CSSProperties}
           >
-            {item.value !== null && <span className="kit-chart-value">{format(item.value)}</span>}
+            {item.value !== null && <span className="kit-chart-value">{values === 'all' || marks[index] ? format(item.value) : ''}</span>}
             <span className="kit-chart-bar" />
             <span className="kit-chart-label">{item.label}</span>
           </div>

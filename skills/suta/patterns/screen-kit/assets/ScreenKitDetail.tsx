@@ -145,12 +145,14 @@ type ActionBarProps = {
   disabled?: boolean
   /** 창에 고정(position: fixed) — 본문 끝에 <div className="kit-actionbar-space" />를 둔다. 기본은 sticky */
   fixed?: boolean
+  /** center — 합계를 행동 이름에 넣은 한 줄("2개 · 14,500원 주문하기")을 가운데에 */
+  align?: 'center'
   className?: string
 }
 
 /** 화면의 맨 끝 요소로 둔다 — sticky라 스크롤하는 동안 아래에 붙고, 끝에서는 마지막 내용 아래 제자리로 온다 */
-export const ActionBar = ({ label, total, onClick, type = 'button', disabled, fixed, className }: ActionBarProps) => (
-  <div className={className ? `kit-actionbar ${className}` : 'kit-actionbar'} data-fixed={fixed ? '' : undefined}>
+export const ActionBar = ({ label, total, onClick, type = 'button', disabled, fixed, align, className }: ActionBarProps) => (
+  <div className={className ? `kit-actionbar ${className}` : 'kit-actionbar'} data-fixed={fixed ? '' : undefined} data-align={align}>
     <button type={type} className="kit-button" onClick={onClick} disabled={disabled}>
       <span>{label}</span>
       {total !== undefined && <span className="kit-actionbar-total"> {total}</span>}

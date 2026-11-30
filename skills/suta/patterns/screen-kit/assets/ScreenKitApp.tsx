@@ -1,0 +1,204 @@
+import { useId, type ReactNode } from 'react'
+import './screen-kit.css'
+import './screen-kit-app.css'
+
+/* screen-kit 앱 화면 부품의 얇은 React 래퍼 — 마크업과 접근성 연결만 한다. 모양은 CSS(screen-kit-app.css)가 정한다.
+ * 흰 둥근 카드(.kit-card)·카드 머리(.kit-card-head)·꼬리표(.kit-tag)·큰 상태 글자(.kit-state-title)·행동 버튼 줄(.kit-actions)은
+ * 마크업이 짧아 래퍼 없이 클래스로 쓴다(PATTERN.md).
+ * 분류 줄(CategoryRow)은 목록 CSS(screen-kit-list.css)의 부품이다 — 그 파일을 함께 불러온다. */
+
+/* ---------------- 앱 머리 ---------------- */
+
+type AppBarProps = {
+  /** 쪽 제목 — 24/800. 가게 이름 + 꺾쇠처럼 버튼을 넣어도 된다 */
+  title: ReactNode
+  /** 제목 앞 — 들어온 화면의 뒤로 버튼(.kit-icon-button) */
+  leading?: ReactNode
+  /** 오른쪽 아이콘 버튼들(.kit-icon-button) */
+  actions?: ReactNode
+  /** 탭의 첫 화면이면 page(24/800), 뒤로 버튼이 있는 들어온 화면이면 sub(20/800) */
+  size?: 'page' | 'sub'
+  /** 화면의 첫 제목이면 1(기본) */
+  level?: 1 | 2
+  className?: string
+}
+
+export const AppBar = ({ title, leading, actions, size = 'page', level = 1, className }: AppBarProps) => {
+  const Heading = level === 1 ? 'h1' : 'h2'
+  return (
+    <header className={className ? `kit-appbar ${className}` : 'kit-appbar'}>
+      {leading}
+      <Heading className="kit-appbar-title" data-size={size === 'sub' ? 'sub' : undefined}>
+        {title}
+      </Heading>
+      {actions}
+    </header>
+  )
+}
+
+/* ---------------- 채운 칩 줄 ---------------- */
+
+type ChipOption = { value: string; label: ReactNode; icon?: ReactNode }
+
+type ChipRowProps = {
+  /** 묶음 이름 — "주문 거르기"·"정렬" */
+  label: string
+  options: ChipOption[]
+  value: string
+  onChange: (value: string) => void
+  /** 줄 끝이 아닌 앞에 두는 버튼(필터 시트 열기 등) — 고름이 아니라 행동이라 aria-pressed가 없다 */
+  leading?: ReactNode
+  className?: string
+}
+
+/** 고른 칩은 aria-pressed + 검정 채움 + 흰 글자. 한 화면 위쪽에 채운 고름 줄은 하나다 */
+export const ChipRow = ({ label, options, value, onChange, leading, className }: ChipRowProps) => (
+  <div className={className ? `kit-chips ${className}` : 'kit-chips'} role="group" aria-label={label}>
+    {leading}
+    {options.map((option) => (
+      <button key={option.value} type="button" className="kit-chip" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
+        {option.icon}
+        {option.label}
+      </button>
+    ))}
+  </div>
+)
+
+/* ---------------- 검색칸 ---------------- */
+
+const SearchIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+)
+
+type SearchFieldProps = {
+  /** 입력칸의 이름 — 보이지 않는 라벨(돋보기와 안내 문구가 보이는 단서다) */
+  label: string
+  placeholder?: string
+  value: string
+  onChange: (value: string) => void
+  onSubmit?: () => void
+  className?: string
+}
+
+export const SearchField = ({ label, placeholder, value, onChange, onSubmit, className }: SearchFieldProps) => (
+  <label className={className ? `kit-search ${className}` : 'kit-search'}>
+    <SearchIcon />
+    <span className="kit-sr">{label}</span>
+    <input
+      className="kit-search-input"
+      type="search"
+      enterKeyHint="search"
+      placeholder={placeholder}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') onSubmit?.()
+      }}
+    />
+  </label>
+)
+
+/* ---------------- 그림 분류 줄 ---------------- */
+
+type CategoryRowProps = {
+  label: string
+  /** art — illustrations.ts의 그림(36). 요청한 분류에 맞는 그림이 하나라도 없으면 이 줄 대신 ChipRow를 쓴다 */
+  options: { value: string; label: ReactNode; art: ReactNode }[]
+  value: string
+  onChange: (value: string) => void
+  className?: string
+}
+
+/** 고른 분류는 이름 굵기와 주 글자색만 — 그림 칸은 그대로다(아래 정렬 칩 줄이 채운 고름이다) */
+export const CategoryRow = ({ label, options, value, onChange, className }: CategoryRowProps) => (
+  <div className={className ? `kit-categories ${className}` : 'kit-categories'} role="group" aria-label={label}>
+    {options.map((option) => (
+      <button key={option.value} type="button" className="kit-category" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
+        <span className="kit-category-art" aria-hidden="true">
+          {option.art}
+        </span>
+        {option.label}
+      </button>
+    ))}
+  </div>
+)
+
+/* ---------------- 상태 칩 ---------------- */
+
+type StateChipProps = {
+  children: ReactNode
+  /** 손봐야 할 것·되돌린 것(취소·실패·대기 초과)만 danger — 빨강 글자 */
+  tone?: 'danger'
+  className?: string
+}
+
+/** 점 없이 채운 작은 칩 + 글자. 상태의 뜻은 글자가 전한다 */
+export const StateChip = ({ children, tone, className }: StateChipProps) => (
+  <span className={className ? `kit-state ${className}` : 'kit-state'} data-tone={tone}>
+    {children}
+  </span>
+)
+
+/* ---------------- 진행 단계 ---------------- */
+
+export type StepState = 'done' | 'current' | 'todo'
+
+/** 단계마다 지남·지금·남음. current가 -1이면 시작 전(모두 todo), count 이상이면 끝난 뒤(모두 done) */
+export const stepStates = ({ count, current }: { count: number; current: number }): StepState[] =>
+  Array.from({ length: Math.max(0, count) }, (_, index) => (index < current ? 'done' : index === current ? 'current' : 'todo'))
+
+type StepsProps = {
+  /** 목록의 이름 — "주문 진행" */
+  label: string
+  steps: ReactNode[]
+  /** 지금 단계의 위치(0부터) */
+  current: number
+  /** 지난 단계에 덧붙이는 낭독 글자 — 기본 "완료" */
+  doneLabel?: string
+  className?: string
+}
+
+export const Steps = ({ label, steps, current, doneLabel = '완료', className }: StepsProps) => {
+  const states = stepStates({ count: steps.length, current })
+  return (
+    <ol className={className ? `kit-steps ${className}` : 'kit-steps'} aria-label={label}>
+      {steps.map((step, index) => (
+        <li key={index} className="kit-step" data-state={states[index]} aria-current={states[index] === 'current' ? 'step' : undefined}>
+          {step}
+          {states[index] === 'done' && <span className="kit-sr"> {doneLabel}</span>}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/* ---------------- 사진 줄 ---------------- */
+
+type ItemRowProps = {
+  /** PhotoFrame(alt="" — 이름이 옆 글자로 있다) */
+  media: ReactNode
+  name: ReactNode
+  sub?: ReactNode
+  /** 오른쪽 값(금액) — 17/800 */
+  value?: ReactNode
+  className?: string
+}
+
+export const ItemRow = ({ media, name, sub, value, className }: ItemRowProps) => {
+  const nameId = useId()
+  return (
+    <div className={className ? `kit-item ${className}` : 'kit-item'} aria-labelledby={nameId} role="group">
+      {media}
+      <span className="kit-item-text">
+        <span id={nameId} className="kit-item-name">
+          {name}
+        </span>
+        {sub && <span className="kit-item-sub">{sub}</span>}
+      </span>
+      {value !== undefined && <span className="kit-item-value">{value}</span>}
+    </div>
+  )
+}
