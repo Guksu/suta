@@ -98,6 +98,40 @@ describe('auditLayout — 상자 안 상자 (nested-card)', () => {
     expect(rules(audit('a.css', css))).toEqual([])
   })
 
+  it('작은 표시(높이 28px 이하)와 알약 모양(반경이 높이의 절반 이상)은 상자로 보지 않는다 — 주문 바 버튼 안의 개수 배지(0.25 시험 실행 홈)', () => {
+    const html = [
+      '<style>',
+      '  .order { min-height: 56px; border-radius: 16px; background: #1c1c1c; color: #fff; }',
+      '  .order .count { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: #fff; }',
+      '  .chip { height: 44px; border-radius: 22px; }',
+      '  .chip span { height: 36px; padding: 0 16px; border-radius: 18px; background: #f2f3f5; }',
+      '  .card { border-radius: 16px; background: #fff; }',
+      '  .card .flag { height: 1.5rem; border-radius: 6px; background: #f2f3f5; }',
+      '  .card .mark { block-size: 20px; border-radius: 4px; background: #eee; }',
+      '</style>',
+      '<div class="card">',
+      '  <button class="order" type="button"><span class="count">2</span><span><span class="sum">14,500원</span> 주문하기</span></button>',
+      '  <span class="flag">멸치 육수</span><span class="mark">1</span>',
+      '</div>',
+    ].join('\n')
+    expect(audit('index.html', html).filter((f) => f.rule === 'nested-card')).toEqual([])
+
+    const tsx = `const C = () => (\n  <div className="rounded-2xl bg-white p-5">\n    <span className="h-6 rounded-md bg-gray-100 px-2">포장 할인</span>\n  </div>\n)`
+    expect(rules(audit('C.tsx', tsx))).not.toContain('nested-card')
+  })
+
+  it('작지 않은 안쪽 상자는 여전히 잡는다 — 카드 안 회색 패널·높이가 있는 둥근 상자', () => {
+    const css = [
+      '.card { border-radius: 16px; background: #fff; }',
+      '.card .panel { min-height: 64px; padding: 16px; border-radius: 12px; background: #f3f3f3; }',
+      '.card .row { height: 48px; border-radius: 8px; border: 1px solid #e6e6e6; }',
+    ].join('\n')
+    expect(audit('a.css', css).filter((f) => f.rule === 'nested-card').map((f) => f.line)).toEqual([2, 3])
+
+    const tsx = `const C = () => (\n  <div className="rounded-2xl bg-white p-5">\n    <div className="h-16 rounded-xl bg-gray-100 p-4">합계</div>\n  </div>\n)`
+    expect(audit('C.tsx', tsx).filter((f) => f.rule === 'nested-card').map((f) => f.line)).toEqual([3])
+  })
+
   it('형제 상자와 한 겹 카드는 조용하다', () => {
     const text = `const L = () => (\n  <ul className="flex flex-col gap-4">\n    <li className="rounded-xl border p-4">하나</li>\n    <li className="rounded-xl border p-4">둘</li>\n  </ul>\n)`
     expect(rules(audit('L.tsx', text))).not.toContain('nested-card')
@@ -163,7 +197,7 @@ describe('auditLayout — 강조와 효과 (effect-overuse·gradient-text)', () 
 })
 
 describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing 척도)', () => {
-  it('글자 크기 9종 이상, 굵기 5종 이상, 반경 4종 이상(0·50%·알약 제외)이면 파일마다 한 번 warn — 앱 화면의 기본 꼴은 글자 8단계(12·14·15·16·17·20·24·40)·굵기 4단계(500·600·700·800)다', () => {
+  it('글자 크기 9종 이상, 굵기 5종 이상, 토큰 밖 값이 섞인 반경 4종 이상(0·50%·알약 제외)이면 파일마다 한 번 warn — 앱 화면의 기본 꼴은 글자 8단계(12·14·15·16·17·20·24·40)·굵기 4단계(500·600·700·800)다', () => {
     const sizes = [12, 13, 14, 15, 16, 17, 20, 24, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`)
     const weights = [400, 500, 600, 700, 800].map((w, i) => `.w${i} { font-weight: ${w}; }`)
     const radii = ['4px', '8px', '12px', '16px', '50%', '999px', '0'].map((r, i) => `.r${i} { border-radius: ${r}; }`)
@@ -176,6 +210,41 @@ describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing
     expect(fewer).not.toContain('font-size-variety')
     expect(fewer).not.toContain('font-weight-variety')
     expect(fewer).not.toContain('radius-variety')
+  })
+
+  it('반경 토큰(6·8·12·16·24)만 쓰면 다섯 종이어도 조용하다 — 승인된 앱 화면 꼴은 6·12·16 + 알약, 상세·폼은 8, 시트는 24', () => {
+    const radii = ['6px', '8px', '12px', '16px', '24px', '999px', '50%', '0'].map((r, i) => `.r${i} { border-radius: ${r}; }`)
+    expect(rules(audit('a.css', radii.join('\n')))).not.toContain('radius-variety')
+    const tokens = ['tag', 'control', 'card', 'surface', 'sheet', 'full'].map((name, i) => `.t${i} { border-radius: var(--radius-${name}); }`)
+    expect(rules(audit('b.css', tokens.join('\n')))).not.toContain('radius-variety')
+  })
+
+  it('토큰 밖 값이 섞여 4종 이상이면 warn — 메시지는 토큰 밖 값을, 고칠 방법은 가까운 토큰을 든다', () => {
+    const css = ['.a { border-radius: 6px; }', '.b { border-radius: 12px; }', '.c { border-radius: 16px; }', '.d { border-radius: 10px; }', '.e { border-radius: 20px; }'].join('\n')
+    const finding = audit('a.css', css).find((f) => f.rule === 'radius-variety')
+    expect(finding?.message).toContain('5종')
+    expect(finding?.message).toContain('토큰 밖 10px·20px')
+    expect(finding?.fix).toContain('10px → 8px')
+    expect(finding?.fix).toContain('20px → 16px')
+    expect(finding?.fix).toContain('6·8·12·16·24')
+    expect(finding?.fix).not.toContain('3종')
+  })
+
+  it('알약 모양(반경이 높이의 절반 이상)·inherit·같은 파일에서 정의한 변수는 종류로 따로 세지 않는다 — 0.25 시험 실행 홈·매출', () => {
+    const css = [
+      ':root { --radius-photo: 12px; }',
+      '.chip { height: 44px; border-radius: 22px; }',
+      '.chip span { height: 36px; border-radius: 18px; }',
+      '.step { width: 36px; height: 44px; border-radius: 18px; }',
+      '.badge { min-width: 24px; height: 24px; border-radius: 12px; }',
+      '.photo { border-radius: var(--radius-photo); }',
+      '.thumb { border-radius: 12px; }',
+      '.tag { border-radius: 6px; }',
+      '.order { border-radius: 16px; }',
+      '.goal-fill { border-radius: inherit; }',
+      '.metric { border-radius: var(--radius-surface); }',
+    ].join('\n')
+    expect(rules(audit('a.css', css))).not.toContain('radius-variety')
   })
 
   it('4px 격자 밖 간격은 파일마다 한 번 요약하고 가까운 척도를 제안한다', () => {

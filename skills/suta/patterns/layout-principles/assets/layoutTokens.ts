@@ -33,7 +33,7 @@ export const LEADING = { tight: 1.3, body: 1.5 } as const
 /** 굵기 다섯 단계 — 한 화면에 4종까지. 앱 화면은 500·600·700·800, 400은 긴 글 본문 */
 export const WEIGHT = { regular: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800 } as const
 
-/** 모서리 반경(px) — 역할로 고른다. 한 화면에 3종까지 + 완전 둥근 것(full). 앱 화면은 tag·card·surface + full */
+/** 모서리 반경(px) — 역할로 고르고, 이 다섯 값과 완전 둥근 것(full)만 쓴다. 앱 화면은 tag·card·surface + full, 상세·폼에 control, 시트에 sheet */
 export const RADIUS = { tag: 6, control: 8, card: 12, surface: 16, sheet: 24, full: 999 } as const
 
 /** 이미지 비율 — 사이트 전체에서 2~3개만 */

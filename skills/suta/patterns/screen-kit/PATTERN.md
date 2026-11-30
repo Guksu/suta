@@ -32,6 +32,8 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 - 상태는 점이 아니다 — 채운 작은 칩(옅은 회색 + 글자, 취소만 빨강 글자)이나 큰 굵은 글자 + 진행 단계 막대.
 - 색은 사진·그림 아이콘·굵은 빨강 할인율에서 난다. 강조색은 그대로 거의 검정(받은 브랜드색이 없을 때).
 - 가는 구분선과 작은 회색 설명을 줄인다. 덩어리는 간격·면·굵기로 가른다.
+- 홈·목록의 꼴은 앱 머리 → 회색 검색칸 → 그림 분류 줄(요청에 분류가 있을 때 — 맞는 그림이 없는 분류가 하나라도 있으면 칩 줄, 분류 이름은 바꾸지 않는다) → 상자 없는 2열 상품 칸(사진 위 순위·품절 칩, 꼬리표) → 담은 수량·금액이 든 하단 주문 버튼이다.
+- 하단 탭 바는 요청이 탭이나 오갈 화면 여럿을 말할 때만 둔다. 매출·주문 내역처럼 화면 하나를 요청받았으면 "앱 화면"이라도 넣지 않는다(0.25 시험 실행의 매출 화면 두 판 모두 요청에 없는 탭 바를 넣었다).
 
 목록·격자는 그대로 상자 없이 둔다. 흰 카드는 주문 하나·설정 묶음처럼 한 덩어리로 읽히는 묶음에만 한 겹 쓰고, 카드 안에 카드를 두지 않는다. 넓은 화면 웹의 수상작 값(사진 모서리 0, 밑줄 글자 탭)이 맞는 화면은 공개 변수로 되돌린다(`--kit-frame-radius: 0`).
 
@@ -53,7 +55,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 | `assets/ScreenKitSettings.tsx` | React 래퍼 — `ProfileRow`·`SettingsGroup`·`SettingsRow`. 바탕·앱·설정 CSS를 불러온다 | 설정 화면(React) |
 | `assets/ScreenKitDashboard.tsx` | React 래퍼 — `AnswerHead`·`Periods`·`Goal`·`Metrics`·`BarChart`(+ 막대 높이 `barShare`, 값 글자 칸 `chartValueMarks`). 바탕·앱·대시보드 CSS를 불러온다 | 대시보드 화면(React) |
 
-화면 유형마다 CSS 파일 하나다. 바탕(`screen-kit.css`)에, 앱 화면이면 `screen-kit-app.css`를, 그리고 그 화면의 파일을 더해 복사한다. 하단 고정 바(`.kit-actionbar` — 홈의 주문 바도)는 상세 파일의 부품이다. 상세의 사진 머리·대시보드의 순위 사진을 React로 그리면 `ScreenKit.tsx`의 `PhotoFrame`을 쓴다 — 그 파일도 복사하고, 목록·예약 CSS가 없으면 그 두 import 줄을 지운다.
+화면 유형마다 CSS 파일 하나다. 바탕(`screen-kit.css`)에, 앱 화면이면 `screen-kit-app.css`를, 그리고 그 화면의 파일을 더해 복사한다 — 홈·목록 `screen-kit-list.css`, 주문 내역은 앱 파일만, 상세 `-detail.css`, 설정 `-settings.css`, 대시보드 `-dashboard.css`, 폼·예약 `-form.css`. 값을 읽고 손으로 다시 그리지 말고 파일을 연다 — 0.25 시험 실행에서 파일을 열지 않은 홈은 분류 줄·순위 칩·꼬리표가 빠졌다. 하단 고정 바(`.kit-actionbar` — 홈의 주문 바도)는 상세 파일의 부품이다. 상세의 사진 머리·대시보드의 순위 사진을 React로 그리면 `ScreenKit.tsx`의 `PhotoFrame`을 쓴다 — 그 파일도 복사하고, 목록·예약 CSS가 없으면 그 두 import 줄을 지운다.
 
 스위치는 `switch`, 수량 스테퍼는 `quantity-stepper`, 하단 탭 바는 `bottom-nav` 패턴의 파일이다(탭 바 기본값 60·라벨 12/600·현재 탭 700 + 채운 아이콘이 이 꼴에 맞춰져 있다) — 이 패턴은 그것을 놓는 자리만 정한다. 사진이 없을 때의 그림은 `layout-principles` 패턴의 파일이다. 경로로 가져와 함께 복사한다(import로 엮지 않는다).
 
@@ -142,7 +144,7 @@ TS가 아닌 프로젝트에 복사할 때는 타입 표기를 벗겨 .js·.jsx�
 | 지표 칸 | `.kit-metrics` · `.kit-metric` · `-value` · `-sub` | 회색 채움 칸(모서리 16, 안쪽 16, 사이 8). 라벨 14/600 보조색 · 값 24/800 · 보조 14/500(손봐야 할 것만 `data-tone="danger"` 빨강 700). 좁으면 2열, 600px 이상 한 줄 |
 | 두 열 판 | `.kit-board` · `.kit-board-full` | 좁으면 한 열, 960px 이상 본문 \| 320(간격 72). 긴 구역(표)은 `.kit-board-full`로 두 열에 걸친다 |
 | 구역 머리 | `.kit-block-head` · `-title` · `-aside` | 앱 CSS의 부품 — 제목 20/800 + 오른쪽 보조 14(단위·전체 보기) |
-| 막대 줄 | `.kit-chart` · `-col` · `-bar` · `-value` · `-label` | 높이 200, 막대 사이 8, 위 모서리 6. 무채색 막대 + 강조할 하나만 주 글자색(`data-emphasis`). 값 글자 12/600은 가장 높은 막대와 강조한 막대에만(`chartValueMarks`, 나머지 칸은 빈 줄) — 막대마다 붙이면 어수선하다. 축 12, 단위는 구역 머리에. `role="img"` + 값을 말하는 `aria-label`. 높이는 칸마다 `--kit-chart-value`(0~1). 값 없는 칸은 `data-empty` |
+| 막대 줄 | `.kit-chart` · `-col` · `-bar` · `-value` · `-label` | 높이 200, 막대 사이 8, 위 모서리 6. 무채색 막대 + 강조할 하나만 주 글자색(`data-emphasis`). 값 글자 12/600은 가장 높은 막대와 강조한 막대에만(`chartValueMarks`, 나머지 칸은 빈 줄) — 막대마다 붙이면 어수선하다. 축 12, 단위는 구역 머리에. `role="img"` + 값을 말하는 `aria-label`. 높이는 칸마다 `--kit-chart-value`(0~1). 값 없는 칸은 `data-empty`. 막대는 그림이다 — 요청이 막대를 눌러 값을 보는 기능을 말하지 않으면 버튼으로 만들지 않는다. 버튼으로 만들면 접근 이름이 보이는 글자(시각 "12시", 값 "21.8")로 시작해야 한다 — 덧붙일 말은 뒤에 붙이거나 `.kit-sr` 낭독 글자로(보이는 "11"과 다른 `aria-label`로 덮은 0.25 시험 실행은 axe `label-content-name-mismatch` 11곳) |
 | 표 | `.kit-table` · `-name` · `-key` · `-num` · `-sub` | 상자 없음. 머리 12 옅은 글자, 행 1px 선, 숫자 오른쪽 정렬 `tabular-nums`. 화면 틀 600px 미만이면 행마다 "이름 + 핵심 값 / 나머지 한 줄" 목록(머리 행은 낭독 전용) — 열을 빼지 않는다 |
 | 상태 | `.kit-status` · `[data-attention]` | 글자 14/500 보조색. 손봐야 할 것만 채운 작은 칩(옅은 회색 + 빨강 글자 700, 모서리 6) — 점 + 글자로 그리지 않는다(검사 규칙 `status-dot`) |
 | 순위 목록 | `.kit-ranks` · `.kit-rank` · `-number` · `-text` · `-name` · `-sub` · `-value` | 순위 숫자 17/800 + 사진 48(`.kit-frame`, 모서리 12) + 이름 16/600 · 보조 14/500 + 값 800 |
