@@ -4,7 +4,7 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 
 ## 앱 화면 — 머리·검색칸·분류 줄·칩 줄·카드·상태
 
-`screen-kit.css` + `screen-kit-app.css`(분류 줄은 `screen-kit-list.css`도). 상태는 글자 앞 색 점이 아니라 상태 칩·큰 상태 글자·진행 단계다.
+`screen-kit.css` + `screen-kit-app.css`(분류 줄·상품 칸은 `screen-kit-list.css`도). 상태는 글자 앞 색 점이 아니라 상태 칩·큰 상태 글자·진행 단계다. 분류 줄은 요청에 분류가 있을 때, 하단 탭 바(`bottom-nav`)는 요청이 탭이나 오갈 화면 여럿을 말할 때만 둔다.
 
 ```html
 <main class="kit-screen kit-app kit-canvas">
@@ -97,3 +97,5 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 ```
 
 막대 줄을 React 없이 쓰면 칸마다 `style="--kit-chart-value: 0.42"`(가장 큰 값에 대한 비율)를 직접 적는다. 값 글자는 가장 높은 막대와 강조한 막대에만 넣고 나머지 칸의 `.kit-chart-value`는 비워 둔다(막대 바닥이 같은 선에 서게 빈 줄은 남긴다). 표의 `.kit-status[data-attention]`는 빨강 글자의 채운 작은 칩이다(점이 아니다). 값이 없는 칸(아직 오지 않은 시간·쉬는 날)은 `data-empty`를 달고 값 글자를 뺀다.
+
+막대 줄은 값을 말하는 그림 하나(`role="img"` + `aria-label`)다. 요청에 "막대를 누르면"이 없으면 막대를 버튼으로 만들지 않는다. 버튼으로 만들 때는 이름이 보이는 글자로 시작한다 — `<button class="kit-chart-col">12시<span class="kit-sr"> 매출 218,000원</span></button>`처럼 낭독 글자를 덧붙이고, 보이는 글자와 다른 `aria-label`로 덮지 않는다(음성 명령으로 누를 수 없다, axe `label-content-name-mismatch`).
