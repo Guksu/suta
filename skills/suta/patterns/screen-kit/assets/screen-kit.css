@@ -278,6 +278,9 @@
   place-items: center;
   inline-size: var(--tap-min, 44px);
   block-size: var(--tap-min, 44px);
+  /* 머리 줄에서 버튼과 링크가 나란히 놓인다 — 프로젝트의 button 규칙(align-self 등)이 새어 들어와도 둘이 같은 줄에 서게 가운데로 못박는다 */
+  align-self: center;
+  flex: none;
   padding: 0;
   border: 0;
   border-radius: var(--radius-full, 999px);

@@ -79,29 +79,95 @@ describe('SearchField — 회색 채움 검색칸', () => {
   })
 })
 
-describe('CategoryRow — 그림 분류 줄', () => {
-  it('이름 있는 묶음 안의 버튼이고, 이름은 보이는 글자다. 그림은 장식이다', () => {
+describe('CategoryRow — 사진 분류 줄', () => {
+  const options = [
+    { value: 'all', label: '전체', icon: <svg data-testid="all-icon" /> },
+    { value: 'noodle', label: '국수', photo: 'janchi.webp' },
+    { value: 'drink', label: '음료', icon: <svg data-testid="drink-icon" /> },
+  ]
+
+  it('이름 있는 묶음 안의 버튼이고, 이름은 보이는 글자다', () => {
     const onChange = vi.fn()
-    const { container } = render(
-      <CategoryRow
-        label="메뉴 분류"
-        value="all"
-        onChange={onChange}
-        options={[
-          { value: 'all', label: '전체', art: <svg data-testid="art" /> },
-          { value: 'noodle', label: '국수', art: <svg /> },
-        ]}
-      />,
-    )
+    render(<CategoryRow label="메뉴 분류" value="all" onChange={onChange} options={options} />)
     expect(screen.getByRole('group', { name: '메뉴 분류' })).toHaveClass('kit-categories')
     expect(screen.getByRole('button', { name: '전체' })).toHaveAttribute('aria-pressed', 'true')
-    expect(container.querySelector('.kit-category-art')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByRole('button', { name: '국수' })).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(screen.getByRole('button', { name: '국수' }))
     expect(onChange).toHaveBeenCalledWith('noodle')
+  })
+
+  it('사진이 있는 칸은 둥근 사진(alt="")이다 — 이름 글자가 뜻을 전한다', () => {
+    const { container } = render(<CategoryRow label="메뉴 분류" value="all" onChange={() => {}} options={options} />)
+    const noodle = screen.getByRole('button', { name: '국수' })
+    const img = noodle.querySelector('.kit-category-media img')
+    expect(img).toHaveAttribute('src', 'janchi.webp')
+    expect(img).toHaveAttribute('alt', '')
+    // 사진·아이콘 자리는 장식이다 — 낭독 이름에 들지 않는다
+    for (const media of container.querySelectorAll('.kit-category-media')) expect(media).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('사진이 없는 칸은 같은 원에 선 아이콘이다(사진 자리 표시 없이)', () => {
+    render(<CategoryRow label="메뉴 분류" value="all" onChange={() => {}} options={options} />)
+    const drink = screen.getByRole('button', { name: '음료' })
+    expect(drink.querySelector('img')).toBeNull()
+    expect(screen.getByTestId('drink-icon').closest('.kit-category-media')).not.toBeNull()
+  })
+
+  it('이름은 한 줄 칸(.kit-category-label)에 든다', () => {
+    render(<CategoryRow label="메뉴 분류" value="noodle" onChange={() => {}} options={options} />)
+    expect(screen.getByText('국수')).toHaveClass('kit-category-label')
+    expect(screen.getByRole('button', { name: '국수' })).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+describe('CategoryRow — 넘기는 줄의 끝 칸과 키보드', () => {
+  const many = ['전체', '국수', '칼국수', '만두', '곁들임', '음료'].map((name, index) => ({ value: String(index), label: name, photo: `${index}.webp` }))
+
+  it('붙으면 끝 칸 간격 변수를 단다(jsdom은 폭이 0이라 기본 2)', () => {
+    render(<CategoryRow label="메뉴 분류" value="0" onChange={() => {}} options={many} />)
+    expect(screen.getByRole('group', { name: '메뉴 분류' }).style.getPropertyValue('--_kit-category-fit-gap')).toBe('2px')
+  })
+
+  it('줄 끝에 걸친 칸에 포커스가 가면 칸 전체가 보이게 넘긴다 — 다 보이는 칸은 넘기지 않는다', () => {
+    render(<CategoryRow label="메뉴 분류" value="0" onChange={() => {}} options={many} />)
+    const row = screen.getByRole('group', { name: '메뉴 분류' })
+    const box = (left: number, right: number) => ({ left, right, top: 0, bottom: 95, width: right - left, height: 95, x: left, y: 0, toJSON: () => ({}) })
+    row.getBoundingClientRect = () => box(0, 390)
+    const inside = screen.getByRole('button', { name: '국수' })
+    const edge = screen.getByRole('button', { name: '음료' })
+    inside.getBoundingClientRect = () => box(84, 150)
+    edge.getBoundingClientRect = () => box(356, 422)
+    inside.scrollIntoView = vi.fn()
+    edge.scrollIntoView = vi.fn()
+    inside.focus()
+    edge.focus()
+    expect(inside.scrollIntoView).not.toHaveBeenCalled()
+    expect(edge.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' })
+  })
+})
+
+describe('사진 분류 줄 CSS — 한 곳에만 있다', () => {
+  it('.kit-categories·.kit-category-media를 정의하는 파일은 screen-kit-list.css 하나다', () => {
+    const files = ['screen-kit.css', 'screen-kit-app.css', 'screen-kit-list.css', 'screen-kit-detail.css', 'screen-kit-settings.css', 'screen-kit-dashboard.css', 'screen-kit-form.css']
+    const defining = files.filter((file) => /^\.kit-categor(ies|y-media) \{/m.test(readFileSync(resolve(assetsDir, file), 'utf8')))
+    expect(defining).toEqual(['screen-kit-list.css'])
+  })
+
+  it('그림 칸(.kit-category-art)은 없다 — 같은 자리의 꼴이 둘이면 고르는 쪽이 흔들린다', () => {
+    const files = ['screen-kit.css', 'screen-kit-app.css', 'screen-kit-list.css', 'ScreenKitApp.tsx']
+    for (const file of files) expect(readFileSync(resolve(assetsDir, file), 'utf8')).not.toMatch(/kit-category-art/)
   })
 })
 
 /* ---------------- 앱 머리·상태 칩·사진 줄 ---------------- */
+
+describe('아이콘 버튼 CSS — 버튼과 링크가 같은 줄에 선다', () => {
+  it('프로젝트의 button 규칙(align-self)이 새어 들어와도 머리 줄에서 어긋나지 않게 가운데로 못박는다', () => {
+    const css = readFileSync(resolve(assetsDir, 'screen-kit.css'), 'utf8')
+    const rule = css.match(/^\.kit-icon-button \{[^}]*\}/m)?.[0] ?? ''
+    expect(rule).toMatch(/align-self: center;/)
+  })
+})
 
 describe('AppBar·StateChip·ItemRow', () => {
   it('앱 머리는 쪽 제목(h1)과 오른쪽 행동이다', () => {

@@ -1,11 +1,16 @@
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import './screen-kit.css'
 import './screen-kit-app.css'
+
+import { fitCategoryRow } from './categoryRow'
+
+export { categoryLabelEm, categoryRowGap, categoryRowKind, fitCategoryRow, CATEGORY_LABEL_MAX_EM, CATEGORY_MAX_COUNT, type CategoryRowKind } from './categoryRow'
 
 /* screen-kit 앱 화면 부품의 얇은 React 래퍼 — 마크업과 접근성 연결만 한다. 모양은 CSS(screen-kit-app.css)가 정한다.
  * 흰 둥근 카드(.kit-card)·카드 머리(.kit-card-head)·큰 상태 글자(.kit-state-title)·행동 버튼 줄(.kit-actions)은
  * 마크업이 짧아 래퍼 없이 클래스로 쓴다(PATTERN.md). 꼬리표(.kit-tag)·개수 배지(.kit-count)는 바탕 CSS(screen-kit.css)의 부품이다.
- * 분류 줄(CategoryRow)은 목록 CSS(screen-kit-list.css)의 부품이다 — 그 파일을 함께 불러온다. */
+ * 사진 분류 줄(CategoryRow)은 목록 CSS(screen-kit-list.css)의 부품이다 — 그 파일을 함께 불러온다.
+ * 사진 분류 줄을 쓸지 칩 줄로 그릴지는 categoryRow.ts의 categoryRowKind가 정한다. */
 
 /* ---------------- 앱 머리 ---------------- */
 
@@ -101,30 +106,47 @@ export const SearchField = ({ label, placeholder, value, onChange, onSubmit, cla
   </label>
 )
 
-/* ---------------- 그림 분류 줄 ---------------- */
+/* ---------------- 사진 분류 줄 ---------------- */
+
+/** 분류 칸 하나 — 사진이 있으면 photo(그 분류에 속한 항목의 사진), 없으면 icon(icons.ts의 선 아이콘 26).
+ * "전체"는 icon에 category(2×2 격자). 그림 아이콘(illustrations)·첫 글자는 넣지 않는다 */
+export type CategoryOption = { value: string; label: string } & ({ photo: string; icon?: never } | { photo?: undefined; icon: ReactNode })
 
 type CategoryRowProps = {
   label: string
-  /** art — illustrations.ts의 그림(36). 요청한 분류에 맞는 그림이 하나라도 없으면 이 줄 대신 ChipRow를 쓴다 */
-  options: { value: string; label: ReactNode; art: ReactNode }[]
+  options: CategoryOption[]
   value: string
   onChange: (value: string) => void
   className?: string
 }
 
-/** 고른 분류는 이름 굵기와 주 글자색만 — 그림 칸은 그대로다(아래 정렬 칩 줄이 채운 고름이다) */
-export const CategoryRow = ({ label, options, value, onChange, className }: CategoryRowProps) => (
-  <div className={className ? `kit-categories ${className}` : 'kit-categories'} role="group" aria-label={label}>
-    {options.map((option) => (
-      <button key={option.value} type="button" className="kit-category" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
-        <span className="kit-category-art" aria-hidden="true">
-          {option.art}
-        </span>
-        {option.label}
-      </button>
-    ))}
-  </div>
-)
+/** 고른 분류는 사진 둘레 고리 + 굵은 이름(채우지 않는다 — 아래 정렬 칩 줄이 채운 고름이다).
+ * 쓸지 말지는 categoryRowKind(categoryRow.ts)로 정한다 — 'chips'면 이 줄 대신 ChipRow, 정렬은 목록 머리의 글자 버튼 */
+export const CategoryRow = ({ label, options, value, onChange, className }: CategoryRowProps) => {
+  const rowRef = useRef<HTMLDivElement>(null)
+
+  // 끝 칸이 반쯤 보이게 간격을 맞추고, 키보드로 걸친 칸에 가면 줄을 넘긴다. 칸 수가 바뀌면 다시 붙인다
+  useEffect(
+    function 끝칸맞추기() {
+      if (!rowRef.current) return
+      return fitCategoryRow(rowRef.current)
+    },
+    [options.length],
+  )
+
+  return (
+    <div ref={rowRef} className={className ? `kit-categories ${className}` : 'kit-categories'} role="group" aria-label={label}>
+      {options.map((option) => (
+        <button key={option.value} type="button" className="kit-category" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
+          <span className="kit-category-media" aria-hidden="true">
+            {option.photo ? <img src={option.photo} alt="" loading="lazy" decoding="async" /> : option.icon}
+          </span>
+          <span className="kit-category-label">{option.label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
 
 /* ---------------- 상태 칩 ---------------- */
 

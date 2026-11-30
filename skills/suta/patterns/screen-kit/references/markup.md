@@ -4,7 +4,7 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 
 ## 앱 화면 — 머리·검색칸·분류 줄·칩 줄·카드·상태
 
-`screen-kit.css`(개수 배지·꼬리표·하단 주문 바) + `screen-kit-app.css`(분류 줄·상품 칸은 `screen-kit-list.css`도). 상태는 글자 앞 색 점이 아니라 상태 칩·큰 상태 글자·진행 단계다. 분류 줄은 요청에 분류가 있을 때, 하단 탭 바(`bottom-nav`)는 요청이 탭이나 오갈 화면 여럿을 말할 때만 둔다.
+`screen-kit.css`(개수 배지·꼬리표·하단 주문 바) + `screen-kit-app.css`(사진 분류 줄·상품 칸은 `screen-kit-list.css`도). 상태는 글자 앞 색 점이 아니라 상태 칩·큰 상태 글자·진행 단계다. 사진 분류 줄은 요청에 분류가 있는 홈·목록에, 하단 탭 바(`bottom-nav`)는 요청이 탭이나 오갈 화면 여럿을 말할 때만 둔다.
 
 ```html
 <main class="kit-screen kit-app kit-canvas">
@@ -19,10 +19,24 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
     <input class="kit-search-input" type="search" placeholder="메뉴를 찾아보세요" />
   </label>
 
-  <!-- 그림 분류 줄 — 고른 분류는 이름 굵기만. 맞는 그림이 하나라도 없으면 이 줄 대신 칩 줄 -->
+  <!-- 사진 분류 줄(홈·목록) — 칸마다 그 분류 항목의 사진, 사진이 없는 칸만 회색 원 + 선 아이콘. 고른 칸은 고리 + 굵은 이름(채우지 않는다).
+       받은 사진이 하나도 없거나 이름이 다섯 자를 넘거나 거르는 조건이면 이 줄 대신 칩 줄 + 정렬은 글자 버튼(categoryRowKind) -->
   <div class="kit-categories" role="group" aria-label="메뉴 분류">
-    <button type="button" class="kit-category" aria-pressed="true"><span class="kit-category-art" aria-hidden="true"><!-- illustrations.ts 36 --></span>전체</button>
+    <button type="button" class="kit-category" aria-pressed="true">
+      <span class="kit-category-media" aria-hidden="true"><!-- icons.ts category 26 --></span><span class="kit-category-label">전체</span>
+    </button>
+    <button type="button" class="kit-category" aria-pressed="false">
+      <span class="kit-category-media" aria-hidden="true"><img src="/photos/janchi.webp" alt="" /></span><span class="kit-category-label">국수</span>
+    </button>
+    <button type="button" class="kit-category" aria-pressed="false">
+      <span class="kit-category-media" aria-hidden="true"><!-- 사진이 없는 분류 — icons.ts coffee 26 --></span><span class="kit-category-label">음료</span>
+    </button>
   </div>
+  <script type="module">
+    // 끝 칸이 반쯤 보이게 간격을 맞추고, 키보드로 걸친 칸에 가면 줄을 넘긴다(categoryRow.ts)
+    import { fitCategoryRow } from './categoryRow.js'
+    for (const row of document.querySelectorAll('.kit-categories')) fitCategoryRow(row)
+  </script>
 
   <!-- 칩 줄 — 고른 칩은 검정 채움. 한 화면 위쪽에 채운 고름 줄은 하나 -->
   <div class="kit-chips" role="group" aria-label="주문 거르기">
