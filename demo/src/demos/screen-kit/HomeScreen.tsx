@@ -1,37 +1,55 @@
 import { useState } from 'react'
 import { ActionBar, PhotoFrame, ProductCell } from '@skills/screen-kit/assets/ScreenKit'
-import { AppBar, CategoryRow, ChipRow, SearchField } from '@skills/screen-kit/assets/ScreenKitApp'
+import { AppBar, CategoryRow, ChipRow, SearchField, type CategoryOption } from '@skills/screen-kit/assets/ScreenKitApp'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { Illustration } from '@skills/layout-principles/assets/Illustration'
+import type { IconName } from '@skills/layout-principles/assets/icons'
 import type { IllustrationName } from '@skills/layout-principles/assets/illustrations'
 import '@skills/layout-principles/assets/content-art.css'
 import { photoSrc, type DishId } from '../../shared/dishes'
 import { defineCopy, useDemoLang } from '../../demoLang'
 import { ShopTabs } from './AppTabs'
 
-/* 홈·메뉴 목록 — 앱 머리(가게 이름 24/800) · 사실 한 줄 · 회색 채움 검색칸 · 그림 분류 줄 · 정렬 칩 줄 ·
+/* 홈·메뉴 목록 — 앱 머리(가게 이름 24/800) · 사실 한 줄 · 회색 채움 검색칸 · 사진 분류 줄 · 정렬 칩 줄 ·
  * 구역 머리 · 상자 없는 상품 격자(둥근 사진, 순위·품절 칩, 꼬리표) · 주문 바 · 하단 탭 바.
- * 분류마다 맞는 그림(illustrations.ts)이 있어서 그림 분류 줄로 그린다. 하나라도 없으면 분류를 바꾸지 않고 줄 전체를 칩 줄로 그린다.
- * 고른 분류는 이름 굵기만, 채운 고름은 정렬 칩 줄 하나다 */
+ * 분류 칸의 사진은 그 분류에서 가장 많이 팔린, 사진이 있는 메뉴의 사진이다(다른 분류의 사진을 빌리지 않는다).
+ * 음료는 사진이 없어 그 칸만 회색 원 + 선 아이콘이다 — 줄 전체를 칩 줄로 바꾸지 않는다.
+ * 고른 분류는 사진 둘레 고리 + 굵은 이름, 채운 고름은 정렬 칩 줄 하나다 */
 
-type CategoryId = 'all' | 'noodle' | 'mandu' | 'side'
-type MenuId = 'janchi' | 'bibim' | 'deulkkae' | 'memil' | 'bajirak' | 'mandu' | 'kimchiMandu' | 'gamjajeon'
+type CategoryId = 'all' | 'noodle' | 'kalguksu' | 'mandu' | 'side' | 'drink'
+type MenuId = 'janchi' | 'bibim' | 'deulkkae' | 'memil' | 'bajirak' | 'mandu' | 'kimchiMandu' | 'gamjajeon' | 'yuja'
 type SortId = 'popular' | 'price'
 
-const CATEGORY_ART: Record<CategoryId, IllustrationName> = { all: 'bento-box', noodle: 'steaming-bowl', mandu: 'dumpling', side: 'fried-shrimp' }
-const CATEGORIES: CategoryId[] = ['all', 'noodle', 'mandu', 'side']
+const CATEGORIES: CategoryId[] = ['all', 'noodle', 'kalguksu', 'mandu', 'side', 'drink']
+/** 사진이 없는 칸의 선 아이콘 — 뜻이 가장 가까운 것. "전체"는 2×2 격자 */
+const CATEGORY_ICON: Partial<Record<CategoryId, IconName>> = { all: 'category', drink: 'coffee' }
 
-/** 사진이 없는 메뉴(김치만두)는 콘텐츠 그림 — 회색 칸 + 사진 아이콘으로 두지 않는다 */
-const MENU: { id: MenuId; category: Exclude<CategoryId, 'all'>; price: number; originalPrice?: number; popularity: number; photo?: DishId; soldOut?: boolean }[] = [
+/** 사진이 없는 메뉴(김치만두·유자차)는 콘텐츠 그림 — 회색 칸 + 사진 아이콘으로 두지 않는다 */
+const MENU: {
+  id: MenuId
+  category: Exclude<CategoryId, 'all'>
+  price: number
+  originalPrice?: number
+  popularity: number
+  photo?: DishId
+  art?: IllustrationName
+  soldOut?: boolean
+}[] = [
   { id: 'janchi', category: 'noodle', price: 7000, popularity: 9, photo: 'janchi' },
   { id: 'bibim', category: 'noodle', price: 7200, originalPrice: 9000, popularity: 8, photo: 'bibim' },
-  { id: 'deulkkae', category: 'noodle', price: 9500, popularity: 7, photo: 'deulkkae' },
+  { id: 'deulkkae', category: 'kalguksu', price: 9500, popularity: 7, photo: 'deulkkae' },
   { id: 'memil', category: 'noodle', price: 9000, popularity: 6, photo: 'memil', soldOut: true },
-  { id: 'bajirak', category: 'noodle', price: 9500, popularity: 5, photo: 'bajirak' },
+  { id: 'bajirak', category: 'kalguksu', price: 9500, popularity: 5, photo: 'bajirak' },
   { id: 'mandu', category: 'mandu', price: 7500, popularity: 4, photo: 'mandu' },
-  { id: 'kimchiMandu', category: 'mandu', price: 7500, popularity: 3 },
+  { id: 'kimchiMandu', category: 'mandu', price: 7500, popularity: 3, art: 'dumpling' },
   { id: 'gamjajeon', category: 'side', price: 6000, popularity: 2, photo: 'gamjajeon' },
+  { id: 'yuja', category: 'drink', price: 4000, popularity: 1, art: 'hot-beverage' },
 ]
+
+/** 분류 칸의 사진 — 그 분류에서 가장 많이 팔린, 사진이 있는 메뉴. 없으면 undefined(그 칸은 아이콘) */
+const categoryPhoto = (category: CategoryId): DishId | undefined =>
+  MENU.filter((item) => item.category === category && item.photo).sort((a, b) => b.popularity - a.popularity)[0]?.photo
+
 const discountOf = ({ price, originalPrice }: { price: number; originalPrice?: number }) =>
   originalPrice ? `${Math.round((1 - price / originalPrice) * 100)}%` : undefined
 
@@ -52,7 +70,7 @@ const COPY = defineCopy({
     searchLabel: '메뉴 검색',
     searchPlaceholder: '메뉴를 찾아보세요',
     categoriesLabel: '메뉴 분류',
-    categories: { all: '전체', noodle: '국수', mandu: '만두', side: '곁들임' } as Record<CategoryId, string>,
+    categories: { all: '전체', noodle: '국수', kalguksu: '칼국수', mandu: '만두', side: '곁들임', drink: '음료' } as Record<CategoryId, string>,
     sortLabel: '정렬',
     filter: '필터',
     sorts: { popular: '인기순', price: '낮은 가격순' } as Record<SortId, string>,
@@ -67,6 +85,7 @@ const COPY = defineCopy({
       mandu: '손만두 6개',
       kimchiMandu: '김치만두 6개',
       gamjajeon: '감자전',
+      yuja: '유자차',
     } as Record<MenuId, string>,
     tags: {
       janchi: ['멸치 육수', '곱빼기 가능'],
@@ -75,6 +94,7 @@ const COPY = defineCopy({
       bajirak: ['2인분부터'],
       mandu: ['고기'],
       kimchiMandu: ['김치'],
+      yuja: ['따뜻하게'],
     } as Partial<Record<MenuId, string[]>>,
     low: { deulkkae: '오늘 3그릇 남았어요' } as Partial<Record<MenuId, string>>,
     price: (n: number) => `${n.toLocaleString('ko-KR')}원`,
@@ -94,7 +114,8 @@ const COPY = defineCopy({
     searchLabel: 'Search the menu',
     searchPlaceholder: 'Search dishes',
     categoriesLabel: 'Menu categories',
-    categories: { all: 'All', noodle: 'Noodles', mandu: 'Dumplings', side: 'Sides' } as Record<CategoryId, string>,
+    /** 한 줄 66px에 드는 이름 — "Dumplings"는 넘쳐(categoryRowKind가 칩 줄로 돌린다) 단수로 쓴다 */
+    categories: { all: 'All', noodle: 'Noodles', kalguksu: 'Knife-cut', mandu: 'Dumpling', side: 'Sides', drink: 'Drinks' } as Record<CategoryId, string>,
     sortLabel: 'Sort',
     filter: 'Filter',
     sorts: { popular: 'Popular', price: 'Lowest price' } as Record<SortId, string>,
@@ -109,6 +130,7 @@ const COPY = defineCopy({
       mandu: '6 handmade dumplings',
       kimchiMandu: '6 kimchi dumplings',
       gamjajeon: 'Potato pancake',
+      yuja: 'Yuja tea',
     } as Record<MenuId, string>,
     tags: {
       janchi: ['Anchovy broth', 'Large size'],
@@ -117,6 +139,7 @@ const COPY = defineCopy({
       bajirak: ['Serves 2+'],
       mandu: ['Pork'],
       kimchiMandu: ['Kimchi'],
+      yuja: ['Served hot'],
     } as Partial<Record<MenuId, string[]>>,
     low: { deulkkae: '3 bowls left today' } as Partial<Record<MenuId, string>>,
     price: (n: number) => `₩${n.toLocaleString('en-US')}`,
@@ -174,7 +197,12 @@ export const HomeScreen = () => {
         label={t.categoriesLabel}
         value={category}
         onChange={(value) => setCategory(value as CategoryId)}
-        options={CATEGORIES.map((id) => ({ value: id, label: t.categories[id], art: <Illustration name={CATEGORY_ART[id]} size={36} /> }))}
+        options={CATEGORIES.map((id): CategoryOption => {
+          const photo = id === 'all' ? undefined : categoryPhoto(id)
+          return photo
+            ? { value: id, label: t.categories[id], photo: photoSrc(photo) }
+            : { value: id, label: t.categories[id], icon: <Icon name={CATEGORY_ICON[id] ?? 'utensils'} size={26} /> }
+        })}
       />
       <ChipRow
         label={t.sortLabel}
@@ -215,7 +243,7 @@ export const HomeScreen = () => {
                   <PhotoFrame src={photoSrc(item.photo)} alt="" />
                 ) : (
                   <PhotoFrame art={{ scene: 'dish', tone: 'clay' }} alt="">
-                    <Illustration name="dumpling" size={88} />
+                    <Illustration name={item.art ?? 'dumpling'} size={88} />
                   </PhotoFrame>
                 )
               }

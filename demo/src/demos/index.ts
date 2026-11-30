@@ -849,9 +849,9 @@ const reorder = useDragReorder({ onReorder: move })
   {
     slug: 'screen-kit',
     title: '화면 바탕 부품 한 벌',
-    description: '홈·목록·주문 내역·예약·상세·설정·대시보드 화면을 새로 지을 때 먼저 깔 부품. 앱 화면은 굵은 글자 단계·채운 칩 줄·회색 채움 검색칸·그림 분류 줄·둥근 사진 상품 칸·회색 바탕 위 흰 카드·상태 칩과 진행 단계(점이 아니다)·큰 주문 바, 웹은 날짜 띠·시간 칸·입력칸 묶음·요약 패널, 대시보드는 답 머리·목표 막대·지표 칸·상자 없는 표',
+    description: '홈·목록·주문 내역·예약·상세·설정·대시보드 화면을 새로 지을 때 먼저 깔 부품. 앱 화면은 굵은 글자 단계·채운 칩 줄·회색 채움 검색칸·사진 분류 줄·둥근 사진 상품 칸·회색 바탕 위 흰 카드·상태 칩과 진행 단계(점이 아니다)·큰 주문 바, 웹은 날짜 띠·시간 칸·입력칸 묶음·요약 패널, 대시보드는 답 머리·목표 막대·지표 칸·상자 없는 표',
     titleEn: 'Screen base kit',
-    descriptionEn: 'Parts to lay down first when building a home, list, orders, booking, detail, settings or dashboard screen. App screens get bold type steps, filled chips, a gray search field, a picture category row, rounded-photo product cells, white cards on a gray canvas, status chips and progress steps (no dots) and a big order bar; web forms get a date strip, time slots, stacked fields and a summary panel; dashboards get an answer head, goal bar, metric tiles and a boxless table',
+    descriptionEn: 'Parts to lay down first when building a home, list, orders, booking, detail, settings or dashboard screen. App screens get bold type steps, filled chips, a gray search field, a photo category row, rounded-photo product cells, white cards on a gray canvas, status chips and progress steps (no dots) and a big order bar; web forms get a date strip, time slots, stacked fields and a summary panel; dashboards get an answer head, goal bar, metric tiles and a boxless table',
     category: '표면과 스타일',
     usage: `import { PageHead, PhotoFrame, ProductCell } from './ScreenKit' // screen-kit*.css를 함께 불러온다
 import { Illustration } from './Illustration' // layout-principles — content-art.css도 함께

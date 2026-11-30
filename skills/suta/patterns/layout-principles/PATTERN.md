@@ -29,7 +29,7 @@ description: 화면의 순서·위계·묶음·정렬·강조를 정하는 레�
 | `assets/cvd.ts` | 색각 이상 시뮬레이션(`simulateCvd` — 적색·녹색 계열 Viénot 1999, 청색 계열 Brettel 1997)과 색 짝 검사(`cvdPairCheck` — 정상·세 유형의 OKLab 거리·밝기 차와 판정). `palette.ts`가 다시 내보낸다. CLI는 `scripts/palette.mjs --check` | 뜻이 반대인 색 짝(오류·완료, 등락, 금·은·동)을 정할 때 |
 | `assets/icons.ts` | 선 아이콘 한 벌 72개(24 격자·선 1.75, Lucide 경로) — 홈·카테고리·검색·찜·마이·장바구니·설정·알림·꺾쇠·닫기·더하기·빼기·별·공유·쿠폰·포인트·배송·전화·재생·트로피·메달·자물쇠·불꽃·출석, 음식 분류(커피·피자·샐러드·치킨·회·케이크·빵 등)·옷, 금융 거래 분류(교통·카드·이체·장보기·통신·저축·입금·은행) 등. `iconSvg()`가 SVG 문자열을 낸다 | 아이콘이 필요한 모든 프로젝트 |
 | `assets/content-art.css` | 콘텐츠 그림(사진 대역) — `.art` + 장면 14종(food·bowl·dish·drink·room·outdoor·city·product·box·shirt·bag·person·pet·shapes)·표시 2종(mark·tile) + 색 한 벌 7종. 요소 하나와 CSS만으로 그린다. 검사는 `.art`의 색을 UI 색으로 세지 않는다 | 사진·배너·바로가기 그림·로고 자리에 실제 이미지가 아직 없을 때 |
-| `assets/illustrations.ts` | 콘텐츠 자리의 그림 아이콘 57개(색이 든 평면 그림, 32 격자, Microsoft Fluent Emoji Flat — MIT) — 음식·쇼핑·금융·여행·알림 분류. `illustrationSvg()`가 SVG 문자열을 낸다 | 분류 바로가기·혜택·계좌와 지출 분류·알림 종류·시작 안내 그림 |
+| `assets/illustrations.ts` | 콘텐츠 자리의 그림 아이콘 57개(색이 든 평면 그림, 32 격자, Microsoft Fluent Emoji Flat — MIT) — 음식·쇼핑·금융·여행·알림 분류. `illustrationSvg()`가 SVG 문자열을 낸다 | 빈 상태·배너·혜택·계좌와 지출 분류·가게 사진 대역. 음식·상품 분류 줄의 칸에는 쓰지 않는다(그 분류의 사진, 없으면 선 아이콘) |
 | `assets/Illustration.tsx` | 그림 아이콘 React 래퍼 — 그림만으로 뜻을 전할 때만 `label`, 옆에 이름 글자가 있으면 숨긴다 | React 프로젝트만 |
 | `assets/Icon.tsx` | 아이콘 React 래퍼 — `label`이 있으면 이름을 읽히고 없으면 숨긴다, `filled`로 채운 모양(안쪽 선은 `--icon-cutout` 바탕색으로 남는다) | React 프로젝트만 |
 | `references/principles.md` | 원칙별 상세(왜·AI 슬롭 증상·코드 기준·검사)와 AI 슬롭 대응표 30행 | 화면을 다듬거나 리뷰할 때 |
