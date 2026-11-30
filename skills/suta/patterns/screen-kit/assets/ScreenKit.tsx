@@ -5,6 +5,7 @@ import './screen-kit-list.css'
 import './screen-kit-form.css'
 
 /* screen-kit의 얇은 React 래퍼 — 마크업과 접근성 연결(라벨·설명·낭독 문구)만 한다. 모양은 모두 CSS가 정한다.
+ * 쪽 머리·사진 틀·상품 칸·하단 고정 바(홈의 주문 바·상세의 담기 바)·입력칸·요약 패널.
  * 탭 줄·날짜 띠·시간 칸·사진 카드는 마크업이 짧고 프로젝트마다 상태 연결이 달라 래퍼 없이 클래스로 쓴다(PATTERN.md). */
 
 /* ---------------- 쪽 머리 ---------------- */
@@ -84,6 +85,8 @@ const PlusIcon = () => (
 /** 화면 낭독기가 읽는 문구 — 기본은 한국어. 다른 언어 화면이면 바꾼다 */
 type ProductCellLabels = {
   add: (name: string) => string
+  /** 담은 수 배지 앞뒤의 낭독 글자 — 보이는 숫자가 버튼 이름 안에 낱말로 들어간다("잔치국수 담기, 담은 수 1개") */
+  inCart: { before: string; after: string }
   soldOut: string
   discount: string
   original: string
@@ -93,6 +96,7 @@ type ProductCellLabels = {
 
 const DEFAULT_CELL_LABELS: ProductCellLabels = {
   add: (name) => `${name} 담기`,
+  inCart: { before: ', 담은 수 ', after: '개' },
   soldOut: '품절',
   discount: '할인',
   original: '정가',
@@ -120,6 +124,9 @@ type ProductCellProps = {
   soldOut?: boolean
   /** 담기 — 없으면 버튼을 두지 않는다 */
   onAdd?: () => void
+  /** 장바구니에 담은 수 — 1 이상이면 담기 원 위에 개수 배지. 숫자는 버튼 이름 안에 낱말로 들어간다(aria-label로 덮지 않는다) */
+  count?: number
+  /** 담기 아이콘 — aria-hidden을 단다(이름은 낭독 글자가 맡는다) */
   addIcon?: ReactNode
   /** 상세로 가는 주소 — 이름 링크가 칸 전체를 덮는다 */
   href?: string
@@ -128,7 +135,7 @@ type ProductCellProps = {
 }
 
 /** ul.kit-grid 안의 li 하나 */
-export const ProductCell = ({ name, price, discount, originalPrice, note, noteTone, rank, tags, media, soldOut = false, onAdd, addIcon, href, labels, className }: ProductCellProps) => {
+export const ProductCell = ({ name, price, discount, originalPrice, note, noteTone, rank, tags, media, soldOut = false, onAdd, count = 0, addIcon, href, labels, className }: ProductCellProps) => {
   const text = { ...DEFAULT_CELL_LABELS, ...labels }
   const classes = ['kit-cell', soldOut && 'kit-cell-soldout', className].filter(Boolean).join(' ')
   return (
@@ -145,8 +152,16 @@ export const ProductCell = ({ name, price, discount, originalPrice, note, noteTo
           <span className="kit-cell-flag">{text.soldOut}</span>
         ) : (
           onAdd && (
-            <button type="button" className="kit-cell-add" aria-label={text.add(name)} onClick={onAdd}>
+            // 이름은 aria-label이 아니라 낭독 글자로 쓴다 — 배지의 보이는 숫자가 이름 안에 낱말로 들어가야
+            // 음성 명령·낭독이 화면과 맞는다(WCAG 2.5.3, axe label-content-name-mismatch)
+            <button type="button" className="kit-cell-add" onClick={onAdd}>
               {addIcon ?? <PlusIcon />}
+              <span className="kit-sr">
+                {text.add(name)}
+                {count > 0 && text.inCart.before}
+              </span>
+              {count > 0 && <span className="kit-count">{count}</span>}
+              {count > 0 && text.inCart.after && <span className="kit-sr">{text.inCart.after}</span>}
             </button>
           )
         )}
@@ -192,6 +207,33 @@ export const ProductCell = ({ name, price, discount, originalPrice, note, noteTo
     </li>
   )
 }
+
+/* ---------------- 하단 고정 바 ---------------- */
+
+type ActionBarProps = {
+  /** 행동 이름 — "담기"·"예약하기" */
+  label: ReactNode
+  /** 형식을 맞춘 합계 — 버튼 오른쪽 끝 */
+  total?: ReactNode
+  onClick?: () => void
+  type?: 'button' | 'submit'
+  disabled?: boolean
+  /** 창에 고정(position: fixed) — 본문 끝에 <div className="kit-actionbar-space" />를 둔다. 기본은 sticky */
+  fixed?: boolean
+  /** center — 합계를 행동 이름에 넣은 한 줄("2개 · 14,500원 주문하기")을 가운데에 */
+  align?: 'center'
+  className?: string
+}
+
+/** 화면의 맨 끝 요소로 둔다 — sticky라 스크롤하는 동안 아래에 붙고, 끝에서는 마지막 내용 아래 제자리로 온다 */
+export const ActionBar = ({ label, total, onClick, type = 'button', disabled, fixed, align, className }: ActionBarProps) => (
+  <div className={className ? `kit-actionbar ${className}` : 'kit-actionbar'} data-fixed={fixed ? '' : undefined} data-align={align}>
+    <button type={type} className="kit-button" onClick={onClick} disabled={disabled}>
+      <span>{label}</span>
+      {total !== undefined && <span className="kit-actionbar-total"> {total}</span>}
+    </button>
+  </div>
+)
 
 /* ---------------- 입력칸 묶음 ---------------- */
 

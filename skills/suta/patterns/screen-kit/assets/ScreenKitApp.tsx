@@ -3,8 +3,8 @@ import './screen-kit.css'
 import './screen-kit-app.css'
 
 /* screen-kit 앱 화면 부품의 얇은 React 래퍼 — 마크업과 접근성 연결만 한다. 모양은 CSS(screen-kit-app.css)가 정한다.
- * 흰 둥근 카드(.kit-card)·카드 머리(.kit-card-head)·꼬리표(.kit-tag)·큰 상태 글자(.kit-state-title)·행동 버튼 줄(.kit-actions)은
- * 마크업이 짧아 래퍼 없이 클래스로 쓴다(PATTERN.md).
+ * 흰 둥근 카드(.kit-card)·카드 머리(.kit-card-head)·큰 상태 글자(.kit-state-title)·행동 버튼 줄(.kit-actions)은
+ * 마크업이 짧아 래퍼 없이 클래스로 쓴다(PATTERN.md). 꼬리표(.kit-tag)·개수 배지(.kit-count)는 바탕 CSS(screen-kit.css)의 부품이다.
  * 분류 줄(CategoryRow)은 목록 CSS(screen-kit-list.css)의 부품이다 — 그 파일을 함께 불러온다. */
 
 /* ---------------- 앱 머리 ---------------- */

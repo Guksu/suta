@@ -1,5 +1,5 @@
 /* screen-kit — 상세 부품: 사진 머리(폭 가득 + 위에 뜬 원 버튼 + 장수)·이름 묶음·옵션 구역·하나 고르는 칸·
- * 여러 개 고르는 체크 행·수량 줄·하단 고정 바. screen-kit.css(바탕)와 함께 쓴다.
+ * 여러 개 고르는 체크 행·수량 줄. screen-kit.css(바탕)와 함께 쓴다 — 하단 고정 바(.kit-actionbar)는 바탕 파일에 있다.
  *
  * 상세 화면의 관례(layout-principles 화면 관례 "상세")를 그대로 깐다 — 폭 가득 사진 → 이름·가격 → 8px 띠 →
  * 옵션 구역(구역 사이 1px 선) → 하단 고정 바(행동 + 합계). 옵션을 카드 상자에 담지 않는다. 고르는 칸은 회색 채움,
@@ -318,46 +318,7 @@
   gap: var(--space-2, 8px) var(--space-4, 16px);
 }
 
-/* ---------------- 하단 고정 바 — 버튼 하나에 행동 이름 + 합계 ----------------
- * 기본은 sticky: 화면 맨 끝 요소로 두면 스크롤하는 동안 화면 아래에 붙고, 끝까지 내리면 제자리(마지막 내용 아래)로 와서
- * 내용을 가리지 않는다. 앱 셸처럼 창에 고정해야 하면 data-fixed + 본문 끝의 .kit-actionbar-space(바 높이 + 안전 영역) */
-.kit-actionbar {
-  --_inline: var(--kit-inline, var(--page-inline, 16px));
-  position: sticky;
-  inset-block-end: 0;
-  z-index: var(--z-sticky, 30);
-  padding: var(--space-3, 12px) var(--_inline) calc(var(--space-3, 12px) + env(safe-area-inset-bottom, 0px));
-  border-block-start: 1px solid var(--color-line, #e6e6e6);
-  background: var(--color-surface, #fff);
-}
-
-.kit-actionbar[data-fixed] {
-  position: fixed;
-  inset-inline: 0;
-}
-
-.kit-actionbar-space {
-  block-size: calc(var(--kit-actionbar-height, 81px) + env(safe-area-inset-bottom, 0px));
-}
-
-/* 큰 하단 주 버튼 — 56·모서리 16·17/700(승인된 앱 화면 꼴). 행동 이름 왼쪽 + 합계 오른쪽,
- * data-align="center"면 "2개 · 14,500원 주문하기"처럼 한 줄 가운데 */
-.kit-actionbar .kit-button {
-  --kit-button-height: var(--kit-actionbar-button-height, 56px);
-  justify-content: space-between;
-  inline-size: 100%;
-  padding-inline: var(--space-5, 20px);
-  border-radius: var(--kit-actionbar-button-radius, var(--radius-surface, 16px));
-  font-size: var(--text-price, 17px);
-}
-
-.kit-actionbar[data-align='center'] .kit-button {
-  justify-content: center;
-}
-
-.kit-actionbar-total {
-  font-variant-numeric: tabular-nums;
-}
+/* 하단 고정 바(.kit-actionbar)는 바탕(screen-kit.css)에 있다 — 홈의 주문 바와 상세의 담기 바가 같은 부품이다 */
 
 @media (hover: hover) and (pointer: fine) {
   .kit-hero-button:hover {

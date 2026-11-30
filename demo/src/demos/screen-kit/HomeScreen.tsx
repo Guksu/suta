@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { PhotoFrame, ProductCell } from '@skills/screen-kit/assets/ScreenKit'
+import { ActionBar, PhotoFrame, ProductCell } from '@skills/screen-kit/assets/ScreenKit'
 import { AppBar, CategoryRow, ChipRow, SearchField } from '@skills/screen-kit/assets/ScreenKitApp'
-import { ActionBar } from '@skills/screen-kit/assets/ScreenKitDetail'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { Illustration } from '@skills/layout-principles/assets/Illustration'
 import type { IllustrationName } from '@skills/layout-principles/assets/illustrations'
@@ -43,7 +42,8 @@ const COPY = defineCopy({
   ko: {
     shop: '성수 국수집',
     wish: '가게 찜하기',
-    cart: (count: number) => `장바구니, 담은 메뉴 ${count}개`,
+    /** 배지 숫자 앞뒤의 낭독 글자 — 보이는 숫자가 링크 이름 안에 낱말로 든다(aria-label로 덮지 않는다) */
+    cart: { before: '장바구니, 담은 메뉴 ', after: '개' },
     rating: '4.8',
     ratingSr: '평점 ',
     reviews: '후기 1,284',
@@ -85,7 +85,7 @@ const COPY = defineCopy({
   en: {
     shop: 'Seongsu Noodle House',
     wish: 'Save this shop',
-    cart: (count: number) => `Cart, ${count} items`,
+    cart: { before: 'Cart, ', after: ' items' },
     rating: '4.8',
     ratingSr: 'Rating ',
     reviews: '1,284 reviews',
@@ -148,11 +148,11 @@ export const HomeScreen = () => {
             <button type="button" className="kit-icon-button" aria-label={t.wish}>
               <Icon name="heart" />
             </button>
-            <a className="kit-icon-button" href="#/screen-kit" aria-label={t.cart(CART.length)}>
+            <a className="kit-icon-button" href="#/screen-kit">
               <Icon name="cart" />
-              <span className="kit-count" aria-hidden="true">
-                {CART.length}
-              </span>
+              <span className="kit-sr">{t.cart.before}</span>
+              <span className="kit-count">{CART.length}</span>
+              <span className="kit-sr">{t.cart.after}</span>
             </a>
           </>
         }

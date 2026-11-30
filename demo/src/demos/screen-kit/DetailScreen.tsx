@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PhotoFrame } from '@skills/screen-kit/assets/ScreenKit'
-import { ActionBar, CheckList, OptionSection, PickGroup } from '@skills/screen-kit/assets/ScreenKitDetail'
+import { ActionBar } from '@skills/screen-kit/assets/ScreenKit'
+import { CheckList, OptionSection, PickGroup } from '@skills/screen-kit/assets/ScreenKitDetail'
 import { QuantityStepper } from '@skills/quantity-stepper/assets/QuantityStepper'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { photoSrc } from '../../shared/dishes'

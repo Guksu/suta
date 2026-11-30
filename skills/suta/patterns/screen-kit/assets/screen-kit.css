@@ -1,4 +1,6 @@
-/* screen-kit — 화면 바탕 부품 한 벌(바탕): 화면 틀(컨테이너)·앱 화면 여백·쪽 머리·탭 줄·버튼·사진 틀·상단 바·구역 띠·앱 화면 열.
+/* screen-kit — 화면 바탕 부품 한 벌(바탕): 화면 틀(컨테이너)·앱 화면 여백·쪽 머리·탭 줄·버튼·하단 고정 바(주문·담기)·사진 틀·
+ * 상단 바·개수 배지·꼬리표·구역 띠·앱 화면 열. 하단 고정 바·개수 배지·꼬리표는 홈·목록과 상세가 함께 쓰므로 이 파일에 둔다
+ * (상세 파일에만 있던 주문 바를 홈을 만들던 모델이 찾지 못하고 손으로 그렸다 — 2026-11-30 시험 실행 두 번).
  * 앱 화면(모바일 폭)이면 screen-kit-app.css(앱 머리·칩 줄·검색칸·흰 카드·상태 칩·진행 단계)를 함께 불러오고,
  * 화면 유형마다 파일 하나를 더한다 — 목록 screen-kit-list.css, 예약·입력 screen-kit-form.css,
  * 상세 screen-kit-detail.css, 설정 screen-kit-settings.css, 대시보드 screen-kit-dashboard.css.
@@ -186,6 +188,48 @@
   cursor: not-allowed;
 }
 
+/* ---------------- 하단 고정 바 — 버튼 하나에 행동 이름 + 합계(홈의 주문 바·상세의 담기 바) ----------------
+ * 기본은 sticky: 화면 맨 끝 요소로 두면 스크롤하는 동안 화면 아래에 붙고, 끝까지 내리면 제자리(마지막 내용 아래)로 와서
+ * 내용을 가리지 않는다. 앱 셸처럼 창에 고정해야 하면 data-fixed + 본문 끝의 .kit-actionbar-space(바 높이 + 안전 영역).
+ * 홈·목록은 담은 것이 있을 때만 두고, 버튼 글자에 담은 수와 합계를 넣는다("2개 · 14,500원 주문하기", data-align="center") */
+.kit-actionbar {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  position: sticky;
+  inset-block-end: 0;
+  z-index: var(--z-sticky, 30);
+  padding: var(--space-3, 12px) var(--_inline) calc(var(--space-3, 12px) + env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--color-line, #e6e6e6);
+  background: var(--color-surface, #fff);
+}
+
+.kit-actionbar[data-fixed] {
+  position: fixed;
+  inset-inline: 0;
+}
+
+.kit-actionbar-space {
+  block-size: calc(var(--kit-actionbar-height, 81px) + env(safe-area-inset-bottom, 0px));
+}
+
+/* 큰 하단 주 버튼 — 56·모서리 16·17/700(승인된 앱 화면 꼴). 행동 이름 왼쪽 + 합계 오른쪽,
+ * data-align="center"면 "2개 · 14,500원 주문하기"처럼 한 줄 가운데 */
+.kit-actionbar .kit-button {
+  --kit-button-height: var(--kit-actionbar-button-height, 56px);
+  justify-content: space-between;
+  inline-size: 100%;
+  padding-inline: var(--space-5, 20px);
+  border-radius: var(--kit-actionbar-button-radius, var(--radius-surface, 16px));
+  font-size: var(--text-price, 17px);
+}
+
+.kit-actionbar[data-align='center'] .kit-button {
+  justify-content: center;
+}
+
+.kit-actionbar-total {
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------------- 사진 틀 ----------------
  * 비율 고정 + 잘라 채우기 + 옅은 무채색 바탕(불러오는 동안) + 모서리 12. 승인된 앱 화면 꼴은 둥근 사진이다 —
  * 국내 앱 10곳의 메뉴·상품 사진은 모두 둥글었다(수상작 웹사이트는 43쪽 중 42쪽이 0 — 넓은 화면 웹이면 0으로 바꾼다).
@@ -248,6 +292,58 @@
   outline-offset: var(--focus-ring-offset-inset, -2px);
 }
 
+/* ---------------- 개수 배지 — 아이콘 버튼 위 빨강 원 + 흰 숫자(장바구니에 담은 수·새 소식의 수) ----------------
+ * 글자 앞 상태 점이 아니다. 숫자는 화면에 보이는 글자라 버튼 이름 안에 낱말로 들어가야 한다 — aria-label로 이름을 덮지 않고
+ * 낭독 글자(.kit-sr)로 이름을 쓰고 배지를 그 문장 안에 둔다:
+ *   <a class="kit-icon-button" href="/cart">(아이콘 aria-hidden)<span class="kit-sr">장바구니, 담은 메뉴 </span><span class="kit-count">2</span><span class="kit-sr">개</span></a>
+ * aria-hidden 배지 + aria-label="장바구니, 2개"는 맞지 않는다 — 보이는 "2"가 이름에 낱말로 없다(axe label-content-name-mismatch,
+ * 한글 "2개"는 한 낱말로 읽힌다). 기준 자리는 아이콘 버튼(44)의 오른쪽 위다 — 버튼에 position: relative */
+.kit-count {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 2px;
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding: 0 var(--space-1, 4px);
+  border-radius: var(--radius-full, 999px);
+  background: var(--kit-count-bg, var(--color-danger, #c8341f));
+  color: #fff;
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-bold, 700);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-align: center;
+}
+
+.kit-icon-button:has(> .kit-count) {
+  position: relative;
+}
+
+/* ---------------- 꼬리표 — 짧은 특징 한 마디(멸치 육수·곱빼기 가능·내일 다시 팔아요). 옅은 회색 채움 + 12/600 ----------------
+ * 상품 칸·카드·상세 어디서나 같은 꼴이라 바탕에 둔다. 서둘러야 할 사실(오늘 3그릇 남았어요)은 꼬리표가 아니라
+ * 상품 칸의 보조 줄(.kit-cell-note data-tone="danger")이다 */
+.kit-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1, 4px);
+  margin: var(--space-2, 8px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-tag {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  padding: 0 var(--space-2, 8px);
+  border-radius: var(--radius-tag, 6px);
+  background: var(--color-canvas, #f3f3f3);
+  color: var(--color-text-secondary, #525252);
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-semibold, 600);
+  white-space: nowrap;
+}
+
 /* ---------------- 구역 띠 — 큰 구역 사이 8px 옅은 바탕(상세의 정보 ↔ 옵션, 설정의 묶음 사이) ---------------- */
 .kit-band {
   block-size: var(--kit-band, var(--band, 8px));
@@ -304,6 +400,13 @@
 
   .kit-button:active:not(:disabled) {
     transform: none;
+  }
+}
+
+/* 고대비(forced-colors)에서는 배경이 지워져 꼬리표가 글자만 남는다 — 테두리로 다시 묶는다 */
+@media (forced-colors: active) {
+  .kit-tag {
+    border: 1px solid CanvasText;
   }
 }
 
