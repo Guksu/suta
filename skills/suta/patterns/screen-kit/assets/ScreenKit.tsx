@@ -59,7 +59,7 @@ type NoPhotoProps = {
   className?: string
 }
 
-/** 사진 격자의 사진 없는 칸 하나 — 같은 틀의 옅은 회색 칸 + 선 아이콘. 목록의 사진 없는 항목이 4개 중 1개 이하일 때만 쓴다
+/** 사진 격자의 사진 없는 칸 하나 — 같은 틀의 옅은 회색 칸 + 선 아이콘. 가게 전체 항목에서 사진 없는 항목이 4개 중 1개 이하일 때만 쓴다
  * (넘으면 행 목록 — productList.ts의 listKind). 이름이 바로 아래 글자로 있으니 장식으로 숨긴다 */
 export const NoPhoto = ({ icon, ratio, className }: NoPhotoProps) => (
   <div className={className ? `kit-frame kit-cell-none ${className}` : 'kit-frame kit-cell-none'} aria-hidden="true" style={{ '--kit-frame-ratio': ratio } as CSSProperties}>
@@ -115,7 +115,7 @@ type ProductCellProps = {
   /** 격자: PhotoFrame(그 항목의 실제 사진) 또는 NoPhoto(사진 없는 칸 — 회색 칸 + 선 아이콘). 이름이 바로 아래 글자로 있으니 alt="".
    * 행 목록: 사진이 있으면 PhotoFrame(오른쪽 썸네일 96), 없으면 비운다(썸네일 자리 없음) */
   media?: ReactNode
-  /** grid(기본) — ul.kit-grid 안 사진 칸. rows — ul.kit-list 안 행(사진 없는 항목이 4개 중 1개를 넘을 때 — productList.ts의 listKind) */
+  /** grid(기본) — ul.kit-grid 안 사진 칸. rows — ul.kit-list 안 행(가게 전체에서 사진 없는 항목이 4개 중 1개를 넘을 때 — productList.ts의 listKind, 거른 뒤에도 그대로) */
   layout?: 'grid' | 'rows'
   /** 품절 — 사진 위 알약 하나(사진이 없는 행은 꼬리표 줄 맨 앞의 굵은 꼬리표 "품절"). 같은 사실을 note·tags에 다시 쓰지 않는다 — 거기에는 다시 파는 때·품절 사유만 */
   soldOut?: boolean

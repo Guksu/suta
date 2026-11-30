@@ -1,0 +1,1881 @@
+/* screen-kit — 데스크톱 업무 도구 부품(관리 표·작업 목록·거르기 있는 목록): 앱 바깥 틀(옆 메뉴 + 위 막대)·쪽 머리(+ 개수·행동)·
+ * 도구 줄·데이터 표(체크·두 줄 이름·정렬 머리·고정 열 폭·행 메뉴)·일괄 처리 줄·옆 패널·작업 묶음과 작업 행(완료 원·윤곽선 상태 선택)·
+ * 메뉴·거르기 옆 칸(조건마다 개수·접기)·값 칸이 닻인 목록 행(마감 D-day)·쪽 넘김·좁은 화면의 고르기 모드와 아래 행동 줄.
+ *
+ * 함께 불러오는 파일 — 겹치는 부품은 새로 만들지 않고 그 파일의 것을 크기 변수만 바꿔 쓴다(한 부품 한 곳):
+ *   screen-kit.css           버튼(.kit-button 36·작은 버튼 28)·글자 탭 줄(.kit-tabs 40 + .kit-tab-count)·꼬리표(.kit-tags)·쪽 제목(.kit-head-title)·낭독 글자
+ *   screen-kit-app.css       회색 칩(.kit-chips·.kit-chip 32 — 고른 조건 칩)·검색칸(.kit-search 36 윤곽선)
+ *   screen-kit-dashboard.css 상자 없는 표(.kit-table — 좁은 화면에서 두 줄 행이 된다)·상태 표시(.kit-status)·지표 칸(.kit-metrics — 옆 패널)
+ * 이 파일의 값(조작 36·행 안 28·행 44/48/56·머리 40·체크 보이는 16·누르는 칸 32·옆 메뉴 240·옆 패널 400)은 데스크톱 전용이다.
+ * 모바일 앱 값(버튼 56·행 56·검색칸 48)과 토큰은 건드리지 않는다 — 화면 틀에 .kit-desk를 붙인 곳에서만 바뀐다.
+ *
+ * 왜 있는가: 기준 없이 만든 관리 도구는 상태마다 색 칩(모든 행에 "활성"), 검정으로 채운 상태 선택, 지어낸 로고·이름 첫 글자 원,
+ * 글자 앞 색 점으로 채워진다(커머스 밖 진단 2026-12-01 — suta 0.26도 부품이 없어 손으로 그렸다). 실제 제품 12곳(GitHub·GitLab·
+ * shadcn/ui·Primer·Ant Design·Carbon·Sentry·Supabase·점핏·원티드·LinkedIn·Vercel)을 재 보면 색이 아니라 밀도·정렬·글자 위계·
+ * 조작 부품으로 제품처럼 보였다 — 행 48~56, 머리 40, 칸 글자 14, 체크 보이는 16, 행 안 조작 28, 상태는 글자(정상 값은 회색).
+ * 사용자가 승인한 초안(2026-11-30)의 값을 따른다.
+ *
+ * 색: 강조색은 그대로 거의 검정(받은 브랜드색이 없을 때). 빨강은 화면마다 한 종류의 자리만(작업의 "N일 지남", 고객의 탈퇴 요청,
+ * 공고의 D-3 이하). 정상 값은 글자, 예외 값만 표시한다. 글자 앞에 작은 표식(색 점·동그라미·막대 아이콘)을 두지 않는다.
+ * 정보 없는 꾸밈 칸(이름 첫 글자 원·회사 첫 글자 칸)을 두지 않는다 — 행의 닻은 그 행의 실제 값(마감·날짜·수량)이다.
+ *
+ * 폭(화면 틀 .kit-screen의 폭 — 컨테이너 쿼리): 1024 이상 옆 메뉴 240 + 본문, 600~1023 위 막대(메뉴 버튼) + 본문,
+ * 600 미만 두 줄 행·"조건 N" 알약·고르기 모드와 아래 행동 줄. */
+
+/* ---------------- 밀도 — 화면 틀(.kit-screen)에 .kit-desk ----------------
+ * 기존 부품의 공개 변수를 데스크톱 값으로 바꾼다. 부품 자신은 그대로라 한 부품이 한 곳에 있다 */
+.kit-desk {
+  --kit-inline: 0px;
+  --kit-button-height: 36px;
+  --kit-button-small-height: 28px;
+  --kit-button-radius: var(--radius-control, 8px);
+  --kit-button-size: var(--text-small, 14px);
+  --kit-button-padding: var(--space-4, 16px);
+  --kit-button-small-size: 13px;
+  --kit-button-small-padding: var(--space-3, 12px);
+  --kit-tab-height: 40px;
+  --kit-tab-size: var(--text-small, 14px);
+  --kit-tab-current-weight: var(--weight-bold, 700);
+  --kit-chip-height: 32px;
+  --kit-chip-padding: var(--space-3, 12px);
+  --kit-search-height: 36px;
+  --kit-search-radius: var(--radius-control, 8px);
+  --kit-search-bg: var(--color-surface, #fff);
+  --kit-search-line: inset 0 0 0 1px var(--kit-desk-line-strong, #d4d4d4);
+  --kit-search-padding: var(--space-3, 12px);
+  position: relative;
+  font-size: var(--text-small, 14px);
+}
+
+/* 데스크톱 버튼은 한 줄 — 좁은 칸에서 "고객 추가"가 두 줄로 접히지 않게.
+ * 줄 안의 버튼은 가운데에 못박는다 — 프로젝트의 button 규칙(align-self 등)이 새어 들어와도 머리 줄·패널 머리의 버튼 높이가 맞게 */
+.kit-desk .kit-button,
+.kit-desk-text-button,
+.kit-desk-icon,
+.kit-desk-select,
+.kit-desk-toggle,
+.kit-desk-page,
+.kit-desk-sort {
+  align-self: center;
+}
+
+.kit-desk .kit-button {
+  white-space: nowrap;
+}
+
+/* ---------------- 앱 바깥 틀 — 옆 메뉴 240 + 본문 ---------------- */
+.kit-desk-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 100%;
+}
+
+.kit-desk-nav {
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-4, 16px) var(--space-3, 12px);
+  border-inline-end: 1px solid var(--color-line, #e6e6e6);
+  background: var(--kit-desk-nav-bg, #fafafa);
+}
+
+/* 작업 공간 이름 — 지어낸 로고 칸 없이 이름만(15/800) */
+.kit-desk-brand {
+  display: flex;
+  align-items: center;
+  min-block-size: 40px;
+  margin: 0 0 var(--space-3, 12px);
+  padding: 0 var(--space-2, 8px);
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-extrabold, 800);
+}
+
+.kit-desk-nav-label {
+  margin: var(--space-5, 20px) var(--space-2, 8px) var(--space-1, 4px);
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-desk-nav-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-desk-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  min-block-size: 36px;
+  padding: 0 var(--space-2, 8px);
+  border-radius: var(--radius-control, 8px);
+  color: var(--color-text-secondary, #525252);
+  font-weight: var(--weight-medium, 500);
+  text-decoration: none;
+}
+
+.kit-desk-nav-item svg {
+  flex: none;
+  color: var(--kit-desk-icon, #7a7a7a);
+}
+
+.kit-desk-nav-item[aria-current='page'] {
+  background: var(--kit-desk-nav-current, #ececec);
+  color: var(--color-text, #1c1c1c);
+  font-weight: var(--weight-bold, 700);
+}
+
+.kit-desk-nav-item[aria-current='page'] svg {
+  color: currentColor;
+}
+
+/* 메뉴 옆 개수 — 손볼 일의 수. 점·배지가 아니라 회색 숫자 */
+.kit-desk-nav-count {
+  margin-inline-start: auto;
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-desk-nav-item:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+/* 위 막대 — 옆 메뉴가 숨는 폭(1024 미만)에서. 메뉴 버튼이 옆 메뉴를 본문 위에 연다 */
+.kit-desk-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  min-block-size: 52px;
+  padding-inline: var(--space-1, 4px);
+  border-block-end: 1px solid var(--color-line, #e6e6e6);
+}
+
+.kit-desk-bar-title {
+  margin-inline-end: auto;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-extrabold, 800);
+}
+
+/* 열린 옆 메뉴(좁은 폭) — 본문 위에 뜬다. 스크림 없이, Esc·바깥 누름으로 닫는다 */
+.kit-desk-shell[data-nav-open] .kit-desk-nav {
+  position: absolute;
+  z-index: var(--z-popover, 50);
+  inset-block-start: 52px;
+  inset-inline-start: 0;
+  display: flex;
+  inline-size: 240px;
+  border: 1px solid var(--color-line, #e6e6e6);
+  border-radius: 0 var(--radius-card, 12px) var(--radius-card, 12px) 0;
+  box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
+}
+
+.kit-desk-main {
+  min-inline-size: 0;
+  padding: var(--space-4, 16px) var(--space-4, 16px) var(--space-10, 40px);
+}
+
+/* ---------------- 쪽 머리 — 제목 24/800(.kit-head-title) + 개수 + 보조 한 줄, 오른쪽 행동 ---------------- */
+.kit-desk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3, 12px) var(--space-4, 16px);
+  margin-block-end: var(--space-4, 16px);
+}
+
+.kit-desk-head .kit-head-title {
+  --kit-title-size-wide: var(--text-title, 24px);
+}
+
+/* 제목 옆 개수 — "고객 248명"의 248명 */
+.kit-desk-count {
+  margin-inline-start: var(--space-1, 4px);
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-desk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+/* ---------------- 도구 줄 — 검색 36 · 거르기 · (오른쪽) 정렬 ---------------- */
+.kit-desk-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  margin-block: var(--space-4, 16px) var(--space-3, 12px);
+}
+
+.kit-desk-tools .kit-search {
+  flex: 1 1 200px;
+  inline-size: auto;
+  max-inline-size: 320px;
+  margin: 0;
+}
+
+.kit-desk-push {
+  margin-inline-start: auto;
+}
+
+/* 거르기 버튼의 고른 값 — "등급 전체"의 "전체"만 주 글자색 700 */
+.kit-desk-filter-value {
+  color: var(--color-text, #1c1c1c);
+  font-weight: var(--weight-bold, 700);
+}
+
+.kit-desk .kit-button-outline:has(.kit-desk-filter-value) {
+  color: var(--color-text-secondary, #525252);
+  font-weight: var(--weight-medium, 500);
+}
+
+/* 글자 버튼 — 정렬·선택 해제·초기화·모두 지우기. 면 없이 600 보조색, 누르는 높이 32 */
+.kit-desk-text-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  min-block-size: 32px;
+  padding: 0 var(--space-1, 4px);
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: none;
+  color: var(--color-text-secondary, #525252);
+  font: inherit;
+  font-size: 13px;
+  font-weight: var(--weight-semibold, 600);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kit-desk-text-button:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* 아이콘 버튼 32 — 행 메뉴·패널 머리·쪽 넘김 화살표. 화면 머리의 44(.kit-icon-button)와 다른 밀도 */
+.kit-desk-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: none;
+  color: var(--kit-desk-icon, #7a7a7a);
+  cursor: pointer;
+}
+
+.kit-desk-icon:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+.kit-desk-icon:disabled {
+  color: var(--disabled-text, var(--color-text-tertiary, #686868));
+  cursor: not-allowed;
+}
+
+/* ---------------- 체크 상자 — 보이는 16, 누르는 칸 32(행 안). 실제 input[type=checkbox]를 칸 전체에 깐다 ----------------
+ * WCAG 2.2 2.5.8 최소 24를 넘기고(32), 행 높이 48~56 안에 든다. 일부만 고른 머리 체크는 indeterminate(aria-checked="mixed") */
+.kit-desk-check {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  vertical-align: middle;
+}
+
+.kit-desk-check-input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kit-desk-check-box {
+  position: relative;
+  inline-size: var(--kit-desk-check-size, 16px);
+  block-size: var(--kit-desk-check-size, 16px);
+  border: 1.5px solid var(--kit-desk-check-line, #8a8a8a);
+  border-radius: 4px;
+  background: var(--color-surface, #fff);
+}
+
+/* 체크 표시 — 두 변만 그린 사각형을 45도 돌린 것. 일부는 가로 막대 */
+.kit-desk-check-box::after {
+  position: absolute;
+  inset-block-start: 1px;
+  inset-inline-start: 4px;
+  inline-size: 4px;
+  block-size: 8px;
+  border: solid var(--color-on-accent, #fff);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  opacity: 0;
+  content: '';
+}
+
+.kit-desk-check-input:is(:checked, :indeterminate) + .kit-desk-check-box {
+  border-color: var(--color-accent, #1c1c1c);
+  background: var(--color-accent, #1c1c1c);
+}
+
+.kit-desk-check-input:checked + .kit-desk-check-box::after {
+  opacity: 1;
+}
+
+.kit-desk-check-input:indeterminate + .kit-desk-check-box::after {
+  inset-block-start: 5px;
+  inset-inline-start: 2px;
+  inline-size: 9px;
+  block-size: 0;
+  border-width: 0 0 2px;
+  transform: none;
+  opacity: 1;
+}
+
+.kit-desk-check-input:focus-visible + .kit-desk-check-box {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* ---------------- 데이터 표 — .kit-table(대시보드 파일)에 .kit-desk-table ----------------
+ * 600 이상에서 밀도: 머리 40(12/600 보조색, 정렬된 열만 주 글자색 + 화살표), 행 56(두 줄 이름)·48(한 줄, data-density="compact"),
+ * 칸 좌우 12, 첫 칸 16 안쪽. 글자 왼쪽 · 금액·수량 오른쪽(.kit-table-num) · 날짜 YYYY.MM.DD. 이름 열이 남는 폭을 받고
+ * 나머지는 <col style="--kit-desk-col: 136px">로 고정한다(1024 이상 — 정렬·거르기로 행이 바뀌어도 열이 흔들리지 않는다).
+ * 600 미만은 대시보드 파일의 규칙대로 행마다 "이름 + 핵심 값 / 나머지 한 줄"(열을 빼지 않는다)이고, 아래에서 정상 상태·행 메뉴를 숨긴다 */
+.kit-desk-table col {
+  inline-size: var(--kit-desk-col, auto);
+}
+
+.kit-desk-table tbody tr {
+  position: relative;
+}
+
+/* 이름 칸 — 이름(14/600) + 둘째 줄(12/500 옅은 글자). 이름 버튼이 행 전체를 덮어 행 어디를 눌러도 옆 패널이 열린다 */
+.kit-desk-open {
+  display: block;
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text, #1c1c1c);
+  font: inherit;
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.35;
+  text-align: start;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kit-desk-open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.kit-desk-open:focus-visible {
+  outline: none;
+}
+
+.kit-desk-open:focus-visible::after {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+.kit-desk-sub {
+  display: block;
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.35;
+  color: var(--color-text-tertiary, #686868);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 행 위에서 따로 눌리는 것(체크·상태 선택·행 메뉴)은 이름 버튼의 덮개 위로 */
+.kit-desk-table :is(.kit-desk-check, .kit-desk-menu-wrap) {
+  z-index: 1;
+}
+
+/* 가장 높은 값만 굵게(등급 VIP) — 채우지 않는다(검사 규칙 filled-status) */
+.kit-desk-em,
+.kit-desk-table td.kit-desk-em {
+  color: var(--color-text, #1c1c1c);
+  font-weight: var(--weight-bold, 700);
+}
+
+/* 정렬 머리 — th에 aria-sort, 안에 버튼. 정렬된 열만 주 글자색 + 방향 화살표 */
+.kit-desk-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.kit-desk-sort svg {
+  flex: none;
+  opacity: 0;
+}
+
+th[aria-sort='ascending'] .kit-desk-sort,
+th[aria-sort='descending'] .kit-desk-sort {
+  color: var(--color-text, #1c1c1c);
+}
+
+th[aria-sort='ascending'] .kit-desk-sort svg,
+th[aria-sort='descending'] .kit-desk-sort svg {
+  opacity: 1;
+}
+
+th[aria-sort='ascending'] .kit-desk-sort svg {
+  transform: rotate(180deg);
+}
+
+.kit-desk-sort:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset, 2px);
+  border-radius: var(--radius-control, 8px);
+}
+
+/* 일괄 처리 줄 — 고른 행이 하나 이상이면 열 머리 줄(40)이 같은 자리에서 "3명 선택 · 행동들" 줄로 바뀐다.
+ * 바탕은 옅은 회색. 행동은 작은 윤곽선 버튼(28), 오른쪽 끝 "선택 해제" 글자 버튼. 떠 있는 검정 막대가 아니다(초안 비교에서 고름) */
+.kit-desk-bulk th {
+  background: var(--color-canvas, #f3f3f3);
+}
+
+.kit-desk-bulk-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  color: var(--color-text, #1c1c1c);
+  font-size: var(--text-small, 14px);
+}
+
+.kit-desk-bulk-count {
+  margin-inline-end: var(--space-2, 8px);
+  font-weight: var(--weight-bold, 700);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 메뉴 — 행 메뉴(더 보기)·상태 선택. 자리는 감싼 요소(.kit-desk-menu-wrap) 아래, 공간이 없으면 위 ---------------- */
+.kit-desk-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.kit-desk-menu {
+  position: absolute;
+  z-index: var(--z-popover, 50);
+  inset-block-start: calc(100% + var(--space-1, 4px));
+  inset-inline-end: 0;
+  min-inline-size: 180px;
+  margin: 0;
+  padding: var(--space-1, 4px);
+  border: 1px solid var(--color-line, #e6e6e6);
+  border-radius: var(--radius-card, 12px);
+  background: var(--color-surface, #fff);
+  box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
+  list-style: none;
+}
+
+.kit-desk-menu[data-side='top'] {
+  inset-block: auto calc(100% + var(--space-1, 4px));
+}
+
+.kit-desk-menu[data-align='start'] {
+  inset-inline: 0 auto;
+}
+
+.kit-desk-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  inline-size: 100%;
+  min-block-size: 36px;
+  padding: 0 var(--space-3, 12px);
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: none;
+  color: var(--color-text, #1c1c1c);
+  font: inherit;
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-medium, 500);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kit-desk-menu-item:focus-visible,
+.kit-desk-menu-item:focus {
+  outline: none;
+  background: var(--color-canvas, #f3f3f3);
+}
+
+.kit-desk-menu-item[aria-checked='true'] {
+  font-weight: var(--weight-bold, 700);
+}
+
+.kit-desk-menu-item[data-tone='danger'] {
+  color: var(--color-danger, #c8341f);
+}
+
+/* 오른쪽 끝 — 고른 항목은 체크, 나머지는 숫자 키(1~4) */
+.kit-desk-menu-end {
+  margin-inline-start: auto;
+  font-size: var(--text-caption, 12px);
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-desk-menu-item[aria-checked='true'] .kit-desk-menu-end {
+  color: var(--color-text, #1c1c1c);
+}
+
+/* ---------------- 행 안 상태 선택 — 윤곽선 28, 모든 상태 같은 꼴(채우지 않는다) ----------------
+ * 어떤 상태도 채우지 않아 주 버튼(새 작업)이 늘 화면에서 가장 무겁다. 완료는 보조 글자색 */
+.kit-desk-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1, 4px);
+  inline-size: 100%;
+  min-inline-size: 88px;
+  min-block-size: 28px;
+  padding: 0 var(--space-1, 4px) 0 var(--space-3, 12px);
+  border: 1px solid var(--kit-desk-line-strong, #d4d4d4);
+  border-radius: var(--radius-control, 8px);
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #1c1c1c);
+  font: inherit;
+  font-size: 13px;
+  font-weight: var(--weight-semibold, 600);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kit-desk-select svg {
+  flex: none;
+  color: var(--kit-desk-icon, #7a7a7a);
+}
+
+.kit-desk-select[data-done] {
+  color: var(--color-text-secondary, #525252);
+}
+
+.kit-desk-select:focus-visible,
+.kit-desk-select[aria-expanded='true'] {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: 0;
+}
+
+/* ---------------- 옆 패널 — 표 위를 덮는 400, 스크림 없음(표는 계속 눌린다) ----------------
+ * 바깥 틀(.kit-desk)의 오른쪽 끝에 놓이고, 안쪽(.kit-desk-panel-inner)이 화면 위에 붙어 따라온다(sticky) —
+ * 창에 고정하려면 data-fixed. 왼쪽 1px 선 + 옅은 왼쪽 그림자 하나. 열린 행은 고른 행과 같은 옅은 회색 */
+.kit-desk-panel {
+  position: absolute;
+  z-index: var(--z-overlay, 40);
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: min(var(--kit-desk-panel, 400px), 100%);
+  border-inline-start: 1px solid var(--color-line, #e6e6e6);
+  background: var(--color-surface, #fff);
+  box-shadow: -8px 0 24px rgb(0 0 0 / 0.06);
+}
+
+.kit-desk-panel[data-fixed] {
+  position: fixed;
+}
+
+.kit-desk-panel-inner {
+  position: sticky;
+  inset-block-start: 0;
+  display: flex;
+  flex-direction: column;
+  max-block-size: 100dvh;
+  container: kit / inline-size;
+}
+
+.kit-desk-panel-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  min-block-size: 56px;
+  padding: 0 var(--space-3, 12px) 0 var(--space-5, 20px);
+  border-block-end: 1px solid var(--color-line, #e6e6e6);
+}
+
+.kit-desk-panel-title {
+  margin: 0 auto 0 0;
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-bold, 700);
+}
+
+.kit-desk-panel-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-5, 20px) var(--space-5, 20px) var(--space-6, 24px);
+  /* 패널 안의 지표 칸 — 세 칸 한 줄, 값 17/800 */
+  --kit-metrics-columns: 3;
+  --kit-metric-last-span: auto;
+  --kit-metric-padding: var(--space-3, 12px);
+  --kit-metric-radius: var(--radius-card, 12px);
+  --kit-metric-label-size: var(--text-caption, 12px);
+  --kit-metric-value-size: var(--text-price, 17px);
+}
+
+.kit-desk-panel-body:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+.kit-desk-panel-name {
+  margin: 0;
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-extrabold, 800);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.kit-desk-panel-sub {
+  margin: 2px 0 0;
+  color: var(--color-text-secondary, #525252);
+}
+
+/* 연락처 같은 이름-값 — 라벨 열 64 */
+.kit-desk-facts {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--space-2, 8px) var(--space-3, 12px);
+  margin: var(--space-5, 20px) 0 0;
+}
+
+.kit-desk-facts dt {
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-desk-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.kit-desk-panel .kit-metrics {
+  margin: var(--space-5, 20px) 0 0;
+}
+
+.kit-desk-section {
+  margin-block-start: var(--space-8, 32px);
+}
+
+.kit-desk-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-block-end: var(--space-1, 4px);
+}
+
+.kit-desk-section-title {
+  margin: 0;
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-bold, 700);
+}
+
+/* 짧은 줄 목록(최근 주문) — 날짜 56 · 이름 · 값. 줄 사이 1px 선, 높이 44 */
+.kit-desk-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-desk-lines li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-block-size: 44px;
+  border-block-end: 1px solid var(--color-line, #e6e6e6);
+}
+
+.kit-desk-lines li:last-child {
+  border-block-end: 0;
+}
+
+.kit-desk-line-date {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-desk-line-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-inline-size: 0;
+}
+
+.kit-desk-line-name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-desk-line-value {
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-desk-line-value[data-void] {
+  color: var(--color-text-tertiary, #686868);
+  font-weight: var(--weight-medium, 500);
+  text-decoration: line-through;
+}
+
+/* 메모 한 덩어리 — 옅은 회색 면(모서리 12) */
+.kit-desk-note {
+  margin: var(--space-2, 8px) 0 0;
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border-radius: var(--radius-card, 12px);
+  background: var(--color-canvas, #f3f3f3);
+}
+
+.kit-desk-note p {
+  margin: 0;
+}
+
+.kit-desk-note small {
+  display: block;
+  margin-block-start: var(--space-1, 4px);
+  font-size: var(--text-caption, 12px);
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-desk-inline-form {
+  display: flex;
+  gap: var(--space-2, 8px);
+  margin-block-start: var(--space-2, 8px);
+}
+
+.kit-desk-inline-form .kit-search {
+  flex: 1;
+  inline-size: auto;
+  margin: 0;
+}
+
+/* ---------------- 작업 묶음 — 묶음 머리 40(접기 · 제목 15/700 · 개수 · 오른쪽 더하기) + 작업 행 44 ---------------- */
+.kit-desk-group {
+  margin-block-start: var(--space-5, 20px);
+}
+
+.kit-desk-group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  min-block-size: 40px;
+  border-block-end: 1px solid var(--kit-desk-line-strong, #d4d4d4);
+}
+
+.kit-desk-group-title {
+  margin: 0;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-bold, 700);
+}
+
+.kit-desk-group-count {
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-desk-group-head > :last-child {
+  margin-inline-start: auto;
+}
+
+/* 접기 꺾쇠 — 접히면 옆을 본다(transform만) */
+.kit-desk-fold svg {
+  transition: transform var(--motion-duration-fast-plus, 200ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.kit-desk-fold[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
+/* 열 이름 줄 — 보이기만(aria-hidden). 낭독은 칸마다 .kit-sr 이름(프로젝트·마감…)이 맡는다 */
+.kit-desk-columns,
+.kit-desk-task {
+  display: grid;
+  grid-template-columns: var(--kit-desk-task-columns, 40px minmax(0, 1fr) 128px 104px 80px 152px 120px);
+  align-items: center;
+}
+
+.kit-desk-columns {
+  display: none;
+  min-block-size: 32px;
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-desk-tasks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-desk-task {
+  min-block-size: 44px;
+  border-block-end: 1px solid var(--color-line, #e6e6e6);
+}
+
+.kit-desk-task-name {
+  padding-inline-end: var(--space-4, 16px);
+  font-weight: var(--weight-medium, 500);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 프로젝트·함께하는 사람·우선순위·마감 — 넓은 폭에서는 상자 없이(display: contents) 열마다 칸, 좁으면 한 줄 */
+.kit-desk-task-meta {
+  display: contents;
+  color: var(--color-text-secondary, #525252);
+}
+
+.kit-desk-task-meta > * {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 우선순위는 글자만 — 막대 아이콘·색 점을 두지 않는다. 긴급만 굵게 */
+.kit-desk-priority[data-level='urgent'] {
+  color: var(--color-text, #1c1c1c);
+  font-weight: var(--weight-bold, 700);
+}
+
+.kit-desk-due[data-today] {
+  color: var(--color-text, #1c1c1c);
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* 빨강은 이 칸에만 — "3일 지남" */
+.kit-desk-late {
+  margin-inline-start: var(--space-2, 8px);
+  color: var(--color-danger, #c8341f);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-desk-task[data-done] .kit-desk-task-name {
+  color: var(--color-text-tertiary, #686868);
+  text-decoration: line-through;
+}
+
+.kit-desk-task[data-done] .kit-desk-task-meta {
+  color: var(--color-text-tertiary, #686868);
+}
+
+/* 완료 원 — 보이는 18, 누르는 칸 32. 완료는 검정 채움 + 흰 체크(사용자가 고른 것) */
+.kit-desk-done {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  margin-inline-start: -8px;
+}
+
+.kit-desk-done-input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kit-desk-done-mark {
+  position: relative;
+  inline-size: var(--kit-desk-done-size, 18px);
+  block-size: var(--kit-desk-done-size, 18px);
+  border: 1.5px solid var(--kit-desk-check-line, #8a8a8a);
+  border-radius: var(--radius-full, 999px);
+}
+
+.kit-desk-done-mark::after {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 5px;
+  inline-size: 4px;
+  block-size: 8px;
+  border: solid var(--color-on-accent, #fff);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  opacity: 0;
+  content: '';
+}
+
+.kit-desk-done-input:checked + .kit-desk-done-mark {
+  border-color: var(--color-accent, #1c1c1c);
+  background: var(--color-accent, #1c1c1c);
+}
+
+.kit-desk-done-input:checked + .kit-desk-done-mark::after {
+  opacity: 1;
+}
+
+.kit-desk-done-input:focus-visible + .kit-desk-done-mark {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* ---------------- 거르기 옆 칸(232) + 목록 ---------------- */
+.kit-desk-browse {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12, 48px);
+}
+
+.kit-desk-filters {
+  display: none;
+}
+
+.kit-desk-browse[data-filters-open] .kit-desk-filters {
+  display: block;
+}
+
+.kit-desk-filters-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 32px;
+  margin-block-end: var(--space-1, 4px);
+}
+
+.kit-desk-filters-title {
+  margin: 0;
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-extrabold, 800);
+}
+
+.kit-desk-filter-group {
+  padding: var(--space-3, 12px) 0;
+  border-block-start: 1px solid var(--color-line, #e6e6e6);
+}
+
+.kit-desk-filter-group-title {
+  margin: 0;
+  font: inherit;
+}
+
+.kit-desk-filter-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: none;
+  color: var(--color-text, #1c1c1c);
+  font: inherit;
+  font-weight: var(--weight-bold, 700);
+  cursor: pointer;
+}
+
+.kit-desk-filter-group-head svg {
+  color: var(--kit-desk-icon, #7a7a7a);
+  transition: transform var(--motion-duration-fast-plus, 200ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.kit-desk-filter-group-head[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
+.kit-desk-filter-group-head:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.kit-desk-options {
+  margin: var(--space-1, 4px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 선택지 한 줄 32 — 줄 전체가 라벨(체크 16 · 이름 · 오른쪽 개수) */
+.kit-desk-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-block-size: 32px;
+  cursor: pointer;
+}
+
+.kit-desk-option .kit-desk-check {
+  margin-inline: -8px -4px;
+}
+
+.kit-desk-option-count {
+  margin-inline-start: auto;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-desk-option:has(:checked) {
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-desk-option:has(:checked) .kit-desk-option-count {
+  color: var(--color-text-secondary, #525252);
+}
+
+/* 목록 머리 — 제목 + 개수, 오른쪽 정렬 글자 라디오(넓은 폭)·네이티브 선택(좁은 폭) */
+.kit-desk-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px) var(--space-4, 16px);
+  margin-block-end: var(--space-3, 12px);
+}
+
+.kit-desk-sorts {
+  display: flex;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+
+.kit-desk-sorts button {
+  min-block-size: 32px;
+  padding: 0 var(--space-2, 8px);
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: none;
+  color: var(--color-text-tertiary, #686868);
+  font: inherit;
+  font-weight: var(--weight-medium, 500);
+  cursor: pointer;
+}
+
+.kit-desk-sorts button[aria-checked='true'] {
+  color: var(--color-text, #1c1c1c);
+  font-weight: var(--weight-bold, 700);
+}
+
+.kit-desk-sorts button:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+/* 좁은 폭의 정렬 — 네이티브 선택을 글자처럼(16px — iOS 확대 방지) */
+.kit-desk-sort-select {
+  display: none;
+  margin-inline-start: auto;
+  min-block-size: 44px;
+  padding: 0 var(--space-1, 4px);
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary, #525252);
+  font: inherit;
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* 고른 조건 칩 줄 — .kit-chips(회색 칩 32 + ×) 끝에 "모두 지우기". 칩 줄의 좌우 여백은 본문이 가진다 */
+.kit-desk .kit-chips {
+  flex-wrap: wrap;
+  margin-block-end: var(--space-2, 8px);
+}
+
+/* 좁은 폭의 "조건 N" — 윤곽선 알약 + 고른 수(작은 표식이라 채운다) */
+.kit-desk-filter-toggle {
+  display: none;
+  --kit-button-radius: var(--radius-full, 999px);
+}
+
+.kit-desk-badge {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding: 0 var(--space-1, 4px);
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-accent, #1c1c1c);
+  color: var(--color-on-accent, #fff);
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-bold, 700);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 값 칸이 닻인 목록 행 — 왼쪽 64 회색 칸(마감 D-day + 날짜), 회사 → 제목 → 꼬리표, 오른쪽 값·스크랩 ----------------
+ * 로고·사진이 없는 목록 행의 닻은 지어낸 로고(회사 첫 글자 칸)가 아니라 그 행의 실제 값이다(사용자 결정 2026-12-01).
+ * 제목 링크가 행 전체를 덮고, 스크랩만 따로 눌린다 */
+.kit-desk-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-desk-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) var(--kit-desk-row-value, 176px) 40px;
+  align-items: center;
+  gap: var(--space-4, 16px);
+  padding: var(--space-5, 20px) 0;
+  border-block-end: 1px solid var(--color-line, #e6e6e6);
+}
+
+.kit-desk-anchor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: var(--radius-card, 12px);
+  background: var(--color-canvas, #f3f3f3);
+}
+
+.kit-desk-anchor-value {
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-extrabold, 800);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--color-text-secondary, #525252);
+}
+
+/* 3일 이하 — 빨강은 이 자리에만 */
+.kit-desk-anchor[data-tone='soon'] .kit-desk-anchor-value {
+  color: var(--color-danger, #c8341f);
+}
+
+.kit-desk-anchor[data-tone='always'] .kit-desk-anchor-value {
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-bold, 700);
+}
+
+.kit-desk-anchor-sub {
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.3;
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-desk-row-org {
+  margin: 0;
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text-secondary, #525252);
+}
+
+.kit-desk-row-title {
+  display: block;
+  margin-block-start: 2px;
+  color: var(--color-text, #1c1c1c);
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-bold, 700);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.kit-desk-row-title::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.kit-desk-row-title:focus-visible {
+  outline: none;
+}
+
+.kit-desk-row-title:focus-visible::after {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+  border-radius: var(--radius-control, 8px);
+}
+
+.kit-desk-row .kit-tags {
+  margin-block-start: var(--space-2, 8px);
+}
+
+.kit-desk-row-value {
+  margin: 0;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-bold, 700);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.kit-desk-row-value[data-muted] {
+  color: var(--color-text-secondary, #525252);
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* 좁은 폭의 마감 줄 — "12월 2일 마감 D-2"(넓은 폭에서는 마감 칸이 같은 값을 말한다) */
+.kit-desk-row-due {
+  display: none;
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-desk-row-due b {
+  margin-inline-start: var(--space-1, 4px);
+  font-size: var(--text-name, 15px);
+  color: var(--color-text-secondary, #525252);
+}
+
+.kit-desk-row-due[data-tone='soon'] b {
+  color: var(--color-danger, #c8341f);
+}
+
+/* 스크랩 같은 켜고 끄는 아이콘 — 40(좁으면 44), aria-pressed면 채운 아이콘 */
+.kit-desk-toggle {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: none;
+  color: var(--kit-desk-icon, #7a7a7a);
+  cursor: pointer;
+}
+
+.kit-desk-toggle[aria-pressed='true'] {
+  color: var(--color-text, #1c1c1c);
+}
+
+.kit-desk-toggle[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+.kit-desk-toggle:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+/* ---------------- 쪽 넘김 — 왼쪽 "248명 중 1–12", 오른쪽 번호(32, 지금 쪽은 회색 면 + 700 — 검정 채움 아님) ---------------- */
+.kit-desk-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  padding-block-start: var(--space-3, 12px);
+  color: var(--color-text-secondary, #525252);
+}
+
+.kit-desk-pager[data-align='center'] {
+  justify-content: center;
+  padding-block-start: var(--space-6, 24px);
+}
+
+.kit-desk-range {
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-desk-pages {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-desk-page {
+  display: grid;
+  place-items: center;
+  min-inline-size: 32px;
+  block-size: 32px;
+  padding: 0 var(--space-1, 4px);
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: none;
+  color: var(--color-text-secondary, #525252);
+  font: inherit;
+  font-weight: var(--weight-medium, 500);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.kit-desk-page[aria-current='page'] {
+  background: var(--color-canvas, #f3f3f3);
+  color: var(--color-text, #1c1c1c);
+  font-weight: var(--weight-bold, 700);
+}
+
+.kit-desk-page:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+.kit-desk-gap {
+  padding: 0 2px;
+  color: var(--color-text-tertiary, #686868);
+}
+
+/* 좁은 폭의 "더 보기" — 윤곽선 48 폭 가득 */
+.kit-desk-more {
+  display: none;
+}
+
+/* 좁은 폭의 목록 머리 — "248명 중 1–12" + "선택"/"완료" 글자 버튼 */
+.kit-desk-pick-head {
+  display: none;
+}
+
+/* 좁은 폭 고르기 모드의 아래 행동 줄 — 흰 바탕 + 위 선, 같은 폭 윤곽선 버튼 48 */
+.kit-desk-bulkbar {
+  position: sticky;
+  z-index: var(--z-sticky, 30);
+  inset-block-end: 0;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-2, 8px);
+  margin-inline: calc(var(--space-4, 16px) * -1);
+  padding: var(--space-3, 12px) var(--space-4, 16px) calc(var(--space-3, 12px) + env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--color-line, #e6e6e6);
+  background: var(--color-surface, #fff);
+  --kit-button-height: 48px;
+  --kit-button-size: var(--text-name, 15px);
+}
+
+/* ---------------- 마우스를 올렸을 때 ---------------- */
+@media (hover: hover) and (pointer: fine) {
+  .kit-desk-table tbody tr:hover > td,
+  .kit-desk-task:hover {
+    background: var(--kit-desk-row-hover, #f7f7f7);
+  }
+
+  :is(.kit-desk-nav-item, .kit-desk-text-button, .kit-desk-icon, .kit-desk-page, .kit-desk-toggle, .kit-desk-sorts button):hover:not([aria-current='page'], :disabled) {
+    background: color-mix(in srgb, var(--color-surface, #fff), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
+  }
+
+  .kit-desk-menu-item:hover {
+    background: var(--color-canvas, #f3f3f3);
+  }
+
+  .kit-desk-select:hover {
+    border-color: var(--color-text-tertiary, #686868);
+  }
+}
+
+/* 고른 행·패널이 열린 행 — 옅은 회색(마우스 올림보다 한 단계 짙게) */
+.kit-desk-table tbody tr:is([data-selected], [data-open]) > td {
+  background: var(--kit-desk-row-selected, #f1f1f1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-desk-fold svg,
+  .kit-desk-filter-group-head svg {
+    transition: none;
+  }
+}
+
+/* 고대비(forced-colors) — 배경이 지워지는 면(마감 칸·고른 행·지금 쪽·체크)을 테두리와 시스템 색으로 다시 그린다 */
+@media (forced-colors: active) {
+  .kit-desk-anchor,
+  .kit-desk-page[aria-current='page'],
+  .kit-desk-nav-item[aria-current='page'] {
+    border: 1px solid CanvasText;
+  }
+
+  .kit-desk-check-input:is(:checked, :indeterminate) + .kit-desk-check-box,
+  .kit-desk-done-input:checked + .kit-desk-done-mark {
+    background: Highlight;
+    border-color: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .kit-desk-table tbody tr:is([data-selected], [data-open]) > td {
+    outline: 1px solid Highlight;
+  }
+
+  .kit-desk-panel {
+    border-inline-start: 1px solid CanvasText;
+  }
+}
+
+/* ---------------- 좁은 폭(화면 틀 600 미만) — 두 줄 행·"조건 N"·고르기 모드 ---------------- */
+@container kit (width < 600px) {
+  /* 누르는 영역 44 — 보이는 버튼 36의 위아래 4씩 */
+  .kit-desk .kit-button {
+    position: relative;
+  }
+
+  .kit-desk .kit-button::after {
+    position: absolute;
+    inset: -4px 0;
+    content: '';
+  }
+
+  .kit-desk-check {
+    inline-size: 44px;
+    block-size: 44px;
+    --kit-desk-check-size: 22px;
+  }
+
+  .kit-desk-check-box::after {
+    inset-block-start: 3px;
+    inset-inline-start: 7px;
+    inline-size: 5px;
+    block-size: 10px;
+  }
+
+  .kit-desk-check-input:indeterminate + .kit-desk-check-box::after {
+    inset-block-start: 8px;
+    inset-inline-start: 4px;
+    inline-size: 11px;
+  }
+
+  .kit-desk-head .kit-head-title {
+    font-size: var(--text-title, 24px);
+  }
+
+  .kit-desk-tools .kit-search {
+    flex-basis: 100%;
+    max-inline-size: none;
+  }
+
+  /* 표 → 두 줄 행(대시보드 파일의 규칙) 위에: 체크·행 메뉴·정상 상태를 숨기고, 이름 칸의 둘째 줄을 아래 줄 맨 앞으로 */
+  .kit-desk-table tbody tr {
+    min-block-size: 72px;
+    padding-block: var(--space-3, 12px);
+  }
+
+  .kit-desk-table tbody tr:is([data-selected], [data-open]) {
+    background: var(--kit-desk-row-selected, #f1f1f1);
+  }
+
+  .kit-desk-table td.kit-desk-checkcell,
+  .kit-desk-table td.kit-desk-menucell,
+  .kit-desk-table td:has(> .kit-status:not([data-attention])) {
+    display: none;
+  }
+
+  .kit-desk-table td.kit-table-name {
+    display: contents;
+  }
+
+  .kit-desk-table .kit-desk-open {
+    flex: 1 1 0;
+    order: 0;
+    min-inline-size: 0;
+  }
+
+  .kit-desk-table .kit-desk-sub {
+    order: 3;
+  }
+
+  /* 손볼 예외만 둘째 줄 오른쪽 끝 */
+  .kit-desk-table td:has(> .kit-status[data-attention]) {
+    order: 4;
+    margin-inline-start: auto;
+  }
+
+  .kit-desk-table td:has(> .kit-status[data-attention])::before {
+    content: none;
+  }
+
+  /* 고르기 모드 — 체크(22, 누르는 칸 44)가 행 왼쪽에 서고 두 줄이 그 오른쪽에 */
+  .kit-desk-table[data-picking] tbody tr {
+    padding-inline-start: 48px;
+  }
+
+  .kit-desk-table[data-picking] td.kit-desk-checkcell {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -4px;
+    display: grid;
+    place-items: center;
+  }
+
+  .kit-desk-pick-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-start: var(--space-2, 8px);
+    border-block-end: 1px solid var(--color-line, #e6e6e6);
+    color: var(--color-text-tertiary, #686868);
+  }
+
+  .kit-desk-pick-head .kit-desk-text-button {
+    min-block-size: 44px;
+    font-size: var(--text-small, 14px);
+  }
+
+  .kit-desk-pick-head strong {
+    color: var(--color-text, #1c1c1c);
+    font-size: var(--text-name, 15px);
+  }
+
+  /* "더 보기"가 있으면 번호 대신 그 버튼, 없으면 번호를 누르는 칸 44로 */
+  .kit-desk-pager[data-more] {
+    display: block;
+  }
+
+  .kit-desk-pager[data-more] :is(.kit-desk-range, .kit-desk-pages) {
+    display: none;
+  }
+
+  .kit-desk-pages :is(.kit-desk-page, .kit-desk-icon) {
+    min-inline-size: 44px;
+    block-size: 44px;
+  }
+
+  .kit-desk-more {
+    display: flex;
+    inline-size: 100%;
+    margin-block-start: var(--space-4, 16px);
+    --kit-button-height: 48px;
+  }
+
+  /* 작업 행 — 완료 원 44 · 이름 16/600 / 프로젝트 · 마감 · 우선순위(높음 이상) 13 · 오른쪽 상태 선택. 함께하는 사람은 뺀다 */
+  .kit-desk-task {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-areas: 'done name status' 'done meta status';
+    align-items: start;
+    padding-block: var(--space-2, 8px) var(--space-3, 12px);
+  }
+
+  .kit-desk-task > :first-child {
+    grid-area: done;
+  }
+
+  .kit-desk-task-name {
+    grid-area: name;
+    padding-block-start: var(--space-2, 8px);
+    font-size: var(--text-body, 16px);
+    font-weight: var(--weight-semibold, 600);
+    white-space: normal;
+  }
+
+  .kit-desk-task-meta {
+    grid-area: meta;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1, 4px);
+    margin-block-start: var(--space-1, 4px);
+    font-size: 13px;
+    color: var(--color-text-tertiary, #686868);
+  }
+
+  .kit-desk-task-meta > * + *::before {
+    margin-inline-end: var(--space-1, 4px);
+    color: var(--color-text-tertiary, #686868);
+    font-weight: var(--weight-medium, 500);
+    content: '·';
+  }
+
+  .kit-desk-task-meta .kit-desk-people,
+  .kit-desk-task-meta .kit-desk-priority:not([data-level='high'], [data-level='urgent']) {
+    display: none;
+  }
+
+  .kit-desk-task-meta .kit-desk-project {
+    order: 0;
+  }
+
+  .kit-desk-task-meta .kit-desk-due {
+    order: 1;
+  }
+
+  .kit-desk-task-meta .kit-desk-priority {
+    order: 2;
+  }
+
+  /* 지난 작업은 날짜 대신 "3일 지남"만 — 한 줄이 짧아야 두 줄 행이 된다 */
+  .kit-desk-late {
+    margin-inline-start: 0;
+  }
+
+  .kit-desk-due:has(.kit-desk-late) .kit-desk-due-date {
+    display: none;
+  }
+
+  .kit-desk-task > :last-child {
+    grid-area: status;
+    padding-block-start: var(--space-1, 4px);
+  }
+
+  .kit-desk-task .kit-desk-select {
+    min-inline-size: 0;
+    min-block-size: 32px;
+  }
+
+  .kit-desk-task .kit-desk-select::after {
+    position: absolute;
+    inset: -6px 0;
+    content: '';
+  }
+
+  .kit-desk-done {
+    inline-size: 44px;
+    block-size: 44px;
+    margin-inline-start: -8px;
+    --kit-desk-done-size: 22px;
+  }
+
+  .kit-desk-done-mark::after {
+    inset-block-start: 3px;
+    inset-inline-start: 7px;
+    inline-size: 5px;
+    block-size: 10px;
+  }
+
+  .kit-desk-group-head {
+    min-block-size: 44px;
+  }
+
+  /* 공고 행 — 회사 → 제목 17 → 꼬리표 → 아래 줄 연봉 ↔ 마감. 마감 칸은 아래 줄의 글자가 대신한다 */
+  .kit-desk-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'body toggle' 'value due';
+    align-items: start;
+    gap: var(--space-3, 12px) var(--space-2, 8px);
+    padding-block: var(--space-4, 16px);
+  }
+
+  .kit-desk-anchor {
+    display: none;
+  }
+
+  .kit-desk-row > div:not(.kit-desk-anchor) {
+    grid-area: body;
+    min-inline-size: 0;
+  }
+
+  .kit-desk-row-value {
+    grid-area: value;
+    text-align: start;
+  }
+
+  .kit-desk-row-due {
+    display: block;
+    grid-area: due;
+    align-self: center;
+    text-align: end;
+  }
+
+  .kit-desk-toggle {
+    grid-area: toggle;
+    justify-self: end;
+    inline-size: 44px;
+    block-size: 44px;
+    margin: -8px -8px 0 0;
+  }
+
+  .kit-desk-filter-toggle {
+    display: inline-flex;
+  }
+
+  .kit-desk-sorts {
+    display: none;
+  }
+
+  .kit-desk-sort-select {
+    display: block;
+  }
+
+  .kit-desk-list-head .kit-chips {
+    flex-basis: 100%;
+  }
+
+  .kit-desk-panel-body {
+    padding-inline: var(--space-4, 16px);
+  }
+}
+
+/* 600 이상 — 표의 밀도(머리 40·행 56·칸 좌우 12·첫 칸 16 안쪽) */
+@container kit (min-width: 600px) {
+  .kit-desk-main {
+    padding: var(--space-6, 24px) var(--space-6, 24px) var(--space-10, 40px);
+  }
+
+  .kit-desk-table {
+    font-size: var(--text-small, 14px);
+  }
+
+  .kit-desk-table th {
+    block-size: 40px;
+    padding: 0 var(--space-3, 12px);
+    font-size: var(--text-caption, 12px);
+    font-weight: var(--weight-semibold, 600);
+    color: var(--color-text-secondary, #525252);
+    vertical-align: middle;
+    background: var(--color-surface, #fff);
+  }
+
+  .kit-desk-table td {
+    block-size: var(--kit-desk-row, 56px);
+    padding: 0 var(--space-3, 12px);
+    font-weight: var(--weight-medium, 500);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .kit-desk-table[data-density='compact'] {
+    --kit-desk-row: 48px;
+  }
+
+  .kit-desk-table td.kit-table-name {
+    max-inline-size: 0;
+    inline-size: 100%;
+  }
+
+  .kit-desk-table :is(th, td).kit-desk-checkcell {
+    inline-size: 40px;
+    padding: 0 0 0 var(--space-2, 8px);
+  }
+
+  .kit-desk-table :is(th, td).kit-desk-menucell {
+    inline-size: 56px;
+    padding-inline: 0 var(--space-2, 8px);
+    text-align: end;
+  }
+
+  .kit-desk-filter-toggle {
+    display: none;
+  }
+
+  .kit-desk-browse .kit-desk-filters {
+    display: none;
+  }
+
+  .kit-desk-browse[data-filters-open] .kit-desk-filters {
+    display: block;
+  }
+}
+
+/* 1024 이상 — 옆 메뉴를 보이고 위 막대를 숨긴다. 표는 고정 열 폭, 작업은 열 칸, 거르기는 왼쪽 옆 칸 */
+@container kit (min-width: 1024px) {
+  .kit-desk-shell {
+    grid-template-columns: var(--kit-desk-nav-width, 240px) minmax(0, 1fr);
+  }
+
+  .kit-desk-nav,
+  .kit-desk-shell[data-nav-open] .kit-desk-nav {
+    position: static;
+    display: flex;
+    inline-size: auto;
+    border-block: 0;
+    border-inline-start: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .kit-desk-bar {
+    display: none;
+  }
+
+  .kit-desk-main {
+    padding: var(--space-8, 32px) var(--space-8, 32px) var(--space-10, 40px);
+  }
+
+  .kit-desk-table {
+    table-layout: fixed;
+  }
+
+  .kit-desk-columns {
+    display: grid;
+  }
+
+  .kit-desk-browse {
+    grid-template-columns: var(--kit-desk-filters-width, 232px) minmax(0, 1fr);
+  }
+
+  .kit-desk-browse .kit-desk-filters {
+    display: block;
+  }
+
+  .kit-desk-browse .kit-desk-filter-toggle {
+    display: none;
+  }
+}
+
+/* 600~1023 — 작업 행은 두 줄(열 칸이 들어갈 폭이 아니다). 위 좁은 폭 규칙과 같은 꼴 */
+@container kit (min-width: 600px) and (width < 1024px) {
+  .kit-desk-filter-toggle {
+    display: inline-flex;
+  }
+
+  .kit-desk-task {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas: 'done name status' 'done meta status';
+    padding-block: var(--space-2, 8px);
+  }
+
+  .kit-desk-task > :first-child {
+    grid-area: done;
+  }
+
+  .kit-desk-task-name {
+    grid-area: name;
+    font-weight: var(--weight-semibold, 600);
+  }
+
+  .kit-desk-task-meta {
+    grid-area: meta;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1, 4px);
+    color: var(--color-text-tertiary, #686868);
+  }
+
+  .kit-desk-task-meta > * + *::before {
+    margin-inline-end: var(--space-1, 4px);
+    color: var(--color-text-tertiary, #686868);
+    font-weight: var(--weight-medium, 500);
+    content: '·';
+  }
+
+  .kit-desk-task-meta .kit-desk-due {
+    order: 1;
+  }
+
+  .kit-desk-task > :last-child {
+    grid-area: status;
+  }
+}

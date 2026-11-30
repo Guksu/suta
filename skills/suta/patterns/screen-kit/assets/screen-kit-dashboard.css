@@ -125,7 +125,7 @@
 .kit-metrics {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--kit-metrics-columns, 2), minmax(0, 1fr));
   gap: var(--space-2, 8px);
   margin: var(--space-6, 24px) var(--_inline) 0;
   padding: 0;
@@ -133,19 +133,19 @@
 
 .kit-metric {
   min-inline-size: 0;
-  padding: var(--space-4, 16px);
+  padding: var(--kit-metric-padding, var(--space-4, 16px));
   border-radius: var(--kit-metric-radius, var(--radius-surface, 16px));
   background: var(--kit-metric-bg, var(--color-canvas, #f3f3f3));
 }
 
-/* 칸 수가 홀수면 마지막 칸이 줄을 채운다 */
+/* 칸 수가 홀수면 마지막 칸이 줄을 채운다(세 칸 한 줄로 둘 때는 --kit-metric-last-span: auto) */
 .kit-metric:last-child:nth-child(2n + 1) {
-  grid-column: 1 / -1;
+  grid-column: var(--kit-metric-last-span, 1 / -1);
 }
 
 .kit-metric dt,
 .kit-metric-label {
-  font-size: var(--text-small, 14px);
+  font-size: var(--kit-metric-label-size, var(--text-small, 14px));
   font-weight: var(--weight-semibold, 600);
   color: var(--color-text-secondary, #525252);
 }
@@ -156,7 +156,7 @@
 
 .kit-metric-value {
   margin-block-start: var(--space-1, 4px);
-  font-size: var(--text-title, 24px);
+  font-size: var(--kit-metric-value-size, var(--text-title, 24px));
   font-weight: var(--weight-extrabold, 800);
   line-height: var(--leading-tight, 1.3);
   letter-spacing: -0.02em;
@@ -312,6 +312,12 @@
   background: var(--color-canvas, #f3f3f3);
   color: var(--kit-attention, var(--color-danger, #c8341f));
   font-weight: var(--weight-bold, 700);
+}
+
+/* 가벼운 예외(휴면) — 같은 회색 칩에 보조 글자색. 빨강은 행동이 필요한 예외(연체·탈퇴 요청) 한 종류에만 남긴다 */
+.kit-status[data-attention='quiet'] {
+  color: var(--color-text-secondary, #525252);
+  font-weight: var(--weight-semibold, 600);
 }
 
 /* ---------------- 사진 있는 순위 목록 — 56 사진 + 이름·보조 + 값 ---------------- */
@@ -476,7 +482,7 @@
   }
 
   .kit-metric {
-    padding: var(--space-5, 20px);
+    padding: var(--kit-metric-padding, var(--space-5, 20px));
   }
 
   .kit-metric:last-child:nth-child(2n + 1) {

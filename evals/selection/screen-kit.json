@@ -13,7 +13,11 @@
     "build a product detail page with a big photo, option picker and sticky add-to-cart bar",
     "주문 내역 화면 만들어줘, 진행 중 주문은 상태 크게 보이고 지난 주문은 카드로",
     "앱 홈 화면 짜줘, 검색칸이랑 카테고리 그림 줄, 정렬 칩, 아래 주문하기 버튼",
-    "build an order history screen with a status chip and progress steps"
+    "build an order history screen with a status chip and progress steps",
+    "관리자 고객 표 화면 만들어줘, 체크해서 일괄 처리하고 옆 패널로 상세 보기",
+    "내 작업 목록 페이지, 밀린 작업·오늘 마감으로 묶고 행에서 상태 바꾸게",
+    "채용 공고 목록 짜줘, 왼쪽에 조건 거르기 체크 목록이랑 마감 임박 표시",
+    "build an admin data table with bulk actions, sortable headers, pagination and a side panel"
   ],
   "shouldNot": [
     "탭 바꿀 때 밑줄 움직이게 해줘",
@@ -22,6 +26,7 @@
     "수량 늘리고 줄이는 버튼 만들어줘",
     "휠 돌려서 시간 고르는 피커",
     "목록 불러오는 동안 스켈레톤 보여줘",
-    "토글 스위치 하나만 만들어줘, 켜면 썸이 미끄러지게"
+    "토글 스위치 하나만 만들어줘, 켜면 썸이 미끄러지게",
+    "드롭다운 메뉴 하나만 만들어줘, 키보드로 항목 고르게"
   ]
 }

@@ -1,4 +1,4 @@
-# screen-kit — 앱 화면·홈 상품 칸·표·순위·스위치 행 마크업
+# screen-kit — 앱 화면·홈 상품 칸·표·순위·스위치 행·데스크톱 업무 도구 마크업
 
 React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙은 `../PATTERN.md`의 "부품과 값"에 있다.
 
@@ -119,7 +119,7 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 </div>
 ```
 
-**사진 없는 상품·메뉴.** 그 항목의 실제 사진만 쓰고, 다른 항목의 사진·그림으로 채우지 않는다. `productList.ts`의 `listKind({ total, withPhoto })`가 화면에 보이는 목록마다 정한다.
+**사진 없는 상품·메뉴.** 그 항목의 실제 사진만 쓰고, 다른 항목의 사진·그림으로 채우지 않는다. `productList.ts`의 `listKind({ total, withPhoto })`가 가게(목록) 전체 항목으로 한 번 정한다 — 분류·정렬·검색으로 거른 뒤에도 그 꼴을 유지한다.
 
 - 사진 없는 항목이 4개 중 1개 이하(`grid`) — 격자 그대로, 그 칸만 같은 틀의 회색 칸 + 뜻이 가장 가까운 선 아이콘(없으면 음식 `utensils`·물건 `package`):
 
@@ -179,3 +179,190 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 막대 줄을 React 없이 쓰면 칸마다 `style="--kit-chart-value: 0.42"`(가장 큰 값에 대한 비율)를 직접 적는다. 값 글자는 가장 높은 막대와 강조한 막대에만 넣고 나머지 칸의 `.kit-chart-value`는 비워 둔다(막대 바닥이 같은 선에 서게 빈 줄은 남긴다). 표의 `.kit-status[data-attention]`는 옅은 회색 바탕 + 빨강 글자의 작은 칩이다(점이 아니다, 강조색으로 채우지 않는다). 값이 없는 칸(아직 오지 않은 시간·쉬는 날)은 `data-empty`를 달고 값 글자를 뺀다.
 
 막대 줄은 값을 말하는 그림 하나(`role="img"` + `aria-label`)다. 요청에 "막대를 누르면"이 없으면 막대를 버튼으로 만들지 않는다. 버튼으로 만들 때는 이름이 보이는 글자로 시작한다 — `<button class="kit-chart-col">12시<span class="kit-sr"> 매출 218,000원</span></button>`처럼 낭독 글자를 덧붙이고, 보이는 글자와 다른 `aria-label`로 덮지 않는다(음성 명령으로 누를 수 없다, axe `label-content-name-mismatch`).
+
+## 데스크톱 업무 도구 — 바깥 틀·표·일괄 처리·옆 패널·작업 행·공고 행
+
+`screen-kit.css` + `screen-kit-app.css`(칩·검색칸) + `screen-kit-dashboard.css`(상자 없는 표·상태·지표 칸) + `screen-kit-desk.css`. 순수 JS는 `deskList.ts`·`deadline.ts`의 타입 표기만 벗겨 붙인다. 정상 값은 글자, 예외 값만 표시하고, 글자 앞 표식·이름 첫 글자 원·지어낸 로고 칸을 두지 않는다.
+
+```html
+<div class="kit-screen kit-desk">
+  <div class="kit-desk-shell"><!-- 메뉴를 열면 data-nav-open -->
+    <div class="kit-desk-bar"><!-- 1024 미만에서만 보인다 -->
+      <button type="button" class="kit-icon-button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav"><!-- 메뉴 아이콘 --></button>
+      <span class="kit-desk-bar-title">성수 국수집 관리자</span>
+    </div>
+    <nav id="nav" class="kit-desk-nav" aria-label="관리 메뉴">
+      <p class="kit-desk-brand">성수 국수집 관리자</p>
+      <ul class="kit-desk-nav-list">
+        <li><a class="kit-desk-nav-item" href="/orders"><!-- 아이콘 18 -->주문<span class="kit-desk-nav-count">12</span></a></li>
+        <li><a class="kit-desk-nav-item" href="/customers" aria-current="page"><!-- 아이콘 18 -->고객</a></li>
+      </ul>
+    </nav>
+    <main class="kit-desk-main">
+      <div class="kit-desk-head">
+        <div><h1 class="kit-head-title">고객 <span class="kit-desk-count">30명</span></h1></div>
+        <div class="kit-desk-actions"><button type="button" class="kit-button kit-button-outline">내보내기</button><button type="button" class="kit-button">고객 추가</button></div>
+      </div>
+      <div class="kit-tabs" role="tablist" aria-label="고객 상태">
+        <button type="button" role="tab" class="kit-tab" aria-selected="true">전체<span class="kit-tab-count">30</span></button>
+        <button type="button" role="tab" class="kit-tab" aria-selected="false">휴면<span class="kit-tab-count">6</span></button>
+      </div>
+      <div class="kit-desk-tools">
+        <label class="kit-search"><!-- 돋보기 --><span class="kit-sr">고객 검색</span><input class="kit-search-input" type="search" placeholder="이름, 회사, 전화번호" /></label>
+        <div class="kit-desk-menu-wrap"><button type="button" class="kit-button kit-button-outline" aria-haspopup="menu" aria-expanded="false">등급 <span class="kit-desk-filter-value">전체</span></button></div>
+        <div class="kit-desk-push"><button type="button" class="kit-desk-text-button">최근 주문순</button></div>
+      </div>
+
+      <table class="kit-table kit-desk-table">
+        <colgroup><col /><col /><col style="--kit-desk-col: 104px" /><col style="--kit-desk-col: 136px" /><col style="--kit-desk-col: 152px" /><col style="--kit-desk-col: 128px" /><col style="--kit-desk-col: 56px" /></colgroup>
+        <thead>
+          <!-- 고른 행이 없을 때 -->
+          <tr>
+            <th class="kit-desk-checkcell" scope="col"><span class="kit-desk-check"><input type="checkbox" class="kit-desk-check-input" aria-label="이 쪽 모두 선택" /><span class="kit-desk-check-box" aria-hidden="true"></span></span></th>
+            <th scope="col">이름 · 회사</th>
+            <th scope="col">등급</th>
+            <th scope="col" aria-sort="descending"><button type="button" class="kit-desk-sort">최근 주문일<!-- 꺾쇠 아래 --></button></th>
+            <th scope="col" class="kit-table-num" aria-sort="none"><button type="button" class="kit-desk-sort">누적 금액<!-- 꺾쇠 --></button></th>
+            <th scope="col">상태</th>
+            <th scope="col" class="kit-desk-menucell"><span class="kit-sr">더 보기</span></th>
+          </tr>
+          <!-- 고른 행이 생기면 같은 자리를 이 줄로(머리 체크는 indeterminate) — "선택 해제" 뒤에는 포커스를 머리 체크로
+          <tr class="kit-desk-bulk">
+            <th class="kit-desk-checkcell" scope="col">(같은 체크)</th>
+            <th colspan="6" scope="colgroup"><div class="kit-desk-bulk-inner">
+              <span class="kit-desk-bulk-count" role="status">3명 선택</span>
+              <button type="button" class="kit-button kit-button-outline kit-button-small">등급 바꾸기</button>
+              <button type="button" class="kit-desk-text-button kit-desk-push">선택 해제</button>
+            </div></th>
+          </tr> -->
+        </thead>
+        <tbody>
+          <tr data-selected data-open>
+            <td class="kit-desk-checkcell"><span class="kit-desk-check"><input type="checkbox" class="kit-desk-check-input" aria-label="박지아 선택" checked /><span class="kit-desk-check-box" aria-hidden="true"></span></span></td>
+            <td class="kit-table-name"><button type="button" class="kit-desk-open">박지아</button><span class="kit-desk-sub">한빛웨딩홀</span></td>
+            <td class="kit-desk-em">VIP</td>
+            <td class="kit-table-sub">2026.11.21</td>
+            <td class="kit-table-key kit-table-num">9,350,000원</td>
+            <td><span class="kit-status">활성</span></td><!-- 휴면: data-attention="quiet" · 탈퇴 요청: data-attention -->
+            <td class="kit-desk-menucell"><div class="kit-desk-menu-wrap"><button type="button" class="kit-desk-icon" aria-label="박지아 더 보기" aria-haspopup="menu" aria-expanded="false"><!-- 점 셋 --></button></div></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="kit-desk-pager">
+        <span class="kit-desk-range">30명 중 1–12</span>
+        <nav aria-label="고객 목록 쪽"><ul class="kit-desk-pages">
+          <li><button type="button" class="kit-desk-icon" aria-label="이전 쪽" disabled><!-- 꺾쇠 --></button></li>
+          <li><button type="button" class="kit-desk-page" aria-current="page">1<span class="kit-sr">쪽</span></button></li>
+          <li class="kit-desk-gap" aria-hidden="true">…</li>
+          <li><button type="button" class="kit-desk-icon" aria-label="다음 쪽"><!-- 꺾쇠 --></button></li>
+        </ul></nav>
+      </div>
+    </main>
+    <!-- 옆 패널 — 열려 있을 때만. 열면 본문(tabindex -1)으로 포커스, Esc·닫기로 닫으면 연 행의 이름 버튼으로 -->
+    <div class="kit-desk-panel" role="dialog" aria-modal="false" aria-labelledby="panel-title">
+      <div class="kit-desk-panel-inner">
+        <div class="kit-desk-panel-bar">
+          <h2 id="panel-title" class="kit-desk-panel-title">고객 정보</h2>
+          <button type="button" class="kit-desk-icon" aria-label="이전 고객"></button>
+          <button type="button" class="kit-desk-icon" aria-label="다음 고객"></button>
+          <button type="button" class="kit-desk-icon" aria-label="닫기"></button>
+        </div>
+        <div class="kit-desk-panel-body" tabindex="-1">
+          <p class="kit-desk-panel-name">박지아</p>
+          <p class="kit-desk-panel-sub">한빛웨딩홀 · VIP · 2023년 가입</p>
+          <dl class="kit-desk-facts"><dt>전화</dt><dd>010-2548-5078</dd></dl>
+          <dl class="kit-metrics"><div class="kit-metric"><dt>누적 금액</dt><dd class="kit-metric-value">935만 원</dd></div></dl>
+          <section class="kit-desk-section" aria-labelledby="recent">
+            <div class="kit-desk-section-head"><h3 id="recent" class="kit-desk-section-title">최근 주문</h3></div>
+            <ul class="kit-desk-lines"><li><span class="kit-desk-line-date">11.21</span><span class="kit-desk-line-name"><span>잔치국수 40인분</span></span><span class="kit-desk-line-value">280,000원</span></li></ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+좁은 폭(600 미만)의 고르기 모드는 표에 `data-picking`, 목록 머리와 아래 행동 줄을 더한다.
+
+```html
+<div class="kit-desk-pick-head"><strong>2명 선택</strong><button type="button" class="kit-desk-text-button">완료</button></div>
+<!-- 표 … -->
+<div class="kit-desk-bulkbar">
+  <button type="button" class="kit-button kit-button-outline">등급 바꾸기</button>
+  <button type="button" class="kit-button kit-button-outline">메시지</button>
+</div>
+```
+
+작업 묶음과 작업 행 — 열 이름 줄은 보이기만 하고(`aria-hidden`), 칸마다 낭독 이름을 단다. 우선순위는 글자만이다.
+
+```html
+<div class="kit-desk-columns" aria-hidden="true"><span></span><span>작업</span><span>프로젝트</span><span>함께하는 사람</span><span>우선순위</span><span>마감</span><span>상태</span></div>
+<section class="kit-desk-group" aria-labelledby="g-overdue">
+  <div class="kit-desk-group-head">
+    <button type="button" class="kit-desk-icon kit-desk-fold" aria-label="밀린 작업 접기" aria-expanded="true" aria-controls="g-overdue-list"><!-- 꺾쇠 --></button>
+    <h2 id="g-overdue" class="kit-desk-group-title">밀린 작업 <span class="kit-desk-group-count">3</span></h2>
+    <button type="button" class="kit-desk-icon" aria-label="밀린 작업에 작업 추가"><!-- 더하기 --></button>
+  </div>
+  <ul id="g-overdue-list" class="kit-desk-tasks">
+    <li class="kit-desk-task">
+      <span class="kit-desk-done"><input type="checkbox" class="kit-desk-done-input" aria-label="콩국수 시식 피드백 반영 완료" /><span class="kit-desk-done-mark" aria-hidden="true"></span></span>
+      <span class="kit-desk-task-name">콩국수 시식 피드백 반영</span>
+      <span class="kit-desk-task-meta">
+        <span class="kit-desk-project"><span class="kit-sr">프로젝트 </span>여름 메뉴</span>
+        <span class="kit-desk-people"><span class="kit-sr">함께하는 사람 </span>한지민</span>
+        <span class="kit-desk-priority" data-level="urgent"><span class="kit-sr">우선순위 </span>긴급</span>
+        <span class="kit-desk-due"><span class="kit-sr">마감 </span><span class="kit-desk-due-date">11월 27일</span><span class="kit-desk-late">3일 지남</span></span>
+      </span>
+      <div><div class="kit-desk-menu-wrap"><button type="button" class="kit-desk-select" aria-haspopup="menu" aria-expanded="false"><span><span class="kit-sr">콩국수 시식 피드백 반영 상태 </span>진행 중</span><!-- 꺾쇠 --></button></div></div>
+    </li>
+  </ul>
+</section>
+```
+
+열린 메뉴(상태 선택) — 고른 값에 체크, 나머지에 숫자 키. `menuKeyAction`이 키를 정한다.
+
+```html
+<ul class="kit-desk-menu" role="menu" aria-label="콩국수 시식 피드백 반영 상태">
+  <li role="none"><button type="button" role="menuitemradio" aria-checked="false" class="kit-desk-menu-item" tabindex="-1">할 일<span class="kit-desk-menu-end" aria-hidden="true">1</span></button></li>
+  <li role="none"><button type="button" role="menuitemradio" aria-checked="true" class="kit-desk-menu-item" tabindex="0">진행 중<span class="kit-desk-menu-end" aria-hidden="true"><!-- 체크 --></span></button></li>
+</ul>
+```
+
+거르기 옆 칸과 마감 칸이 닻인 공고 행 — 개수는 `countOptions`, 마감은 `deadlineOf`.
+
+```html
+<div class="kit-desk-browse"><!-- 1024 미만에서 "조건"을 누르면 data-filters-open -->
+  <aside id="rail" class="kit-desk-filters" aria-labelledby="rail-title">
+    <div class="kit-desk-filters-head"><h2 id="rail-title" class="kit-desk-filters-title">조건</h2><button type="button" class="kit-desk-text-button">초기화</button></div>
+    <div class="kit-desk-filter-group">
+      <h3 class="kit-desk-filter-group-title"><button type="button" class="kit-desk-filter-group-head" aria-expanded="true" aria-controls="g-area">지역<!-- 꺾쇠 --></button></h3>
+      <ul id="g-area" class="kit-desk-options">
+        <li><label class="kit-desk-option"><span class="kit-desk-check"><input type="checkbox" class="kit-desk-check-input" checked /><span class="kit-desk-check-box" aria-hidden="true"></span></span>성동구<span class="kit-desk-option-count">6<span class="kit-sr">개</span></span></label></li>
+      </ul>
+    </div>
+  </aside>
+  <section aria-labelledby="jobs-title">
+    <div class="kit-desk-list-head"><h1 id="jobs-title" class="kit-head-title">채용 공고 <span class="kit-desk-count">10개</span></h1><!-- .kit-desk-sorts(라디오) + .kit-desk-sort-select --></div>
+    <div class="kit-chips" role="group" aria-label="고른 조건">
+      <button type="button" class="kit-button kit-button-outline kit-desk-filter-toggle" aria-expanded="false" aria-controls="rail">조건<span class="kit-desk-badge" aria-hidden="true">2</span><span class="kit-sr">2개 고름</span></button>
+      <button type="button" class="kit-chip">성동구<span class="kit-sr"> 조건 빼기</span><!-- × --></button>
+      <button type="button" class="kit-desk-text-button">모두 지우기</button>
+    </div>
+    <ul class="kit-desk-rows">
+      <li class="kit-desk-row">
+        <div class="kit-desk-anchor" data-tone="soon"><span class="kit-sr">마감 2일 전, 12월 2일</span><span class="kit-desk-anchor-value" aria-hidden="true">D-2</span><span class="kit-desk-anchor-sub" aria-hidden="true">12.2</span></div>
+        <div>
+          <p class="kit-desk-row-org">성수 본점</p>
+          <a class="kit-desk-row-title" href="/jobs/1">주방 보조 (오전)</a>
+          <ul class="kit-tags"><li class="kit-tag">신입</li><li class="kit-tag">서울 성동구</li><li class="kit-tag">아르바이트</li></ul>
+        </div>
+        <p class="kit-desk-row-value">시급 12,000원</p>
+        <p class="kit-desk-row-due" data-tone="soon">12월 2일 마감<b>D-2</b></p>
+        <button type="button" class="kit-desk-toggle" aria-pressed="true" aria-label="성수 본점 주방 보조 (오전) 스크랩"><!-- 북마크 --></button>
+      </li>
+    </ul>
+  </section>
+</div>
+```
