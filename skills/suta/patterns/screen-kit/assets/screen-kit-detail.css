@@ -9,7 +9,11 @@
  * (큰 제목 하나, 상자 대신 선과 여백, 사진이 색을 맡는다)과 화면 관례의 상세 값, 사용자가 승인한 초안에서 왔다. */
 
 /* ---------------- 사진 머리 — 화면 폭 가득, 위에 뜬 원 버튼 ----------------
- * 사진은 .kit-frame(비율 1). 버튼은 사진 위에 떠 있어 흰 원 + 가장 낮은 그림자 — 밝은 사진 위에서도 자리가 보인다 */
+ * 사진은 .kit-frame(비율 1) — 그 항목의 실제 사진만. 버튼은 사진 위에 떠 있어 흰 원 + 가장 낮은 그림자 — 밝은 사진 위에서도 자리가 보인다.
+ * 사진이 없으면 사진 머리를 두지 않는다 — 회색 칸·아이콘·그림으로 지어 채운 머리는 비어 보이거나 거짓을 말한다(사용자 결정 2026-12-01).
+ * 바탕의 상단 바(.kit-topbar: 뒤로 + 찜·장바구니 아이콘 버튼, screen-kit.css) 바로 아래에 이름 묶음(.kit-info)이 온다:
+ *   <div class="kit-topbar"><a class="kit-icon-button" href="..">(뒤로)</a><div>(찜·장바구니)</div></div>
+ *   <div class="kit-info"><h1 class="kit-info-name">소고기 장조림</h1>…</div> */
 .kit-hero {
   --kit-frame-ratio: var(--kit-hero-ratio, 1);
   /* 화면 폭 가득한 사진은 모서리 0 — 둥근 사진(12)은 목록·카드 안의 사진이다 */
@@ -75,6 +79,11 @@
 .kit-info {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
   padding: var(--space-5, 20px) var(--_inline) var(--space-6, 24px);
+}
+
+/* 사진 없는 상세 — 상단 바가 위 여백 노릇을 하니 이름 묶음의 위 여백을 줄인다 */
+.kit-topbar + .kit-info {
+  padding-block-start: var(--space-1, 4px);
 }
 
 .kit-info-name {

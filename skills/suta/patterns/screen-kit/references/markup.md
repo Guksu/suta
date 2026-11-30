@@ -4,7 +4,7 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 
 ## 앱 화면 — 머리·검색칸·분류 줄·칩 줄·카드·상태
 
-`screen-kit.css`(개수 배지·꼬리표·하단 주문 바) + `screen-kit-app.css`(사진 분류 줄·상품 칸은 `screen-kit-list.css`도). 상태는 글자 앞 색 점이 아니라 상태 칩·큰 상태 글자·진행 단계다. 사진 분류 줄은 요청에 분류가 있는 홈·목록에, 하단 탭 바(`bottom-nav`)는 요청이 탭이나 오갈 화면 여럿을 말할 때만 둔다.
+`screen-kit.css`(개수 배지·꼬리표·하단 주문 바) + `screen-kit-app.css`(사진 분류 줄·상품 칸은 `screen-kit-list.css`도). 상태는 글자 앞 색 점이 아니라 상태 칩·큰 상태 글자·진행 단계다. 상태·등급 값은 강조색으로 채우지 않는다 — 채움은 주 행동·고른 것·순위·개수 표식에만이고, 관리 표·긴 목록은 정상 값은 글자, 예외 값만 칩이다(검사 규칙 `filled-status`). 사진 분류 줄은 요청에 분류가 있는 홈·목록에, 하단 탭 바(`bottom-nav`)는 요청이 탭이나 오갈 화면 여럿을 말할 때만 둔다.
 
 ```html
 <main class="kit-screen kit-app kit-canvas">
@@ -119,12 +119,30 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 </div>
 ```
 
+**사진 없는 상품·메뉴.** 그 항목의 실제 사진만 쓰고, 다른 항목의 사진·그림으로 채우지 않는다. `productList.ts`의 `listKind({ total, withPhoto })`가 화면에 보이는 목록마다 정한다.
+
+- 사진 없는 항목이 4개 중 1개 이하(`grid`) — 격자 그대로, 그 칸만 같은 틀의 회색 칸 + 뜻이 가장 가까운 선 아이콘(없으면 음식 `utensils`·물건 `package`):
+
+```html
+<li class="kit-cell">
+  <div class="kit-cell-media">
+    <div class="kit-frame kit-cell-none" aria-hidden="true"><!-- icons.ts utensils 40, 선 1.5 --></div>
+  </div>
+  <p class="kit-cell-name"><a class="kit-cell-link" href="/menu/kimchi">김치만두</a></p>
+  <p class="kit-cell-price"><span>7,500원</span></p>
+</li>
+```
+
+- 그보다 많으면(`rows`) — 목록 전체를 `ul.kit-list` 행 목록으로. 글자 열(`.kit-cell-text`) + 오른쪽 썸네일 96, 사진이 없는 행은 썸네일 자리 없음, 순위 칩은 이름 앞, 순서는 그대로. 사진이 없는 행의 품절은 꼬리표 줄 맨 앞 `<li class="kit-tag" data-tone="strong">품절</li>`(채우지 않는다). 마크업 한 벌은 `screen-kit-list.css`의 "행 목록" 주석에 있다.
+- 사진이 하나도 없으면 썸네일 없는 행 목록이다.
+- 상세에 사진이 없으면 `.kit-hero`를 두지 않고 `.kit-topbar` 아래 바로 `.kit-info`(이름 묶음)다.
+
 보이는 글자가 있는 버튼·링크의 이름은 그 글자로 시작한다 — `aria-label`로 덮지 말고 보이는 글자 뒤에 `.kit-sr` 낭독 글자를 덧붙인다. 아이콘과 숫자 배지만 있는 버튼(장바구니·담기·알림)은 배지 숫자를 낭독 글자 문장 안에 둔다. `aria-hidden` 배지 + `aria-label="잔치국수 담기, 1개 담음"`은 맞지 않는다: axe는 화면에 보이는 글자("1")로 견주고 한글 "1개"를 한 낱말로 읽어 `label-content-name-mismatch`가 된다(WCAG 2.5.3 — 음성 명령은 보이는 글자로 누른다).
 
 ## 표·순위·스위치 행
 
 
-표는 이름 칸에 `kit-table-name`, 핵심 값(금액) 칸에 `kit-table-key`를 단다. 화면 틀이 600px보다 좁으면 행이 "이름 + 핵심 값 / 나머지 칸 한 줄"로 바뀐다. 나머지 칸은 DOM 순서대로 가운뎃점으로 이어진다.
+표는 이름 칸에 `kit-table-name`, 핵심 값(금액) 칸에 `kit-table-key`를 단다. 상태 열은 정상 값(조리 완료)은 그냥 글자, 손봐야 할 예외 값만 `kit-status[data-attention]` 칩이다 — 모든 행에 칩을 달지 않는다. 화면 틀이 600px보다 좁으면 행이 "이름 + 핵심 값 / 나머지 칸 한 줄"로 바뀐다. 나머지 칸은 DOM 순서대로 가운뎃점으로 이어진다.
 
 ```html
 <table class="kit-table">
@@ -158,6 +176,6 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 </li>
 ```
 
-막대 줄을 React 없이 쓰면 칸마다 `style="--kit-chart-value: 0.42"`(가장 큰 값에 대한 비율)를 직접 적는다. 값 글자는 가장 높은 막대와 강조한 막대에만 넣고 나머지 칸의 `.kit-chart-value`는 비워 둔다(막대 바닥이 같은 선에 서게 빈 줄은 남긴다). 표의 `.kit-status[data-attention]`는 빨강 글자의 채운 작은 칩이다(점이 아니다). 값이 없는 칸(아직 오지 않은 시간·쉬는 날)은 `data-empty`를 달고 값 글자를 뺀다.
+막대 줄을 React 없이 쓰면 칸마다 `style="--kit-chart-value: 0.42"`(가장 큰 값에 대한 비율)를 직접 적는다. 값 글자는 가장 높은 막대와 강조한 막대에만 넣고 나머지 칸의 `.kit-chart-value`는 비워 둔다(막대 바닥이 같은 선에 서게 빈 줄은 남긴다). 표의 `.kit-status[data-attention]`는 옅은 회색 바탕 + 빨강 글자의 작은 칩이다(점이 아니다, 강조색으로 채우지 않는다). 값이 없는 칸(아직 오지 않은 시간·쉬는 날)은 `data-empty`를 달고 값 글자를 뺀다.
 
 막대 줄은 값을 말하는 그림 하나(`role="img"` + `aria-label`)다. 요청에 "막대를 누르면"이 없으면 막대를 버튼으로 만들지 않는다. 버튼으로 만들 때는 이름이 보이는 글자로 시작한다 — `<button class="kit-chart-col">12시<span class="kit-sr"> 매출 218,000원</span></button>`처럼 낭독 글자를 덧붙이고, 보이는 글자와 다른 `aria-label`로 덮지 않는다(음성 명령으로 누를 수 없다, axe `label-content-name-mismatch`).

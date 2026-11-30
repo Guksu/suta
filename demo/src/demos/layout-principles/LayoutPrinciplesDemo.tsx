@@ -1,12 +1,9 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { GAP, RADIUS, SPACE, TEXT, WEIGHT, groupGapOk } from '@skills/layout-principles/assets/layoutTokens'
 import { Icon as LineIcon } from '@skills/layout-principles/assets/Icon'
-import { Illustration } from '@skills/layout-principles/assets/Illustration'
 import type { IconName } from '@skills/layout-principles/assets/icons'
-import type { IllustrationName } from '@skills/layout-principles/assets/illustrations'
-import { photoSrc } from '../../shared/dishes'
+import { photoSrc, type DishId } from '../../shared/dishes'
 import '@skills/layout-principles/assets/layout-tokens.css'
-import '@skills/layout-principles/assets/content-art.css'
 import { defineCopy, useDemoLang } from '../../demoLang'
 import './layout-principles-demo.css'
 import './layout-principles-before.css'
@@ -41,23 +38,23 @@ const NOTICES = ['cook', 'event'] as const
 
 type ExampleId = 'order' | 'intro' | 'pay' | 'menu' | 'photo' | 'detail' | 'settings' | 'login' | 'chat' | 'feed' | 'layer'
 
-// ⑩ 피드 — 장면은 글의 내용에서, 색 한 벌은 행마다 돌린다. 사진이 없는 글은 null
+// ⑩ 피드 — 썸네일은 글에 붙은 실제 사진뿐이다. 사진이 없는 글은 썸네일 자리를 두지 않는다(다른 글의 사진을 빌리거나 그림으로 지어 채우지 않는다)
 const FEED = [
-  { id: 'broth', scene: 'bowl', tone: 'clay', photos: 3, comments: 24 },
-  { id: 'spicy', scene: null, tone: null, photos: 0, comments: 17 },
-  { id: 'cat', scene: 'pet', tone: 'sand', photos: 2, comments: 41 },
-  { id: 'window', scene: 'room', tone: 'sky', photos: 1, comments: 12 },
-  { id: 'pack', scene: 'product', tone: 'sage', photos: 1, comments: 6 },
-] as const
+  { id: 'broth', photo: 'deulkkae', photos: 3, comments: 24 },
+  { id: 'spicy', photo: null, photos: 0, comments: 17 },
+  { id: 'kong', photo: 'kong', photos: 1, comments: 41 },
+  { id: 'cat', photo: null, photos: 0, comments: 12 },
+  { id: 'dough', photo: 'dough', photos: 2, comments: 6 },
+] as const satisfies ReadonlyArray<{ id: string; photo: DishId | null; photos: number; comments: number }>
 type FeedId = (typeof FEED)[number]['id']
 
-// ⑩ 분류 바로가기 — 전은 회색 원 + 같은 선 아이콘, 후는 그림 아이콘(콘텐츠 자리)
-const SHORTCUTS: Array<{ id: 'noodle' | 'dumpling' | 'rice' | 'cafe' | 'dessert'; line: IconName; art: IllustrationName }> = [
-  { id: 'noodle', line: 'bowl', art: 'steaming-bowl' },
-  { id: 'dumpling', line: 'utensils', art: 'dumpling' },
-  { id: 'rice', line: 'bowl', art: 'cooked-rice' },
-  { id: 'cafe', line: 'coffee', art: 'hot-beverage' },
-  { id: 'dessert', line: 'cake-slice', art: 'shortcake' },
+// ⑩ 분류 바로가기 — 전은 회색 원 + 같은 선 아이콘, 후는 그 분류 메뉴의 둥근 사진(사진이 없는 분류만 회색 원 + 뜻이 가까운 선 아이콘)
+const SHORTCUTS: Array<{ id: 'noodle' | 'kalguksu' | 'dumpling' | 'side' | 'cafe'; line: IconName; photo: DishId | null }> = [
+  { id: 'noodle', line: 'bowl', photo: 'janchi' },
+  { id: 'kalguksu', line: 'bowl', photo: 'kalguksu' },
+  { id: 'dumpling', line: 'utensils', photo: 'mandu' },
+  { id: 'side', line: 'utensils', photo: 'gamjajeon' },
+  { id: 'cafe', line: 'coffee', photo: null },
 ]
 type ShortcutId = (typeof SHORTCUTS)[number]['id']
 type FeedCopy = { title: string; meta: string; alt?: string }
@@ -143,13 +140,13 @@ const COPY = defineCopy({
     feedPhotos: (count: number) => `사진 ${count}장`,
     feedNoPhoto: '사진 없음',
     shortcutLabel: '메뉴 분류',
-    shortcuts: { noodle: '국수', dumpling: '만두', rice: '덮밥', cafe: '카페', dessert: '디저트' } as Record<ShortcutId, string>,
+    shortcuts: { noodle: '국수', kalguksu: '칼국수', dumpling: '만두', side: '곁들임', cafe: '카페' } as Record<ShortcutId, string>,
     feed: {
       broth: { title: '들깨칼국수 국물이 더 진해졌어요', meta: '국수러버 · 성수동 · 8분 전', alt: '들깨칼국수 한 그릇' },
       spicy: { title: '비빔국수 덜 맵게 주문하는 법 있나요?', meta: '맵찔이 · 성수동 · 22분 전' },
-      cat: { title: '가게 앞 고양이 이름이 생겼대요', meta: '골목산책 · 성수동 · 1시간 전', alt: '가게 앞 고양이' },
-      window: { title: '창가 자리가 새로 생겼어요', meta: '점심한그릇 · 성수동 · 3시간 전', alt: '창가 자리가 있는 가게 안' },
-      pack: { title: '손만두 포장 용기가 바뀌었어요', meta: '만두파 · 성수동 · 9시간 전', alt: '손만두 포장 용기' },
+      kong: { title: '콩국수 오늘부터 시작했어요', meta: '여름국수 · 성수동 · 1시간 전', alt: '콩국수 한 그릇' },
+      cat: { title: '가게 앞 고양이 이름이 생겼대요', meta: '골목산책 · 성수동 · 3시간 전' },
+      dough: { title: '창가 자리에서 칼국수 반죽 써는 걸 볼 수 있어요', meta: '만두파 · 성수동 · 9시간 전', alt: '칼국수 반죽을 써는 손' },
     } as Record<FeedId, FeedCopy>,
     chatMode: '추천 모드',
     chatContext: '성수 국수집 · 메뉴판 12개',
@@ -234,10 +231,10 @@ const COPY = defineCopy({
         after: '머리 한 줄(모델·새 대화·기록). 내 말은 회색 말풍선, 답변은 말풍선 없는 본문과 무채색 아이콘 한 줄. 첨부는 입력창 안 한 곳, 오류는 그 자리 글자 + 다시 시도. 채운 버튼은 보내기 하나다.',
       },
       feed: {
-        title: '⑩ 콘텐츠 자리 — 분류 그림과 사진',
-        principle: 'P9 사진 · 콘텐츠 그림 — 색은 콘텐츠가 맡고 틀은 무채색',
+        title: '⑩ 콘텐츠 자리 — 분류와 글의 사진',
+        principle: 'P9 사진 — 색은 사진이 맡고 틀은 무채색, 사진이 없는 자리는 그림으로 지어 채우지 않는다',
         before: '분류 바로가기가 회색 원 안의 같은 선 아이콘이고, 사진 자리는 회색 칸 + 사진 아이콘이다. 사진이 없는 글에도 "사진 없음" 칸을 둔다. 글자·면은 깔끔해도 디자인 시안처럼 비어 보인다.',
-        after: '분류 바로가기는 색이 든 그림 아이콘(시중 앱 16곳 중 12곳이 이 자리를 그렇게 그렸다), 사진 자리는 글 내용에 맞는 콘텐츠 그림(국수 그릇·고양이·가게 안·포장 용기)이다. 탭·글자·선 같은 틀은 무채색 그대로다. 사진이 없는 글은 그 자리만 비운다.',
+        after: '분류 바로가기는 그 분류 메뉴의 둥근 사진이고, 사진이 없는 카페만 회색 원 + 선 아이콘이다. 글 목록의 썸네일은 글에 붙은 실제 사진뿐이다. 사진이 없는 글은 썸네일 자리를 두지 않는다 — 다른 글의 사진을 빌리거나 그림으로 지어 채우지 않는다. 탭·글자·선 같은 틀은 무채색 그대로다.',
       },
       layer: {
         title: '⑪ 층 — 놓인 것과 떠 있는 것',
@@ -344,13 +341,13 @@ const COPY = defineCopy({
     feedPhotos: (count: number) => `${count} photos`,
     feedNoPhoto: 'No photo',
     shortcutLabel: 'Menu categories',
-    shortcuts: { noodle: 'Noodles', dumpling: 'Dumplings', rice: 'Rice bowls', cafe: 'Cafe', dessert: 'Dessert' } as Record<ShortcutId, string>,
+    shortcuts: { noodle: 'Noodles', kalguksu: 'Knife-cut', dumpling: 'Dumpling', side: 'Sides', cafe: 'Cafe' } as Record<ShortcutId, string>,
     feed: {
       broth: { title: 'The perilla knife-cut noodle broth got richer', meta: 'NoodleLover · Seongsu · 8 min ago', alt: 'A bowl of perilla knife-cut noodles' },
       spicy: { title: 'How do I order the spicy noodles milder?', meta: 'MildPlease · Seongsu · 22 min ago' },
-      cat: { title: 'The cat outside the shop finally has a name', meta: 'AlleyWalker · Seongsu · 1 hr ago', alt: 'The cat outside the shop' },
-      window: { title: 'There are new window seats now', meta: 'LunchBowl · Seongsu · 3 hr ago', alt: 'Inside the shop with window seats' },
-      pack: { title: 'The takeout box for handmade dumplings changed', meta: 'DumplingFan · Seongsu · 9 hr ago', alt: 'Handmade dumpling takeout box' },
+      kong: { title: 'Cold soy-milk noodles are back from today', meta: 'SummerNoodles · Seongsu · 1 hr ago', alt: 'A bowl of cold soy-milk noodles' },
+      cat: { title: 'The cat outside the shop finally has a name', meta: 'AlleyWalker · Seongsu · 3 hr ago' },
+      dough: { title: 'You can watch them cut the noodle dough from the window seats', meta: 'DumplingFan · Seongsu · 9 hr ago', alt: 'Hands cutting knife-cut noodle dough' },
     } as Record<FeedId, FeedCopy>,
     chatMode: 'Advice mode',
     chatContext: 'Seongsu Noodle House · 12 menu items',
@@ -435,10 +432,10 @@ const COPY = defineCopy({
         after: 'A one-line header (model, new chat, history). Your messages are gray bubbles, and answers are plain text with one row of neutral icons. Attachments live in one place inside the input, and an error is text in place plus Try again. Send is the only filled button.',
       },
       feed: {
-        title: '⑩ Content slots: category art and photos',
-        principle: 'P9 Photos · Content art: content carries the color, the frame stays neutral',
+        title: '⑩ Content slots: category and post photos',
+        principle: 'P9 Photos carry the color, the frame stays neutral, and a missing photo is never faked with a drawing',
         before: 'Category shortcuts are the same line icon in gray circles, and each photo slot is a gray box with a photo icon. Posts without photos get a “No photo” box too. The type and surfaces are tidy, yet it looks like an empty mockup.',
-        after: 'Category shortcuts use colored illustrated icons (12 of 16 popular apps draw this slot that way), and photo slots get content art that matches the post (a noodle bowl, a cat, the shop inside, a takeout box). Tabs, text and lines stay neutral. Posts without photos simply leave the slot empty.',
+        after: 'Each category shortcut is a round photo of a dish from that category; only Cafe, which has no photo, gets a gray circle with a line icon. Post thumbnails are the photos attached to the post. A post without photos has no thumbnail slot at all: no borrowed photo, no drawing in its place. Tabs, text and lines stay neutral.',
       },
       layer: {
         title: '⑪ Layers: what rests and what floats',
@@ -1060,7 +1057,7 @@ const ChatAfter = () => {
   )
 }
 
-/* ---- ⑩ 글 목록의 사진 자리 — 사진이 없으면 콘텐츠 그림, 색은 콘텐츠가 맡는다(P9) ---- */
+/* ---- ⑩ 분류 바로가기와 글 목록의 사진 자리 — 색은 사진이 맡는다(P9). 사진이 없으면 자리를 두지 않는다 ---- */
 
 const FeedBefore = () => {
   const t = useCopy()
@@ -1086,7 +1083,7 @@ const FeedBefore = () => {
               <p className="lp-b-faint">{copy.meta}</p>
             </div>
             <span className="lp-b-feed-thumb">
-              {post.scene ? <LineIcon name="image" /> : <span className="lp-b-faint">{t.feedNoPhoto}</span>}
+              {post.photo ? <LineIcon name="image" /> : <span className="lp-b-faint">{t.feedNoPhoto}</span>}
             </span>
           </li>
         )
@@ -1103,7 +1100,9 @@ const FeedAfter = () => {
     <ul className="lp-a-shortcuts" aria-label={t.shortcutLabel}>
       {SHORTCUTS.map((item) => (
         <li key={item.id}>
-          <Illustration name={item.art} size={40} />
+          <span className="lp-a-shortcut-media" aria-hidden="true">
+            {item.photo ? <img src={photoSrc(item.photo)} alt="" /> : <LineIcon name={item.line} size={22} />}
+          </span>
           {t.shortcuts[item.id]}
         </li>
       ))}
@@ -1119,9 +1118,9 @@ const FeedAfter = () => {
                 {copy.meta} · {t.feedComments(post.comments)}
               </p>
             </div>
-            {post.scene && (
+            {post.photo && (
               <span className="lp-a-feed-thumb">
-                <span className={`art art--${post.scene} art--${post.tone}`} role="img" aria-label={copy.alt} />
+                <img src={photoSrc(post.photo)} alt={copy.alt ?? ''} />
                 {post.photos > 1 && (
                   <span className="lp-a-feed-count">
                     <span aria-hidden="true">{post.photos}</span>

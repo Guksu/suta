@@ -283,7 +283,7 @@
   block-size: auto;
   aspect-ratio: var(--ratio-photo);
   object-fit: cover;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-card);
 }
 
 .lp-a-photo-text {
@@ -1138,7 +1138,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ⑩ 글 목록 — 사진이 없으면 콘텐츠 그림(content-art.css). 그림의 색은 콘텐츠라 UI 색 수에 넣지 않는다 */
+/* ⑩ 분류 바로가기와 글 목록 — 색은 사진이 맡는다. 사진이 없는 자리는 그림으로 지어 채우지 않는다 */
 .lp-a-feed {
   background: var(--color-surface);
   color: var(--color-text);
@@ -1151,7 +1151,7 @@
   list-style: none;
 }
 
-/* 분류 바로가기 — 콘텐츠 자리라 색이 든 그림 아이콘(illustrations.ts). 바탕 칸 없이 그림 40 + 라벨 12 */
+/* 분류 바로가기 — 그 분류 메뉴의 둥근 사진 + 라벨. 사진이 없는 분류만 회색 원 + 뜻이 가까운 선 아이콘(screen-kit 사진 분류 줄과 같은 말투) */
 .lp-a-shortcuts {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -1164,7 +1164,25 @@
 .lp-a-shortcuts li {
   display: grid;
   justify-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
+}
+
+.lp-a-shortcut-media {
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-canvas);
+  color: var(--color-text-secondary);
+}
+
+.lp-a-shortcut-media > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
 }
 
 .lp-a-feed-row {
@@ -1193,11 +1211,20 @@
   font-size: var(--text-caption);
 }
 
-/* 썸네일은 모든 글에서 같은 크기·같은 자리 — 사진이 없는 글은 이 자리만 비운다 */
+/* 썸네일은 글에 붙은 실제 사진 — 같은 크기·같은 자리(오른쪽 72, 모서리 12). 사진이 없는 글은 이 자리를 두지 않는다 */
 .lp-a-feed-thumb {
   position: relative;
   flex: none;
   inline-size: 72px;
+}
+
+.lp-a-feed-thumb > img {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  background: var(--color-canvas);
 }
 
 .lp-a-feed-count {

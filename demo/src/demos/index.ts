@@ -853,25 +853,32 @@ const reorder = useDragReorder({ onReorder: move })
     titleEn: 'Screen base kit',
     descriptionEn: 'Parts to lay down first when building a home, list, orders, booking, detail, settings or dashboard screen. App screens get bold type steps, filled chips, a gray search field, a photo category row, rounded-photo product cells, white cards on a gray canvas, status chips and progress steps (no dots) and a big order bar; web forms get a date strip, time slots, stacked fields and a summary panel; dashboards get an answer head, goal bar, metric tiles and a boxless table',
     category: '표면과 스타일',
-    usage: `import { PageHead, PhotoFrame, ProductCell } from './ScreenKit' // screen-kit*.css를 함께 불러온다
-import { Illustration } from './Illustration' // layout-principles — content-art.css도 함께
+    usage: `import { NoPhoto, PageHead, PhotoFrame, ProductCell } from './ScreenKit' // screen-kit*.css를 함께 불러온다
+import { listKindOf } from './productList' // 사진 없는 항목이 4개 중 1개를 넘으면 행 목록(kit-list)
+import { Icon } from './Icon' // layout-principles 선 아이콘
+
+const MENU = [
+  { name: '잔치국수', price: '7,000원', photo: '/photos/janchi.webp' },
+  { name: '비빔국수', price: '7,200원', photo: '/photos/bibim.webp' },
+  { name: '손만두', price: '7,500원', photo: '/photos/mandu.webp' },
+  { name: '김치만두', price: '7,500원' }, // 사진 없음 — 4개 중 1개라 격자 그대로
+]
+const kind = listKindOf({ items: MENU, hasPhoto: (item) => Boolean(item.photo) })
 
 <main className="kit-screen">
   <PageHead title="오늘의 국수" sub="성수점 · 주문하면 15분 뒤 픽업" />
-  <ul className="kit-grid">
-    <ProductCell
-      name="잔치국수"
-      price="7,000원"
-      onAdd={() => add('janchi')}
-      media={<PhotoFrame src="/photos/janchi.webp" alt="" />}
-    />
-    <ProductCell
-      name="김치만두"
-      price="7,500원"
-      onAdd={() => add('kimchi')}
-      // 사진이 없으면 회색 칸 + 아이콘이 아니라 콘텐츠 그림
-      media={<PhotoFrame art={{ scene: 'dish', tone: 'clay' }} alt=""><Illustration name="dumpling" /></PhotoFrame>}
-    />
+  <ul className={kind === 'grid' ? 'kit-grid' : 'kit-list'}>
+    {MENU.map((item) => (
+      <ProductCell
+        key={item.name}
+        layout={kind}
+        name={item.name}
+        price={item.price}
+        onAdd={() => add(item.name)}
+        // 사진이 없는 칸은 회색 칸 + 선 아이콘(행 목록이면 썸네일 자리 없음) — 그림으로 지어 채우지 않는다
+        media={item.photo ? <PhotoFrame src={item.photo} alt="" /> : kind === 'grid' ? <NoPhoto icon={<Icon name="utensils" size={40} strokeWidth={1.5} />} /> : undefined}
+      />
+    ))}
   </ul>
 </main>`,
     Component: ScreenKitDemo,

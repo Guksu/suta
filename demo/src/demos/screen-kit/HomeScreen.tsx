@@ -1,17 +1,17 @@
 import { useState } from 'react'
-import { ActionBar, PhotoFrame, ProductCell } from '@skills/screen-kit/assets/ScreenKit'
+import { ActionBar, NoPhoto, PhotoFrame, ProductCell } from '@skills/screen-kit/assets/ScreenKit'
 import { AppBar, CategoryRow, ChipRow, SearchField, type CategoryOption } from '@skills/screen-kit/assets/ScreenKitApp'
+import { listKindOf } from '@skills/screen-kit/assets/productList'
 import { Icon } from '@skills/layout-principles/assets/Icon'
-import { Illustration } from '@skills/layout-principles/assets/Illustration'
 import type { IconName } from '@skills/layout-principles/assets/icons'
-import type { IllustrationName } from '@skills/layout-principles/assets/illustrations'
-import '@skills/layout-principles/assets/content-art.css'
 import { photoSrc, type DishId } from '../../shared/dishes'
 import { defineCopy, useDemoLang } from '../../demoLang'
 import { ShopTabs } from './AppTabs'
 
 /* 홈·메뉴 목록 — 앱 머리(가게 이름 24/800) · 사실 한 줄 · 회색 채움 검색칸 · 사진 분류 줄 · 정렬 칩 줄 ·
  * 구역 머리 · 상자 없는 상품 격자(둥근 사진, 순위·품절 칩, 꼬리표) · 주문 바 · 하단 탭 바.
+ * 사진 없는 메뉴가 보이는 목록의 4개 중 1개 이하면 격자 그대로 그 칸만 회색 칸 + 선 아이콘, 넘으면 목록 전체를 행 목록으로(listKind).
+ * 전체(9개 중 2개)는 격자, 만두(2개 중 1개)·음료(1개 중 1개)는 행 목록이다. 사진 자리를 그림으로 지어 채우지 않는다.
  * 분류 칸의 사진은 그 분류에서 가장 많이 팔린, 사진이 있는 메뉴의 사진이다(다른 분류의 사진을 빌리지 않는다).
  * 음료는 사진이 없어 그 칸만 회색 원 + 선 아이콘이다 — 줄 전체를 칩 줄로 바꾸지 않는다.
  * 고른 분류는 사진 둘레 고리 + 굵은 이름, 채운 고름은 정렬 칩 줄 하나다 */
@@ -24,7 +24,7 @@ const CATEGORIES: CategoryId[] = ['all', 'noodle', 'kalguksu', 'mandu', 'side', 
 /** 사진이 없는 칸의 선 아이콘 — 뜻이 가장 가까운 것. "전체"는 2×2 격자 */
 const CATEGORY_ICON: Partial<Record<CategoryId, IconName>> = { all: 'category', drink: 'coffee' }
 
-/** 사진이 없는 메뉴(김치만두·유자차)는 콘텐츠 그림 — 회색 칸 + 사진 아이콘으로 두지 않는다 */
+/** 사진이 없는 메뉴(김치만두·유자차)는 격자에서 회색 칸 + 선 아이콘(뜻이 가장 가까운 것, 없으면 utensils) — 다른 메뉴의 사진을 빌리지 않는다 */
 const MENU: {
   id: MenuId
   category: Exclude<CategoryId, 'all'>
@@ -32,7 +32,7 @@ const MENU: {
   originalPrice?: number
   popularity: number
   photo?: DishId
-  art?: IllustrationName
+  icon?: IconName
   soldOut?: boolean
 }[] = [
   { id: 'janchi', category: 'noodle', price: 7000, popularity: 9, photo: 'janchi' },
@@ -41,9 +41,9 @@ const MENU: {
   { id: 'memil', category: 'noodle', price: 9000, popularity: 6, photo: 'memil', soldOut: true },
   { id: 'bajirak', category: 'kalguksu', price: 9500, popularity: 5, photo: 'bajirak' },
   { id: 'mandu', category: 'mandu', price: 7500, popularity: 4, photo: 'mandu' },
-  { id: 'kimchiMandu', category: 'mandu', price: 7500, popularity: 3, art: 'dumpling' },
+  { id: 'kimchiMandu', category: 'mandu', price: 7500, popularity: 3, icon: 'utensils' },
   { id: 'gamjajeon', category: 'side', price: 6000, popularity: 2, photo: 'gamjajeon' },
-  { id: 'yuja', category: 'drink', price: 4000, popularity: 1, art: 'hot-beverage' },
+  { id: 'yuja', category: 'drink', price: 4000, popularity: 1, icon: 'coffee' },
 ]
 
 /** 분류 칸의 사진 — 그 분류에서 가장 많이 팔린, 사진이 있는 메뉴. 없으면 undefined(그 칸은 아이콘) */
@@ -120,7 +120,7 @@ const COPY = defineCopy({
     filter: 'Filter',
     sorts: { popular: 'Popular', price: 'Lowest price' } as Record<SortId, string>,
     section: { popular: 'Popular today', price: 'Lowest price first' } as Record<SortId, string>,
-    count: (n: number) => `${n} dishes`,
+    count: (n: number) => (n === 1 ? '1 dish' : `${n} dishes`),
     menu: {
       janchi: 'Feast noodles',
       bibim: 'Spicy mixed noodles',
@@ -160,6 +160,8 @@ export const HomeScreen = () => {
   )
   // 순위 칩은 인기순으로 볼 때 위 세 칸만 — 순위가 화면의 뜻일 때만 붙인다
   const ranked = sort === 'popular' ? items.filter((item) => !item.soldOut).slice(0, 3).map((item) => item.id) : []
+  // 보이는 목록마다 다시 잰다 — 분류를 고르면 그 분류의 메뉴로
+  const kind = listKindOf({ items, hasPhoto: (item) => item.photo != null })
   const total = CART.reduce((sum, id) => sum + (MENU.find((item) => item.id === id)?.price ?? 0), 0)
 
   return (
@@ -223,10 +225,11 @@ export const HomeScreen = () => {
       {items.length === 0 ? (
         <p className="kit-appbar-sub">{t.empty}</p>
       ) : (
-        <ul className="kit-grid">
+        <ul className={kind === 'grid' ? 'kit-grid' : 'kit-list'}>
           {items.map((item) => (
             <ProductCell
               key={item.id}
+              layout={kind}
               name={t.menu[item.id]}
               href="#/screen-kit"
               price={t.price(item.price)}
@@ -241,11 +244,9 @@ export const HomeScreen = () => {
               media={
                 item.photo ? (
                   <PhotoFrame src={photoSrc(item.photo)} alt="" />
-                ) : (
-                  <PhotoFrame art={{ scene: 'dish', tone: 'clay' }} alt="">
-                    <Illustration name={item.art ?? 'dumpling'} size={88} />
-                  </PhotoFrame>
-                )
+                ) : kind === 'grid' ? (
+                  <NoPhoto icon={<Icon name={item.icon ?? 'utensils'} size={40} strokeWidth={1.5} />} />
+                ) : undefined
               }
             />
           ))}

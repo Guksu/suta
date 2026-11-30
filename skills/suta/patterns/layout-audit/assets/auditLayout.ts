@@ -35,6 +35,7 @@
  *  grid-blowout        error — 행을 fr로 나눈 grid 틀에 열이 없다(입력칸 기본 폭·줄임표 글자가 틀을 화면보다 넓게 민다)       렌더
  *  cvd-pair            warn — 뜻이 반대인 색 짝(오류↔완료·상승↔하락·금·은·동, 이름으로만 짝짓는다, 이름에 ink가 든 잉크는 뺀다)이 정상 시각(정의)이나 색각 이상(한 요소의 두 상태를 면·선 색으로 가를 때)에서 가깝다   tone·접근성
  *  status-dot          warn — 글자 앞의 작은 유채색 원(4~10px, ::before나 빈 요소·Tailwind w-2 h-2 rounded-full bg-색)으로 상태를 표시했다. 페이지 점·안 읽음 배지·스위치·라디오·타임라인·범례·글머리·떠 있는 점은 뺀다   tone
+ *  filled-status       warn — 이름이 상태·등급(status·state·grade·tier·level·vip·membership)이거나 select인 요소를 거의 검정·강조색 변수로 채우고 흰 글자를 얹었다. 고른 것(aria-pressed·selected·current·:checked·is-active)은 뺀다   tone
  *  hidden-text-escape  error — 화면 높이(100dvh) 틀에서 숨김 글자(.sr-only, absolute)를 쓰는데 세로 스크롤 칸에 position이 없다(글자가 칸 밖으로 새어 페이지가 늘어난다)  렌더
  *
  * 콘텐츠 그림: `.art`·`.art--장면` 선택자(layout-principles/assets/content-art.css의 사진 대역)와 `--art-*` 변수는 사진처럼 내용이라
@@ -1873,7 +1874,7 @@ const statusDotFinding = (line: number) => ({
   rule: 'status-dot',
   severity: 'warn' as const,
   message: '글자 앞의 작은 색 점으로 상태를 표시했다 — 점 + 글자는 기준 없이 만든 화면의 표시로 읽히고, 상태가 작은 점의 색에 기댄다',
-  fix: '상태는 채운 작은 칩(옅은 회색 바탕 + 글자, 취소·오류만 빨강 글자)이나 큰 굵은 글자("조리 중이에요")로, 진행은 단계 막대 + 단계 이름으로 (screen-kit .kit-state·.kit-steps). 지도 노선·차트 범례처럼 색이 곧 뜻이면 무시 주석에 이유를 적는다',
+  fix: '상태는 옅은 회색 작은 칩(+ 글자, 취소·오류만 빨강 글자 — 강조색으로 채우지 않는다)이나 큰 굵은 글자("조리 중이에요")로, 진행은 단계 막대 + 단계 이름으로 (screen-kit .kit-state·.kit-steps). 지도 노선·차트 범례처럼 색이 곧 뜻이면 무시 주석에 이유를 적는다',
 })
 
 /** 점 꼴의 클래스와 클래스마다의 채움 — 모양과 색이 다른 규칙(.dot / .dot--ok)에 나뉘어 있어도 함께 본다 */
@@ -1958,6 +1959,80 @@ const auditStatusDotMarkup = ({ markup, dots, push }: { markup: string; dots: Do
   })
 }
 
+/* ---------------- 상태·등급 값의 강조색 채움 ----------------
+ * 강조색(기본 거의 검정) 채움은 주 행동 버튼·고른 것·순위·개수 같은 작은 표식에만 쓴다. 상태·등급 같은 데이터 값을 같은 채움으로 그리면
+ * 행동과 값이 같은 무게로 읽힌다 — 커머스 밖 진단(2026-12-01)에서 목록 행의 상태 선택 "진행 중"이 화면에서 가장 무거운 요소가 됐고,
+ * 고객 표의 VIP 등급이 검정 칩이 됐다. 이름(상태·등급)과 값(채움 + 흰 글자)이 함께 있을 때만 알린다 — 둘 중 하나만으로는 뜻을 모른다 */
+
+/** 데이터 값의 이름 — 클래스를 붙임표·밑줄·대문자로 나눈 낱말 하나가 이것이면 상태·등급 요소다(statement·estate는 낱말이 달라 빠진다) */
+const VALUE_NAME = /^(?:status|state|grade|tier|level|vip|membership)$/i
+/** 고른 것 — 고른 칩·탭·옵션은 채움이 맞다 */
+const PICKED = /\[aria-(?:pressed|selected|checked)=["']?true["']?\]|\[aria-current(?:=[^\]]+)?\]|:checked|\.(?:is-)?(?:selected|active|current|picked|on)(?![\w-])/i
+const NEAR_BLACK_L = 0.4
+const WHITE_L = 0.9
+/** 강조색 위 글자·밝은 면 변수 — 값을 모르면 이 이름으로 흰 글자로 본다 */
+const LIGHT_TEXT_VAR = /^--(?:color-)?(?:on-(?:accent|primary|brand|ink|dark)|surface|white|inverse(?:-text)?|text-inverse|text-on-accent)$/
+/** 버튼의 누름·로딩 상태(press-state·button-state) — 데이터 값이 아니라 행동의 상태다 */
+const ACTION_WORD = /^(?:btn|button|cta|action|press|submit)$/i
+/** 면 역할 변수 — 어두운 테마에서는 면 자체가 거의 검정이다. 강조색 채움이 아니다 */
+const SURFACE_VAR = /^--(?:color-)?(?:surface|bg|background|canvas|panel|card|base|page|body)(?:-[\w-]+)?$/
+/** 어두운 테마 선택자 — 그 테마의 면은 원래 어둡다 */
+const DARK_THEME = /\[data-(?:theme|mode|color-scheme)=["']?dark["']?\]|\.(?:dark|theme-dark|dark-mode)(?![\w-])/i
+
+/** 파일 안 사용자 정의 속성 — 먼저 나온 정의(:root 등)를 쓴다 */
+const customPropsOf = (facts: BlockFacts[]) => {
+  const defs = new Map<string, string>()
+  for (const { decls } of facts) for (const { prop, value } of decls) if (prop.startsWith('--') && !defs.has(prop)) defs.set(prop, value.trim())
+  return defs
+}
+
+/** 값 → 색과 거쳐 간 변수 이름들. var(--x, 대체값)은 파일 안 정의가 있으면 그것을, 없으면 대체값을 따른다 */
+const traceColor = ({ value, defs, depth = 0 }: { value: string; defs: Map<string, string>; depth?: number }): { color: Rgba | null; vars: string[] } => {
+  const match = value.trim().match(/^var\(\s*(--[\w-]+)\s*(?:,\s*([\s\S]+))?\)$/)
+  if (!match || depth > 6) {
+    // 이름 색 white·black은 유채색 표(NAMED_COLORS)에 없다
+    const word = value.trim().toLowerCase()
+    const color = word === 'white' ? hexToRgba('fff') : word === 'black' ? hexToRgba('000') : (colorsIn(value)[0] ?? null)
+    return { color, vars: [] }
+  }
+  const [, name, fallback] = match
+  const next = defs.get(name) ?? fallback
+  const inner = next ? traceColor({ value: next, defs, depth: depth + 1 }) : { color: null, vars: [] }
+  return { color: inner.color, vars: [name, ...inner.vars] }
+}
+
+const filledStatusFinding = (line: number): Omit<Finding, 'file'> => ({
+  line,
+  rule: 'filled-status',
+  severity: 'warn',
+  message: '상태·등급 같은 데이터 값을 강조색(거의 검정)으로 채우고 흰 글자를 얹었다 — 주 버튼과 같은 무게라 행동과 값이 구별되지 않고, 화면에서 가장 무거운 요소가 상태가 된다',
+  fix: '강조색 채움은 주 행동 버튼·고른 것(칩·탭·날짜·켜진 스위치)·순위·개수 표식에만. 상태·등급은 글자(굵기)·옅은 회색 칩·윤곽선으로, 행 안의 상태 선택은 윤곽선 꼴로. 관리 표·긴 목록은 정상 값은 글자, 손봐야 할 예외(연체·휴면·실패)만 칩이나 빨강 글자 (screen-kit .kit-state·.kit-status)',
+})
+
+const auditFilledStatus = ({ facts, push }: { facts: BlockFacts[]; push: Push }) => {
+  const defs = customPropsOf(facts)
+  for (const fact of facts) {
+    const selectors = splitTopLevel(fact.block.fullSelector).filter((selector) => {
+      if (/::?(?:before|after|placeholder|marker)\b/i.test(selector) || PICKED.test(selector) || DARK_THEME.test(selector)) return false
+      const { last } = anatomyOf(selector)
+      const words = last.classes.flatMap(wordsOf)
+      if (words.some((word) => ACTION_WORD.test(word))) return false
+      return last.tag === 'select' || words.some((word) => VALUE_NAME.test(word))
+    })
+    if (selectors.length === 0) continue
+    const background = fact.decls.filter(({ prop }) => prop === 'background' || prop === 'background-color').at(-1)
+    const text = fact.decls.filter(({ prop }) => prop === 'color').at(-1)
+    if (!background || !text) continue
+    const fill = traceColor({ value: background.value.replace(/\burl\([^)]*\)/gi, ' ').trim().split(/\s+(?![^(]*\))/)[0] ?? '', defs })
+    if (fill.vars.some((name) => SURFACE_VAR.test(name))) continue
+    const filledWithAccent = fill.vars.some((name) => ACCENT_VAR.test(name)) || (fill.color != null && fill.color.a > 0.5 && oklchOf(fill.color).L < NEAR_BLACK_L && oklchOf(fill.color).C < 0.05)
+    if (!filledWithAccent) continue
+    const ink = traceColor({ value: text.value, defs })
+    const lightText = (ink.color != null && ink.color.a > 0.5 && oklchOf(ink.color).L > WHITE_L) || (ink.color == null && ink.vars.some((name) => LIGHT_TEXT_VAR.test(name)))
+    if (lightText) push(filledStatusFinding(background.line))
+  }
+}
+
 const collectBoxKeys = (factsByFile: BlockFacts[][]) => {
   const keys = new Set<string>()
   for (const facts of factsByFile) {
@@ -1999,6 +2074,7 @@ export const auditLayout = (sources: Source[]): Finding[] => {
     }
     auditCssFacts({ facts, boxKeys, tally, push, remBase })
     auditStatusDotCss({ facts, dots, markupClasses, push })
+    auditFilledStatus({ facts, push })
     const scriptText = SFC_FILE.test(source.file) ? [...source.text.matchAll(SCRIPT_BLOCK)].map((m) => m[0]).join('\n') : ''
     auditFrameOverflow({ facts, allFacts, text: source.text, markup: parts.markup, script: scriptText, push })
     if (parts.markup) {
