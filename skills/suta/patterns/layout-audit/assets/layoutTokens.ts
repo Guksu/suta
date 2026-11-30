@@ -25,16 +25,16 @@ export const SPACE = { 1: 4, 2: 8, 3: 12, 4: 16, 6: 24, 8: 32, 12: 48, 16: 64 } 
 /** 간격의 역할(px) — 묶음 안 ≤ 묶음 사이의 1/2, 구역 사이는 그보다 넓게. sectionWide는 768px 이상, band는 구역 사이 옅은 띠 높이 */
 export const GAP = { item: 8, group: 24, section: 32, sectionWide: 48, band: 8 } as const
 
-/** 글자 크기(px) — 역할로 고른다. 한 화면에는 역할 수만큼(보통 4~5종)만 */
-export const TEXT = { caption: 12, small: 14, body: 16, heading: 20, title: 24, display: 32, hero: 40 } as const
+/** 글자 크기(px) — 역할로 고른다. name(15)·price(17)는 앱 화면의 격자 이름·가격·큰 버튼 글자 */
+export const TEXT = { caption: 12, small: 14, name: 15, body: 16, price: 17, heading: 20, title: 24, display: 32, hero: 40 } as const
 
 export const LEADING = { tight: 1.3, body: 1.5 } as const
 
-/** 굵기 3종 */
-export const WEIGHT = { regular: 400, semibold: 600, bold: 700 } as const
+/** 굵기 다섯 단계 — 한 화면에 4종까지. 앱 화면은 500·600·700·800, 400은 긴 글 본문 */
+export const WEIGHT = { regular: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800 } as const
 
-/** 모서리 반경(px) — 역할로 3종 + 완전 둥근 것(full) */
-export const RADIUS = { control: 8, card: 12, sheet: 24, full: 999 } as const
+/** 모서리 반경(px) — 역할로 고른다. 한 화면에 3종까지 + 완전 둥근 것(full). 앱 화면은 tag·card·surface + full */
+export const RADIUS = { tag: 6, control: 8, card: 12, surface: 16, sheet: 24, full: 999 } as const
 
 /** 이미지 비율 — 사이트 전체에서 2~3개만 */
 export const RATIO = { square: '1 / 1', photo: '4 / 3', wide: '16 / 9' } as const

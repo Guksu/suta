@@ -219,7 +219,7 @@ Claude Code·Codex 플러그인으로 설치하면, 에이전트가 파일을 �
 | [화면 전환](../skills/suta/patterns/page-transition/PATTERN.md) | 헤더·탭바를 유지하며 이동 방향에 맞춰 화면 전환. 브라우저 뒤로·앞으로와 맞추기(`syncHistory`), 새 화면으로 포커스 이동 | [데모](https://guksu.github.io/suta/#/page-transition) |
 | [드롭다운 메뉴](../skills/suta/patterns/dropdown-menu/PATTERN.md) | 공간에 맞춰 위치를 바꾸고 방향키·첫 글자(한글 초성 포함)로 이동하는 액션 메뉴. 브라우저의 맨 위 층에 떠서 조상의 `overflow`에 잘리지 않음 | [데모](https://guksu.github.io/suta/#/dropdown-menu) |
 | [스크롤 반응 유리 GNB](../skills/suta/patterns/glass-nav/PATTERN.md) | 맨 위에서는 투명, 내려가면 유리로 전환. 아래로 스크롤하면 숨고 올리면 나타나거나 알약 하나로 축소. 링크를 누르면 그 섹션으로 이동하고 활성 알약이 따라옴 | [데모](https://guksu.github.io/suta/#/glass-nav) |
-| [하단 탭 바(GNB)](../skills/suta/patterns/bottom-nav/PATTERN.md) | 최상위 화면 4~5개를 오가는 하단 고정 메뉴. 개수 배지·새 소식 점, 상세·장바구니에서 숨기기, 키보드가 올라오면 숨기기, 홈 표시줄(안전 영역) 피하기 | [데모](https://guksu.github.io/suta/#/bottom-nav) |
+| [하단 탭 바(GNB)](../skills/suta/patterns/bottom-nav/PATTERN.md) | 최상위 화면 4~5개를 오가는 하단 고정 메뉴(높이 60·라벨 12/600·현재 탭 700 + 채운 아이콘). 개수 배지·새 소식 점, 상세·장바구니에서 숨기기, 키보드가 올라오면 숨기기, 홈 표시줄(안전 영역) 피하기 | [데모](https://guksu.github.io/suta/#/bottom-nav) |
 
 ### 손가락 제스처 (모바일)
 
@@ -256,7 +256,7 @@ Claude Code·Codex 플러그인으로 설치하면, 에이전트가 파일을 �
 | 패턴 | 주요 동작 | 데모 |
 |---|---|---|
 | [유리판 (글라스모피즘)](../skills/suta/patterns/glass-surface/PATTERN.md) | 뒤 배경이 흐릿하게 비치는 반투명 카드·GNB·모달, 흐림 미지원 시 불투명 판으로 전환. 누를 수 있는 유리는 링크나 버튼으로(`as`) | [데모](https://guksu.github.io/suta/#/glass-surface) |
-| [화면 바탕 부품 한 벌](../skills/suta/patterns/screen-kit/PATTERN.md) | 디자인 기준 없이 목록·예약·상세·설정·대시보드 화면을 새로 지을 때 먼저 깔 부품. 쪽 머리 큰 제목(28·40)·탭 줄·상자 없는 상품 칸·사진 틀(사진이 없으면 콘텐츠 그림)·날짜 띠·시간 칸(구간 고르기 코어)·입력칸 묶음·요약 패널, 상세의 사진 머리·옵션 구역·체크 행·하단 고정 바, 설정의 프로필 줄·폭 가득 행(스위치 자리), 대시보드의 답 머리(56)·지표 줄·CSS 막대 줄·좁으면 목록이 되는 표. 화면 유형마다 CSS 파일 하나, 넓은 화면 값은 화면 틀의 폭(컨테이너 쿼리)으로 바뀐다 | [데모](https://guksu.github.io/suta/#/screen-kit) |
+| [화면 바탕 부품 한 벌](../skills/suta/patterns/screen-kit/PATTERN.md) | 디자인 기준 없이 홈·목록·주문 내역·예약·상세·설정·대시보드 화면을 새로 지을 때 먼저 깔 부품. 앱 화면은 사용자가 승인한 꼴(2026-11-30) — 굵은 글자 단계(제목 24/800·가격 17/800), 앱 머리·검색칸·그림 분류 줄·채운 칩 줄·둥근 사진 상품 칸(순위·품절 칩, 꼬리표)·회색 바탕 위 흰 카드·상태 칩과 진행 단계 막대(점이 아니다)·큰 주문 바. 웹은 쪽 머리 큰 제목(40)·날짜 띠·시간 칸(구간 고르기 코어)·입력칸 묶음·요약 패널, 상세의 사진 머리·옵션 구역·체크 행·하단 고정 바, 설정의 프로필 카드·흰 둥근 묶음 안의 행(스위치 자리), 대시보드의 답 머리(40)·목표 막대·회색 지표 칸·CSS 막대 줄(값은 가장 높은 막대와 지금만)·좁으면 목록이 되는 표. 화면 유형마다 CSS 파일 하나, 넓은 화면 값은 화면 틀의 폭(컨테이너 쿼리)으로 바뀐다 | [데모](https://guksu.github.io/suta/#/screen-kit) |
 
 ### 원칙과 검토
 
@@ -265,7 +265,7 @@ Claude Code·Codex 플러그인으로 설치하면, 에이전트가 파일을 �
 | [모션 원칙과 토큰](../skills/suta/patterns/motion-principles/PATTERN.md) | 시간 7단계·이징 5종·스태거·눌림 짝·reduced-motion을 토큰 한 벌로 정하고, 움직임 종류별로 어느 값을 쓸지 정한 원칙. 패턴 CSS의 시간·이징이 이 토큰을 거쳐 토큰 파일을 넣으면 따라온다 | [데모](https://guksu.github.io/suta/#/motion-principles) |
 | [모션 검사](../skills/suta/patterns/motion-audit/PATTERN.md) | CSS·JS를 훑어 레이아웃 속성 애니메이션·reduced-motion 누락·시간 범위 밖 등을 `file:line`으로 찾고 고치는 패턴을 안내 | [데모](https://guksu.github.io/suta/#/motion-audit) |
 | [레이아웃 원칙과 토큰](../skills/suta/patterns/layout-principles/PATTERN.md) | 레이아웃 원칙, 화면 유형별 관례, 간격·글자·굵기·반경·색·그림자·겹치는 순서·상호작용 상태 토큰 한 벌(구성은 표 아래에) | [데모](https://guksu.github.io/suta/#/layout-principles) |
-| [레이아웃 검사](../skills/suta/patterns/layout-audit/PATTERN.md) | CSS·JSX·HTML을 훑어 카드 안 카드·11px 미만 글자·효과 남발·색이 든 번지는 그림자·그림자 값 4종 이상·척도 밖 간격·문단 가운데 정렬·옅은 색 면·색 계열 과다·탁한 강조색·대비가 모자란 강조색 짝·따뜻한 강조색 옆 푸른 회색·색각 이상에서 같아지는 뜻 색 짝(오류·완료, 금·은·동)·이모지 아이콘·개발용 문구·말투 섞임·랜딩의 01·02·03 번호 목록·제품 화면 그림 안의 버튼·세로로 쌓인 아이콘 버튼·화면보다 넓어지는 grid 틀·스크롤 칸 밖으로 새는 숨김 글자·모바일 웹뷰의 100vh와 입력칸 확대 등을 `file:line`으로 찾고 고칠 원칙을 안내 | [데모](https://guksu.github.io/suta/#/layout-audit) |
+| [레이아웃 검사](../skills/suta/patterns/layout-audit/PATTERN.md) | CSS·JSX·HTML을 훑어 카드 안 카드·11px 미만 글자·효과 남발·색이 든 번지는 그림자·그림자 값 4종 이상·척도 밖 간격·문단 가운데 정렬·옅은 색 면·색 계열 과다·탁한 강조색·대비가 모자란 강조색 짝·따뜻한 강조색 옆 푸른 회색·색각 이상에서 같아지는 뜻 색 짝(오류·완료, 금·은·동)·이모지 아이콘·개발용 문구·말투 섞임·랜딩의 01·02·03 번호 목록·제품 화면 그림 안의 버튼·세로로 쌓인 아이콘 버튼·화면보다 넓어지는 grid 틀·스크롤 칸 밖으로 새는 숨김 글자·글자 앞 색 점으로 표시한 상태·모바일 웹뷰의 100vh와 입력칸 확대 등을 `file:line`으로 찾고 고칠 원칙을 안내 | [데모](https://guksu.github.io/suta/#/layout-audit) |
 
 레이아웃 원칙 패턴에는 다음이 들어 있습니다.
 

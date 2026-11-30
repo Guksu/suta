@@ -82,7 +82,7 @@ const AppShell = ({ path, navigate, wishCount }: { path: string; navigate: (to: 
 
 ```css
 .app[data-tabs='true'] {
-  padding-bottom: calc(var(--bottom-nav-height, 56px) + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--bottom-nav-height, 60px) + env(safe-area-inset-bottom));
 }
 ```
 
@@ -162,7 +162,7 @@ onRouteChange() // 라우터의 화면 전환 때마다 부른다
 
 | 대상 | 방법 | 기본값 |
 |------|------|--------|
-| 높이 | `--bottom-nav-height` | 56px (+ 안전 영역) |
+| 높이 | `--bottom-nav-height` | 60px (+ 안전 영역) — 승인된 앱 화면 꼴(2026-11-30). 라벨 12/600, 현재 탭 700 + 채운 아이콘 |
 | 색 | `--bottom-nav-color`(나머지 탭)·`--bottom-nav-current`(현재 탭)·`--bottom-nav-bg`·`--bottom-nav-line` | 옅은 글자 #686868 / 거의 검정 #1c1c1c / 면 토큰 `--color-surface`(없으면 흰색) / #e3e5e9 |
 | 배지 | `--bottom-nav-badge-bg` | 오류 빨강 #c8341f |
 | 넓은 화면 | `--bottom-nav-max-width` — 모바일 화면을 넓은 창에서 열 때 본문 열 폭에 맞춘다 | 없음(폭 가득) |
@@ -175,7 +175,7 @@ onRouteChange() // 라우터의 화면 전환 때마다 부른다
 ## 함께 쓰는 패턴
 
 - `patterns/page-transition` — 탭마다 스크롤 위치를 기억할 때. 홈에서 내려 본 뒤 마이에 갔다가 돌아오면 같은 자리여야 한다(`usePageStack`의 스크롤 복원). 상세로 들어가는 전환 동안 탭 바는 `hidden`으로 함께 내려간다.
-- `patterns/toast-stack` — 토스트는 탭 바 위에 띄운다. 탭 바가 보이는 화면에서는 토스트의 아래 여백에 `var(--bottom-nav-height, 56px)`를 더한다.
+- `patterns/toast-stack` — 토스트는 탭 바 위에 띄운다. 탭 바가 보이는 화면에서는 토스트의 아래 여백에 `var(--bottom-nav-height, 60px)`를 더한다.
 - `patterns/glass-nav`·`patterns/sticky-header` — 위쪽 머리. 탭 바와 함께 쓰면 본문은 위아래를 모두 비운다. 상세 화면에서는 탭 바를 숨기고 머리에 뒤로를 둔다.
 - `patterns/layout-principles` — 탭 아이콘. `patterns/layout-principles/assets/icons.ts`의 선 아이콘과 채운 모양(`filled`)을 한 벌로 쓴다.
 

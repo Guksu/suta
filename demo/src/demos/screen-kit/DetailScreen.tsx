@@ -109,7 +109,7 @@ export const DetailScreen = () => {
   const total = t.price(totalOf({ size, addons, count }))
 
   return (
-    <div className="kit-screen">
+    <div className="kit-screen kit-app">
       <div className="kit-column">
         <div className="kit-hero">
           <PhotoFrame src={photoSrc('janchi')} alt={t.name} loading="eager" />

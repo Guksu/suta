@@ -1,10 +1,14 @@
-/* screen-kit — 화면 바탕 부품 한 벌(바탕): 화면 틀(컨테이너)·쪽 머리·탭 줄·버튼·사진 틀·상단 바·구역 띠·앱 화면 열.
- * 화면 유형마다 파일 하나를 함께 불러온다 — 목록 screen-kit-list.css, 예약·입력 screen-kit-form.css,
+/* screen-kit — 화면 바탕 부품 한 벌(바탕): 화면 틀(컨테이너)·앱 화면 여백·쪽 머리·탭 줄·버튼·사진 틀·상단 바·구역 띠·앱 화면 열.
+ * 앱 화면(모바일 폭)이면 screen-kit-app.css(앱 머리·칩 줄·검색칸·흰 카드·상태 칩·진행 단계)를 함께 불러오고,
+ * 화면 유형마다 파일 하나를 더한다 — 목록 screen-kit-list.css, 예약·입력 screen-kit-form.css,
  * 상세 screen-kit-detail.css, 설정 screen-kit-settings.css, 대시보드 screen-kit-dashboard.css.
  *
  * 왜 있는가: 디자인 기준 없이 만든 화면은 사진 자리가 회색 칸 + 아이콘이고, 가장 큰 글자가 본문의 1.1~2배라 평평하고,
  * 칸마다 테두리·그림자 상자를 씌운다. 상 받은 서비스 화면 46쪽을 재 보면 반대였다 — 사진이 첫 화면의 56~68%,
- * 가장 큰 글자가 본문의 1.7~3.8배, 카드 테두리·그림자는 중앙값 0개, 사진 모서리는 0이었다.
+ * 가장 큰 글자가 본문의 1.7~3.8배, 카드 테두리·그림자는 중앙값 0개였다.
+ * 앱 화면(모바일 폭)의 꼴은 사용자가 승인한 초안(2026-11-30)을 따른다 — 굵은 글자 단계(제목 24/800·가격 17/800),
+ * 채운 칩·회색 채움 검색칸·둥근 사진(12)·회색 바탕 위 흰 둥근 카드(16)·큰 하단 주 버튼(56). 국내 앱 19곳·해외 제품 32곳을 본 뒤
+ * 세 번 거절("탁하고 죽었다", "글자 옆 동그라미는 AI 슬롭")된 끝에 승인된 꼴이다.
  * 글로 적은 기준은 읽히지 않아서, 그 값을 바로 복사해 쓰는 CSS로 준다.
  *
  * 값의 사슬: 공개 변수(--kit-*) → 프로젝트 토큰(--color-*·--text-*·--space-*) → 숫자.
@@ -24,6 +28,12 @@
   word-break: keep-all;
 }
 
+/* 앱 화면(모바일 폭) — 좌우 여백 20. 화면 틀(.kit-screen)이나 그 조상에 붙인다.
+ * 국내 앱의 좌우 여백은 16~20이고, 승인된 초안은 20이다. 흰 카드는 12 안쪽에 놓여 카드 안 글자가 32에서 시작한다 */
+.kit-app {
+  --kit-inline: var(--kit-app-inline, 20px);
+}
+
 /* 화면 낭독기에만 읽히는 글자 — 취소선 가격의 "정가", 할인율의 "할인" 같은 보충 */
 .kit-sr {
   position: absolute;
@@ -36,18 +46,18 @@
 }
 
 /* ---------------- 쪽 머리 — 쪽마다 큰 제목 하나 ----------------
- * 모바일 28 / 넓은 화면 40, 본문(16)의 1.75배·2.5배. 국내 수상작의 첫 화면 위계 비(가장 큰 글자 ÷ 본문) 중앙값은
- * 1.73(390)·2.5(1280)였다. 굵기 700·자간 -2%도 국내 수상작의 큰 글자 값이다 */
+ * 모바일 24/800 / 넓은 화면 40/800. 모바일은 크기(본문의 1.5배)보다 굵기(800)로 앞에 선다 — 승인된 앱 화면 꼴의 쪽 제목이다.
+ * 국내 수상작의 넓은 화면 위계 비(가장 큰 글자 ÷ 본문) 중앙값은 2.5(1280)였다. 자간 -2%는 큰 굵은 글자가 성기지 않게 */
 .kit-head {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
   padding: var(--space-6, 24px) var(--_inline) var(--space-4, 16px);
 }
 
 .kit-head-title {
-  --_size: var(--kit-title-size, 28px);
+  --_size: var(--kit-title-size, var(--text-title, 24px));
   margin: 0;
   font-size: var(--_size);
-  font-weight: var(--weight-bold, 700);
+  font-weight: var(--weight-extrabold, 800);
   line-height: var(--leading-tight, 1.3);
   letter-spacing: -0.02em;
   /* 두 줄 제목의 마지막 줄에 한 단어만 남지 않게 */
@@ -63,6 +73,8 @@
 }
 
 /* ---------------- 탭 줄 — 글자 탭 + 현재 칸 굵게 + 밑줄 ----------------
+ * 화면을 큰 구역으로 나누는 탭(웹 화면, 상세의 정보·후기)에 쓴다. 앱 화면의 목록 거르개(분류·정렬·주문 상태)는 채운 칩 줄
+ * (screen-kit-app.css .kit-chips)이다 — 승인된 앱 화면 꼴.
  * 모양만 정한다. 밑줄이 옆으로 미끄러지는 움직임은 tab-indicator 패턴이 맡는다.
  * 가로로 넘긴다 — 첫 탭은 본문 왼쪽 선에 맞고, 잘려 보이는 것은 오른쪽 끝뿐이다 */
 .kit-tabs {
@@ -117,7 +129,8 @@
 }
 
 /* ---------------- 버튼 ----------------
- * 높이 48·글자 16/600. 수상작의 버튼 글자는 400~500, AI 산출물은 700이 많았다 — 그 사이 600.
+ * 높이 48·글자 16/700·모서리 12. 윤곽선 버튼은 600, 작은 버튼(.kit-button-small)은 44·15/600 — 카드 안 행동 두 개.
+ * 큰 하단 주 버튼(56·17/700·모서리 16)은 하단 고정 바(.kit-actionbar)가 정한다.
  * 채운 버튼은 화면의 주 행동 하나에만. 나머지는 윤곽선 버튼이나 글자 버튼이다 */
 .kit-button {
   --_height: var(--kit-button-height, var(--control-height, 48px));
@@ -128,12 +141,12 @@
   min-block-size: var(--_height);
   padding: 0 var(--space-6, 24px);
   border: 0;
-  border-radius: var(--kit-button-radius, var(--radius-control, 8px));
+  border-radius: var(--kit-button-radius, var(--radius-card, 12px));
   background: var(--color-accent, #1c1c1c);
   color: var(--color-on-accent, #fff);
   font: inherit;
   font-size: var(--text-body, 16px);
-  font-weight: var(--weight-semibold, 600);
+  font-weight: var(--weight-bold, 700);
   text-decoration: none;
   cursor: pointer;
   transition: transform var(--motion-duration-release, 220ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
@@ -143,6 +156,15 @@
   background: var(--color-surface, #fff);
   color: var(--color-text, #1c1c1c);
   box-shadow: inset 0 0 0 1px var(--kit-button-outline, #d4d4d4);
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* 작은 버튼 — 카드 안 행동(가게에 전화·길 안내·후기 쓰기). 보이는 높이도 누르는 영역 44다 */
+.kit-button-small {
+  --_height: var(--kit-button-small-height, var(--tap-min, 44px));
+  gap: var(--space-1, 4px);
+  padding: 0 var(--space-4, 16px);
+  font-size: var(--text-name, 15px);
 }
 
 /* 누른 순간이 보인다 — 크기만 살짝(transform). 눌림 토큰 한 짝: 누름은 즉각(60ms), 복귀는 여유 있게(220ms) */
@@ -165,7 +187,9 @@
 }
 
 /* ---------------- 사진 틀 ----------------
- * 비율 고정 + 잘라 채우기 + 옅은 무채색 바탕(불러오는 동안) + 모서리 0(수상작 사진 모서리 43쪽 중 42쪽이 0).
+ * 비율 고정 + 잘라 채우기 + 옅은 무채색 바탕(불러오는 동안) + 모서리 12. 승인된 앱 화면 꼴은 둥근 사진이다 —
+ * 국내 앱 10곳의 메뉴·상품 사진은 모두 둥글었다(수상작 웹사이트는 43쪽 중 42쪽이 0 — 넓은 화면 웹이면 0으로 바꾼다).
+ * 화면 폭 가득한 사진(상세의 사진 머리)은 0이다(.kit-hero가 정한다).
  * 사진이 없으면 회색 칸 + 사진 아이콘이 아니라 layout-principles의 콘텐츠 그림(content-art.css)으로 채운다:
  *   <img class="kit-frame" src="…" alt="">
  *   <div class="kit-frame art art--dish art--sand" role="img" aria-label="소금빵">(illustrations.ts의 bread SVG)</div>
@@ -175,7 +199,7 @@
  * 모양 속성은 .art가 아닌 틀(사진)에만 준다. 불러오는 순서와 상관없이 같은 결과다 */
 .kit-frame {
   --_ratio: var(--kit-frame-ratio, 1);
-  --_radius: var(--kit-frame-radius, 0px);
+  --_radius: var(--kit-frame-radius, var(--radius-card, 12px));
   --art-ratio: var(--_ratio);
   --art-radius: var(--_radius);
   inline-size: 100%;

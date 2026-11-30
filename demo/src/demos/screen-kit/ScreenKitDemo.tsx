@@ -1,45 +1,16 @@
-import { useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
-import { Field, FieldGroup, PageHead, PhotoFrame, ProductCell, SummaryPanel } from '@skills/screen-kit/assets/ScreenKit'
+import { useState, type CSSProperties, type FormEvent } from 'react'
+import { Field, FieldGroup, PageHead, SummaryPanel } from '@skills/screen-kit/assets/ScreenKit'
 import { inSlotRange, pickSlotRange, slotRangeTime, timeSlots, type SlotRange } from '@skills/screen-kit/assets/slotRange'
-import { Icon } from '@skills/layout-principles/assets/Icon'
-import { Illustration } from '@skills/layout-principles/assets/Illustration'
-import type { IllustrationName } from '@skills/layout-principles/assets/illustrations'
 import '@skills/layout-principles/assets/content-art.css'
-import { photoSrc, type DishId } from '../../shared/dishes'
 import { defineCopy, useDemoLang } from '../../demoLang'
+import { HomeScreen } from './HomeScreen'
+import { OrdersScreen } from './OrdersScreen'
 import { DetailScreen } from './DetailScreen'
 import { SettingsScreen } from './SettingsScreen'
 import { DashboardScreen } from './DashboardScreen'
 import './screen-kit-demo.css'
 
 /* ---------------- 데이터 — 언어와 무관한 값(사진·가격·분류·칸 번호)은 밖에, 보이는 문구는 COPY 두 벌에 ---------------- */
-
-type MenuId = 'janchi' | 'bibim' | 'bajirak' | 'deulkkae' | 'makguksu' | 'mandu' | 'kimchiMandu' | 'memil'
-type CategoryId = 'all' | 'noodle' | 'kalguksu' | 'mandu'
-
-/** 사진이 있는 메뉴는 photo, 아직 없는 메뉴는 콘텐츠 그림(접시 + 그림 아이콘) — 회색 칸 + 사진 아이콘으로 두지 않는다 */
-const MENU: {
-  id: MenuId
-  category: Exclude<CategoryId, 'all'>
-  price: number
-  originalPrice?: number
-  popularity: number
-  photo?: DishId
-  art?: { illustration: IllustrationName; tone: 'sand' | 'clay' | 'sage' | 'rose' }
-  soldOut?: boolean
-}[] = [
-  { id: 'janchi', category: 'noodle', price: 7000, popularity: 9, photo: 'janchi' },
-  { id: 'bibim', category: 'noodle', price: 8000, popularity: 8, photo: 'bibim' },
-  { id: 'bajirak', category: 'kalguksu', price: 8550, originalPrice: 9500, popularity: 7, photo: 'bajirak' },
-  { id: 'deulkkae', category: 'kalguksu', price: 9500, popularity: 6, photo: 'deulkkae' },
-  { id: 'makguksu', category: 'noodle', price: 9000, popularity: 5, art: { illustration: 'steaming-bowl', tone: 'sage' } },
-  { id: 'mandu', category: 'mandu', price: 7500, popularity: 4, photo: 'mandu' },
-  { id: 'kimchiMandu', category: 'mandu', price: 7500, popularity: 3, art: { illustration: 'dumpling', tone: 'clay' } },
-  { id: 'memil', category: 'noodle', price: 9000, popularity: 2, photo: 'memil', soldOut: true },
-]
-const CATEGORIES: CategoryId[] = ['all', 'noodle', 'kalguksu', 'mandu']
-const discountOf = ({ price, originalPrice }: { price: number; originalPrice?: number }) =>
-  originalPrice ? `${Math.round((1 - price / originalPrice) * 100)}%` : undefined
 
 type RoomId = 'window' | 'inner' | 'attic'
 const ROOMS: { id: RoomId; seats: number; hourly: number; tone: 'sand' | 'sage' | 'sky' }[] = [
@@ -71,41 +42,22 @@ const MAX_SLOTS = 6 // 3시간까지
 const COPY = defineCopy({
   ko: {
     controlsLabel: '보기 옵션',
-    listWidth: '메뉴 목록 틀',
+    homeWidth: '홈·메뉴 목록 틀',
+    ordersWidth: '주문 내역 틀',
     formWidth: '예약 폼 틀',
     detailWidth: '메뉴 상세 틀',
     settingsWidth: '설정 틀',
     dashboardWidth: '매출 대시보드 틀',
     widths: { phone: '휴대폰 390', wide: '넓게' },
-    note: '다섯 화면 모두 이 패턴의 CSS만으로 그렸습니다(스위치는 switch, 수량은 quantity-stepper 패턴). 사진이 없는 메뉴(들기름 막국수·김치만두)는 회색 칸이 아니라 콘텐츠 그림입니다. 틀 폭을 바꾸면 쪽 제목·격자 열·입력칸·표가 창이 아니라 틀의 폭을 따라 바뀝니다(컨테이너 쿼리). 대시보드를 휴대폰 틀로 두면 표가 행마다 "메뉴 + 금액 / 나머지 한 줄" 목록이 됩니다. 상세·설정을 넓게 두면 옅은 바탕 가운데의 흰 열이 됩니다.',
-    listCaption: '메뉴 목록 — 쪽 머리 · 탭 줄 · 목록 머리 · 상자 없는 상품 칸',
+    note: '여섯 화면 모두 이 패턴의 CSS만으로 그렸습니다(스위치는 switch, 수량은 quantity-stepper, 하단 탭 바는 bottom-nav 패턴). 앱 화면(홈·주문 내역·상세·설정·대시보드)은 승인된 꼴입니다 — 굵은 글자 단계, 채운 칩, 둥근 사진, 회색 바탕 위 흰 카드, 상태는 점이 아니라 채운 칩과 큰 글자. 사진이 없는 메뉴(김치만두)는 회색 칸이 아니라 콘텐츠 그림입니다. 틀 폭을 바꾸면 격자 열·입력칸·표가 창이 아니라 틀의 폭을 따라 바뀝니다(컨테이너 쿼리). 대시보드를 넓게 두면 사이트 머리와 두 열 판, 휴대폰 틀이면 표가 행마다 "메뉴 + 금액 / 나머지 한 줄" 목록이 됩니다.',
+    homeCaption: '홈·메뉴 목록 — 앱 머리 · 검색칸 · 그림 분류 줄 · 채운 칩 줄 · 구역 머리 · 둥근 사진 상품 칸(순위·품절 칩, 꼬리표) · 주문 바 · 하단 탭 바',
+    ordersCaption: '주문 내역 — 회색 바탕 · 칩 줄 · 흰 둥근 카드 · 큰 상태 글자 · 진행 단계 막대 · 사진 줄 · 상태 칩 · 작은 윤곽선 버튼',
     formCaption: '예약 폼 — 사진 카드 · 날짜 띠 · 시간 칸 · 입력칸 묶음 · 요약 패널',
     detailCaption: '메뉴 상세 — 사진 머리 · 이름 묶음 · 옵션 구역 · 하나 고르는 칸 · 체크 행 · 수량 줄 · 하단 고정 바',
-    settingsCaption: '설정 — 상단 바 · 쪽 머리 · 프로필 줄 · 묶음 이름 · 폭 가득한 행(스위치·현재 값) · 글자 링크',
-    dashboardCaption: '매출 대시보드 — 답 머리 · 기간 · 지표 줄 · 막대 줄 · 순위 목록 · 상자 없는 표',
+    settingsCaption: '설정 — 회색 바탕 · 뒤로 + 제목 · 프로필 카드 · 묶음 이름 · 흰 둥근 묶음(스위치·현재 값, 행 사이 선 없음) · 글자 링크',
+    dashboardCaption: '매출 대시보드 — 앱 머리 · 기간 칩 · 답 머리 · 목표 막대 · 회색 지표 칸 · 막대 줄(값은 가장 높은 막대와 지금만) · 순위 목록 · 상자 없는 표',
     shop: '성수 국수집',
-    cart: (count: number) => `장바구니, 담은 메뉴 ${count}개`,
-    listTitle: '오늘의 국수',
-    listSub: '성수점 · 주문하면 15분 뒤 픽업',
-    categoriesLabel: '메뉴 분류',
-    categories: { all: '전체', noodle: '국수', kalguksu: '칼국수', mandu: '만두' },
-    count: '메뉴',
-    sorts: { popular: '인기순', price: '낮은 가격순' },
-    sortSr: ' — 눌러서 정렬 바꾸기',
-    menu: {
-      janchi: '잔치국수',
-      bibim: '비빔국수',
-      bajirak: '바지락 칼국수',
-      deulkkae: '들깨 칼국수',
-      makguksu: '들기름 막국수',
-      mandu: '손만두',
-      kimchiMandu: '김치만두',
-      memil: '메밀국수',
-    },
-    notes: { janchi: '멸치 육수', deulkkae: '하루 30그릇', makguksu: '여름 한정' } as Partial<Record<MenuId, string>>,
     price: (n: number) => `${n.toLocaleString('ko-KR')}원`,
-    added: (name: string, count: number) => `${name}을(를) 담았어요. 장바구니 ${count}개`,
-    cellLabels: { add: (name: string) => `${name} 담기`, soldOut: '품절', discount: '할인', original: '정가' },
     site: { home: '메뉴', booking: '단체 예약', map: '오시는 길' },
     siteLabel: '주 메뉴',
     formTitle: '별실 예약',
@@ -144,41 +96,22 @@ const COPY = defineCopy({
   },
   en: {
     controlsLabel: 'View options',
-    listWidth: 'Menu list frame',
+    homeWidth: 'Home and menu frame',
+    ordersWidth: 'Orders frame',
     formWidth: 'Booking form frame',
     detailWidth: 'Dish detail frame',
     settingsWidth: 'Settings frame',
     dashboardWidth: 'Sales dashboard frame',
     widths: { phone: 'Phone 390', wide: 'Wide' },
-    note: 'All five screens are drawn with this pattern’s CSS alone (the switch and the stepper come from the switch and quantity-stepper patterns). Dishes without a photo (perilla oil buckwheat noodles, kimchi dumplings) get a content illustration instead of a gray box. Change the frame width and the page title, grid columns, fields and table follow the frame, not the window (container queries). Put the dashboard in the phone frame and the table turns into a list: items and amount, then the rest on one line. Put the detail or settings screen in the wide frame and it becomes a white column on a light background.',
-    listCaption: 'Menu list: page head, tab row, list head, boxless product cells',
+    note: 'All six screens are drawn with this pattern’s CSS alone (the switch, the stepper and the tab bar come from the switch, quantity-stepper and bottom-nav patterns). The app screens (home, orders, detail, settings, dashboard) use the approved shape: bold type steps, filled chips, rounded photos, white cards on a gray canvas, and status as filled chips and big text instead of dots. The dish without a photo (kimchi dumplings) gets a content illustration instead of a gray box. Change the frame width and the grid columns, fields and table follow the frame, not the window (container queries). Put the dashboard in the wide frame for a site header and two-column board; in the phone frame the table turns into a list: items and amount, then the rest on one line.',
+    homeCaption: 'Home and menu: app bar, search field, picture category row, filled chips, section head, rounded-photo product cells (rank and sold-out chips, tags), order bar, tab bar',
+    ordersCaption: 'Orders: gray canvas, chip row, white rounded cards, big status text, progress steps, photo row, status chips, small outline buttons',
     formCaption: 'Booking form: photo cards, date strip, time slots, field group, summary panel',
     detailCaption: 'Dish detail: photo header, name block, option sections, single-choice cells, check rows, quantity row, bottom action bar',
-    settingsCaption: 'Settings: top bar, page head, profile row, group labels, full-width rows (switches, current values), text links',
-    dashboardCaption: 'Sales dashboard: answer head, period, metric strip, bar row, ranked list, boxless table',
+    settingsCaption: 'Settings: gray canvas, back and title, profile card, group labels, white rounded groups (switches, current values, no row lines), text links',
+    dashboardCaption: 'Sales dashboard: app bar, period chips, answer head, goal bar, gray metric tiles, bar row (values only on the highest and current bars), ranked list, boxless table',
     shop: 'Seongsu Noodle House',
-    cart: (count: number) => `Cart, ${count} items`,
-    listTitle: 'Today’s noodles',
-    listSub: 'Seongsu shop · Pick up 15 minutes after ordering',
-    categoriesLabel: 'Menu categories',
-    categories: { all: 'All', noodle: 'Noodles', kalguksu: 'Knife-cut', mandu: 'Dumplings' },
-    count: 'Dishes',
-    sorts: { popular: 'Popular', price: 'Lowest price' },
-    sortSr: ', press to change the sort',
-    menu: {
-      janchi: 'Feast noodles',
-      bibim: 'Spicy mixed noodles',
-      bajirak: 'Clam knife-cut noodles',
-      deulkkae: 'Perilla knife-cut noodles',
-      makguksu: 'Perilla oil buckwheat noodles',
-      mandu: 'Handmade dumplings',
-      kimchiMandu: 'Kimchi dumplings',
-      memil: 'Cold soba',
-    },
-    notes: { janchi: 'Anchovy broth', deulkkae: '30 bowls a day', makguksu: 'Summer only' } as Partial<Record<MenuId, string>>,
     price: (n: number) => `₩${n.toLocaleString('en-US')}`,
-    added: (name: string, count: number) => `Added ${name}. ${count} in cart`,
-    cellLabels: { add: (name: string) => `Add ${name}`, soldOut: 'Sold out', discount: 'off', original: 'Was' },
     site: { home: 'Menu', booking: 'Group booking', map: 'Directions' },
     siteLabel: 'Main menu',
     formTitle: 'Book a private room',
@@ -218,107 +151,6 @@ const COPY = defineCopy({
 })
 
 type FrameWidth = 'phone' | 'wide'
-
-/* ---------------- 메뉴 목록 ---------------- */
-
-const MenuList = () => {
-  const t = COPY[useDemoLang()]
-  const [category, setCategory] = useState<CategoryId>('all')
-  const [sort, setSort] = useState<'popular' | 'price'>('popular')
-  const [cart, setCart] = useState(2)
-  const [status, setStatus] = useState('')
-
-  const items = MENU.filter((item) => category === 'all' || item.category === category).sort((a, b) =>
-    sort === 'popular' ? b.popularity - a.popularity : a.price - b.price,
-  )
-
-  const addToCart = (name: string) => {
-    const next = cart + 1
-    setCart(next)
-    setStatus(t.added(name, next))
-  }
-
-  // 탭 줄의 화살표 키 — 탭은 하나만 Tab 순서에 있고(지금 칸), 좌우 화살표로 옮긴다(ARIA 탭 관례)
-  const moveTab = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
-    if (step === 0) return
-    const next = CATEGORIES[(CATEGORIES.indexOf(category) + step + CATEGORIES.length) % CATEGORIES.length]
-    setCategory(next)
-    event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-category="${next}"]`)?.focus()
-  }
-
-  return (
-    <div className="kit-screen skd-app">
-      <header className="skd-topbar">
-        <span className="skd-shop">{t.shop}</span>
-        <a className="skd-cart" href="#/screen-kit" aria-label={t.cart(cart)}>
-          <Icon name="cart" />
-          <span className="skd-cart-count" aria-hidden="true">
-            {cart}
-          </span>
-        </a>
-      </header>
-      <PageHead title={t.listTitle} sub={t.listSub} level={2} />
-      <div className="kit-tabs" role="tablist" aria-label={t.categoriesLabel}>
-        {CATEGORIES.map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            className="kit-tab"
-            data-category={id}
-            aria-selected={category === id}
-            aria-controls="skd-menu-grid"
-            tabIndex={category === id ? 0 : -1}
-            onClick={() => setCategory(id)}
-            onKeyDown={moveTab}
-          >
-            {t.categories[id]}
-          </button>
-        ))}
-      </div>
-      <div className="kit-list-head">
-        <p className="kit-list-count">
-          {t.count} <b>{items.length}</b>
-        </p>
-        <button type="button" className="kit-list-sort" onClick={() => setSort(sort === 'popular' ? 'price' : 'popular')}>
-          {t.sorts[sort]}
-          <span className="kit-sr">{t.sortSr}</span>
-          <Icon name="chevron-down" size={16} />
-        </button>
-      </div>
-      <div id="skd-menu-grid" role="tabpanel" aria-label={t.categories[category]}>
-      <ul className="kit-grid">
-        {items.map((item) => (
-          <ProductCell
-            key={item.id}
-            name={t.menu[item.id]}
-            price={t.price(item.price)}
-            discount={discountOf(item)}
-            originalPrice={item.originalPrice ? t.price(item.originalPrice) : undefined}
-            note={t.notes[item.id]}
-            soldOut={item.soldOut}
-            onAdd={() => addToCart(t.menu[item.id])}
-            labels={t.cellLabels}
-            media={
-              item.photo ? (
-                <PhotoFrame src={photoSrc(item.photo)} alt="" />
-              ) : (
-                <PhotoFrame art={{ scene: 'dish', tone: item.art?.tone ?? 'sand' }} alt="">
-                  {item.art && <Illustration name={item.art.illustration} size={96} />}
-                </PhotoFrame>
-              )
-            }
-          />
-        ))}
-      </ul>
-      </div>
-      <p className="kit-sr" role="status">
-        {status}
-      </p>
-    </div>
-  )
-}
 
 /* ---------------- 예약 폼 ---------------- */
 
@@ -518,11 +350,12 @@ const BookingForm = () => {
 
 export const ScreenKitDemo = () => {
   const t = COPY[useDemoLang()]
-  const [listWidth, setListWidth] = useState<FrameWidth>('phone')
+  const [homeWidth, setHomeWidth] = useState<FrameWidth>('phone')
+  const [ordersWidth, setOrdersWidth] = useState<FrameWidth>('phone')
   const [formWidth, setFormWidth] = useState<FrameWidth>('wide')
   const [detailWidth, setDetailWidth] = useState<FrameWidth>('phone')
   const [settingsWidth, setSettingsWidth] = useState<FrameWidth>('phone')
-  const [dashboardWidth, setDashboardWidth] = useState<FrameWidth>('wide')
+  const [dashboardWidth, setDashboardWidth] = useState<FrameWidth>('phone')
 
   const widthControl = ({ legend, name, value, onChange }: { legend: string; name: string; value: FrameWidth; onChange: (next: FrameWidth) => void }) => (
     <fieldset>
@@ -539,7 +372,8 @@ export const ScreenKitDemo = () => {
   return (
     <div className="playground">
       <section className="controls" aria-label={t.controlsLabel}>
-        {widthControl({ legend: t.listWidth, name: 'skd-list-width', value: listWidth, onChange: setListWidth })}
+        {widthControl({ legend: t.homeWidth, name: 'skd-home-width', value: homeWidth, onChange: setHomeWidth })}
+        {widthControl({ legend: t.ordersWidth, name: 'skd-orders-width', value: ordersWidth, onChange: setOrdersWidth })}
         {widthControl({ legend: t.formWidth, name: 'skd-form-width', value: formWidth, onChange: setFormWidth })}
         {widthControl({ legend: t.detailWidth, name: 'skd-detail-width', value: detailWidth, onChange: setDetailWidth })}
         {widthControl({ legend: t.settingsWidth, name: 'skd-settings-width', value: settingsWidth, onChange: setSettingsWidth })}
@@ -548,9 +382,16 @@ export const ScreenKitDemo = () => {
       </section>
 
       <figure className="skd-figure">
-        <figcaption>{t.listCaption}</figcaption>
-        <div className="skd-frame" data-width={listWidth}>
-          <MenuList />
+        <figcaption>{t.homeCaption}</figcaption>
+        <div className="skd-frame" data-width={homeWidth} data-screen="home">
+          <HomeScreen />
+        </div>
+      </figure>
+
+      <figure className="skd-figure">
+        <figcaption>{t.ordersCaption}</figcaption>
+        <div className="skd-frame" data-width={ordersWidth} data-screen="orders">
+          <OrdersScreen />
         </div>
       </figure>
 
@@ -578,7 +419,7 @@ export const ScreenKitDemo = () => {
       <figure className="skd-figure">
         <figcaption>{t.dashboardCaption}</figcaption>
         <div className="skd-frame" data-width={dashboardWidth} data-screen="dashboard">
-          <DashboardScreen />
+          <DashboardScreen frame={dashboardWidth} />
         </div>
       </figure>
     </div>

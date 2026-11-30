@@ -84,7 +84,7 @@ document.querySelector('#save').addEventListener('click', () => {
 
 ## 함께 쓰는 패턴
 
-- `patterns/bottom-nav` — 하단 탭 바나 하단 고정 바가 있는 화면. 토스트를 그 위에 띄운다: `.toast-region { bottom: calc(24px + var(--bottom-nav-height, 56px) + env(safe-area-inset-bottom)) }`.
+- `patterns/bottom-nav` — 하단 탭 바나 하단 고정 바가 있는 화면. 토스트를 그 위에 띄운다: `.toast-region { bottom: calc(24px + var(--bottom-nav-height, 60px) + env(safe-area-inset-bottom)) }`.
 - `patterns/loading-button` — 제출이 끝난 뒤 화면이 바뀌는 흐름. 버튼의 완료 표시는 화면과 함께 사라지므로 이동한 화면에서 토스트 한 줄로 알린다.
 - `patterns/celebration` — 자주 생기는 작은 적립은 축하 오버레이 대신 상단 토스트 한 줄로 알린다(`position: 'top'`).
 - `patterns/form-shake-error` — 고칠 자리가 있는 오류. 토스트가 아니라 그 칸 아래의 오류 줄로 알린다.

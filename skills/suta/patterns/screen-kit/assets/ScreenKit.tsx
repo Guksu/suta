@@ -1,5 +1,6 @@
 import { useId, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import './screen-kit.css'
+import './screen-kit-app.css'
 import './screen-kit-list.css'
 import './screen-kit-form.css'
 
@@ -40,9 +41,9 @@ type PhotoFrameProps = {
   alt: string
   /** 사진이 없을 때의 장면·색 한 벌. 목록에서는 색을 3~4개 돌려 쓴다 */
   art?: { scene: ArtScene; tone: ArtTone }
-  /** CSS aspect-ratio 값 — 1(기본, 상품)·"4 / 3"(메뉴·장소)·"4 / 5"(옷) */
+  /** CSS aspect-ratio 값 — 1(기본)·"4 / 3"(장소)·"4 / 5"(옷). 상품 칸 안에서는 5 / 4(--kit-cell-ratio)가 기본 */
   ratio?: string
-  /** 모서리 — 0(기본)에서 브랜드가 둥글면 8px까지 */
+  /** 모서리 — 기본 12(--radius-card). 화면 폭 가득한 사진·넓은 화면 웹은 0 */
   radius?: string
   /** 그림 속 내용(illustrations.ts의 SVG 등) — art일 때만 */
   children?: ReactNode
@@ -86,6 +87,8 @@ type ProductCellLabels = {
   soldOut: string
   discount: string
   original: string
+  /** 순위 칩의 낭독 — 보이는 글자는 숫자뿐이다 */
+  rank: (rank: number) => string
 }
 
 const DEFAULT_CELL_LABELS: ProductCellLabels = {
@@ -93,6 +96,7 @@ const DEFAULT_CELL_LABELS: ProductCellLabels = {
   soldOut: '품절',
   discount: '할인',
   original: '정가',
+  rank: (rank) => `인기 ${rank}위`,
 }
 
 type ProductCellProps = {
@@ -105,6 +109,12 @@ type ProductCellProps = {
   originalPrice?: ReactNode
   /** 보조 줄 하나(나오는 시각·한정 수량 같은 사실) */
   note?: ReactNode
+  /** 서둘러야 할 사실(오늘 3그릇 남았어요)만 danger — 빨강 굵게 */
+  noteTone?: 'danger'
+  /** 사진 왼쪽 위 순위 칩(1·2·3) — 순위가 화면의 뜻일 때만(인기 목록) */
+  rank?: number
+  /** 꼬리표 — 사실 한 마디씩(멸치 육수·곱빼기 가능·내일 다시 팔아요) */
+  tags?: ReactNode[]
   /** PhotoFrame. 이름이 바로 아래 글자로 있으니 alt=""로 둔다 */
   media: ReactNode
   soldOut?: boolean
@@ -118,13 +128,19 @@ type ProductCellProps = {
 }
 
 /** ul.kit-grid 안의 li 하나 */
-export const ProductCell = ({ name, price, discount, originalPrice, note, media, soldOut = false, onAdd, addIcon, href, labels, className }: ProductCellProps) => {
+export const ProductCell = ({ name, price, discount, originalPrice, note, noteTone, rank, tags, media, soldOut = false, onAdd, addIcon, href, labels, className }: ProductCellProps) => {
   const text = { ...DEFAULT_CELL_LABELS, ...labels }
   const classes = ['kit-cell', soldOut && 'kit-cell-soldout', className].filter(Boolean).join(' ')
   return (
     <li className={classes}>
       <div className="kit-cell-media">
         {media}
+        {rank !== undefined && (
+          <span className="kit-cell-rank">
+            <span aria-hidden="true">{rank}</span>
+            <span className="kit-sr">{text.rank(rank)}</span>
+          </span>
+        )}
         {soldOut ? (
           <span className="kit-cell-flag">{text.soldOut}</span>
         ) : (
@@ -159,7 +175,20 @@ export const ProductCell = ({ name, price, discount, originalPrice, note, media,
           </del>
         )}
       </p>
-      {note && <p className="kit-cell-note">{note}</p>}
+      {note && (
+        <p className="kit-cell-note" data-tone={noteTone}>
+          {note}
+        </p>
+      )}
+      {tags && tags.length > 0 && (
+        <ul className="kit-tags">
+          {tags.map((tag, index) => (
+            <li key={index} className="kit-tag">
+              {tag}
+            </li>
+          ))}
+        </ul>
+      )}
     </li>
   )
 }

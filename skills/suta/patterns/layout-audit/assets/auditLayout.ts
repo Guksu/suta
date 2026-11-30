@@ -13,8 +13,8 @@
  *  gradient-text       warn — background-clip: text·bg-clip-text                                            P3
  *  glow-shadow         warn — 유채색이 번지는 바깥 그림자(흐림 8px 이상) — 빛나는 효과로 읽힌다. 포커스 링·안쪽 그림자는 뺀다   층
  *  shadow-variety      warn — 한 파일의 바깥 그림자 값 4종 이상(링·안쪽·투명·토큰 참조는 뺀다)                       층·P10
- *  font-size-variety   warn — 한 파일의 글자 크기 7종 이상                                                  P2·P10
- *  font-weight-variety warn — 굵기 4종 이상                                                                 P2
+ *  font-size-variety   warn — 한 파일의 글자 크기 9종 이상(앱 화면 기본 꼴의 8단계까지는 조용하다)              P2·P10
+ *  font-weight-variety warn — 굵기 5종 이상(앱 화면 기본 500·600·700·800 네 단계까지는 조용하다)                 P2
  *  radius-variety      warn — 모서리 반경 4종 이상(0·원·알약 제외)                                          P10
  *  spacing-off-scale   warn — 4px 격자 밖 margin·padding·gap. 파일마다 한 번 요약                           P4·P10
  *  centered-text-block warn — 문단(여러 줄 글)의 가운데 정렬                                                P6
@@ -34,6 +34,7 @@
  *  stacked-icon-buttons error — display가 grid·flex·block인 아이콘 버튼 둘 이상을 flex·grid가 아닌 부모에 나란히(세로로 쌓인다)  렌더
  *  grid-blowout        error — 행을 fr로 나눈 grid 틀에 열이 없다(입력칸 기본 폭·줄임표 글자가 틀을 화면보다 넓게 민다)       렌더
  *  cvd-pair            warn — 뜻이 반대인 색 짝(오류↔완료·상승↔하락·금·은·동, 이름으로만 짝짓는다, 이름에 ink가 든 잉크는 뺀다)이 정상 시각(정의)이나 색각 이상(한 요소의 두 상태를 면·선 색으로 가를 때)에서 가깝다   tone·접근성
+ *  status-dot          warn — 글자 앞의 작은 유채색 원(4~10px, ::before나 빈 요소·Tailwind w-2 h-2 rounded-full bg-색)으로 상태를 표시했다. 페이지 점·안 읽음 배지·스위치·라디오·타임라인·범례·글머리·떠 있는 점은 뺀다   tone
  *  hidden-text-escape  error — 화면 높이(100dvh) 틀에서 숨김 글자(.sr-only, absolute)를 쓰는데 세로 스크롤 칸에 position이 없다(글자가 칸 밖으로 새어 페이지가 늘어난다)  렌더
  *
  * 콘텐츠 그림: `.art`·`.art--장면` 선택자(layout-principles/assets/content-art.css의 사진 대역)와 `--art-*` 변수는 사진처럼 내용이라
@@ -60,8 +61,8 @@ const JSX_FILE = /\.(tsx|jsx)$/i
 
 const TINY_ERROR_PX = 11
 const MIN_TEXT_PX = 12
-const SIZE_VARIETY = 7
-const WEIGHT_VARIETY = 4
+const SIZE_VARIETY = 9
+const WEIGHT_VARIETY = 5
 const RADIUS_VARIETY = 4
 const EFFECT_LIMIT = 3
 const HUE_LIMIT = 3
@@ -1132,10 +1133,10 @@ const summarizeTally = ({ tally, push }: { tally: Tally; push: Push }) => {
   const firstLine = (map: Map<string, number[]>) => linesOf(map)[0]
   const list = (map: Map<string, number[]>) => [...map.keys()].join('·')
   if (tally.sizes.size >= SIZE_VARIETY) {
-    push({ line: firstLine(tally.sizes), lines: linesOf(tally.sizes), rule: 'font-size-variety', severity: 'warn', message: `글자 크기 ${tally.sizes.size}종(${list(tally.sizes)}) — 한 화면은 역할 수만큼 4~5종`, fix: '--text-* 토큰(12·14·16·20·24·32·40px)에서 역할로 고른다 (P2·P10)' })
+    push({ line: firstLine(tally.sizes), lines: linesOf(tally.sizes), rule: 'font-size-variety', severity: 'warn', message: `글자 크기 ${tally.sizes.size}종(${list(tally.sizes)}) — 한 화면은 역할 수만큼, 많아도 8단계`, fix: '--text-* 토큰(12·14·15·16·17·20·24·32·40px)에서 역할로 고른다. 눈대중 값(13·18·22px)을 토큰으로 모은다 (P2·P10)' })
   }
   if (tally.weights.size >= WEIGHT_VARIETY) {
-    push({ line: firstLine(tally.weights), lines: linesOf(tally.weights), rule: 'font-weight-variety', severity: 'warn', message: `굵기 ${tally.weights.size}종(${list(tally.weights)}) — 3종이면 충분하다`, fix: '400·600·700(--weight-*)만 쓴다. 굵게는 영역마다 한 줄 (P2)' })
+    push({ line: firstLine(tally.weights), lines: linesOf(tally.weights), rule: 'font-weight-variety', severity: 'warn', message: `굵기 ${tally.weights.size}종(${list(tally.weights)}) — 한 화면에 4종이면 충분하다`, fix: '앱 화면은 500·600·700·800 네 단계(--weight-medium·semibold·bold·extrabold), 긴 글 본문만 400. 한 화면에 4종까지 (P2)' })
   }
   if (tally.radii.size >= RADIUS_VARIETY) {
     push({ line: firstLine(tally.radii), lines: linesOf(tally.radii), rule: 'radius-variety', severity: 'warn', message: `모서리 반경 ${tally.radii.size}종(${list(tally.radii)}) — 같은 역할이 화면마다 달라 보인다`, fix: '역할로 3종(--radius-control 8·--radius-card 12·--radius-sheet 24px) + 완전 둥근 것 (P10)' })
@@ -1711,6 +1712,156 @@ const auditTableSqueeze = ({ markup, facts, push }: { markup: string; facts: Blo
   }
 }
 
+/* ---------------- 글자 앞 색 점으로 표시한 상태 ---------------- */
+
+/** 점으로 보는 크기 — 4~10px. 3px 이하는 선·가운뎃점, 12px 이상은 아이콘·아바타 자리다 */
+const DOT_MIN_PX = 4
+const DOT_MAX_PX = 10
+/** 점이 상태가 아닌 자리 — 페이지 점·안 읽음·배지·알림·스위치·라디오·체크·손잡이·슬라이더·진행·단계·타임라인·범례·차트·글머리·로딩·커서·아바타 위 표시 */
+const DOT_NOT_STATUS =
+  /carousel|slide|swiper|pagination|pager|page-?dot|(?:^|[-_.\s])dots(?:$|[-_\s:[])|unread|badge|notif|noti(?:$|[-_])|alert-dot|switch|toggle|thumb|knob|handle|slider|range|radio|checkbox|check|progress|stepper|step|timeline|track|node|legend|series|swatch|chart|graph|bullet|marker|feature|list|loader|loading|spinner|pulse|typing|cursor|caret|avatar|presence|online|map/i
+/** 상태로 보는 이름 — CSS만 있고 쓰는 곳을 모를 때는 이 이름의 점만 알린다 */
+const DOT_STATUS_NAME = /status|state|condition/i
+/** var() 이름이 상태 색인가 — 값을 모르는 변수(폴백 없음)도 이 이름이면 유채색으로 본다 */
+const STATUS_COLOR_VAR = /--[\w-]*(?:danger|success|warning|error|positive|negative|caution|info|green|red|orange|yellow|amber|blue|accent|primary|brand|attention)/i
+
+const dotSizePx = (value: string) => toPx(unwrapVar(value).toLowerCase())
+const isRoundDot = (value: string, size: number) => {
+  const raw = unwrapVar(value).toLowerCase()
+  if (raw === '50%' || raw === '100%' || /full|pill|round|circle/.test(value.toLowerCase())) return true
+  const px = toPx(raw)
+  return px != null && px * 2 >= size
+}
+/** 회색 글자·선 변수 — 폴백 없이 써도 무채색으로 본다(가운뎃점·구분 점) */
+const NEUTRAL_COLOR_VAR = /--[\w-]*(?:text|line|muted|gray|grey|neutral|subtle|tertiary|secondary|border|divider|canvas|surface)/i
+
+type DotFill = 'color' | 'neutral' | null
+/** 채움의 종류 — 유채색이거나 값을 모르는 변수(브랜드·상태 색일 수 있다)면 color, 회색이면 neutral, 채움이 없으면 null */
+const dotFillOf = (fact: BlockFacts): DotFill => {
+  let fill: DotFill = null
+  for (const { prop, value } of fact.decls) {
+    if (prop !== 'background' && prop !== 'background-color') continue
+    if (GRADIENT.test(value) || /^(?:none|transparent|inherit|initial|unset|currentcolor)$/i.test(value.trim())) {
+      fill = null
+      continue
+    }
+    const colors = colorsIn(unwrapVar(value))
+    if (colors.length) fill = colors.some((color) => color.a >= 0.5 && isChromatic(color)) ? 'color' : 'neutral'
+    else if (/var\(/.test(value)) fill = NEUTRAL_COLOR_VAR.test(value) && !STATUS_COLOR_VAR.test(value) ? 'neutral' : 'color'
+    else fill = null
+  }
+  return fill
+}
+
+/** 점 모양인가 — 크기 4~10(가로·세로 모두)에 둥근 모서리, 떠 있지 않음(absolute·fixed는 아이콘·아바타 위 배지) */
+const isDotShape = (fact: BlockFacts) => {
+  let width: number | null = null
+  let height: number | null = null
+  let radius: string | null = null
+  let floating = false
+  for (const { prop, value } of fact.decls) {
+    if (prop === 'width' || prop === 'inline-size') width = dotSizePx(value)
+    else if (prop === 'height' || prop === 'block-size') height = dotSizePx(value)
+    else if (prop === 'border-radius') radius = value
+    else if (prop === 'position' && /^(?:absolute|fixed)$/i.test(value.trim())) floating = true
+  }
+  if (width == null || height == null || radius == null || floating) return false
+  const inRange = (px: number) => px >= DOT_MIN_PX && px <= DOT_MAX_PX
+  return inRange(width) && inRange(height) && isRoundDot(radius, Math.min(width, height))
+}
+
+const isPseudoDot = (selector: string) => /::?(?:before|after)\s*$/i.test(selector.trim())
+
+const statusDotFinding = (line: number) => ({
+  line,
+  rule: 'status-dot',
+  severity: 'warn' as const,
+  message: '글자 앞의 작은 색 점으로 상태를 표시했다 — 점 + 글자는 기준 없이 만든 화면의 표시로 읽히고, 상태가 작은 점의 색에 기댄다',
+  fix: '상태는 채운 작은 칩(옅은 회색 바탕 + 글자, 취소·오류만 빨강 글자)이나 큰 굵은 글자("조리 중이에요")로, 진행은 단계 막대 + 단계 이름으로 (screen-kit .kit-state·.kit-steps). 지도 노선·차트 범례처럼 색이 곧 뜻이면 무시 주석에 이유를 적는다',
+})
+
+/** 점 꼴의 클래스와 클래스마다의 채움 — 모양과 색이 다른 규칙(.dot / .dot--ok)에 나뉘어 있어도 함께 본다 */
+type DotIndex = { shapes: Set<string>; fills: Map<string, DotFill[]> }
+const indexDots = (facts: BlockFacts[]): DotIndex => {
+  const shapes = new Set<string>()
+  const fills = new Map<string, DotFill[]>()
+  for (const fact of facts) {
+    const shape = isDotShape(fact)
+    const fill = dotFillOf(fact)
+    for (const selector of splitTopLevel(fact.block.fullSelector)) {
+      if (isPseudoDot(selector) || DOT_NOT_STATUS.test(selector)) continue
+      const { classes } = anatomyOf(selector).last
+      for (const c of classes) {
+        if (shape) shapes.add(c)
+        if (fill) fills.set(c, [...(fills.get(c) ?? []), fill])
+      }
+    }
+  }
+  return { shapes, fills }
+}
+/** 한 요소의 클래스들이 색 점인가 — 모양 클래스가 있고, 그 클래스들의 채움 중 하나가 색이다 */
+const isColorDot = ({ classes, dots }: { classes: string[]; dots: DotIndex }) =>
+  classes.some((c) => dots.shapes.has(c)) && classes.some((c) => (dots.fills.get(c) ?? []).includes('color'))
+
+/** CSS 쪽 — ::before·::after 점은 그 자리에서(점이 붙은 요소의 글자 앞이다). 클래스 점은 마크업이 있으면 마크업에서, 없으면 상태 이름일 때만 */
+const auditStatusDotCss = ({ facts, dots, markupClasses, push }: { facts: BlockFacts[]; dots: DotIndex; markupClasses: Set<string>; push: Push }) => {
+  for (const fact of facts) {
+    if (!isDotShape(fact)) continue
+    const selectors = splitTopLevel(fact.block.fullSelector).filter((selector) => !DOT_NOT_STATUS.test(selector))
+    const flagged = selectors.some((selector) => {
+      if (isPseudoDot(selector)) return dotFillOf(fact) === 'color'
+      const { classes } = anatomyOf(selector).last
+      if (classes.some((c) => markupClasses.has(c))) return false // 마크업이 판정한다
+      // BEM 변형(.status-dot--ok)도 같은 점의 색이다
+      const family = [...dots.fills.keys()].filter((name) => classes.some((c) => name === c || name.startsWith(`${c}--`) || name.startsWith(`${c}-`)))
+      return classes.some((c) => DOT_STATUS_NAME.test(c)) && family.some((name) => (dots.fills.get(name) ?? []).includes('color'))
+    })
+    if (flagged) push(statusDotFinding(fact.block.line))
+  }
+}
+
+const TW_DOT_SIZE = /^(?:w|h|size)-(?:1|1\.5|2|2\.5|\[(?:[4-9]|10)px\])$/
+const TW_DOT_FILL = /^bg-(red|rose|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink)-\d{2,3}(?:\/\d+)?$/
+const isTailwindDot = (tokens: string[]) => {
+  const base = tokens.map(baseOf)
+  const sized = base.some((t) => /^size-/.test(t) && TW_DOT_SIZE.test(t)) || (base.some((t) => /^w-/.test(t) && TW_DOT_SIZE.test(t)) && base.some((t) => /^h-/.test(t) && TW_DOT_SIZE.test(t)))
+  return sized && base.includes('rounded-full') && base.some((t) => TW_DOT_FILL.test(t)) && !base.some((t) => /^(?:absolute|fixed)$/.test(t))
+}
+
+const INLINE_TEXT_TAG = /^(?:span|b|strong|em|small|i|time|bdi)$/i
+
+/** 빈 점 요소 다음이 글자인가 — 글자·JSX 식({status})이 오거나, 글자를 담은 인라인 태그가 온다. 다음 블록·버튼·닫는 태그면 아니다 */
+const textFollows = (markup: string, from: number) => {
+  const rest = markup.slice(from).replace(/^\s+/, '')
+  if (!rest) return false
+  if (rest[0] !== '<') return !/^[)}\]]/.test(rest) && !/^\{\s*\/\*/.test(rest)
+  const next = rest.match(/^<([A-Za-z][\w.]*)[^>]*>\s*([^<\s])/)
+  return next != null && INLINE_TEXT_TAG.test(next[1])
+}
+
+/** 마크업 쪽 — 점 클래스나 Tailwind 점이 빈 요소로 쓰이고, 바로 뒤에 글자가 온다. 조상이 범례·캐러셀·타임라인이면 뺀다 */
+const auditStatusDotMarkup = ({ markup, dots, push }: { markup: string; dots: DotIndex; push: Push }) => {
+  const tags = scanTags(markup)
+  const stack: { name: string; classes: string[] }[] = []
+  tags.forEach((tag, index) => {
+    const name = tag.name
+    if (tag.closing) {
+      const at = stack.map((open) => open.name).lastIndexOf(name)
+      if (at >= 0) stack.length = at
+      return
+    }
+    const classes = classTokensOf(tag.attrs)
+    const isDot = isColorDot({ classes, dots }) || isTailwindDot(classes)
+    if (isDot && !classes.some((c) => DOT_NOT_STATUS.test(c)) && !stack.some((open) => open.classes.some((c) => DOT_NOT_STATUS.test(c)))) {
+      // 빈 요소인가 — 스스로 닫거나, 바로 다음 태그가 자기 닫는 태그이고 사이에 글자가 없다
+      const closer = tags[index + 1]
+      const end = tag.selfClosing ? tag.end : closer && closer.closing && closer.name === name && !markup.slice(tag.end, closer.start).trim() ? closer.end : null
+      if (end != null && textFollows(markup, end)) push(statusDotFinding(lineOf(markup, tag.start)))
+    }
+    if (!tag.selfClosing) stack.push({ name, classes })
+  })
+}
+
 const collectBoxKeys = (factsByFile: BlockFacts[][]) => {
   const keys = new Set<string>()
   for (const facts of factsByFile) {
@@ -1738,6 +1889,8 @@ export const auditLayout = (sources: Source[]): Finding[] => {
   const displayRules = collectDisplayRules(prepared.map((p) => p.facts))
   const remBase = remBaseOf(prepared.flatMap((p) => p.facts))
   const allFacts = prepared.flatMap((p) => p.facts)
+  const dots = indexDots(allFacts)
+  const markupClasses = new Set(prepared.flatMap((p) => (p.parts.markup ? scanTags(p.parts.markup).flatMap((tag) => (tag.closing ? [] : classTokensOf(tag.attrs))) : [])))
 
   for (const { source, parts, tally, facts } of prepared) {
     const script = (JSX_FILE.test(source.file) || SCRIPT_FILE.test(source.file)) && !DECLARATION_FILE.test(source.file)
@@ -1749,6 +1902,7 @@ export const auditLayout = (sources: Source[]): Finding[] => {
       if (!ignored.has(finding.line) && !fileIgnored.has(finding.rule)) findings.push({ file: source.file, ...finding })
     }
     auditCssFacts({ facts, boxKeys, tally, push, remBase })
+    auditStatusDotCss({ facts, dots, markupClasses, push })
     const scriptText = SFC_FILE.test(source.file) ? [...source.text.matchAll(SCRIPT_BLOCK)].map((m) => m[0]).join('\n') : ''
     auditFrameOverflow({ facts, allFacts, text: source.text, markup: parts.markup, script: scriptText, push })
     if (parts.markup) {
@@ -1756,6 +1910,7 @@ export const auditLayout = (sources: Source[]): Finding[] => {
       auditStackedButtons({ markup: parts.markup, rules: displayRules, push })
       auditLegendOnBorder({ markup: parts.markup, facts: allFacts, push })
       auditTableSqueeze({ markup: parts.markup, facts: allFacts, push })
+      auditStatusDotMarkup({ markup: parts.markup, dots, push })
       collectEmoji({ markup: parts.markup, tally })
     }
     auditColorRoles({ facts, text: source.text, markup: parts.markup, script, tally, push })

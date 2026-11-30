@@ -32,7 +32,7 @@
 
 /* 탭 바가 있는 화면만 그 높이만큼 아래를 비운다 */
 .tbd-screen[data-tabs='true'] {
-  padding-bottom: calc(var(--bottom-nav-height, 56px) + var(--tbd-inset));
+  padding-bottom: calc(var(--bottom-nav-height, 60px) + var(--tbd-inset));
 }
 
 .tbd-head {

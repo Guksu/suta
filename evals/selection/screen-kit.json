@@ -10,7 +10,10 @@
     "메뉴 상세 화면 만들어줘, 사진 크게 위에 두고 옵션 고르고 아래에 담기 버튼",
     "설정 페이지 만들어줘, 프로필 줄이랑 알림 켜고 끄는 행, 맨 아래 로그아웃·탈퇴",
     "사장님용 매출 대시보드 페이지, 오늘 매출 크게 보이고 최근 주문 표",
-    "build a product detail page with a big photo, option picker and sticky add-to-cart bar"
+    "build a product detail page with a big photo, option picker and sticky add-to-cart bar",
+    "주문 내역 화면 만들어줘, 진행 중 주문은 상태 크게 보이고 지난 주문은 카드로",
+    "앱 홈 화면 짜줘, 검색칸이랑 카테고리 그림 줄, 정렬 칩, 아래 주문하기 버튼",
+    "build an order history screen with a status chip and progress steps"
   ],
   "shouldNot": [
     "탭 바꿀 때 밑줄 움직이게 해줘",
