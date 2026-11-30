@@ -10,8 +10,8 @@ import { ShopTabs } from './AppTabs'
 
 /* 홈·메뉴 목록 — 앱 머리(가게 이름 24/800) · 사실 한 줄 · 회색 채움 검색칸 · 사진 분류 줄 · 정렬 칩 줄 ·
  * 구역 머리 · 상자 없는 상품 격자(둥근 사진, 순위·품절 칩, 꼬리표) · 주문 바 · 하단 탭 바.
- * 사진 없는 메뉴가 보이는 목록의 4개 중 1개 이하면 격자 그대로 그 칸만 회색 칸 + 선 아이콘, 넘으면 목록 전체를 행 목록으로(listKind).
- * 전체(9개 중 2개)는 격자, 만두(2개 중 1개)·음료(1개 중 1개)는 행 목록이다. 사진 자리를 그림으로 지어 채우지 않는다.
+ * 사진 없는 메뉴가 가게 전체 메뉴의 4개 중 1개 이하면 격자 그대로 그 칸만 회색 칸 + 선 아이콘, 넘으면 목록 전체를 행 목록으로(listKind).
+ * 판정은 가게 전체 메뉴로 한 번 — 전체 9개 중 2개라 격자이고, 만두·음료를 골라도 격자 + 회색 칸 그대로다. 사진 자리를 그림으로 지어 채우지 않는다.
  * 분류 칸의 사진은 그 분류에서 가장 많이 팔린, 사진이 있는 메뉴의 사진이다(다른 분류의 사진을 빌리지 않는다).
  * 음료는 사진이 없어 그 칸만 회색 원 + 선 아이콘이다 — 줄 전체를 칩 줄로 바꾸지 않는다.
  * 고른 분류는 사진 둘레 고리 + 굵은 이름, 채운 고름은 정렬 칩 줄 하나다 */
@@ -49,6 +49,9 @@ const MENU: {
 /** 분류 칸의 사진 — 그 분류에서 가장 많이 팔린, 사진이 있는 메뉴. 없으면 undefined(그 칸은 아이콘) */
 const categoryPhoto = (category: CategoryId): DishId | undefined =>
   MENU.filter((item) => item.category === category && item.photo).sort((a, b) => b.popularity - a.popularity)[0]?.photo
+
+/** 격자인가 행 목록인가 — 가게 전체 메뉴로 한 번만 잰다. 분류·정렬·검색으로 거른 뒤에도 그 꼴을 유지한다 */
+const LIST_KIND = listKindOf({ items: MENU, hasPhoto: (item) => item.photo != null })
 
 const discountOf = ({ price, originalPrice }: { price: number; originalPrice?: number }) =>
   originalPrice ? `${Math.round((1 - price / originalPrice) * 100)}%` : undefined
@@ -160,8 +163,6 @@ export const HomeScreen = () => {
   )
   // 순위 칩은 인기순으로 볼 때 위 세 칸만 — 순위가 화면의 뜻일 때만 붙인다
   const ranked = sort === 'popular' ? items.filter((item) => !item.soldOut).slice(0, 3).map((item) => item.id) : []
-  // 보이는 목록마다 다시 잰다 — 분류를 고르면 그 분류의 메뉴로
-  const kind = listKindOf({ items, hasPhoto: (item) => item.photo != null })
   const total = CART.reduce((sum, id) => sum + (MENU.find((item) => item.id === id)?.price ?? 0), 0)
 
   return (
@@ -225,11 +226,11 @@ export const HomeScreen = () => {
       {items.length === 0 ? (
         <p className="kit-appbar-sub">{t.empty}</p>
       ) : (
-        <ul className={kind === 'grid' ? 'kit-grid' : 'kit-list'}>
+        <ul className={LIST_KIND === 'grid' ? 'kit-grid' : 'kit-list'}>
           {items.map((item) => (
             <ProductCell
               key={item.id}
-              layout={kind}
+              layout={LIST_KIND}
               name={t.menu[item.id]}
               href="#/screen-kit"
               price={t.price(item.price)}
@@ -244,7 +245,7 @@ export const HomeScreen = () => {
               media={
                 item.photo ? (
                   <PhotoFrame src={photoSrc(item.photo)} alt="" />
-                ) : kind === 'grid' ? (
+                ) : LIST_KIND === 'grid' ? (
                   <NoPhoto icon={<Icon name={item.icon ?? 'utensils'} size={40} strokeWidth={1.5} />} />
                 ) : undefined
               }

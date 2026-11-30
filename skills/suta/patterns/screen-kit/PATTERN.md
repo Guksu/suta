@@ -1,6 +1,6 @@
 ---
 name: screen-kit
-description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한다. 앱 머리·쪽 머리 큰 제목·검색칸·사진 분류 줄·채운 칩 줄·사진 틀·상품 칸·둥근 카드·상태 칩·진행 단계 막대·사진 머리·옵션 구역·하단 고정 바·날짜 띠·시간 칸·프로필 줄·설정 행·답 머리·지표 칸·표다. "앱 홈, 메뉴 목록, 주문 내역, 예약 페이지, 메뉴 상세, 알림 켜고 끄는 설정 페이지, 매출 대시보드 만들어줘, product detail page, order history" 요청을 기준 없이 새로 지을 때 먼저 복사한다.
+description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한다. 큰 제목·검색칸·사진 분류 줄·칩 줄·사진 틀·상품 칸·상태 칩·진행 단계·옵션·날짜 띠·시간 칸·프로필 줄·설정 행·지표 칸·관리 표의 체크·일괄 처리·옆 패널·작업 행·거르기 옆 칸이다. "앱 홈, 메뉴 목록, 주문 내역, 예약 페이지, 메뉴 상세, 알림 켜고 끄는 설정 페이지, 매출 대시보드, 고객 관리 표, 내 작업 목록, 채용 공고, product detail page, order history, admin data table" 요청에 먼저 복사한다.
 ---
 
 # screen-kit — 화면 바탕 부품 한 벌
@@ -33,12 +33,20 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 - **채움은 주 행동·고른 것·작은 표식에만.** 강조색(기본 거의 검정)으로 채우는 것은 화면의 주 행동 버튼, 사용자가 고른 것(고른 칩·탭·날짜·켜진 스위치), 순위·개수 같은 작은 표식(사진 위 순위·품절 알약 포함)뿐이다. 상태·등급·분류 같은 데이터 값은 채우지 않는다 — 글자(굵기)·옅은 회색 칩·윤곽선으로 그리고, 행 안의 상태 선택(select)은 윤곽선 꼴이다. 관리 표·긴 목록의 상태는 정상 값은 글자로, 손봐야 할 예외 값(연체·휴면·실패)만 칩이나 빨강 글자로 둔다 — 모든 행에 같은 칩을 달지 않는다(검사 규칙 `filled-status`).
 - 색은 사진·굵은 빨강 할인율에서 난다. 강조색은 그대로 거의 검정(받은 브랜드색이 없을 때).
 - 가는 구분선과 작은 회색 설명을 줄인다. 덩어리는 간격·면·굵기로 가른다.
-- 홈·목록의 꼴은 앱 머리 → 회색 검색칸 → 사진 분류 줄(요청에 분류가 있을 때 — 아래 "사진 분류 줄", 분류 이름은 바꾸지 않는다) → 정렬 칩 줄 → 상자 없는 2열 상품 칸(사진 위 순위·품절 칩, 꼬리표) → 담은 수량·금액이 든 하단 주문 버튼이다. 사진 없는 상품이 목록의 4개 중 1개를 넘으면 2열 칸 대신 행 목록이다(아래 "사진 없는 상품·메뉴 칸").
+- 홈·목록의 꼴은 앱 머리 → 회색 검색칸 → 사진 분류 줄(요청에 분류가 있을 때 — 아래 "사진 분류 줄", 분류 이름은 바꾸지 않는다) → 정렬 칩 줄 → 상자 없는 2열 상품 칸(사진 위 순위·품절 칩, 꼬리표) → 담은 수량·금액이 든 하단 주문 버튼이다. 사진 없는 상품이 가게 전체 항목의 4개 중 1개를 넘으면 2열 칸 대신 행 목록이다(분류·정렬·검색으로 거른 뒤에도 그 꼴)(아래 "사진 없는 상품·메뉴 칸").
 - 하단 탭 바는 요청이 탭이나 오갈 화면 여럿을 말할 때만 둔다. 매출·주문 내역처럼 화면 하나를 요청받았으면 "앱 화면"이라도 넣지 않는다(0.25 시험 실행의 매출 화면 두 판 모두 요청에 없는 탭 바를 넣었다).
+
+**데스크톱 업무 도구의 꼴 — 2026-11-30 초안 승인.** 관리 표·작업 목록·거르기 있는 목록(고객 관리·내 작업·채용 공고)은 `screen-kit-desk.css`다. 커머스 밖 진단(suta 0.26, 2026-12-01)에서 이 화면들은 부품이 없어 손으로 그렸고, 상태 선택을 검정으로 채우고 모든 행에 "활성" 칩을 달았다. 실제 제품 12곳(GitHub·GitLab·shadcn/ui·Primer·Ant Design·Carbon·Sentry·Supabase·점핏·원티드·LinkedIn·Vercel)의 공개 화면을 재 보니 무채색 제품은 색이 아니라 밀도·정렬·글자 위계·조작 부품으로 제품처럼 보였다(행 48~56·머리 40·칸 글자 14·체크 보이는 16·행 안 조작 28). 강조색은 그대로 거의 검정이다.
+
+- 정상 값은 글자, 예외 값만 표시한다. 빨강은 화면마다 한 종류의 자리(작업의 "N일 지남", 고객의 탈퇴 요청, 공고의 D-3 이하).
+- 우선순위·등급은 글자만(가장 높은 것만 굵게). 글자 앞에 작은 표식(색 점·동그라미·신호 막대 아이콘)을 두지 않는다 — 사용자가 "글자 옆 동그라미"를 AI 티로 짚었다.
+- 정보 없는 꾸밈 칸을 두지 않는다 — 이름 첫 글자 원, 회사 첫 글자 칸. 로고·사진이 없는 목록 행의 닻은 그 행의 실제 값(마감 D-day·날짜·수량)이다.
+- 일괄 처리는 열 머리 줄이 같은 자리에서 "N명 선택 · 행동" 줄로 바뀌는 꼴, 옆 패널은 스크림 없이 표 위를 덮는다(폭 400).
+- 데스크톱 밀도 값은 이 파일에만 있다. 기존 부품(글자 탭·회색 칩·지표 칸·버튼·검색칸·상자 없는 표)은 새로 만들지 않고 크기 변수만 바꿔 쓴다 — 모바일 앱 값(버튼 56·행 56·검색칸 48)은 그대로다.
 
 목록·격자는 그대로 상자 없이 둔다. 흰 카드는 주문 하나·설정 묶음처럼 한 덩어리로 읽히는 묶음에만 한 겹 쓰고, 카드 안에 카드를 두지 않는다. 넓은 화면 웹의 수상작 값(사진 모서리 0, 밑줄 글자 탭)이 맞는 화면은 공개 변수로 되돌린다(`--kit-frame-radius: 0`).
 
-**기술 선택:** CSS가 모양을 모두 맡는다(막대 줄의 높이도 CSS 변수 하나로 넘긴다 — 차트 라이브러리가 아니다). 넓은 화면 값은 화면 폭이 아니라 **화면 틀(`.kit-screen`)의 폭**으로 바뀐다(컨테이너 쿼리). 미리보기 틀·사이드바 옆처럼 창보다 좁은 자리에서도 모바일 값이 맞게 나온다. TypeScript는 시간 칸의 구간 고르기(`slotRange.ts`, 의존성 0), 사진 분류 줄을 쓸지와 끝 칸 간격(`categoryRow.ts`, 의존성 0), 상품 목록을 격자로 둘지 행 목록으로 둘지(`productList.ts`, 의존성 0), 막대 높이 비율(`barShare`)·값 글자를 둘 칸(`chartValueMarks`), 진행 단계의 지남·지금·남음(`stepStates`)만 한다. 사이에 예약된 칸이 끼면 구간이 끊기는 판정이 화면 코드에 흩어지면 겹친 예약이 생긴다.
+**기술 선택:** CSS가 모양을 모두 맡는다(막대 줄의 높이도 CSS 변수 하나로 넘긴다 — 차트 라이브러리가 아니다). 넓은 화면 값은 화면 폭이 아니라 **화면 틀(`.kit-screen`)의 폭**으로 바뀐다(컨테이너 쿼리). 미리보기 틀·사이드바 옆처럼 창보다 좁은 자리에서도 모바일 값이 맞게 나온다. TypeScript는 시간 칸의 구간 고르기(`slotRange.ts`, 의존성 0), 사진 분류 줄을 쓸지와 끝 칸 간격(`categoryRow.ts`, 의존성 0), 상품 목록을 격자로 둘지 행 목록으로 둘지(`productList.ts`, 의존성 0), 막대 높이 비율(`barShare`)·값 글자를 둘 칸(`chartValueMarks`), 진행 단계의 지남·지금·남음(`stepStates`), 데스크톱 업무 도구의 여러 행 고르기·정렬·쪽 넘김 범위·고른 조건과 개수·메뉴 키(`deskList.ts`, 의존성 0), 마감 D-day와 작업 묶음(`deadline.ts`, 의존성 0 — 날짜만 UTC로 세 시간대에 밀리지 않는다)만 한다. 사이에 예약된 칸이 끼면 구간이 끊기는 판정이 화면 코드에 흩어지면 겹친 예약이 생긴다.
 
 | 파일 | 층 | 복사 대상 |
 |------|-----|----------|
@@ -49,16 +57,20 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 | `assets/screen-kit-detail.css` | 상세 — 사진 머리·이름 묶음·옵션 구역·하나 고르는 칸·체크 행·수량 줄(하단 고정 바는 바탕 파일) | 상세 화면 |
 | `assets/screen-kit-settings.css` | 설정 — 프로필 카드·묶음 이름·흰 둥근 묶음 안의 행(현재 값 + 꺾쇠, 스위치 자리, 읽기만 하는 줄)·묶음 아래 안내·글자 링크 | 설정 화면 |
 | `assets/screen-kit-dashboard.css` | 대시보드 — 답 머리(+ 늘고 준 색)·기간·목표 막대·회색 지표 칸·두 열 판·막대 줄·상자 없는 표·상태 표시·순위 목록 | 대시보드 화면 |
+| `assets/screen-kit-desk.css` | 데스크톱 업무 도구 — 밀도(`.kit-desk`)·옆 메뉴와 위 막대·쪽 머리·도구 줄·데이터 표 밀도(체크·두 줄 이름·정렬 머리·행 메뉴 칸)·일괄 처리 줄·메뉴·행 안 상태 선택·옆 패널·작업 묶음과 작업 행·완료 원·거르기 옆 칸·정렬 고르기·값 칸이 닻인 목록 행·쪽 넘김·좁은 폭 고르기 모드와 아래 행동 줄. 바탕·앱(칩·검색칸)·대시보드(표·상태·지표 칸) 파일과 함께 | 관리 표·작업 목록·거르기 있는 목록 |
+| `assets/deskList.ts` | 코어 — `toggleId`·`pageCheckState`·`togglePage`(여러 행 고르기, 머리 체크는 지금 쪽만), `nextSort`·`ariaSortOf`, `pageRange`("248명 중 1–12")·`pagerItems`(1 2 3 … 21), `toggleFilter`·`chosenFilters`·`matchesFilters`·`countOptions`(조건마다 고르면 보일 수), `menuKeyAction`(위아래·숫자 키·Esc) | 업무 도구 화면이면(순수 JS도) |
+| `assets/deadline.ts` | 코어 — `daysBetween`·`deadlineOf`(D-day·임박 3일·상시)·`overdueDays`("N일 지남")·`dueGroup`(밀림·오늘·이번 주·나중) | 마감·작업 묶음이 있으면(순수 JS도) |
 | `assets/slotRange.ts` | 코어 — `timeSlots`·`pickSlotRange`·`inSlotRange`·`slotRangeTime` | 시간 칸이 있으면 |
-| `assets/productList.ts` | 코어 — `listKind({ total, withPhoto })`·`listKindOf({ items, hasPhoto })`: 사진 없는 항목이 4개 중 1개 이하면 `grid`, 넘으면 `rows` | 상품·메뉴 목록에 사진 없는 항목이 있으면(순수 JS도) |
+| `assets/productList.ts` | 코어 — `listKind({ total, withPhoto })`·`listKindOf({ items, hasPhoto })`: 가게 전체 항목에서 사진 없는 항목이 4개 중 1개 이하면 `grid`, 넘으면 `rows`(거른 목록으로 다시 재지 않는다) | 상품·메뉴 목록에 사진 없는 항목이 있으면(순수 JS도) |
 | `assets/categoryRow.ts` | 코어 — `categoryRowKind`(사진 분류 줄인가 칩 줄인가)·`categoryLabelEm`·`categoryRowGap`·`fitCategoryRow`(끝 칸이 반쯤 보이게, 걸친 칸에 포커스가 가면 넘김, 칸을 다시 그리면 다시 잰다) | 분류 줄이 있으면 — 목록 CSS와 함께(순수 JS도) |
 | `assets/ScreenKit.tsx` | React 래퍼 — `PageHead`·`PhotoFrame`·`NoPhoto`·`ProductCell`(+ 담은 수 `count`, 행 목록 `layout="rows"`)·`ActionBar`·`FieldGroup`·`Field`·`SummaryPanel`. 바탕·앱·목록·예약 CSS를 불러온다 | React 프로젝트만 |
 | `assets/ScreenKitApp.tsx` | React 래퍼 — `AppBar`·`ChipRow`·`SearchField`·`CategoryRow`(+ `categoryRowKind`, `categoryRow.ts`도 복사)·`StateChip`·`Steps`(+ `stepStates`)·`ItemRow`. 바탕·앱 CSS를 불러온다(`CategoryRow`는 목록 CSS도 필요하다) | 앱 화면(React) |
 | `assets/ScreenKitDetail.tsx` | React 래퍼 — `OptionSection`·`PickGroup`·`CheckList`. 바탕·상세 CSS를 불러온다(`ActionBar`는 `ScreenKit.tsx`) | 상세 화면(React) |
 | `assets/ScreenKitSettings.tsx` | React 래퍼 — `ProfileRow`·`SettingsGroup`·`SettingsRow`. 바탕·앱·설정 CSS를 불러온다 | 설정 화면(React) |
 | `assets/ScreenKitDashboard.tsx` | React 래퍼 — `AnswerHead`·`Periods`·`Goal`·`Metrics`·`BarChart`(+ 막대 높이 `barShare`, 값 글자 칸 `chartValueMarks`). 바탕·앱·대시보드 CSS를 불러온다 | 대시보드 화면(React) |
+| `assets/ScreenKitDesk.tsx` | React 래퍼 — `DeskShell`·`DeskHead`·`DeskCheck`·`DeskTableHead`(열 머리 ↔ 일괄 처리 줄)·`SortHeader`·`ChoiceMenu`·`StatusSelect`·`RowMenu`·`DeskPanel`·`Pager`·`FilterRail`·`ChosenChips`·`SortChoice`·`DeadlineAnchor`·`TaskGroup`·`DoneCheck`. 바탕·앱·대시보드·데스크 CSS를 불러온다(`deskList.ts`·`deadline.ts`도 복사) | 업무 도구 화면(React) |
 
-화면 유형마다 CSS 파일 하나다. 바탕(`screen-kit.css`)에, 앱 화면이면 `screen-kit-app.css`를, 그리고 그 화면의 파일을 더해 복사한다 — 홈·목록 `screen-kit-list.css`, 주문 내역은 앱 파일만, 상세 `-detail.css`, 설정 `-settings.css`, 대시보드 `-dashboard.css`, 폼·예약 `-form.css`. 값을 읽고 손으로 다시 그리지 말고 파일을 연다 — 0.25 시험 실행에서 파일을 열지 않은 홈은 순위 칩·꼬리표가 빠졌다. 하단 고정 바(`.kit-actionbar` — 홈의 주문 바와 상세의 담기 바)·개수 배지(`.kit-count`)·꼬리표(`.kit-tags`)는 홈·목록과 상세가 함께 쓰므로 바탕 파일에 있다 — 0.25.1 시험 실행 두 번 모두 상세 파일에만 있던 주문 바를 찾지 못하고 손으로 그렸다. 상세의 사진 머리·대시보드의 순위 사진을 React로 그리면 `ScreenKit.tsx`의 `PhotoFrame`을 쓴다 — 그 파일도 복사하고, 목록·예약 CSS가 없으면 그 두 import 줄을 지운다.
+화면 유형마다 CSS 파일 하나다. 바탕(`screen-kit.css`)에, 앱 화면이면 `screen-kit-app.css`를, 그리고 그 화면의 파일을 더해 복사한다 — 홈·목록 `screen-kit-list.css`, 주문 내역은 앱 파일만, 상세 `-detail.css`, 설정 `-settings.css`, 대시보드 `-dashboard.css`, 폼·예약 `-form.css`. 데스크톱 업무 도구(관리 표·작업 목록·거르기 있는 목록)는 바탕 + 앱(칩·검색칸) + 대시보드(상자 없는 표·상태·지표 칸) + `-desk.css` 네 파일이다 — 표·칩·지표 칸을 데스크 파일에 다시 만들지 않았다(한 부품 한 곳). 값을 읽고 손으로 다시 그리지 말고 파일을 연다 — 0.25 시험 실행에서 파일을 열지 않은 홈은 순위 칩·꼬리표가 빠졌다. 하단 고정 바(`.kit-actionbar` — 홈의 주문 바와 상세의 담기 바)·개수 배지(`.kit-count`)·꼬리표(`.kit-tags`)는 홈·목록과 상세가 함께 쓰므로 바탕 파일에 있다 — 0.25.1 시험 실행 두 번 모두 상세 파일에만 있던 주문 바를 찾지 못하고 손으로 그렸다. 상세의 사진 머리·대시보드의 순위 사진을 React로 그리면 `ScreenKit.tsx`의 `PhotoFrame`을 쓴다 — 그 파일도 복사하고, 목록·예약 CSS가 없으면 그 두 import 줄을 지운다.
 
 스위치는 `switch`, 수량 스테퍼는 `quantity-stepper`, 하단 탭 바는 `bottom-nav` 패턴의 파일이다(탭 바 기본값 60·라벨 12/600·현재 탭 700 + 채운 아이콘이 이 꼴에 맞춰져 있다) — 이 패턴은 그것을 놓는 자리만 정한다. 선 아이콘은 `layout-principles` 패턴의 파일이다. 경로로 가져와 함께 복사한다(import로 엮지 않는다).
 
@@ -152,11 +164,39 @@ TS가 아닌 프로젝트에 복사할 때는 타입 표기를 벗겨 .js·.jsx�
 | 상태 | `.kit-status` · `[data-attention]` | 관리 표·긴 목록의 상태·등급 열. 정상 값은 글자 14/500 보조색, 손봐야 할 예외 값(연체·휴면·실패)만 작은 칩(옅은 회색 + 빨강 글자 700, 모서리 6). 모든 행에 칩을 달지 않고, 등급(VIP)·상태를 강조색으로 채우지 않는다(검사 규칙 `filled-status`). 행 안에서 상태를 바꾸는 선택은 윤곽선 꼴. 점 + 글자로 그리지 않는다(검사 규칙 `status-dot`) |
 | 순위 목록 | `.kit-ranks` · `.kit-rank` · `-number` · `-text` · `-name` · `-sub` · `-value` | 순위 숫자 17/800 + 사진 48(`.kit-frame`, 모서리 12) + 이름 16/600 · 보조 14/500 + 값 800 |
 
+### 데스크톱 업무 도구 — `screen-kit-desk.css`
+
+| 부품 | 클래스 | 값과 근거 |
+|---|---|---|
+| 밀도 | `.kit-desk` | 화면 틀(`.kit-screen`)에 함께 붙인다. 기존 부품의 공개 변수만 바꾼다 — 버튼 36(`--kit-button-height`)·작은 버튼 28·글자 14, 탭 40/14·고른 탭 700(`--kit-tab-height`·`--kit-tab-size`·`--kit-tab-current-weight`), 칩 32(`--kit-chip-height`), 검색칸 36 흰 윤곽선(`--kit-search-bg`·`--kit-search-line`). 좌우 여백 `--kit-inline`은 0 — 본문(`.kit-desk-main`)이 여백을 가진다. 모바일 앱 값과 토큰은 그대로 |
+| 바깥 틀 | `.kit-desk-shell` · `.kit-desk-nav` · `-brand` · `-nav-label` · `-nav-list` · `-nav-item` · `-nav-count` · `.kit-desk-bar` · `-bar-title` · `.kit-desk-main` | 화면 틀 1024 이상 옆 메뉴 240(옅은 바탕, 항목 36 14/500 보조색, 고른 메뉴 회색 면 + 700, 손볼 수 12/600 옅은 숫자) \| 본문(안쪽 32). 1024 미만은 위 막대 52의 메뉴 버튼 44가 옆 메뉴를 본문 위에 연다(Esc·바깥 누름으로 닫힘). 작업 공간 이름만 — 지어낸 로고 칸 없이 |
+| 쪽 머리 | `.kit-desk-head` · `.kit-desk-count` · `.kit-desk-actions`(+ `.kit-head-title`·`.kit-head-sub`) | 제목 24/800 + 개수 15/600 옅게 또는 보조 한 줄, 오른쪽 주 버튼 하나 + 윤곽선. 넓어도 24다 — 실측 12곳의 도구 화면 제목은 20~24였다 |
+| 상태 탭 줄 | `.kit-tabs` · `.kit-tab` · `.kit-tab-count`(바탕 파일) | 40·14, 탭마다 개수. 상태 드롭다운 대신 |
+| 도구 줄 | `.kit-desk-tools` · `.kit-desk-push` · `.kit-desk-filter-value` · `.kit-desk-text-button` | 검색칸(`.kit-search`, 36 윤곽선, 최대 320) · 거르기(윤곽선 36 "등급 **전체**" — 값만 주 글자색 700) · 오른쪽 끝 정렬 글자 버튼(13/600) |
+| 데이터 표 | `.kit-table.kit-desk-table` · `.kit-desk-checkcell` · `.kit-desk-menucell` · `.kit-desk-open` · `.kit-desk-sub` · `.kit-desk-em` · `.kit-desk-sort` · `col` 의 `--kit-desk-col` | 대시보드 파일의 상자 없는 표(`.kit-table`)에 밀도만 더한다. 600 이상 머리 40(12/600 보조색), 행 56(두 줄 이름)·48(`data-density="compact"`), 칸 좌우 12·글자 14/500. 이름 칸은 이름 버튼 14/600(행 전체를 덮어 옆 패널을 연다) + 둘째 줄 12/500 옅게. 1024 이상 고정 열 폭(`<col style="--kit-desk-col: 136px">`, 이름 열이 남는 폭). 정렬 머리는 th의 `aria-sort` + 버튼, 정렬된 열만 주 글자색 + 화살표. 상태는 `.kit-status`(정상 글자, 가벼운 예외 `data-attention="quiet"` 회색 칩, 행동이 필요한 예외 `data-attention` 빨강). 가장 높은 등급만 `.kit-desk-em`(굵게). 고른 행 `data-selected`, 패널이 열린 행 `data-open` — 옅은 회색. 600 미만은 대시보드 파일의 두 줄 행에 정상 상태·체크·행 메뉴를 숨기고 이름의 둘째 줄을 아래 줄 맨 앞으로 |
+| 체크 상자 | `.kit-desk-check` · `-input` · `-box` | 실제 `input[type=checkbox]`를 누르는 칸 32 전체에 깐다(보이는 상자 16, 모서리 4). 일부만 고르면 `indeterminate`(가로 막대). 600 미만은 22/44. 상세의 체크 행(`.kit-check`, 행 전체 라벨 22)과 따로 둔 것은 칸 하나짜리 조작이라서다 |
+| 일괄 처리 줄 | `tr.kit-desk-bulk` · `.kit-desk-bulk-inner` · `.kit-desk-bulk-count` | 고른 행이 생기면 열 머리 줄(40)이 같은 자리에서 바뀐다 — 옅은 회색, 머리 체크(일부) · "3명 선택" 14/700(`role="status"`) · 작은 윤곽선 버튼 28 · 오른쪽 끝 "선택 해제". 떠 있는 검정 막대가 아니다(초안 비교에서 사용자가 고름) |
+| 메뉴 | `.kit-desk-menu-wrap` · `.kit-desk-menu` · `.kit-desk-menu-item` · `.kit-desk-menu-end` | 행 메뉴(더 보기 `.kit-desk-icon` 32)·상태 선택·거르기 버튼이 같은 메뉴다 — 폭 180 이상, 항목 36, 모서리 12, `--shadow-raised`. 고른 항목 700 + 체크, 나머지에 숫자 키 1~N. 아래에 자리가 없으면 위로(`data-side="top"`), 왼쪽으로 넘치면 왼쪽 끝에 맞춘다(`data-align="start"`). 위험한 항목 `data-tone="danger"` |
+| 행 안 상태 선택 | `.kit-desk-select` | 윤곽선 28(모서리 8, 1px 진한 선, 흰 면, 13/600 + 꺾쇠). 모든 상태가 같은 꼴, 완료만 보조 글자색(`data-done`). 채우지 않는다 — 주 버튼이 늘 가장 무겁다 |
+| 옆 패널 | `.kit-desk-panel` · `-panel-inner` · `-panel-bar` · `-panel-title` · `-panel-body` · `-panel-name` · `-panel-sub` · `.kit-desk-facts` · `.kit-desk-section` · `-section-head` · `-section-title` · `.kit-desk-lines` · `.kit-desk-line-date` · `-line-name` · `-line-value[data-void]` · `.kit-desk-note` · `.kit-desk-inline-form` | 바깥 틀(`.kit-desk`)의 오른쪽 끝에 놓여 표 위를 덮는 400, 스크림 없음, 왼쪽 1px 선 + 옅은 왼쪽 그림자. 안쪽이 화면 위에 붙어 따라온다(sticky, 최대 `100dvh`, 창에 고정하려면 `data-fixed`). 머리 줄 56(제목 14/700 · 이전·다음 32 · 편집 · 닫기). 본문 20 안쪽: 이름 20/800 → 이름-값(라벨 열 64) → 회색 지표 칸 셋(`.kit-metrics`, 값 17/800) → 짧은 줄 목록(날짜 56 · 이름 · 값, 44, 취소는 취소선) → 메모. 패널은 이름 있는 컨테이너라 안쪽 부품이 400 폭을 본다 |
+| 작업 묶음·작업 행 | `.kit-desk-group` · `-group-head` · `-group-title` · `-group-count` · `.kit-desk-fold` · `.kit-desk-columns` · `.kit-desk-tasks` · `.kit-desk-task[data-done]` · `-task-name` · `-task-meta` · `.kit-desk-project` · `.kit-desk-people` · `.kit-desk-priority[data-level]` · `.kit-desk-due[data-today]` · `.kit-desk-due-date` · `.kit-desk-late` | 묶음 머리 40(접기 32 · 제목 15/700 · 개수 · 오른쪽 더하기, 아래 1px 진한 선). 작업 행 44 격자(`--kit-desk-task-columns` — 기본 완료 40 · 이름 · 프로젝트 128 · 함께하는 사람 104 · 우선순위 80 · 마감 152 · 상태 120). 열 이름 줄은 보이기만(`aria-hidden`) — 칸마다 `.kit-sr` 이름. 우선순위는 글자만(긴급만 굵게), 함께하는 사람은 이름 글자, 지난 마감은 "N일 지남" 빨강 600. 1024 미만은 두 줄(이름 / 프로젝트 · 마감 · 우선순위 높음 이상 + 오른쪽 상태 선택, 함께하는 사람은 뺀다, 지났으면 날짜 대신 "N일 지남"만) |
+| 완료 원 | `.kit-desk-done` · `-done-input` · `-done-mark` | 보이는 18 원(1.5px), 누르는 칸 32(600 미만 22/44). 완료는 강조색 채움 + 흰 체크 — 사용자가 고른 것이라 채운다 |
+| 거르기 옆 칸 | `.kit-desk-browse[data-filters-open]` · `.kit-desk-filters` · `-filters-head` · `-filters-title` · `-filter-group` · `-filter-group-title` · `-filter-group-head` · `.kit-desk-options` · `.kit-desk-option` · `-option-count` | 1024 이상 왼쪽 232 + 목록(간격 48). "조건" 16/800 + "초기화", 묶음마다 위 1px 선 + 접기(제목 14/700), 선택지 줄 32(체크 16 · 이름 14 · 오른쪽 개수 13 옅게, 고르면 600). 개수는 고르면 보일 수(`countOptions`). 1024 미만은 `data-filters-open`일 때만 목록 위에 |
+| 고른 조건 칩 | `.kit-chips` · `.kit-chip`(앱 파일) · `.kit-desk-filter-toggle` · `.kit-desk-badge` | 회색 칩 32 + ×, 끝에 "모두 지우기" 글자 버튼. 1024 미만은 맨 앞에 "조건" 윤곽선 알약 36 + 고른 수 배지 20(개수 표식이라 채운다) — 옆 칸을 연다 |
+| 정렬 고르기 | `.kit-desk-list-head` · `.kit-desk-sorts` · `.kit-desk-sort-select` | 넓은 폭은 글자 라디오(32, 고른 것 700 주 글자색, 나머지 옅게, 화살표로 옮긴다), 600 미만은 네이티브 선택(16px — iOS 확대 방지) |
+| 값 칸이 닻인 목록 행 | `.kit-desk-rows` · `.kit-desk-row` · `.kit-desk-anchor[data-tone]` · `-anchor-value` · `-anchor-sub` · `-row-org` · `-row-title` · `-row-value[data-muted]` · `-row-due` · `.kit-desk-toggle` | 왼쪽 64 회색 칸(모서리 12)에 그 행의 실제 값 — 마감이면 D-day 17/800(3일 이하 빨강 `data-tone="soon"`) + 날짜 12/600, 마감이 없으면 "상시". 가운데 회사 14/600 보조색 → 제목 17/700(링크가 행 전체를 덮는다) → 꼬리표(`.kit-tags`), 오른쪽 값 열 176(15/700, 내규는 보조색) · 켜고 끄는 아이콘 40(스크랩, `aria-pressed`면 채운 아이콘). 600 미만은 마감 칸 대신 아래 줄 "12월 2일 마감 D-2" |
+| 쪽 넘김 | `.kit-desk-pager[data-align][data-more]` · `.kit-desk-range` · `.kit-desk-pages` · `.kit-desk-page` · `.kit-desk-gap` · `.kit-desk-more` | 왼쪽 "248명 중 1–12"(가운데 정렬이면 없음), 오른쪽 이전 · 번호 · 다음 32. 지금 쪽은 회색 면 + 700(`aria-current="page"`, 검정 채움 아님). 600 미만은 "더 보기" 윤곽선 48 폭 가득(쓰면 번호를 숨긴다) 또는 번호 44 |
+| 좁은 폭 고르기 | `.kit-desk-pick-head` · `.kit-desk-table[data-picking]` · `.kit-desk-bulkbar` | 600 미만에서만 보인다. 목록 머리 "30명 중 1–12 · 선택" → 고르기 모드(체크 22/44가 행 왼쪽, 고른 행 옅은 회색) + 아래 고정 행동 줄(같은 폭 윤곽선 48, 흰 바탕 + 위 선, 안전 영역) |
+
+**누르는 영역.** WCAG 2.2 2.5.8(최소 대상 크기, AA)은 24×24다. 실측 12곳의 데스크톱 표 안 조작은 체크 보이는 16(shadcn/ui·Ant Design·Primer — shadcn은 누르는 칸도 16이라 간격 예외로만 통과), 행 안 선택 약 28(Sentry), 도구 버튼 32~36이었다. 그래서 표 안의 체크는 보이는 16에 누르는 칸 32(행 48~56 안에 든다), 행 안 조작은 28, 아이콘 버튼 32, 도구 줄은 36이다 — 모두 24를 넘는다. 손가락으로 누르는 600 미만 폭에서는 44다(체크·완료 원은 칸 자체를 44로, 보이는 36 버튼은 위아래 4를 덧댄다).
+
+**표와의 관계.** 데이터 표는 대시보드 파일의 상자 없는 표(`.kit-table`)를 그대로 쓴다 — 좁은 화면에서 "이름 + 핵심 값 / 나머지 한 줄"로 바뀌는 규칙(검사 규칙 `table-squeeze`가 보는 컨테이너 쿼리 안의 `display` 변경)도 그 파일 하나에 있다. 데스크 파일은 600 이상의 밀도와 체크·메뉴 칸만 더한다.
+
 **근거.** 앱 화면의 홈·주문 내역·대시보드·설정 꼴은 국내 서비스 19곳·해외 제품 32곳·디자인 시스템 15곳의 실측과 캡처를 본 뒤 그린 초안을 사용자가 눈으로 승인한 것이다(2026-11-30). 상세의 옵션·하단 바는 상 받은 화면 조사(공개 화면 46쪽)에서 보지 못했다 — 목록·예약에서 통한 원칙을 옮기고 사용자가 초안을 승인했다. 설정은 레퍼런스 앱 30곳 161장의 다수(폭 가득 목록)와 다르다 — 아래 "관례와 다른 곳"에 있다.
 
 ## 사용 방법 — React
 
-앱 홈·메뉴 목록. 상품 칸은 사진이 있으면 `PhotoFrame`, 없으면 `NoPhoto`(회색 칸 + 선 아이콘)다 — 사진 없는 항목이 4개 중 1개를 넘으면 `listKindOf`가 `rows`를 돌려주고 목록 전체가 행 목록(`ul.kit-list` + `layout="rows"`, 사진이 없는 행은 `media` 없이)이 된다. 분류 칸은 그 분류에서 가장 많이 팔린 메뉴의 사진이고, 사진이 없는 분류(음료)만 선 아이콘이다. 고른 분류는 고리 + 굵은 이름, 채운 고름은 정렬 칩 줄 하나다.
+앱 홈·메뉴 목록. 상품 칸은 사진이 있으면 `PhotoFrame`, 없으면 `NoPhoto`(회색 칸 + 선 아이콘)다 — 가게 전체 메뉴에서 사진 없는 항목이 4개 중 1개를 넘으면 `listKindOf`가 `rows`를 돌려주고 목록 전체가 행 목록(`ul.kit-list` + `layout="rows"`, 사진이 없는 행은 `media` 없이)이 된다. 분류 칸은 그 분류에서 가장 많이 팔린 메뉴의 사진이고, 사진이 없는 분류(음료)만 선 아이콘이다. 고른 분류는 고리 + 굵은 이름, 채운 고름은 정렬 칩 줄 하나다.
 
 ```tsx
 import { ActionBar, NoPhoto, PhotoFrame, ProductCell } from './ScreenKit'
@@ -165,8 +205,9 @@ import { listKindOf } from './productList'
 import { BottomNav } from './BottomNav' // bottom-nav 패턴
 import { Icon } from './Icon' // layout-principles — 선 아이콘
 
-const HomeScreen = ({ items, cart }) => {
-  const kind = listKindOf({ items, hasPhoto: (item) => Boolean(item.photo) }) // 사진 없는 항목이 4개 중 1개를 넘으면 'rows'
+const HomeScreen = ({ allItems, items, cart }) => {
+  // 가게 전체 메뉴로 한 번 — 사진 없는 항목이 4개 중 1개를 넘으면 'rows'. 분류·검색으로 거른 items로 다시 재지 않는다
+  const kind = listKindOf({ items: allItems, hasPhoto: (item) => Boolean(item.photo) })
   return (
   <main className="kit-screen kit-app">
     <AppBar title="성수 국수집" actions={<a className="kit-icon-button" href="/cart"><CartIcon /><span className="kit-sr">장바구니, 담은 메뉴 </span><span className="kit-count">{cart.count}</span><span className="kit-sr">개</span></a>} />
@@ -208,9 +249,9 @@ const HomeScreen = ({ items, cart }) => {
 
 분류 칸의 사진은 그 분류에 속한 실제 항목의 사진이다. 다른 분류의 사진을 빌리거나(칼국수 칸에 잔치국수 사진) 비슷한 사진으로 채우지 않는다 — 그림이 거짓을 말한다. 그림 아이콘(`illustrations.ts`)·첫 글자·사진 대역 그림(`art--food`)도 칸에 넣지 않는다. 58px에서 무엇인지 안 읽히거나 이모지 스티커처럼 튄다(2026-11-30 초안 비교). 분류 이름은 요청 그대로 둔다.
 
-**사진 없는 상품·메뉴 칸**(사용자 결정 2026-12-01). 그 항목의 실제 사진만 쓴다 — 다른 항목의 사진을 빌리지 않고, 사진 자리를 그림(콘텐츠 그림·그림 아이콘 접시)으로 지어 채우지 않는다. `listKind`(`productList.ts`)가 화면에 보이는 목록마다 정한다(분류를 고르면 그 분류의 항목으로 다시 잰다).
+**사진 없는 상품·메뉴 칸**(사용자 결정 2026-12-01). 그 항목의 실제 사진만 쓴다 — 다른 항목의 사진을 빌리지 않고, 사진 자리를 그림(콘텐츠 그림·그림 아이콘 접시)으로 지어 채우지 않는다. `listKind`(`productList.ts`)가 가게(목록) 전체 항목으로 한 번 정한다 — 분류·정렬·검색으로 거른 뒤에도 그 꼴을 유지한다(사용자 결정 2026-12-01). 보이는 목록마다 다시 재면 같은 화면에서 분류를 바꿀 때 격자와 행 목록이 오간다. 거른 목록이 격자면 그 안의 사진 없는 칸은 회색 칸 + 선 아이콘이다.
 
-1. 한 목록에서 사진 없는 항목이 4개 중 1개 이하(8개면 2개 이하)면 사진 격자를 그대로 두고 빈 칸만 옅은 회색 칸 + 선 아이콘(`NoPhoto` · `.kit-cell-none` — 뜻이 가장 가까운 선 아이콘, 없으면 음식 `utensils`·물건 `package`. 분류 줄의 사진 없는 칸과 같은 말투)이다.
+1. 가게 전체 항목에서 사진 없는 항목이 4개 중 1개 이하(8개면 2개 이하)면 사진 격자를 그대로 두고 빈 칸만 옅은 회색 칸 + 선 아이콘(`NoPhoto` · `.kit-cell-none` — 뜻이 가장 가까운 선 아이콘, 없으면 음식 `utensils`·물건 `package`. 분류 줄의 사진 없는 칸과 같은 말투)이다.
 2. 그보다 많으면 목록 전체를 행 목록으로 바꾼다(`ProductCell layout="rows"` · `ul.kit-list`) — 글자 열 + 오른쪽 썸네일 96(모서리 12), 사진이 없는 행은 썸네일 자리 없음, 순위 칩은 이름 앞, 순서는 그대로. 사진이 있는 행의 품절은 썸네일 위 알약, 없는 행은 꼬리표 줄 맨 앞의 굵은 꼬리표 "품절"(채우지 않는다).
 3. 사진이 하나도 없으면 썸네일 없는 행 목록이다.
 4. 상세에 사진이 없으면 사진 머리(`.kit-hero`)를 두지 않고 상단 바(`.kit-topbar`) 아래 바로 이름 묶음이다.
@@ -450,6 +491,133 @@ import { AnswerHead, BarChart, Goal, Metrics, Periods } from './ScreenKitDashboa
 </main>
 ```
 
+## 사용 방법 — 데스크톱 업무 도구 (React)
+
+고객 관리 표. 고르기·정렬·쪽은 `deskList.ts`, 모양은 클래스다. 견본 숫자(탭 개수·"30명 중 1–12")는 같은 데이터에서 센다.
+
+```tsx
+import { ChoiceMenu, DeskCheck, DeskHead, DeskPanel, DeskShell, DeskTableHead, Pager, RowMenu, SortHeader } from './ScreenKitDesk'
+import { SearchField } from './ScreenKitApp'
+import { pageCheckState, pageRange, toggleId, togglePage, type SortState } from './deskList'
+
+const range = pageRange({ total: rows.length, page, perPage: 12 })
+const pageRows = rows.slice(range.from - 1, range.to)
+const pageIds = pageRows.map((row) => row.id)
+
+<div className="kit-screen kit-desk">
+  <DeskShell brand="성수 국수집 관리자" navLabel="관리 메뉴" menuLabel="메뉴 열기" nav={NAV}
+    overlay={open && (
+      <DeskPanel title="고객 정보" closeLabel="닫기" onClose={() => setOpenId(null)}
+        prevLabel="이전 고객" nextLabel="다음 고객" onPrev={prev} onNext={next} returnFocus={() => document.getElementById(`row-${open.id}`)}>
+        <p className="kit-desk-panel-name">{open.name}</p>
+        …이름-값(dl.kit-desk-facts)·지표 칸(Metrics)·최근 내역(ul.kit-desk-lines)·메모…
+      </DeskPanel>
+    )}>
+    <DeskHead title="고객" count="30명" level={1} actions={<button type="button" className="kit-button">고객 추가</button>} />
+    <div className="kit-tabs" role="tablist" aria-label="고객 상태">
+      <button type="button" role="tab" className="kit-tab" aria-selected>전체<span className="kit-tab-count">30</span></button>
+      …활성 22 · 휴면 6 · 탈퇴 요청 2…
+    </div>
+    <div className="kit-desk-tools">
+      <SearchField label="고객 검색" placeholder="이름, 회사, 전화번호" value={query} onChange={setQuery} />
+      <ChoiceMenu label="등급" value={grade} options={GRADES} onChange={setGrade} className="kit-button kit-button-outline" srLabel={false}>
+        등급 <span className="kit-desk-filter-value">{gradeName}</span>
+      </ChoiceMenu>
+    </div>
+    <table className="kit-table kit-desk-table">
+      <colgroup><col /><col /><col style={{ '--kit-desk-col': '104px' }} />…</colgroup>
+      <DeskTableHead checkState={pageCheckState({ selected, pageIds })} onToggleAll={() => setSelected(togglePage({ selected, pageIds }))} allLabel="이 쪽 모두 선택"
+        selectedCount={selected.length} selectedText={`${selected.length}명 선택`} span={6}
+        actions={<button type="button" className="kit-button kit-button-outline kit-button-small">등급 바꾸기</button>}
+        clearLabel="선택 해제" onClear={() => setSelected([])}>
+        <th scope="col">이름 · 회사</th>
+        <th scope="col">등급</th>
+        <SortHeader label="최근 주문일" sortKey="date" sort={sort} onSort={setSort} />
+        <SortHeader label="누적 금액" sortKey="amount" sort={sort} onSort={setSort} numeric />
+        <th scope="col">상태</th>
+        <th scope="col" className="kit-desk-menucell"><span className="kit-sr">더 보기</span></th>
+      </DeskTableHead>
+      <tbody>
+        {pageRows.map((row) => (
+          <tr key={row.id} data-selected={selected.includes(row.id) || undefined} data-open={row.id === openId || undefined}>
+            <td className="kit-desk-checkcell"><DeskCheck checked={selected.includes(row.id)} onChange={() => setSelected(toggleId({ selected, id: row.id }))} label={`${row.name} 선택`} /></td>
+            <td className="kit-table-name">
+              <button type="button" id={`row-${row.id}`} className="kit-desk-open" onClick={() => setOpenId(row.id)}>{row.name}</button>
+              <span className="kit-desk-sub">{row.company ?? '개인 고객'}</span>
+            </td>
+            <td className={row.grade === 'VIP' ? 'kit-desk-em' : 'kit-table-sub'}>{row.grade}</td>
+            <td className="kit-table-sub">{row.lastOrder}</td>
+            <td className="kit-table-key kit-table-num">{won(row.amount)}</td>
+            <td>{row.status === '활성' ? <span className="kit-status">활성</span> : <span className="kit-status" data-attention={row.status === '휴면' ? 'quiet' : ''}>{row.status}</span>}</td>
+            <td className="kit-desk-menucell"><RowMenu label={`${row.name} 더 보기`} items={[{ label: '메모 남기기', onSelect: memo }]} /></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <Pager total={rows.length} page={range.page} perPage={12} onPage={setPage} rangeText={({ from, to, total }) => `${total}명 중 ${from}–${to}`}
+      label="고객 목록 쪽" prevLabel="이전 쪽" nextLabel="다음 쪽" pageSuffix="쪽" moreLabel="더 보기" onMore={more} hasMore={shown < rows.length} />
+  </DeskShell>
+</div>
+```
+
+내 작업 — 묶음은 오늘 날짜에서 계산한다(`dueGroup`). 상태 선택은 모든 상태가 같은 윤곽선이다.
+
+```tsx
+import { DoneCheck, StatusSelect, TaskGroup } from './ScreenKitDesk'
+import { dueGroup, overdueDays } from './deadline'
+
+<TaskGroup title="밀린 작업" count={items.length} foldLabel="밀린 작업 접기" addLabel="밀린 작업에 작업 추가" onAdd={add}>
+  {items.map((task) => (
+    <li key={task.id} className="kit-desk-task" data-done={task.done || undefined}>
+      <DoneCheck checked={task.done} onChange={toggleDone} label={`${task.name} 완료`} />
+      <span className="kit-desk-task-name">{task.name}</span>
+      <span className="kit-desk-task-meta">
+        <span className="kit-desk-project"><span className="kit-sr">프로젝트 </span>{task.project}</span>
+        <span className="kit-desk-people"><span className="kit-sr">함께하는 사람 </span>{task.people.join(', ') || '—'}</span>
+        <span className="kit-desk-priority" data-level={task.level}><span className="kit-sr">우선순위 </span>{LEVEL[task.level]}</span>
+        <span className="kit-desk-due"><span className="kit-sr">마감 </span><span className="kit-desk-due-date">11월 27일</span><span className="kit-desk-late">{overdueDays({ due: task.due, today })}일 지남</span></span>
+      </span>
+      <div><StatusSelect label={`${task.name} 상태`} value={task.status} options={['할 일', '진행 중', '검토 중', '완료']} onChange={setStatus} done={task.done} /></div>
+    </li>
+  ))}
+</TaskGroup>
+```
+
+채용 공고 — 왼쪽 거르기 옆 칸, 목록 행의 닻은 마감 칸이다. 조건 옆 개수는 `countOptions`(같은 묶음의 조건을 빼고 센 수)다.
+
+```tsx
+import { ChosenChips, DeadlineAnchor, FilterRail, SortChoice } from './ScreenKitDesk'
+import { chosenFilters, countOptions, matchesFilters, toggleFilter } from './deskList'
+
+<div className="kit-desk-browse" data-filters-open={open || undefined}>
+  <FilterRail id="rail" title="조건" resetLabel="초기화" onReset={() => setSelected({})} groups={railGroups} selected={selected}
+    onToggle={({ group, value }) => setSelected(toggleFilter({ selected, group, value }))} groupSuffix="조건 접기" countSuffix="개" />
+  <section aria-labelledby="jobs-title">
+    <div className="kit-desk-list-head">
+      <h1 id="jobs-title" className="kit-head-title">채용 공고 <span className="kit-desk-count">{rows.length}개</span></h1>
+      <SortChoice label="정렬" value={sort} onChange={setSort} options={SORTS} />
+    </div>
+    <ChosenChips label="고른 조건" chosen={chosenFilters({ groups, selected })} removeSuffix=" 조건 빼기" onRemove={remove} clearLabel="모두 지우기" onClear={clear}
+      leading={<button type="button" className="kit-button kit-button-outline kit-desk-filter-toggle" aria-expanded={open} aria-controls="rail" onClick={toggle}>조건</button>} />
+    <ul className="kit-desk-rows">
+      <li className="kit-desk-row">
+        <DeadlineAnchor due="2026-12-02" today={today} dateText="12.2" alwaysText="상시" label="마감 2일 전, 12월 2일" />
+        <div>
+          <p className="kit-desk-row-org">성수 본점</p>
+          <a className="kit-desk-row-title" href="/jobs/1">주방 보조 (오전)</a>
+          <ul className="kit-tags"><li className="kit-tag">신입</li><li className="kit-tag">서울 성동구</li><li className="kit-tag">아르바이트</li></ul>
+        </div>
+        <p className="kit-desk-row-value">시급 12,000원</p>
+        <p className="kit-desk-row-due" data-tone="soon">12월 2일 마감<b>D-2</b></p>
+        <button type="button" className="kit-desk-toggle" aria-pressed="true" aria-label="성수 본점 주방 보조 스크랩"><BookmarkIcon /></button>
+      </li>
+    </ul>
+  </section>
+</div>
+```
+
+React가 아니면 같은 마크업에 코어만 잇는다 — `references/markup.md`의 "데스크톱 업무 도구".
+
 ## 사용 방법 — 표·순위·스위치 행 (마크업)
 
 표는 이름 칸에 `kit-table-name`, 핵심 값(금액) 칸에 `kit-table-key`, 숫자 칸에 `kit-table-num`을 단다. 화면 틀이 600px보다 좁으면 행이 "이름 + 핵심 값 / 나머지 칸 한 줄"로 바뀐다. 앱 화면(머리·검색칸·분류 줄·칩 줄·카드·상태 칩·진행 단계)·순위 목록(`ol.kit-ranks`)·스위치 행(`label.switch.kit-row-switch`)·막대 줄의 순수 HTML은 `references/markup.md`에 있다.
@@ -486,7 +654,7 @@ import { AnswerHead, BarChart, Goal, Metrics, Periods } from './ScreenKitDashboa
 
 | 상황 | 어떻게 되어야 하나 | 처리 |
 |---|---|---|
-| 상품·메뉴 사진이 아직 없다 | 그림으로 지어 채우지 않는다. 목록의 4개 중 1개 이하면 그 칸만 `NoPhoto`(회색 칸 + 뜻이 가까운 선 아이콘), 넘으면 행 목록(`layout="rows"`, 사진이 없는 행은 썸네일 없음), 상세는 사진 머리 없이 상단 바 아래 이름(`listKind`) | `assets` · 프로젝트(아이콘 고르기) |
+| 상품·메뉴 사진이 아직 없다 | 그림으로 지어 채우지 않는다. 가게 전체 항목의 4개 중 1개 이하면 그 칸만 `NoPhoto`(회색 칸 + 뜻이 가까운 선 아이콘), 넘으면 행 목록(`layout="rows"`, 사진이 없는 행은 썸네일 없음), 상세는 사진 머리 없이 상단 바 아래 이름(`listKind` — 거른 뒤에도 같은 꼴) | `assets` · 프로젝트(아이콘 고르기) |
 | 사진을 불러오는 중이다 | 틀이 비율대로 자리를 잡고 옅은 무채색 바탕이 보인다. 글이 밀리지 않는다. `width`·`height`도 주면 더 일찍 자리를 잡는다 | `assets` |
 | 사진 틀과 `.art`를 같은 요소에 쓴다 | 그림이 깨지지 않는다 — 틀은 `.art`에 비율·모서리를 변수로만 넘기고, 모양 속성은 사진(`:not(.art)`)에만 준다. 불러오는 순서와 상관없다 | `assets` |
 | 이름이 길다 | 두 줄에서 말줄임. 가격 줄은 칸 폭에서 줄을 바꾸고 칸 밖으로 나가지 않는다 | `assets` |
@@ -523,6 +691,14 @@ import { AnswerHead, BarChart, Goal, Metrics, Periods } from './ScreenKitDashboa
 | 대시보드: 좁은 화면의 표 | 행마다 "이름 + 핵심 값 / 나머지 한 줄" 목록. 열을 빼지 않고, 머리 행은 낭독 전용으로 남는다. 표의 `display`를 바꾸면 일부 브라우저(사파리)가 표 의미를 버린다 — 낭독이 중요하면 `role="table"`·`row`·`cell`을 함께 단다 | `assets` · 프로젝트(역할) |
 | 대시보드: 값이 없는 막대 칸 | 아직 오지 않은 시간·쉬는 날은 0이 아니라 `null` — 막대와 값 글자가 없고, 그림 이름에 "없음"을 적는다 | `assets`(`barShare`) · 프로젝트(문장) |
 | 대시보드: 두 열의 길이가 다르다 | 짧은 쪽 아래가 빈다고 요청에 없는 구역을 더하지 않는다. 짧은 목록을 비슷한 길이의 구역(그래프) 옆에 두고 긴 구역(표)은 `.kit-board-full`로 두 열에 걸치거나, 한 열로 푼다 | 프로젝트 |
+| 업무 도구: 쪽을 넘기면 고른 행 | 다른 쪽의 고름은 남고, 머리 체크는 지금 쪽만 본다(전체·일부·없음). "N명 선택"은 모든 쪽의 고른 수다 | `assets`(`pageCheckState`·`togglePage`) |
+| 업무 도구: "선택 해제"를 누른다 | 일괄 처리 줄이 열 머리 줄로 돌아오고 포커스는 머리 체크로 간다(누른 버튼이 사라지므로) | `assets`(`DeskTableHead`) |
+| 업무 도구: 거르기로 총수가 줄었다 | 쪽 번호가 마지막 쪽으로 맞춰지고 "30명 중 25–30"처럼 범위가 총수를 넘지 않는다. 조건을 바꾸면 1쪽으로 | `assets`(`pageRange`) · 프로젝트(1쪽으로) |
+| 업무 도구: 옆 패널이 열린 채 다른 행을 누른다 | 패널 내용만 바뀌고, 닫으면 지금 열린 행으로 포커스가 돌아온다(`returnFocus`). 표는 계속 눌린다 | `assets` · 프로젝트(`returnFocus`) |
+| 업무 도구: 마지막 행의 메뉴 | 아래에 자리가 없으면(창과 화면 틀 중 좁은 쪽) 위로 연다 | `assets` |
+| 업무 도구: 결과가 없다 | 표 대신 한 줄 — 무엇이 없고 무엇을 바꿔 보라("조건을 하나 빼 보세요"). 조건 칩과 "모두 지우기"는 남는다 | 프로젝트 |
+| 업무 도구: 600 미만 폭 | 표는 두 줄 행(정상 상태·행 메뉴 숨김, 열을 빼지 않는다), 체크는 "선택"을 눌러야 보이고 아래 행동 줄이 붙는다. 쪽 넘김은 "더 보기" | `assets` |
+| 업무 도구: 마감이 오늘·지났다·없다 | 오늘 D-day(빨강), 지난 공고는 `closed`(목록에서 빼는 것이 보통), 없으면 "상시". 시간대에 밀리지 않게 날짜만 센다 | `assets`(`deadlineOf`) · 프로젝트(지난 공고) |
 | 대시보드: 막대·축·값이 많다 | 막대 줄은 값 몇 개(7~12칸)까지다. 계열이 여럿이거나 축 눈금·툴팁·확대가 필요하면 차트 라이브러리를 쓰고 색 기준(무채색 + 강조 하나)만 가져간다 | 프로젝트 |
 
 ## 커스터마이즈 포인트
@@ -547,6 +723,7 @@ import { AnswerHead, BarChart, Goal, Metrics, Periods } from './ScreenKitDashboa
 | 상세 | `--kit-hero-ratio`(1)·`--kit-info-name-size`(26)·`--kit-info-price-size`(22)·`--kit-pick-columns`(2)·`--kit-pick-on`(고른 칸 채움, 주 글자색)·`--kit-pick-on-text`·`--kit-pick-radius`·`--kit-check-line`(체크 상자 테두리) |
 | 하단 고정 바 | `--kit-actionbar-button-height`(56)·`--kit-actionbar-button-radius`(16)·`--kit-actionbar-height`(81, 고정 바 자리) |
 | 설정 | `--kit-row-height`(56)·`--kit-rows-radius`(흰 묶음 모서리 16 — 폭 가득 목록이면 0)·`--kit-chevron`(꺾쇠 색)·`--kit-row-hover`·`--kit-band`(띠 높이 8)·`--kit-column-width`(넓을 때 열 폭 560) |
+| 데스크톱 업무 도구 | `--kit-desk-nav-width`(240)·`--kit-desk-panel`(400)·`--kit-desk-filters-width`(232)·`--kit-desk-row`(56, `data-density="compact"`면 48)·`--kit-desk-col`(`col`마다 고정 폭)·`--kit-desk-task-columns`(작업 행 격자)·`--kit-desk-row-value`(목록 행의 값 열 176)·`--kit-desk-check-size`(16)·`--kit-desk-done-size`(18)·`--kit-desk-line-strong`(윤곽선·묶음 머리 선 #d4d4d4)·`--kit-desk-icon`(아이콘 #7a7a7a)·`--kit-desk-nav-bg`·`--kit-desk-nav-current`·`--kit-desk-row-hover`·`--kit-desk-row-selected`. 기존 부품의 밀도 변수 — `--kit-button-size`·`--kit-button-padding`·`--kit-button-small-size`·`--kit-button-small-padding`·`--kit-tab-height`·`--kit-tab-size`·`--kit-tab-current-weight`·`--kit-chip-height`·`--kit-chip-padding`·`--kit-search-bg`·`--kit-search-line`·`--kit-search-padding`·`--kit-metrics-columns`·`--kit-metric-padding`·`--kit-metric-label-size`·`--kit-metric-value-size`·`--kit-metric-last-span` |
 | 대시보드 | `--kit-answer-size`(clamp 32~40)·`--kit-answer-size-wide`(56)·`--kit-trend-up`(완료 초록)·`--kit-trend-down`(오류 빨강)·`--kit-goal-track`·`--kit-goal-fill`·`--kit-metric-bg`·`--kit-metric-radius`(16)·`--kit-chart-height`(200)·`--kit-chart-bar`(무채색 막대)·`--kit-chart-emphasis`(강조 막대, 주 글자색)·`--kit-attention`(손봐야 할 상태 글자색, 오류 빨강)·`--kit-board-aside`(320)·`--kit-board-gap`(72) |
 
 색·글자 크기·간격은 프로젝트 토큰(`--color-*`·`--text-*`·`--space-*`·`--radius-*`)을 먼저 읽는다. 강조색은 `--color-accent` 하나다.
@@ -564,6 +741,8 @@ import { AnswerHead, BarChart, Goal, Metrics, Periods } from './ScreenKitDashboa
 - `carousel`·`zoom-lightbox` — 상세 사진을 넘기거나 키울 때. 사진 장수 표시(`.kit-hero-count`)는 모양만이다.
 - `bottom-sheet` — 설정의 테마·언어 행을 누르면 그 자리에서 고르는 시트.
 - `count-up` — 대시보드 큰 수치가 바뀔 때 숫자를 올리는 움직임이 요청에 있으면.
+- `dropdown-menu`·`select` — 업무 도구의 메뉴가 하위 메뉴·검색·여러 고르기를 요구할 때. 이 패턴의 메뉴(`ChoiceMenu`·`RowMenu`)는 상태 선택·행 메뉴에 필요한 최소(위아래·숫자 키·Esc·바깥 누름·포커스 되돌리기)다.
+- `toast-stack` — 일괄 처리 뒤 "3명에게 메시지를 보냈어요" 같은 알림.
 - `bottom-nav` — 앱 화면의 하단 탭 바. 기본값(60·라벨 12/600·현재 탭 700 + 채운 아이콘)이 이 패턴의 꼴에 맞춰져 있다.
 
 ## 주의사항
@@ -585,3 +764,7 @@ import { AnswerHead, BarChart, Goal, Metrics, Periods } from './ScreenKitDashboa
 - **견본 숫자는 한곳에서 계산한다.** 상세의 합계 = (기본가 + 옵션) × 수량, 대시보드의 합계 = 막대 값의 합, 주문당 금액 = 합계 ÷ 주문 수, 지표의 대기 수 = 표에서 센 수.
 - **보이는 글자와 다른 `aria-label`로 덮지 않는다.** 행·버튼의 이름은 보이는 글자(라벨 + 값, 행동 + 합계)다. 보충이 필요하면 `.kit-sr` 글자를 덧붙인다.
 - **하단 바는 화면의 맨 끝 요소로 둔다.** 뒤에 다른 내용이 오면 sticky가 그 내용 위에 붙는다.
+- **업무 도구는 정상 값을 글자로, 예외만 표시한다.** 모든 행에 "활성" 칩을 달지 않고, 상태·등급·우선순위를 채우지 않는다. 빨강은 화면마다 한 종류의 자리다.
+- **글자 앞에 작은 표식을 두지 않는다.** 우선순위 신호 막대·진행 고리·색 점 없이 글자(긴급만 굵게)다. 이름 첫 글자 원·회사 첫 글자 칸처럼 정보 없는 꾸밈 칸도 두지 않는다 — 행의 닻은 그 행의 실제 값(마감·날짜·수량)이다.
+- **데스크톱 밀도는 `.kit-desk` 안에서만.** 같은 화면에 모바일 앱 부품을 섞으면 그 부품도 36·28로 줄어든다 — 모바일 앱 화면에는 `.kit-desk`를 붙이지 않는다.
+- **옆 패널 뒤에 스크림을 깔지 않는다.** 표는 계속 눌려야 한다. 모달이 필요한 일(삭제 확인)은 `modal-dialog`다.

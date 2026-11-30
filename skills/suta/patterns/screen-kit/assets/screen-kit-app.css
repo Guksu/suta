@@ -115,8 +115,8 @@
   flex: none;
   align-items: center;
   gap: var(--space-1, 4px);
-  min-block-size: 36px;
-  padding: 0 var(--space-4, 16px);
+  min-block-size: var(--kit-chip-height, 36px);
+  padding: 0 var(--kit-chip-padding, var(--space-4, 16px));
   border: 0;
   border-radius: var(--radius-full, 999px);
   background: var(--kit-chip-bg, var(--color-canvas, #f3f3f3));
@@ -171,10 +171,11 @@
   inline-size: calc(100% - var(--_inline) * 2);
   min-block-size: var(--kit-search-height, var(--control-height, 48px));
   margin: var(--space-3, 12px) var(--_inline) 0;
-  padding: 0 var(--space-4, 16px);
+  padding: 0 var(--kit-search-padding, var(--space-4, 16px));
   border: 0;
   border-radius: var(--kit-search-radius, var(--radius-card, 12px));
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--kit-search-bg, var(--color-canvas, #f3f3f3));
+  box-shadow: var(--kit-search-line, none);
   color: var(--color-text-tertiary, #686868);
   font: inherit;
   font-size: var(--text-body, 16px);

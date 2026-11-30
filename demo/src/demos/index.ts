@@ -849,12 +849,12 @@ const reorder = useDragReorder({ onReorder: move })
   {
     slug: 'screen-kit',
     title: '화면 바탕 부품 한 벌',
-    description: '홈·목록·주문 내역·예약·상세·설정·대시보드 화면을 새로 지을 때 먼저 깔 부품. 앱 화면은 굵은 글자 단계·채운 칩 줄·회색 채움 검색칸·사진 분류 줄·둥근 사진 상품 칸·회색 바탕 위 흰 카드·상태 칩과 진행 단계(점이 아니다)·큰 주문 바, 웹은 날짜 띠·시간 칸·입력칸 묶음·요약 패널, 대시보드는 답 머리·목표 막대·지표 칸·상자 없는 표',
+    description: '홈·목록·주문 내역·예약·상세·설정·대시보드·관리 표·작업 목록 화면을 새로 지을 때 먼저 깔 부품. 앱 화면은 굵은 글자 단계·채운 칩 줄·회색 채움 검색칸·사진 분류 줄·둥근 사진 상품 칸·회색 바탕 위 흰 카드·상태 칩과 진행 단계(점이 아니다)·큰 주문 바, 웹은 날짜 띠·시간 칸·입력칸 묶음·요약 패널, 대시보드는 답 머리·목표 막대·지표 칸·상자 없는 표, 데스크톱 업무 도구는 옆 메뉴·상태 탭·데이터 표와 일괄 처리 줄·옆 패널·작업 행과 윤곽선 상태 선택·거르기 옆 칸·마감 칸이 닻인 목록 행',
     titleEn: 'Screen base kit',
-    descriptionEn: 'Parts to lay down first when building a home, list, orders, booking, detail, settings or dashboard screen. App screens get bold type steps, filled chips, a gray search field, a photo category row, rounded-photo product cells, white cards on a gray canvas, status chips and progress steps (no dots) and a big order bar; web forms get a date strip, time slots, stacked fields and a summary panel; dashboards get an answer head, goal bar, metric tiles and a boxless table',
+    descriptionEn: 'Parts to lay down first when building a home, list, orders, booking, detail, settings, dashboard, admin table or task list screen. App screens get bold type steps, filled chips, a gray search field, a photo category row, rounded-photo product cells, white cards on a gray canvas, status chips and progress steps (no dots) and a big order bar; web forms get a date strip, time slots, stacked fields and a summary panel; dashboards get an answer head, goal bar, metric tiles and a boxless table; desktop work tools get a side nav, status tabs, a data table with a bulk bar, a side panel, task rows with outlined status selects, a filter rail and list rows anchored by a deadline tile',
     category: '표면과 스타일',
     usage: `import { NoPhoto, PageHead, PhotoFrame, ProductCell } from './ScreenKit' // screen-kit*.css를 함께 불러온다
-import { listKindOf } from './productList' // 사진 없는 항목이 4개 중 1개를 넘으면 행 목록(kit-list)
+import { listKindOf } from './productList' // 가게 전체 항목으로 한 번 — 사진 없는 항목이 4개 중 1개를 넘으면 행 목록(kit-list), 거른 뒤에도 그 꼴
 import { Icon } from './Icon' // layout-principles 선 아이콘
 
 const MENU = [
