@@ -13,8 +13,8 @@
  *  gradient-text       warn — background-clip: text·bg-clip-text                                            P3
  *  glow-shadow         warn — 유채색이 번지는 바깥 그림자(흐림 8px 이상) — 빛나는 효과로 읽힌다. 포커스 링·안쪽 그림자는 뺀다   층
  *  shadow-variety      warn — 한 파일의 바깥 그림자 값 4종 이상(링·안쪽·투명·토큰 참조는 뺀다)                       층·P10
- *  font-size-variety   warn — 한 파일의 글자 크기 9종 이상(앱 화면 기본 꼴의 8단계까지는 조용하다)              P2·P10
- *  font-weight-variety warn — 굵기 5종 이상(앱 화면 기본 500·600·700·800 네 단계까지는 조용하다)                 P2
+ *  font-size-variety   warn — 한 파일의 글자 크기 9종 이상이고 토큰(12·14·15·16·17·20·24·32·40) 밖 값이 2종 이상 섞임(토큰 사슬 var(--x, var(--text-*, 값))·내부 변수는 값으로 푼다)  P2·P10
+ *  font-weight-variety warn — 굵기 5종 이상(앱 화면 기본 500·600·700·800 네 단계까지는 조용하다, var(--weight-*)는 값으로 푼다)  P2
  *  radius-variety      warn — 모서리 반경 4종 이상이고 토큰(6·8·12·16·24) 밖 값이 섞임(0·원·알약 제외)          P10
  *  spacing-off-scale   warn — 4px 격자 밖 margin·padding·gap. 파일마다 한 번 요약                           P4·P10
  *  centered-text-block warn — 문단(여러 줄 글)의 가운데 정렬                                                P6
@@ -49,7 +49,7 @@
 
 import { cvdPairCheck, CVD_MIN_DISTANCE, CVD_MIN_LIGHTNESS, NORMAL_MIN_DISTANCE } from './cvd.ts'
 import { blank, blankComments, callsOf, codeWithoutComments, cssBlocks, declarationsOf, ignoredLines, lineOf, matchingClose, sortFindings, splitTopLevelCode, type CssBlock, type Finding, type Severity, type Source } from './auditCore.ts'
-import { RADIUS, isOnGrid, nearestSpace, toPx } from './layoutTokens.ts'
+import { RADIUS, TEXT, WEIGHT, isOnGrid, nearestSpace, toPx } from './layoutTokens.ts'
 
 // 결과 형식은 공통 코어(auditCore.ts)가 정본이다 — motion-audit와 결과를 합칠 수 있게 같은 형식을 쓴다
 export type { Finding, Severity } from './auditCore.ts'
@@ -62,6 +62,10 @@ const JSX_FILE = /\.(tsx|jsx)$/i
 const TINY_ERROR_PX = 11
 const MIN_TEXT_PX = 12
 const SIZE_VARIETY = 9
+/** 글자 크기 토큰(px) — 이 값만 쓰면 9종이어도 역할로 고른 단계다 */
+const TEXT_SCALE: number[] = Object.values(TEXT)
+/** 토큰 밖 글자 크기가 이만큼 섞여야 종류 수를 알린다 — 이유 있는 예외 하나(부품의 분류 이름 13px)는 역할로 본다 */
+const SIZE_OFF_SCALE = 2
 const WEIGHT_VARIETY = 5
 const RADIUS_VARIETY = 4
 /** 반경 토큰 — 이 값만 쓰면 다섯 종이어도 역할로 고른 것이다(앱 화면은 꼬리표 6·사진·버튼 12·카드 16, 상세·폼 8, 시트 24) */
@@ -710,6 +714,30 @@ const factsFor = (css: string) =>
     .filter((block) => !/@keyframes/i.test(block.selector) && !/@keyframes/i.test(block.fullSelector))
     .map(factsOf)
 
+/** 글자 크기·굵기 토큰 이름 → 값(--text-body → 16px, --weight-medium → 500). 토큰이 아니면 null */
+const typeTokenOf = (name: string): string | null => {
+  const text = name.match(/^--text-(\w+)$/)?.[1]
+  if (text != null && text in TEXT) return `${TEXT[text as keyof typeof TEXT]}px`
+  const weight = name.match(/^--weight-(\w+)$/)?.[1]
+  if (weight != null && weight in WEIGHT) return String(WEIGHT[weight as keyof typeof WEIGHT])
+  return null
+}
+
+/**
+ * 글자 크기·굵기 값의 변수 사슬 → 값. var(--x, 대체값)은 대체값(unwrapVar), 대체값 없는 var(--x)는
+ * 같은 블록의 정의 → 파일에서 한 가지 값으로만 정의한 변수 → 토큰 이름 순으로 푼다. 끝내 모르면 null — 종류로 세지 않는다.
+ * 부품을 한 파일에 이어 붙이면 --_size 같은 내부 변수가 블록마다 다른 값으로 정의된다 — 파일 전체에서 한 값을 고르면 엉뚱한 크기를 센다
+ */
+const resolveTypeValue = ({ value, own, locals, depth = 0 }: { value: string; own: Map<string, string>; locals: Map<string, string | null>; depth?: number }): string | null => {
+  const raw = unwrapVar(value)
+  const name = raw.match(/^var\(\s*(--[\w-]+)\s*\)$/)?.[1]
+  if (!name) return raw
+  if (depth > 4) return null
+  const defined = own.get(name) ?? locals.get(name)
+  if (defined != null) return resolveTypeValue({ value: defined, own: new Map(), locals, depth: depth + 1 })
+  return typeTokenOf(name)
+}
+
 /** var(--x) 한 겹을 값으로 — 같은 묶음에서 정의한 변수, 없으면 반경 토큰 이름(--radius-card → 12px). 모르면 그대로 */
 const resolveRadiusVar = ({ raw, locals }: { raw: string; locals: Map<string, string> }) => {
   const name = raw.match(/^var\(\s*(--[\w-]+)\s*\)$/)?.[1]
@@ -722,6 +750,14 @@ const resolveRadiusVar = ({ raw, locals }: { raw: string; locals: Map<string, st
 
 const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockFacts[]; boxKeys: Set<string>; tally: Tally; push: Push; remBase: number }) => {
   const locals = new Map(facts.flatMap((fact) => fact.decls.filter((d) => d.prop.startsWith('--')).map((d) => [d.prop, d.value] as const)))
+  // 글자 크기·굵기용 — 파일 안에서 다른 값으로 두 번 이상 정의한 변수는 null(어느 값인지 블록마다 다르다)
+  const typeLocals = new Map<string, string | null>()
+  for (const fact of facts) {
+    for (const d of fact.decls.filter((decl) => decl.prop.startsWith('--'))) {
+      const value = unwrapVar(d.value)
+      typeLocals.set(d.prop, typeLocals.has(d.prop) && typeLocals.get(d.prop) !== value ? null : value)
+    }
+  }
   for (const fact of facts) {
     const { block, decls } = fact
     const hidden = isVisuallyHidden(fact)
@@ -734,6 +770,7 @@ const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockF
     let clipReported = false
     let backdropCounted = false
     const mark = markShapeOf(decls)
+    const own = new Map(decls.filter((d) => d.prop.startsWith('--')).map((d) => [d.prop, d.value] as const))
 
     for (const { prop, value, line } of decls) {
       if (prop === 'font-size') {
@@ -741,7 +778,8 @@ const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockF
         const px = sizePx({ value, remBase })
         if (px != null && !hidden) checkTinyText({ px, line, push })
         if (px != null && input && px < INPUT_ZOOM_PX) push(inputZoomFinding({ line, px }))
-        if (!RESET_VALUES.test(value.trim()) && value.trim() !== '0') remember({ map: tally.sizes, key: lengthKey(value), line })
+        const resolved = resolveTypeValue({ value, own, locals: typeLocals })
+        if (resolved != null && !RESET_VALUES.test(resolved) && resolved !== '0') remember({ map: tally.sizes, key: lengthKey(resolved), line })
       } else if (prop === 'font') {
         const size = value.match(/(?:^|\s)(\d*\.?\d+(?:px|rem))(?=\s*\/|\s)/i)?.[1]
         if (size && !icon) {
@@ -753,8 +791,8 @@ const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockF
       } else if (HEIGHT_PROP.test(prop) && FULL_VIEWPORT.test(value.trim())) {
         if (!dynamicHeights.has(prop)) push(viewportHeightFinding(line))
       } else if (prop === 'font-weight') {
-        const raw = unwrapVar(value).toLowerCase()
-        if (!RESET_VALUES.test(raw) && !/^(bolder|lighter)$/.test(raw)) remember({ map: tally.weights, key: String(WEIGHT_NAMES[raw] ?? raw), line })
+        const raw = resolveTypeValue({ value, own, locals: typeLocals })?.toLowerCase()
+        if (raw != null && !RESET_VALUES.test(raw) && !/^(bolder|lighter)$/.test(raw)) remember({ map: tally.weights, key: String(WEIGHT_NAMES[raw] ?? raw), line })
       } else if (RADIUS_PROP.test(prop)) {
         // 알약·원(반경이 높이의 절반 이상)은 '완전 둥근 것'이다 — 높이 36의 반경 18, 배지 24의 반경 12
         if (art || mark.pill) continue
@@ -1182,8 +1220,12 @@ const summarizeTally = ({ tally, push }: { tally: Tally; push: Push }) => {
   const linesOf = (map: Map<string, number[]>) => allLines([...map.values()].flat())
   const firstLine = (map: Map<string, number[]>) => linesOf(map)[0]
   const list = (map: Map<string, number[]>) => [...map.keys()].join('·')
-  if (tally.sizes.size >= SIZE_VARIETY) {
-    push({ line: firstLine(tally.sizes), lines: linesOf(tally.sizes), rule: 'font-size-variety', severity: 'warn', message: `글자 크기 ${tally.sizes.size}종(${list(tally.sizes)}) — 한 화면은 역할 수만큼, 많아도 8단계`, fix: '--text-* 토큰(12·14·15·16·17·20·24·32·40px)에서 역할로 고른다. 눈대중 값(13·18·22px)을 토큰으로 모은다 (P2·P10)' })
+  // 토큰 단계만 쓰면 역할로 고른 것이다 — 토큰 밖 값(눈대중 13·18·22px)이 둘 이상 섞여 9종 이상일 때만 알린다. 값을 모르는 종류(clamp 등)는 종류로만 센다
+  const offSizes = [...tally.sizes.keys()].map((key) => toPx(key)).filter((px): px is number => px != null && !TEXT_SCALE.includes(px))
+  if (tally.sizes.size >= SIZE_VARIETY && offSizes.length >= SIZE_OFF_SCALE) {
+    const nearestSize = (px: number) => TEXT_SCALE.reduce((best, step) => (Math.abs(step - px) < Math.abs(best - px) ? step : best))
+    const examples = offSizes.slice(0, 3).map((px) => `${formatPx(px)} → ${formatPx(nearestSize(px))}`)
+    push({ line: firstLine(tally.sizes), lines: linesOf(tally.sizes), rule: 'font-size-variety', severity: 'warn', message: `글자 크기 ${tally.sizes.size}종(${list(tally.sizes)}) — 토큰 밖 ${offSizes.map(formatPx).join('·')}이 섞여 단계가 역할보다 많다`, fix: `--text-* 토큰(${TEXT_SCALE.join('·')}px)에서 역할로 고른다 — ${examples.join(', ')} (P2·P10)` })
   }
   if (tally.weights.size >= WEIGHT_VARIETY) {
     push({ line: firstLine(tally.weights), lines: linesOf(tally.weights), rule: 'font-weight-variety', severity: 'warn', message: `굵기 ${tally.weights.size}종(${list(tally.weights)}) — 한 화면에 4종이면 충분하다`, fix: '앱 화면은 500·600·700·800 네 단계(--weight-medium·semibold·bold·extrabold), 긴 글 본문만 400. 한 화면에 4종까지 (P2)' })

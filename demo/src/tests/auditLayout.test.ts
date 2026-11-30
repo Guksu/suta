@@ -197,8 +197,8 @@ describe('auditLayout — 강조와 효과 (effect-overuse·gradient-text)', () 
 })
 
 describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing 척도)', () => {
-  it('글자 크기 9종 이상, 굵기 5종 이상, 토큰 밖 값이 섞인 반경 4종 이상(0·50%·알약 제외)이면 파일마다 한 번 warn — 앱 화면의 기본 꼴은 글자 8단계(12·14·15·16·17·20·24·40)·굵기 4단계(500·600·700·800)다', () => {
-    const sizes = [12, 13, 14, 15, 16, 17, 20, 24, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+  it('토큰 밖 값이 둘 이상 섞인 글자 크기 9종 이상, 굵기 5종 이상, 토큰 밖 값이 섞인 반경 4종 이상(0·50%·알약 제외)이면 파일마다 한 번 warn — 앱 화면의 기본 꼴은 글자 8단계(12·13·14·15·16·17·20·24)·굵기 4단계(500·600·700·800)다', () => {
+    const sizes = [12, 13, 14, 15, 16, 18, 20, 24, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`)
     const weights = [400, 500, 600, 700, 800].map((w, i) => `.w${i} { font-weight: ${w}; }`)
     const radii = ['4px', '8px', '12px', '16px', '50%', '999px', '0'].map((r, i) => `.r${i} { border-radius: ${r}; }`)
     const found = rules(audit('a.css', [...sizes, ...weights, ...radii].join('\n')))
@@ -262,6 +262,73 @@ describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing
     expect(audit('a.css', text).find((f) => f.rule === 'spacing-off-scale')?.lines).toEqual([1, 3])
     const sizes = [12, 13, 14, 15, 16, 18, 20, 24, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`).join('\n')
     expect(audit('b.css', sizes).find((f) => f.rule === 'font-size-variety')?.lines).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+  })
+
+  it('글자 크기 토큰(12·14·15·16·17·20·24·32·40)만 쓰거나 토큰 밖 값이 하나뿐이면 9종이어도 조용하다 — 부품의 분류 이름 13처럼 이유 있는 예외 하나는 역할로 본다', () => {
+    const tokens = [12, 14, 15, 16, 17, 20, 24, 32, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+    expect(rules(audit('a.css', tokens.join('\n')))).not.toContain('font-size-variety')
+    const oneOff = [12, 13, 14, 15, 16, 17, 20, 24, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+    expect(rules(audit('b.css', oneOff.join('\n')))).not.toContain('font-size-variety')
+  })
+
+  it('글자 크기를 아무렇게나 쓴 화면은 여전히 잡는다 — 메시지는 토큰 밖 값을, 고칠 방법은 가까운 토큰을 든다', () => {
+    // fidelity-pilot 일반 조건 빵집 픽업 화면의 글자 크기 12종
+    const sizes = [20, 17, 11, 14, 44, 15, 48, 12, 72, 18, 13, 16].map((px, i) => `.s${i} { font-size: ${px}px; }`).join('\n')
+    const finding = audit('a.css', sizes).find((f) => f.rule === 'font-size-variety')
+    expect(finding?.message).toContain('12종')
+    expect(finding?.message).toContain('토큰 밖 11px·44px·48px·72px·18px·13px')
+    expect(finding?.fix).toContain('11px → 12px')
+    expect(finding?.fix).toContain('44px → 40px')
+    expect(finding?.fix).toContain('12·14·15·16·17·20·24·32·40')
+    // Tailwind 기본 크기 열 가지 — 18·30·36·48·60이 토큰 밖
+    const tw = `const P = () => (\n  <div>\n${['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'].map((s) => `    <p className="text-${s}">국수</p>`).join('\n')}\n  </div>\n)`
+    expect(rules(audit('P.tsx', tw))).toContain('font-size-variety')
+  })
+
+  it('대체값 없는 토큰 참조(var(--text-body)·var(--weight-medium))는 그 토큰 값으로 센다 — 16px·500과 같은 종류다', () => {
+    const sizes = [11, 13, 14, 15, 16, 17, 18, 20].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+    const weights = [400, 500, 600, 700].map((w, i) => `.w${i} { font-weight: ${w}; }`)
+    const css = [...sizes, ...weights, '.t { font-size: var(--text-body); font-weight: var(--weight-medium); }'].join('\n')
+    const found = rules(audit('a.css', css))
+    expect(found).not.toContain('font-size-variety')
+    expect(found).not.toContain('font-weight-variety')
+  })
+
+  it('같은 블록에서 정의한 내부 변수(var(--_size))는 그 정의를 따라 값으로 센다 — 넓은 화면의 다시 정의는 같은 자리의 값이라 따로 세지 않는다', () => {
+    const sizes = [11, 13, 14, 15, 16, 17, 18, 24].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+    const css = [
+      ...sizes,
+      '.kit-title { --_size: var(--kit-title-size, var(--text-title, 24px)); font-size: var(--_size); }',
+      '@media (min-width: 768px) { .kit-title { --_size: var(--kit-title-size-wide, var(--text-hero, 40px)); } }',
+      '.answer { --_size: var(--kit-answer-size-wide, 56px); }',
+    ].join('\n')
+    expect(rules(audit('a.css', css))).not.toContain('font-size-variety')
+  })
+
+  it('값을 알 수 없는 변수(대체값도 정의도 없는 var(--x))는 종류로 세지 않는다', () => {
+    const sizes = [11, 13, 14, 15, 16, 17, 18, 20].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+    const weights = [400, 500, 600, 700].map((w, i) => `.w${i} { font-weight: ${w}; }`)
+    const css = [...sizes, ...weights, '.u { font-size: var(--project-size); font-weight: var(--project-weight); }'].join('\n')
+    const found = rules(audit('a.css', css))
+    expect(found).not.toContain('font-size-variety')
+    expect(found).not.toContain('font-weight-variety')
+  })
+
+  it('SKILL.md가 시킨 대로 토큰 두 파일과 화면 바탕 부품을 한 파일에 이어 붙여도 글자 크기·굵기 종류 warn이 없다 — 0.26.0 시험 실행', () => {
+    const patterns = resolve(process.cwd(), '../skills/suta/patterns')
+    const read = (path: string) => readFileSync(join(patterns, path), 'utf8')
+    const base = ['layout-principles/assets/layout-tokens.css', 'motion-principles/assets/motion-tokens.css', 'screen-kit/assets/screen-kit.css', 'screen-kit/assets/screen-kit-app.css'].map(read)
+    const screens = {
+      list: ['screen-kit/assets/screen-kit-list.css', 'bottom-nav/assets/bottom-nav.css'],
+      detail: ['screen-kit/assets/screen-kit-detail.css'],
+      settings: ['screen-kit/assets/screen-kit-settings.css', 'bottom-nav/assets/bottom-nav.css'],
+      dashboard: ['screen-kit/assets/screen-kit-dashboard.css'],
+      form: ['screen-kit/assets/screen-kit-form.css'],
+    }
+    for (const [screen, files] of Object.entries(screens)) {
+      const found = audit(`${screen}.css`, [...base, ...files.map(read)].join('\n')).filter((f) => /^font-(size|weight)-variety$/.test(f.rule))
+      expect({ screen, found: found.map((f) => f.message) }).toEqual({ screen, found: [] })
+    }
   })
 
   it('Tailwind 간격의 반 단계(1.5·2.5)와 임의값도 척도 밖으로 센다', () => {

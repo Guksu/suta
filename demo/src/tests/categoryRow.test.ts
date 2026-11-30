@@ -1,4 +1,6 @@
-import { categoryLabelEm, categoryRowGap, categoryRowKind, CATEGORY_LABEL_MAX_EM, CATEGORY_MAX_COUNT } from '@skills/screen-kit/assets/categoryRow'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { categoryLabelEm, categoryRowGap, categoryRowKind, fitCategoryRow, CATEGORY_LABEL_MAX_EM, CATEGORY_MAX_COUNT } from '@skills/screen-kit/assets/categoryRow'
 
 /* 사진 분류 줄을 쓸지, 채운 칩 줄로 그릴지 — 받은 사진·이름 길이·분류 수로 정한다.
  * 이름 폭은 13px 글자가 66px 칸에 한 줄로 드는지를 글자 수로 어림한다(굵게 고른 상태 기준). */
@@ -106,5 +108,83 @@ describe('categoryRowGap — 끝 칸이 반쯤 보이게 하는 간격', () => {
     const fraction = visibleFraction({ available: 330, cell: 80, gap })
     expect(fraction).toBeGreaterThanOrEqual(0.3)
     expect(fraction).toBeLessThanOrEqual(0.7)
+  })
+})
+
+/* ---------------- JS 없이 — 목록 CSS의 폭 구간 간격 ----------------
+ * fitCategoryRow가 붙지 않은 화면(모델이 CSS만 옮긴 단독 HTML)도 끝 칸이 손톱만큼만 보이지 않게,
+ * 목록 CSS가 화면 틀(kit) 폭 구간마다 categoryRowGap과 같은 식으로 간격을 정한다. 구간은 앱 여백 20(앞 끝 16) 기준이다. */
+describe('사진 분류 줄 CSS — JS 없이도 끝 칸이 반쯤 걸친다', () => {
+  const css = readFileSync(resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets/screen-kit-list.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  // @container kit (min-width: Apx) and (max-width: Bpx) { .kit-categories:has(> :nth-child(K)) { --_kit-category-shown: N; } }
+  const bands = [...css.matchAll(/@container kit \(min-width: (\d+)px\) and \(max-width: (\d+)px\) \{\s*\.kit-categories:has\(> :nth-child\((\d+)\)\) \{\s*--_kit-category-shown: (\d+);/g)].map((m) => ({ min: +m[1], max: +m[2], guard: +m[3], shown: +m[4] }))
+  const EDGE = 16
+  const CELL = 66
+  /** CSS가 그리는 간격 — 구간 안이고 칸이 guard개 이상이면 clamp(2, (A - 33) / n - 66, 24), 아니면 2 */
+  const cssGap = ({ width, count }: { width: number; count: number }) => {
+    const band = bands.find((b) => width >= b.min && width <= b.max && count >= b.guard)
+    if (!band) return 2
+    return Math.min(24, Math.max(2, (width - EDGE - CELL / 2) / band.shown - CELL))
+  }
+  const lastVisible = ({ width, count, gap }: { width: number; count: number; gap: number }) => {
+    const shown = Array.from({ length: count }, (_, i) => EDGE + i * (CELL + gap)).map((left) => Math.max(0, Math.min(CELL, width - left)))
+    return shown.filter((px) => px > 0 && px < CELL)
+  }
+
+  it('폭 구간 규칙이 있고 간격은 그 구간의 칸 수로 계산한다(JS가 붙으면 그 값이 앞선다)', () => {
+    expect(bands.length).toBeGreaterThanOrEqual(6)
+    expect(css).toMatch(/gap: var\(--_kit-category-fit-gap, var\(--_kit-category-band-gap, /)
+    expect(css).toMatch(/--_kit-category-band-gap: clamp\(/)
+  })
+
+  it('분류가 많으면 320~720 모든 폭에서 categoryRowGap과 같은 간격이다', () => {
+    for (let width = 300; width <= 720; width += 1) {
+      const js = categoryRowGap({ available: width - EDGE, count: 11 })
+      expect({ width, gap: Math.round(cssGap({ width, count: 11 }) * 10) / 10 }).toEqual({ width, gap: js })
+    }
+  })
+
+  it('승인된 꼴 그대로 — 390·320 폭은 간격 2(390에서 여섯째 34px, 320에서 다섯째 32px 걸침)', () => {
+    expect(cssGap({ width: 390, count: 7 })).toBe(2)
+    expect(cssGap({ width: 320, count: 7 })).toBe(2)
+    expect(lastVisible({ width: 390, count: 7, gap: 2 })).toEqual([34])
+    expect(lastVisible({ width: 320, count: 7, gap: 2 })).toEqual([32])
+  })
+
+  it('360 폭의 반찬 가게(칸 일곱) — 여섯째 칸이 4px만 보이던 것을 다섯째 칸이 반쯤 걸치게', () => {
+    expect(lastVisible({ width: 360, count: 7, gap: 2 })).toEqual([4])
+    const gap = cssGap({ width: 360, count: 7 })
+    expect(gap).toBeCloseTo(11.75)
+    const partial = lastVisible({ width: 360, count: 7, gap })
+    expect(partial).toHaveLength(1)
+    expect(partial[0]).toBeCloseTo(CELL / 2, 0)
+  })
+
+  it('칸이 다 들어가는 줄은 간격 2 그대로다 — 넘길 것이 없는데 벌려 넘치게 하지 않는다', () => {
+    for (let width = 320; width <= 720; width += 1) {
+      for (let count = 2; count <= 11; count += 1) {
+        if (count * CELL + (count - 1) * 2 <= width - EDGE) expect({ width, count, gap: cssGap({ width, count }) }).toEqual({ width, count, gap: 2 })
+      }
+    }
+  })
+})
+
+describe('fitCategoryRow — 칸을 나중에 그리는 줄', () => {
+  it('칸이 없을 때 붙여도, 칸을 그린 뒤(innerHTML·appendChild)에 간격을 다시 맞춘다 — 단독 HTML은 분류 칸을 JS로 그린다', async () => {
+    const row = document.createElement('div')
+    row.className = 'kit-categories'
+    document.body.append(row)
+    const detach = fitCategoryRow(row)
+    expect(row.style.getPropertyValue('--_kit-category-fit-gap')).toBe('')
+    row.innerHTML = '<button class="kit-category">전체</button><button class="kit-category">국수</button>'
+    await new Promise((done) => setTimeout(done, 0))
+    // jsdom은 폭이 0이라 맞출 것이 없어 기본 간격 2
+    expect(row.style.getPropertyValue('--_kit-category-fit-gap')).toBe('2px')
+    detach()
+    expect(row.style.getPropertyValue('--_kit-category-fit-gap')).toBe('')
+    row.innerHTML = '<button class="kit-category">만두</button>'
+    await new Promise((done) => setTimeout(done, 0))
+    expect(row.style.getPropertyValue('--_kit-category-fit-gap')).toBe('')
+    row.remove()
   })
 })

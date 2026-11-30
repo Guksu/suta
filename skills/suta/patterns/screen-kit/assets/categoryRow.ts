@@ -87,8 +87,14 @@ export const categoryRowGap = ({
   return Math.round(Math.min(maxGap, Math.max(minGap, gap)) * 10) / 10
 }
 
-/** 사진 분류 줄(.kit-categories)에 붙인다 — 폭이 바뀔 때마다 끝 칸 간격을 맞추고(--_kit-category-fit-gap),
- * 키보드로 옮긴 칸이 줄 끝에 걸려 있으면 줄을 넘겨 칸 전체를 보인다. 떼는 함수를 돌려준다. JS가 없으면 기본 간격(2)이다 */
+/** 사진 분류 줄(.kit-categories)에 붙인다 — 폭이 바뀌거나 칸을 다시 그릴 때마다 끝 칸 간격을 맞추고(--_kit-category-fit-gap),
+ * 키보드로 옮긴 칸이 줄 끝에 걸려 있으면 줄을 넘겨 칸 전체를 보인다. 떼는 함수를 돌려준다.
+ * JS가 없으면 목록 CSS의 폭 구간 규칙이 같은 식으로 어림한다(구간 밖은 기본 간격 2).
+ *
+ * 순수 JS(타입 표기만 벗겨 categoryRow.js로 둔다):
+ *   import { fitCategoryRow } from './categoryRow.js'
+ *   for (const row of document.querySelectorAll('.kit-categories')) fitCategoryRow(row)
+ * 칸을 JS로 나중에 그려도 된다 — 줄의 자식이 바뀌면 다시 잰다 */
 export const fitCategoryRow = (row: HTMLElement): (() => void) => {
   const update = () => {
     const cells = row.querySelectorAll<HTMLElement>('.kit-category')
@@ -109,10 +115,14 @@ export const fitCategoryRow = (row: HTMLElement): (() => void) => {
   }
   const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
   observer?.observe(row)
+  // 단독 HTML은 분류 칸을 데이터에서 JS로 그린다 — 칸이 없을 때 붙이면 폭이 바뀌기 전까지 간격을 맞추지 못한다
+  const cellsChanged = typeof MutationObserver === 'undefined' ? null : new MutationObserver(update)
+  cellsChanged?.observe(row, { childList: true })
   update()
   row.addEventListener('focusin', reveal)
   return () => {
     observer?.disconnect()
+    cellsChanged?.disconnect()
     row.removeEventListener('focusin', reveal)
     row.style.removeProperty('--_kit-category-fit-gap')
   }
