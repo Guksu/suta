@@ -121,6 +121,7 @@ type ProductCellProps = {
   tags?: ReactNode[]
   /** PhotoFrame. 이름이 바로 아래 글자로 있으니 alt=""로 둔다 */
   media: ReactNode
+  /** 사진 위 알약 "품절" 하나. 같은 사실을 note·tags에 다시 쓰지 않는다 — 거기에는 다시 파는 때·품절 사유만 */
   soldOut?: boolean
   /** 담기 — 없으면 버튼을 두지 않는다 */
   onAdd?: () => void

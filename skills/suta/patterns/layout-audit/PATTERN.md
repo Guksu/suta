@@ -76,8 +76,8 @@ console.log(formatFindings(findings))
 | `gradient-text` | warn · 취향 | `background-clip: text`·`bg-clip-text` | P3 |
 | `glow-shadow` | warn · 취향 | 유채색이 번지는 바깥 그림자 — `box-shadow`·그림자 변수(`--*shadow*`)·`filter: drop-shadow()`의 흐림 8px 이상 + 채도(OKLCH) 0.08 이상, Tailwind `shadow-blue-500/50`·`shadow-[…]`. 높이가 아니라 빛나는 효과로 읽힌다. 포커스 링(흐림 0)·안쪽 그림자·투명한 시작 상태·푸른 회색 그림자는 뺀다 | `elevation.md` |
 | `shadow-variety` | warn · 취향 | 한 파일의 바깥 그림자 값 4종 이상 — `box-shadow`와 그림자 변수 정의에서 센다. 링·안쪽 그림자·투명한 시작 상태·토큰 참조(`var(--shadow-raised)`)는 뺀다. 그림자는 세 단계다 | `elevation.md`·P10 |
-| `font-size-variety` | warn · 취향 | 한 파일의 글자 크기 9종 이상. 앱 화면의 기본 꼴은 토큰 8단계(12·14·15·16·17·20·24·40)를 쓴다 — 그 안에서는 조용하다 | P2·P10 |
-| `font-weight-variety` | warn · 취향 | 굵기 5종 이상. 앱 화면의 기본 꼴은 500·600·700·800 네 단계다(2026-11-30 승인 — 400·600·700 세 단계만 쓴 화면은 "탁하다"고 거절됐다) | P2 |
+| `font-size-variety` | warn · 취향 | 한 파일의 글자 크기 9종 이상이고 그중 토큰(12·14·15·16·17·20·24·32·40) 밖 값이 2종 이상. 토큰 값만 쓰거나 토큰 밖 값이 하나뿐이면(`screen-kit` 분류 이름 13) 조용하다 — 부품 파일을 한 파일에 이어 붙여도 나지 않는다. 토큰 사슬(`var(--x, var(--text-body, 16px))`)·대체값 없는 토큰 참조(`var(--text-body)`)·같은 블록의 내부 변수(`--_size`)는 값으로 풀고, 값을 알 수 없는 변수는 세지 않는다 | P2·P10 |
+| `font-weight-variety` | warn · 취향 | 굵기 5종 이상. 앱 화면의 기본 꼴은 500·600·700·800 네 단계다(2026-11-30 승인 — 400·600·700 세 단계만 쓴 화면은 "탁하다"고 거절됐다). `var(--weight-medium)`처럼 토큰을 거친 값은 그 값으로 센다 | P2 |
 | `radius-variety` | warn · 취향 | 모서리 반경 4종 이상이고 그중 토큰(6·8·12·16·24) 밖 값이 있을 때. 토큰 값만 쓰면 다섯 종이어도 조용하다(앱 화면 6·12·16, 상세·폼 8, 시트 24). 0·원(50%)·알약(999px)·반경이 짧은 변의 절반 이상인 알약 모양(높이 36의 18)·`inherit`·`calc()` 파생값은 뺀다. 반경 토큰 이름(`var(--radius-card)`)과 같은 파일에서 정의한 변수는 값으로 읽는다. 고칠 방법은 가까운 토큰(10px → 8px)이다 | P10 |
 | `spacing-off-scale` | warn · 취향 | 4px 격자 밖 margin·padding·gap(1·2px 선 두께는 허용). 파일마다 한 번 요약하고 가까운 척도를 제안한다 | P4·P10 |
 | `centered-text-block` | warn · 취향 | 문단의 가운데 정렬 — CSS는 문단·설명류 선택자, JSX·HTML은 `text-center` 안에서 글자로 적힌 부분이 40자 이상인 `<p>`(`{설명}` 같은 식은 길이를 몰라 세지 않는다) | P6 |

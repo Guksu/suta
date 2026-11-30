@@ -206,7 +206,8 @@
 }
 
 .kit-day:disabled .kit-day-date {
-  font-weight: var(--weight-regular, 400);
+  /* 굵기는 앱 부품과 같은 네 단계(500~800) 안에서 — 400을 더하면 앱 부품과 한 화면에 이어 붙였을 때 5종이 된다 */
+  font-weight: var(--weight-medium, 500);
   text-decoration: line-through;
 }
 
@@ -402,7 +403,7 @@
 /* 아직 고르지 않았을 때의 답 자리 — 같은 자리·작은 글자로 할 일을 적는다 */
 .kit-summary-answer[data-empty] {
   font-size: var(--text-body, 16px);
-  font-weight: var(--weight-regular, 400);
+  font-weight: var(--weight-medium, 500);
   letter-spacing: 0;
   color: var(--color-text-tertiary, #686868);
 }

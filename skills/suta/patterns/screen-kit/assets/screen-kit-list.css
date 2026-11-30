@@ -20,6 +20,7 @@
  *     <ul class="kit-tags"><li class="kit-tag">멸치 육수</li><li class="kit-tag">곱빼기 가능</li></ul>
  *   </li>
  * 짧은 특징(멸치 육수·곱빼기 가능·다시 파는 날)은 꼬리표, 서둘러야 할 사실(얼마 안 남음·품절 사유)은 보조 줄 하나다.
+ * 품절은 사진 위 알약 하나로 적는다 — 보조 줄·꼬리표에 "품절"·"오늘 품절"을 다시 쓰지 않고, 알약에 없는 정보(다시 파는 때·품절 사유)만 둔다.
  * 정렬·순위에 쓰라고 받은 숫자(주문 수·후기 수)를 칸마다 "주문 412 · 후기 186" 줄로 더하지 않는다 — 보이라고 한 항목만 칸에 둔다.
  * 담은 수는 담기 버튼의 개수 배지로 보인다. 배지 숫자는 버튼 이름 안에 낱말로 둔다(aria-label로 덮으면 보이는 숫자와 이름이 어긋난다).
  * 담은 것이 있으면 화면 끝에 하단 주문 바(바탕의 .kit-actionbar, "2개 · 14,500원 주문하기")를 둔다. */
@@ -32,8 +33,14 @@
  * 이 줄 대신 채운 칩 줄(.kit-chips)로 그리고 정렬은 글자 버튼(.kit-list-sort)으로 내린다.
  * 고른 분류는 채우지 않는다 — 사진 둘레 2px 고리 + 굵은 이름. 아래 정렬 칩 줄이 채운 고름이라 검정 채움은 한 줄에만 남는다.
  * 두 줄로 접지 않는다. 칸 폭은 고정이고, 넘치면 끝 칸이 반쯤 잘려 보인다 — 그것이 넘길 수 있다는 표시다.
- * 390 폭은 간격 2로 여섯째 칸이 반쯤 걸친다. 다른 폭에서는 fitCategoryRow(categoryRow.ts)가 간격을 조금 벌려 맞추고,
- * 키보드로 걸친 칸에 가면 줄을 넘겨 칸 전체를 보인다(브라우저는 반쯤 보이는 칸에 포커스가 가도 넘기지 않는다).
+ * 390 폭은 간격 2로 여섯째 칸이 반쯤 걸친다. 다른 폭은 아래 폭 구간 규칙(CSS만)이 간격을 조금 벌려 끝 칸을 반쯤 걸치게 한다.
+ * categoryRow.ts(의존성 0)도 함께 복사해 줄마다 fitCategoryRow를 붙인다 — 간격을 줄 폭에 꼭 맞추고, 키보드로 걸친 칸에 가면
+ * 줄을 넘겨 칸 전체를 보인다(브라우저는 반쯤 보이는 칸에 포커스가 가도 넘기지 않는다 — CSS로는 안 된다). 순수 JS면 타입 표기만 벗긴다:
+ *   <script type="module">
+ *     import { fitCategoryRow } from './categoryRow.js'
+ *     for (const row of document.querySelectorAll('.kit-categories')) fitCategoryRow(row)
+ *   </script>
+ * 칸을 JS로 나중에 그려도 된다(줄의 자식이 바뀌면 다시 잰다). React는 ScreenKitApp.tsx의 CategoryRow가 붙인다.
  *
  *   <div class="kit-categories" role="group" aria-label="메뉴 분류">
  *     <button type="button" class="kit-category" aria-pressed="true">
@@ -52,9 +59,14 @@
   /* 첫 사진 원의 왼쪽이 본문 왼쪽 선에 오게 — 칸(66)이 원(58)보다 4씩 넓다 */
   --_edge: calc(var(--_inline) - (var(--kit-category-width, 66px) - var(--kit-category-size, 58px)) / 2);
 
+  /* JS 없이 쓰는 간격 — 아래 폭 구간 규칙이 다 보이는 칸 수(--_kit-category-shown)를 정하면 "그 칸들 + 반쯤 걸친 칸 하나"가 되는 간격.
+   * categoryRowGap(categoryRow.ts)과 같은 식이다. 100%는 줄의 안쪽 폭(앞뒤 여백을 뺀 폭)이라 + 앞 여백이 보이는 폭이다.
+   * 구간 규칙이 없는 폭이면 칸 수가 정해지지 않아 이 값은 버려지고 기본 간격이 쓰인다 */
+  --_kit-category-band-gap: clamp(var(--kit-category-gap, 2px), calc((100% + var(--_edge) - var(--kit-category-width, 66px) / 2) / var(--_kit-category-shown) - var(--kit-category-width, 66px)), 24px);
+
   display: flex;
-  /* 기본 2. fitCategoryRow(categoryRow.ts)가 있으면 끝 칸이 반쯤 보이게 줄 폭마다 조금 벌린다(_fit) */
-  gap: var(--_kit-category-fit-gap, var(--kit-category-gap, 2px));
+  /* 기본 2(390 폭은 이대로 여섯째 칸이 반쯤 걸친다). 다른 폭은 아래 구간 규칙이, fitCategoryRow(categoryRow.ts)가 붙으면 그 값(_fit)이 앞선다 */
+  gap: var(--_kit-category-fit-gap, var(--_kit-category-band-gap, var(--kit-category-gap, 2px)));
   margin: 0;
   /* 위 12 + 칸 안 8 — 고른 칸의 고리(사진 밖 4)와 포커스 링이 넘기는 줄에 잘리지 않는 높이 */
   padding: var(--space-3, 12px) var(--_edge) var(--space-1, 4px);
@@ -68,6 +80,52 @@
 
 .kit-categories::-webkit-scrollbar {
   display: none;
+}
+
+/* JS 없이도 끝 칸이 손톱만큼만 보이지 않게 — 화면 틀(kit) 폭 구간마다 다 보이는 칸 수를 정한다(앱 여백 20, 앞 끝 16 기준).
+ * 구간 밖(390 등)은 기본 간격 2로 끝 칸이 이미 반쯤 걸친다. 칸이 "다 보이는 칸 + 2"개보다 적으면(다 들어가거나 거의 다 보이면) 벌리지 않는다.
+ * 360 폭·칸 일곱: 간격 2면 여섯째 칸이 4px만 보인다 → 이 규칙으로 간격 11.75, 다섯째 칸이 반쯤 걸친다.
+ * 칸 폭(--kit-category-width)을 바꾸면 구간이 어긋난다 — 그때는 fitCategoryRow를 붙인다 */
+@container kit (min-width: 263px) and (max-width: 311px) {
+  .kit-categories:has(> :nth-child(5)) {
+    --_kit-category-shown: 3;
+  }
+}
+
+@container kit (min-width: 331px) and (max-width: 379px) {
+  .kit-categories:has(> :nth-child(6)) {
+    --_kit-category-shown: 4;
+  }
+}
+
+@container kit (min-width: 399px) and (max-width: 447px) {
+  .kit-categories:has(> :nth-child(7)) {
+    --_kit-category-shown: 5;
+  }
+}
+
+@container kit (min-width: 467px) and (max-width: 515px) {
+  .kit-categories:has(> :nth-child(8)) {
+    --_kit-category-shown: 6;
+  }
+}
+
+@container kit (min-width: 535px) and (max-width: 583px) {
+  .kit-categories:has(> :nth-child(9)) {
+    --_kit-category-shown: 7;
+  }
+}
+
+@container kit (min-width: 603px) and (max-width: 651px) {
+  .kit-categories:has(> :nth-child(10)) {
+    --_kit-category-shown: 8;
+  }
+}
+
+@container kit (min-width: 671px) and (max-width: 719px) {
+  .kit-categories:has(> :nth-child(11)) {
+    --_kit-category-shown: 9;
+  }
 }
 
 /* 칸 하나가 버튼 하나 — 66×96, 누르는 영역은 칸 전체 */
@@ -378,7 +436,7 @@
 }
 
 /* 품절 — 같은 자리·같은 규격. 사진만 흐리게 + 사진 가운데 채운 알약 "품절", 글자는 옅은 글자색(흰 면 5.6:1이라 대비는 지킨다).
- * 다시 파는 날은 꼬리표로 적는다(내일 다시 팔아요) */
+ * 품절은 사진 위 알약 하나로 적는다 — 보조 줄·꼬리표에 "품절"·"오늘 품절"을 다시 쓰지 않고, 알약에 없는 정보(다시 파는 때·품절 사유)만 둔다. */
 .kit-cell-soldout .kit-frame {
   opacity: 0.45;
 }

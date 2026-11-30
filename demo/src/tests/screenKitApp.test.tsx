@@ -79,6 +79,23 @@ describe('SearchField — 회색 채움 검색칸', () => {
   })
 })
 
+describe('검색칸 CSS — 입력칸이 칸 높이 전체를 채운다', () => {
+  const rule = (selector: string) => {
+    const css = readFileSync(resolve(assetsDir, 'screen-kit-app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    return css.match(new RegExp(`^${selector.replace(/[.]/g, '\\.')} \\{[^}]*\\}`, 'm'))?.[0] ?? ''
+  }
+
+  it('입력칸은 퍼센트 높이가 아니라 늘이기(align-self: stretch)로 칸(48)을 채운다 — 부모에 min-block-size만 있으면 100%가 풀리지 않아 높이 20이 된다', () => {
+    const input = rule('.kit-search-input')
+    expect(input).toMatch(/align-self: stretch;/)
+    expect(input).not.toMatch(/(block-size|height): 100%/)
+    // 칸 높이는 바깥(label·form·div 어느 것이든)의 min-block-size 48이고, 돋보기는 가운데에 선다
+    const box = rule('.kit-search')
+    expect(box).toMatch(/min-block-size: var\(--kit-search-height, var\(--control-height, 48px\)\);/)
+    expect(box).toMatch(/align-items: center;/)
+  })
+})
+
 describe('CategoryRow — 사진 분류 줄', () => {
   const options = [
     { value: 'all', label: '전체', icon: <svg data-testid="all-icon" /> },
@@ -366,6 +383,26 @@ describe('앱 화면 CSS — 승인된 꼴의 값', () => {
     expect(read('screen-kit.css')).toMatch(/\.kit-head-title\s*\{[^}]*font-weight:\s*var\(--weight-extrabold,\s*800\)/)
     expect(read('screen-kit-app.css')).toMatch(/\.kit-block-title\s*\{[^}]*font-weight:\s*var\(--weight-extrabold,\s*800\)/)
     expect(read('screen-kit-list.css')).toMatch(/\.kit-cell-price\s*\{[^}]*font-weight:\s*var\(--weight-extrabold,\s*800\)/)
+  })
+})
+
+describe('부품 문서 — 0.26.0 시험 실행에서 빠진 것', () => {
+  const skill = resolve(process.cwd(), '../skills/suta')
+  const readSkill = (path: string) => readFileSync(resolve(skill, path), 'utf8')
+
+  it('분류 줄 코어(categoryRow.ts)를 진입 문서의 파일 대응과 목록 CSS 주석이 이름으로 가리키고, 목록 CSS 주석에 순수 JS로 붙이는 법이 있다', () => {
+    const fileLine = readSkill('SKILL.md').split('\n').find((line) => line.includes('screen-kit-list.css') && line.includes('모든 화면')) ?? ''
+    expect(fileLine).toContain('categoryRow.ts')
+    const list = readSkill('patterns/screen-kit/assets/screen-kit-list.css')
+    expect(list).toMatch(/import \{ fitCategoryRow \} from '\.\/categoryRow\.js'/)
+    expect(list).toMatch(/fitCategoryRow\(row\)/)
+  })
+
+  it('품절은 사진 위 알약 하나 — 같은 문장이 목록 CSS·PATTERN.md·markup.md·화면 관례(홈·목록)에 있다', () => {
+    const sentence = '품절은 사진 위 알약 하나로 적는다 — 보조 줄·꼬리표에 "품절"·"오늘 품절"을 다시 쓰지 않고, 알약에 없는 정보(다시 파는 때·품절 사유)만 둔다.'
+    for (const path of ['patterns/screen-kit/assets/screen-kit-list.css', 'patterns/screen-kit/PATTERN.md', 'patterns/screen-kit/references/markup.md', 'patterns/layout-principles/references/screen-conventions.md']) {
+      expect(readSkill(path), path).toContain(sentence)
+    }
   })
 })
 

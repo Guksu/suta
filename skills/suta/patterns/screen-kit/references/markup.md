@@ -33,7 +33,8 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
     </button>
   </div>
   <script type="module">
-    // 끝 칸이 반쯤 보이게 간격을 맞추고, 키보드로 걸친 칸에 가면 줄을 넘긴다(categoryRow.ts)
+    // 끝 칸이 반쯤 보이게 간격을 맞추고, 키보드로 걸친 칸에 가면 줄을 넘긴다.
+    // categoryRow.ts를 목록 CSS와 함께 복사해 타입 표기만 벗긴 파일이다. 칸을 JS로 나중에 그려도 다시 잰다(JS가 없으면 CSS가 어림한다)
     import { fitCategoryRow } from './categoryRow.js'
     for (const row of document.querySelectorAll('.kit-categories')) fitCategoryRow(row)
   </script>
@@ -75,7 +76,7 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 
 ## 홈·목록 — 상품 칸·담은 수·주문 바
 
-`screen-kit.css` + `screen-kit-app.css` + `screen-kit-list.css`. 짧은 특징(멸치 육수·곱빼기 가능·다시 파는 날)은 꼬리표, 서둘러야 할 사실(얼마 안 남음·품절 사유)은 보조 줄 하나다. 정렬·순위에 쓰라고 받은 숫자(주문 수·후기 수)를 칸마다 "주문 412 · 후기 186" 줄로 더하지 않는다 — 보이라고 한 항목만 칸에 둔다.
+`screen-kit.css` + `screen-kit-app.css` + `screen-kit-list.css`. 짧은 특징(멸치 육수·곱빼기 가능·다시 파는 날)은 꼬리표, 서둘러야 할 사실(얼마 안 남음·품절 사유)은 보조 줄 하나다. 품절은 사진 위 알약 하나로 적는다 — 보조 줄·꼬리표에 "품절"·"오늘 품절"을 다시 쓰지 않고, 알약에 없는 정보(다시 파는 때·품절 사유)만 둔다. 정렬·순위에 쓰라고 받은 숫자(주문 수·후기 수)를 칸마다 "주문 412 · 후기 186" 줄로 더하지 않는다 — 보이라고 한 항목만 칸에 둔다.
 
 ```html
 <ul class="kit-grid">
@@ -99,6 +100,16 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
     <p class="kit-cell-price"><span>9,500원</span></p>
     <p class="kit-cell-note" data-tone="danger">오늘 3그릇 남았어요</p>
     <ul class="kit-tags"><li class="kit-tag">국산 들깨</li></ul>
+  </li>
+  <!-- 품절 — 사진 위 알약 하나. 담기 버튼은 두지 않고, 보조 줄·꼬리표에 "오늘 품절"을 다시 쓰지 않는다 -->
+  <li class="kit-cell kit-cell-soldout">
+    <div class="kit-cell-media">
+      <img class="kit-frame" src="/photos/mandu.webp" alt="" width="400" height="320" />
+      <span class="kit-cell-flag">품절</span>
+    </div>
+    <p class="kit-cell-name"><a class="kit-cell-link" href="/menu/mandu">손만두</a></p>
+    <p class="kit-cell-price"><span>6,000원</span></p>
+    <ul class="kit-tags"><li class="kit-tag">내일 11시에 다시 빚어요</li></ul>
   </li>
 </ul>
 

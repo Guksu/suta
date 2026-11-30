@@ -188,11 +188,14 @@
   color: var(--color-text, #1c1c1c);
 }
 
-/* 입력 글자 16 — 16 미만이면 iOS가 초점을 받을 때 화면을 확대한다 */
+/* 입력 글자 16 — 16 미만이면 iOS가 초점을 받을 때 화면을 확대한다.
+ * 높이는 늘이기로 칸(48) 전체를 채운다 — 바깥이 label이 아니라 form·div여도 칸 어디를 눌러도 입력칸이다.
+ * block-size: 100%는 쓰지 않는다: 바깥에 min-block-size만 있어 퍼센트가 풀리지 않고 입력칸이 글자 높이(20)로 줄어든다 */
 .kit-search-input {
   flex: 1;
+  align-self: stretch;
   min-inline-size: 0;
-  block-size: 100%;
+  block-size: auto; /* 늘이기는 높이가 auto일 때만 된다 — 프로젝트나 옛 사본의 퍼센트 높이를 지운다 */
   padding: 0;
   border: 0;
   background: none;

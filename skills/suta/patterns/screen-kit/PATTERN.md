@@ -49,7 +49,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 | `assets/screen-kit-settings.css` | 설정 — 프로필 카드·묶음 이름·흰 둥근 묶음 안의 행(현재 값 + 꺾쇠, 스위치 자리, 읽기만 하는 줄)·묶음 아래 안내·글자 링크 | 설정 화면 |
 | `assets/screen-kit-dashboard.css` | 대시보드 — 답 머리(+ 늘고 준 색)·기간·목표 막대·회색 지표 칸·두 열 판·막대 줄·상자 없는 표·상태 표시·순위 목록 | 대시보드 화면 |
 | `assets/slotRange.ts` | 코어 — `timeSlots`·`pickSlotRange`·`inSlotRange`·`slotRangeTime` | 시간 칸이 있으면 |
-| `assets/categoryRow.ts` | 코어 — `categoryRowKind`(사진 분류 줄인가 칩 줄인가)·`categoryLabelEm`·`categoryRowGap`·`fitCategoryRow`(끝 칸이 반쯤 보이게, 걸친 칸에 포커스가 가면 넘김) | 분류 줄이 있으면 |
+| `assets/categoryRow.ts` | 코어 — `categoryRowKind`(사진 분류 줄인가 칩 줄인가)·`categoryLabelEm`·`categoryRowGap`·`fitCategoryRow`(끝 칸이 반쯤 보이게, 걸친 칸에 포커스가 가면 넘김, 칸을 다시 그리면 다시 잰다) | 분류 줄이 있으면 — 목록 CSS와 함께(순수 JS도) |
 | `assets/ScreenKit.tsx` | React 래퍼 — `PageHead`·`PhotoFrame`·`ProductCell`(+ 담은 수 `count`)·`ActionBar`·`FieldGroup`·`Field`·`SummaryPanel`. 바탕·앱·목록·예약 CSS를 불러온다 | React 프로젝트만 |
 | `assets/ScreenKitApp.tsx` | React 래퍼 — `AppBar`·`ChipRow`·`SearchField`·`CategoryRow`(+ `categoryRowKind`, `categoryRow.ts`도 복사)·`StateChip`·`Steps`(+ `stepStates`)·`ItemRow`. 바탕·앱 CSS를 불러온다(`CategoryRow`는 목록 CSS도 필요하다) | 앱 화면(React) |
 | `assets/ScreenKitDetail.tsx` | React 래퍼 — `OptionSection`·`PickGroup`·`CheckList`. 바탕·상세 CSS를 불러온다(`ActionBar`는 `ScreenKit.tsx`) | 상세 화면(React) |
@@ -76,9 +76,9 @@ TS가 아닌 프로젝트에 복사할 때는 타입 표기를 벗겨 .js·.jsx�
 | 쪽 머리 | `.kit-head` · `-title` · `-sub` | 제목 모바일 24/800, 화면 틀 768px 이상 40/800. 행간 1.3, 자간 −2%, `text-wrap: balance`. 보조 한 줄 14(넓으면 16) 보조 글자색. 모바일은 크기보다 굵기로 앞에 선다. 쪽마다 하나. 앱 화면은 쪽 제목이 머리 줄에 든다(`.kit-appbar`) |
 | 탭 줄 | `.kit-tabs` · `.kit-tab` | 화면을 큰 구역으로 나누는 탭(웹, 상세의 정보·후기)에만. 앱 화면의 목록 거르개는 채운 칩 줄(`.kit-chips`)이다. 글자 탭 15, 현재 칸은 600 + 2px 밑줄(주 글자색), 칸 높이 44, 가로로 넘긴다. 모양만 — 밑줄이 미끄러지는 움직임은 `tab-indicator` |
 | 목록 머리 | `.kit-list-head` · `-count` · `-sort` | 왼쪽 "메뉴 6"(숫자만 주 글자색), 오른쪽 정렬 글자 버튼. 14/500. 분류를 칩 줄로 그릴 때 정렬은 여기 글자 버튼이다(채운 고름 줄은 하나) |
-| 사진 분류 줄 | `.kit-categories` · `.kit-category` · `-media` · `-label` | 칸 하나가 버튼 하나(66×95, `aria-pressed` — 화면을 옮기면 링크 + `aria-current`). 둥근 사진 58(안쪽 1px 옅은 테) + 아래 이름 13/500 보조색 한 줄. 사진은 그 분류에 속한 항목의 사진(가장 많이 팔린 것), `alt=""` — 이름이 뜻을 전한다. 사진이 없는 칸만 같은 원의 회색 바탕 + 선 아이콘 26(`icons.ts`에서 뜻이 가장 가까운 것, 없으면 음식은 `utensils`·물건은 `package`). "전체"는 회색 원 + `category`(2×2 격자). 고른 분류는 채우지 않는다 — 사진 둘레 2px 주 글자색 고리(2 떨어뜨림) + 이름 700. 포커스 링은 칸 전체(둥근 모서리 12)라 고리와 갈린다. 칸 폭 고정, 가로로 넘기고 두 줄로 접지 않는다 — 끝 칸이 반쯤 잘려 보인다(`fitCategoryRow`가 간격 2~24를 맞춘다) |
+| 사진 분류 줄 | `.kit-categories` · `.kit-category` · `-media` · `-label` | 칸 하나가 버튼 하나(66×95, `aria-pressed` — 화면을 옮기면 링크 + `aria-current`). 둥근 사진 58(안쪽 1px 옅은 테) + 아래 이름 13/500 보조색 한 줄. 사진은 그 분류에 속한 항목의 사진(가장 많이 팔린 것), `alt=""` — 이름이 뜻을 전한다. 사진이 없는 칸만 같은 원의 회색 바탕 + 선 아이콘 26(`icons.ts`에서 뜻이 가장 가까운 것, 없으면 음식은 `utensils`·물건은 `package`). "전체"는 회색 원 + `category`(2×2 격자). 고른 분류는 채우지 않는다 — 사진 둘레 2px 주 글자색 고리(2 떨어뜨림) + 이름 700. 포커스 링은 칸 전체(둥근 모서리 12)라 고리와 갈린다. 칸 폭 고정, 가로로 넘기고 두 줄로 접지 않는다 — 끝 칸이 반쯤 잘려 보인다(`fitCategoryRow`가 간격 2~24를 맞추고, JS가 없으면 목록 CSS의 폭 구간 규칙이 어림한다) |
 | 상품 격자 | `.kit-grid` | 모바일 2열(가로 12·세로 28), 화면 틀 600px 3열, 900px 4열(가로 24·세로 40). 세로 간격이 가로의 2배 이상이라 글이 위 사진에 붙어 읽힌다 |
-| 상품 칸 | `.kit-cell` · `-media` · `-name` · `-price` · `-discount` · `-original` · `-note` · `-rank` · `-add` · `-flag` · `-soldout` · `-link` | 테두리·그림자·바탕 없음. 둥근 사진(5:4, `--kit-cell-ratio`) → 이름 15/600 두 줄 말줄임 → 가격 17/800 주 글자색(할인율만 굵은 `--color-danger`, 정가 12 옅은 글자 취소선) → 보조 줄 14/500(서둘러야 할 사실만, `data-tone="danger"` 빨강 700) → 꼬리표(`.kit-tags`). 짧은 특징(멸치 육수·곱빼기 가능·다시 파는 날)은 꼬리표, 서둘러야 할 사실(얼마 안 남음·품절 사유)은 보조 줄 하나다. 정렬·순위에 쓰라고 받은 숫자(주문 수·후기 수)를 칸마다 "주문 412 · 후기 186" 줄로 더하지 않는다. 순위는 사진 왼쪽 위 검정 칩 24(모서리 6, 흰 숫자 14/800). 담기는 사진 오른쪽 아래 36 원(누르는 영역 44), 담은 수는 그 원의 오른쪽 위 검정 개수 배지(`.kit-cell-add > .kit-count`, 숫자는 버튼 이름 안에). 품절은 사진 흐리게 + 가운데 검정 알약 "품절" + 옅은 글자(흰 면 5.6:1) |
+| 상품 칸 | `.kit-cell` · `-media` · `-name` · `-price` · `-discount` · `-original` · `-note` · `-rank` · `-add` · `-flag` · `-soldout` · `-link` | 테두리·그림자·바탕 없음. 둥근 사진(5:4, `--kit-cell-ratio`) → 이름 15/600 두 줄 말줄임 → 가격 17/800 주 글자색(할인율만 굵은 `--color-danger`, 정가 12 옅은 글자 취소선) → 보조 줄 14/500(서둘러야 할 사실만, `data-tone="danger"` 빨강 700) → 꼬리표(`.kit-tags`). 짧은 특징(멸치 육수·곱빼기 가능·다시 파는 날)은 꼬리표, 서둘러야 할 사실(얼마 안 남음·품절 사유)은 보조 줄 하나다. 정렬·순위에 쓰라고 받은 숫자(주문 수·후기 수)를 칸마다 "주문 412 · 후기 186" 줄로 더하지 않는다. 순위는 사진 왼쪽 위 검정 칩 24(모서리 6, 흰 숫자 14/800). 담기는 사진 오른쪽 아래 36 원(누르는 영역 44), 담은 수는 그 원의 오른쪽 위 검정 개수 배지(`.kit-cell-add > .kit-count`, 숫자는 버튼 이름 안에). 품절은 사진 흐리게 + 가운데 검정 알약 "품절" + 옅은 글자(흰 면 5.6:1). 품절은 사진 위 알약 하나로 적는다 — 보조 줄·꼬리표에 "품절"·"오늘 품절"을 다시 쓰지 않고, 알약에 없는 정보(다시 파는 때·품절 사유)만 둔다. |
 | 하단 고정 바 | `.kit-actionbar` · `-total` · `-space` · `[data-align="center"]` | 홈의 주문 바와 상세의 담기 바가 같은 부품이다. 큰 주 버튼 하나(56, 모서리 16, 17/700)에 행동 이름 왼쪽 + 합계 오른쪽. 홈의 주문 바는 담은 것이 있을 때만 두고 `data-align="center"`로 수량·금액을 버튼 글자에 넣는다("2개 · 14,500원 주문하기"). 하단 탭 바 위에 붙이면 `inset-block-end`를 탭 바 높이(60)로. 기본 `position: sticky` — 화면의 맨 끝 요소로 두면 스크롤하는 동안 아래에 붙고, 끝에서는 마지막 내용 아래 제자리로 와서 가리지 않는다. 아래 여백에 `env(safe-area-inset-bottom)`. 창에 고정하려면 `data-fixed` + 본문 끝 `.kit-actionbar-space`(바 높이 81 + 안전 영역) |
 | 개수 배지 | `.kit-count` | 아이콘 버튼 위 빨강 원 18 + 흰 숫자 12/700(장바구니에 담은 수·새 소식의 수). 상품 칸의 담기 원 위에서는 검정(내가 담은 수). 글자 앞 상태 점이 아니다. 보이는 숫자가 버튼 이름 안에 낱말로 들어가게 `aria-label`을 쓰지 않고 낭독 글자로 이름을 쓴다 — `<span class="kit-sr">장바구니, 담은 메뉴 </span><span class="kit-count">2</span><span class="kit-sr">개</span>` |
 | 꼬리표 | `.kit-tags` · `.kit-tag` | 짧은 특징 한 마디(멸치 육수·포장 할인·내일 다시 팔아요). 옅은 회색 채움 24(모서리 6) + 12/600 보조색. 색 배지(BEST·NEW)가 아니다. 서둘러야 할 사실은 꼬리표가 아니라 상품 칸의 보조 줄 |
@@ -335,7 +335,7 @@ const BookingScreen = () => {
 </fieldset>
 ```
 
-사진 분류 줄은 `references/markup.md`의 마크업에 `categoryRow.ts`의 `fitCategoryRow(줄)`을 한 번 붙인다(끝 칸 간격·걸친 칸으로 넘기기). 누르면 고른 칸의 `aria-pressed`만 바꾼다.
+사진 분류 줄은 `references/markup.md`의 마크업에 `categoryRow.ts`의 `fitCategoryRow(줄)`을 한 번 붙인다(끝 칸 간격·걸친 칸으로 넘기기). `categoryRow.ts`는 목록 CSS와 함께 복사한다 — 순수 JS면 타입 표기만 벗겨 `categoryRow.js`로 두고 `import { fitCategoryRow } from './categoryRow.js'`. 칸을 JS로 나중에 그려도 된다(줄의 자식이 바뀌면 다시 잰다). 누르면 고른 칸의 `aria-pressed`만 바꾼다.
 
 시간 칸은 `slotRange.ts`의 `pickSlotRange`를 눌릴 때마다 불러 구간을 바꾸고, 각 칸의 `aria-pressed`를 `inSlotRange`로 다시 쓴다. 날짜 띠는 `<button class="kit-day" aria-pressed="true|false">`에 `<span class="kit-day-week">`·`<span class="kit-day-date">`를 넣는다. 월·요일 전체 이름이 필요하면 `aria-label`로 보이는 글자를 덮지 말고 `<span class="kit-sr">11월</span>`처럼 낭독 전용 글자를 덧붙인다 — 보이는 "토 28"과 다른 접근 이름("11월 28일 토요일")은 음성 명령으로 누를 수 없다(axe `label-content-name-mismatch`, 0.21 시험 실행에서 7곳).
 
@@ -477,7 +477,7 @@ import { AnswerHead, BarChart, Goal, Metrics, Periods } from './ScreenKitDashboa
 | 이름이 길다 | 두 줄에서 말줄임. 가격 줄은 칸 폭에서 줄을 바꾸고 칸 밖으로 나가지 않는다 | `assets` |
 | 담은 수를 담기 버튼에 보인다 | 담기 원 위 검정 개수 배지(`count`). 숫자는 버튼 이름 안에 낱말로 든다 — 이름을 `aria-label`로 덮고 배지에 `aria-hidden`을 달면 화면의 "1"과 이름 "잔치국수 담기, 1개 담음"이 어긋난다(axe `label-content-name-mismatch`, 0.25.1 시험 실행 2곳. axe는 화면에 보이는 글자로 견주고, 한글 "1개"는 한 낱말로 읽는다) | `assets` |
 | 보이는 글자가 있는 버튼·링크에 긴 이름을 준다 | 이름은 보이는 글자로 시작한다 — `aria-label`로 덮지 말고 보이는 글자 뒤에 `.kit-sr` 낭독 글자를 덧붙인다(막대 "12시" + " 매출 218,000원", 날짜 "토 28" + "11월"). 아이콘과 숫자 배지만 있는 버튼은 낭독 글자로 이름을 쓰고 배지 숫자를 그 문장 안에 둔다(WCAG 2.5.3 — 음성 명령은 보이는 글자로 누른다) | 프로젝트 |
-| 품절 | 담기 버튼이 없고 사진 위 "품절", 글자는 옅은 글자색(대비 4.5:1 이상). 칸의 자리·규격은 같다 | `assets` |
+| 품절 | 담기 버튼이 없고 사진 위 "품절", 글자는 옅은 글자색(대비 4.5:1 이상). 칸의 자리·규격은 같다. 품절은 사진 위 알약 하나로 적는다 — 보조 줄·꼬리표에 "품절"·"오늘 품절"을 다시 쓰지 않고, 알약에 없는 정보(다시 파는 때·품절 사유)만 둔다. `ProductCell`은 `note`를 걸러 내지 않는다 — `soldOut`이면 `note`에는 다시 파는 때·품절 사유만 넘긴다 | `assets` · 프로젝트(글) |
 | 칸 전체를 눌러 상세로 간다 | `href`를 주면 이름 링크가 칸을 덮고, 담기 버튼은 그 위에서 따로 눌린다. 칸을 통째로 `a`로 감싸지 않는다 | `assets` |
 | 시간 칸 사이에 예약된 칸이 낀다 | 이어서 고를 수 없으니 누른 칸에서 새로 시작한다. 예약된 칸은 눌러도 그대로다 | `assets`(`pickSlotRange`) |
 | 고를 수 없는 칸·쉬는 날 | 채움 없이 옅은 글자 + 줄, `disabled`, 이유가 든 이름(`10:00 예약됨`). 색만으로 알리지 않는다 | `assets`(모양) · 프로젝트(이름) |
@@ -498,7 +498,7 @@ import { AnswerHead, BarChart, Goal, Metrics, Periods } from './ScreenKitDashboa
 | 설정: 행이 적어 아래가 빈다 | 화면 바탕(`.kit-canvas`)이 끝까지 회색이라 묶음 아래가 그대로 끝난다. 요청에 없는 행(고객센터·약관·버전)을 더하지 말고 보고에 제안한다 | `assets` · 프로젝트 |
 | 앱: 분류에 사진이 없다 | 그 칸만 회색 원 + 선 아이콘. 다른 분류의 사진을 빌리거나 분류 이름을 바꾸지 않는다. 받은 사진이 하나도 없으면 줄 전체를 칩 줄(`ChipRow`)로 그리고 정렬은 글자 버튼(`.kit-list-sort`)으로 — 채운 고름 줄이 둘이 되지 않게 | `assets` · 프로젝트(사진) |
 | 앱: 분류 줄과 칩 줄이 둘 다 고름이다 | 사진 분류 줄의 고름은 고리 + 굵은 이름(채우지 않는다), 칩 줄은 검정 채움 — 한 줄에만 채운 고름 | `assets` |
-| 앱: 분류 칸이 줄 끝에 걸친다 | 걸친 칸이 넘길 수 있다는 표시다. 키보드로 그 칸에 가면 `fitCategoryRow`가 줄을 넘겨 칸 전체를 보인다(브라우저는 반쯤 보이는 칸에 포커스가 가도 넘기지 않는다). JS 없이 CSS만 쓰면 간격은 2 그대로다 — 390 폭에서는 여섯째 칸이 반쯤 걸치지만 다른 폭에서는 끝 칸이 거의 다 보이거나 안 보일 수 있다 | `assets` |
+| 앱: 분류 칸이 줄 끝에 걸친다 | 걸친 칸이 넘길 수 있다는 표시다. 키보드로 그 칸에 가면 `fitCategoryRow`가 줄을 넘겨 칸 전체를 보인다(브라우저는 반쯤 보이는 칸에 포커스가 가도 넘기지 않는다). JS 없이 CSS만 쓰면 목록 CSS의 폭 구간 규칙이 화면 틀(`.kit-screen`, 컨테이너 kit) 폭마다 간격을 2~21로 벌려 끝 칸을 반쯤 걸치게 한다(앱 여백 20 기준 어림, 360 폭·칸 일곱이면 11.75 — 간격 2 그대로면 여섯째 칸이 4px만 보였다. 390·320은 2 그대로). 화면 틀이 없거나 칸 폭을 바꿨으면 `fitCategoryRow`가 있어야 맞는다. 포커스 넘김은 JS로만 된다 | `assets` |
 | 앱: 상태 글자가 길다("가게 사정으로 취소됨") | 상태 칩은 한 줄 짧은 말(2~5자)만, 이유는 사진 줄의 보조 글자로 | 프로젝트 |
 | 앱: 카드 안에 묶음이 또 있다 | 카드를 겹치지 않는다 — 카드 안은 간격(16·24)과 굵기로 나눈다. 회색 채움 칸(검색·지표)을 흰 카드 안에 두는 것은 상자가 아니라 입력·값의 면이라 괜찮다 | 프로젝트 |
 | 앱: 하단 고정 바와 하단 탭 바가 함께 있다(홈의 주문 바) | 주문 바를 탭 바 바로 위에 붙인다(`inset-block-end: var(--bottom-nav-height)`). 상세·장바구니에서는 탭 바를 두지 않는다 | 프로젝트 |
