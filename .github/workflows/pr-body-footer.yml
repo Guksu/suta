@@ -4,7 +4,7 @@
 name: pr-body-footer
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened]
 
 permissions:
@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   strip:
+    # 포크에서 온 PR은 토큰에 쓰기 권한이 없어 건너뛴다
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: 생성 표기 줄 지우기
