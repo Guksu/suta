@@ -31,48 +31,41 @@ export const PageHead = ({ title, sub, level = 1, className }: PageHeadProps) =>
 
 /* ---------------- 사진 틀 ---------------- */
 
-/** content-art.css(layout-principles)의 장면과 색 한 벌 — 그 파일을 함께 불러와야 그려진다 */
-export type ArtScene = 'food' | 'bowl' | 'dish' | 'drink' | 'room' | 'outdoor' | 'city' | 'product' | 'box' | 'shirt' | 'bag' | 'person' | 'pet' | 'shapes'
-export type ArtTone = 'sand' | 'clay' | 'rose' | 'sage' | 'sky' | 'slate' | 'night'
-
 type PhotoFrameProps = {
-  /** 사진 주소. 없으면 art의 콘텐츠 그림으로 채운다 — 회색 칸 + 사진 아이콘으로 비우지 않는다 */
-  src?: string
+  /** 사진 주소 — 그 항목의 실제 사진만. 없으면 이 틀을 두지 않는다(격자의 빈 칸은 NoPhoto, 행 목록·상세는 자리 없음) */
+  src: string
   /** 사진이 무엇인지. 옆에 같은 이름이 글자로 있으면 ""(장식으로 숨긴다) */
   alt: string
-  /** 사진이 없을 때의 장면·색 한 벌. 목록에서는 색을 3~4개 돌려 쓴다 */
-  art?: { scene: ArtScene; tone: ArtTone }
   /** CSS aspect-ratio 값 — 1(기본)·"4 / 3"(장소)·"4 / 5"(옷). 상품 칸 안에서는 5 / 4(--kit-cell-ratio)가 기본 */
   ratio?: string
   /** 모서리 — 기본 12(--radius-card). 화면 폭 가득한 사진·넓은 화면 웹은 0 */
   radius?: string
-  /** 그림 속 내용(illustrations.ts의 SVG 등) — art일 때만 */
-  children?: ReactNode
   width?: number
   height?: number
   loading?: 'lazy' | 'eager'
   className?: string
 }
 
-export const PhotoFrame = ({ src, alt, art = { scene: 'shapes', tone: 'slate' }, ratio, radius, children, width, height, loading = 'lazy', className }: PhotoFrameProps) => {
+export const PhotoFrame = ({ src, alt, ratio, radius, width, height, loading = 'lazy', className }: PhotoFrameProps) => {
   const style = { '--kit-frame-ratio': ratio, '--kit-frame-radius': radius } as CSSProperties
-  const extra = className ? ` ${className}` : ''
-  if (src) {
-    return <img className={`kit-frame${extra}`} src={src} alt={alt} width={width} height={height} loading={loading} decoding="async" style={style} />
-  }
-  // 사진 대역 그림 — 뜻이 있으면 이름 있는 그림(role="img"), 옆 글자와 겹치면 장식
-  return (
-    <div
-      className={`kit-frame art art--${art.scene} art--${art.tone}${extra}`}
-      role={alt ? 'img' : undefined}
-      aria-label={alt || undefined}
-      aria-hidden={alt ? undefined : true}
-      style={style}
-    >
-      {children}
-    </div>
-  )
+  return <img className={className ? `kit-frame ${className}` : 'kit-frame'} src={src} alt={alt} width={width} height={height} loading={loading} decoding="async" style={style} />
 }
+
+type NoPhotoProps = {
+  /** 선 아이콘(icons.ts) — 그 항목과 뜻이 가장 가까운 것, 없으면 음식 utensils·물건 package. 그림 아이콘·장면 그림은 넣지 않는다 */
+  icon?: ReactNode
+  /** 비율 — 상품 칸 안에서는 5 / 4(--kit-cell-ratio)가 기본 */
+  ratio?: string
+  className?: string
+}
+
+/** 사진 격자의 사진 없는 칸 하나 — 같은 틀의 옅은 회색 칸 + 선 아이콘. 목록의 사진 없는 항목이 4개 중 1개 이하일 때만 쓴다
+ * (넘으면 행 목록 — productList.ts의 listKind). 이름이 바로 아래 글자로 있으니 장식으로 숨긴다 */
+export const NoPhoto = ({ icon, ratio, className }: NoPhotoProps) => (
+  <div className={className ? `kit-frame kit-cell-none ${className}` : 'kit-frame kit-cell-none'} aria-hidden="true" style={{ '--kit-frame-ratio': ratio } as CSSProperties}>
+    {icon}
+  </div>
+)
 
 /* ---------------- 상품 칸 ---------------- */
 
@@ -115,13 +108,16 @@ type ProductCellProps = {
   note?: ReactNode
   /** 서둘러야 할 사실(오늘 3그릇 남았어요)만 danger — 빨강 굵게 */
   noteTone?: 'danger'
-  /** 사진 왼쪽 위 순위 칩(1·2·3) — 순위가 화면의 뜻일 때만(인기 목록) */
+  /** 순위 칩(1·2·3) — 순위가 화면의 뜻일 때만(인기 목록). 격자는 사진 왼쪽 위, 행 목록은 이름 앞 */
   rank?: number
   /** 꼬리표 — 사실 한 마디씩(멸치 육수·곱빼기 가능·내일 다시 팔아요) */
   tags?: ReactNode[]
-  /** PhotoFrame. 이름이 바로 아래 글자로 있으니 alt=""로 둔다 */
-  media: ReactNode
-  /** 사진 위 알약 "품절" 하나. 같은 사실을 note·tags에 다시 쓰지 않는다 — 거기에는 다시 파는 때·품절 사유만 */
+  /** 격자: PhotoFrame(그 항목의 실제 사진) 또는 NoPhoto(사진 없는 칸 — 회색 칸 + 선 아이콘). 이름이 바로 아래 글자로 있으니 alt="".
+   * 행 목록: 사진이 있으면 PhotoFrame(오른쪽 썸네일 96), 없으면 비운다(썸네일 자리 없음) */
+  media?: ReactNode
+  /** grid(기본) — ul.kit-grid 안 사진 칸. rows — ul.kit-list 안 행(사진 없는 항목이 4개 중 1개를 넘을 때 — productList.ts의 listKind) */
+  layout?: 'grid' | 'rows'
+  /** 품절 — 사진 위 알약 하나(사진이 없는 행은 꼬리표 줄 맨 앞의 굵은 꼬리표 "품절"). 같은 사실을 note·tags에 다시 쓰지 않는다 — 거기에는 다시 파는 때·품절 사유만 */
   soldOut?: boolean
   /** 담기 — 없으면 버튼을 두지 않는다 */
   onAdd?: () => void
@@ -135,39 +131,48 @@ type ProductCellProps = {
   className?: string
 }
 
-/** ul.kit-grid 안의 li 하나 */
-export const ProductCell = ({ name, price, discount, originalPrice, note, noteTone, rank, tags, media, soldOut = false, onAdd, count = 0, addIcon, href, labels, className }: ProductCellProps) => {
+/** ul.kit-grid(격자)나 ul.kit-list(행 목록) 안의 li 하나 */
+export const ProductCell = ({ name, price, discount, originalPrice, note, noteTone, rank, tags, media, layout = 'grid', soldOut = false, onAdd, count = 0, addIcon, href, labels, className }: ProductCellProps) => {
   const text = { ...DEFAULT_CELL_LABELS, ...labels }
+  const rows = layout === 'rows'
   const classes = ['kit-cell', soldOut && 'kit-cell-soldout', className].filter(Boolean).join(' ')
-  return (
-    <li className={classes}>
-      <div className="kit-cell-media">
-        {media}
-        {rank !== undefined && (
-          <span className="kit-cell-rank">
-            <span aria-hidden="true">{rank}</span>
-            <span className="kit-sr">{text.rank(rank)}</span>
-          </span>
-        )}
-        {soldOut ? (
-          <span className="kit-cell-flag">{text.soldOut}</span>
-        ) : (
-          onAdd && (
-            // 이름은 aria-label이 아니라 낭독 글자로 쓴다 — 배지의 보이는 숫자가 이름 안에 낱말로 들어가야
-            // 음성 명령·낭독이 화면과 맞는다(WCAG 2.5.3, axe label-content-name-mismatch)
-            <button type="button" className="kit-cell-add" onClick={onAdd}>
-              {addIcon ?? <PlusIcon />}
-              <span className="kit-sr">
-                {text.add(name)}
-                {count > 0 && text.inCart.before}
-              </span>
-              {count > 0 && <span className="kit-count">{count}</span>}
-              {count > 0 && text.inCart.after && <span className="kit-sr">{text.inCart.after}</span>}
-            </button>
-          )
-        )}
-      </div>
+  // 행 목록에서 사진이 없으면 썸네일 자리를 두지 않는다. 격자는 늘 사진 자리가 있다(사진이 없으면 NoPhoto)
+  const hasMedia = rows ? media != null : true
+
+  const rankChip = rank !== undefined && (
+    <span className="kit-cell-rank">
+      <span aria-hidden="true">{rank}</span>
+      <span className="kit-sr">{text.rank(rank)}</span>
+    </span>
+  )
+  // 이름은 aria-label이 아니라 낭독 글자로 쓴다 — 배지의 보이는 숫자가 이름 안에 낱말로 들어가야
+  // 음성 명령·낭독이 화면과 맞는다(WCAG 2.5.3, axe label-content-name-mismatch)
+  const addButton = !soldOut && onAdd && (
+    <button type="button" className="kit-cell-add" onClick={onAdd}>
+      {addIcon ?? <PlusIcon />}
+      <span className="kit-sr">
+        {text.add(name)}
+        {count > 0 && text.inCart.before}
+      </span>
+      {count > 0 && <span className="kit-count">{count}</span>}
+      {count > 0 && text.inCart.after && <span className="kit-sr">{text.inCart.after}</span>}
+    </button>
+  )
+  const mediaBox = hasMedia && (
+    <div className="kit-cell-media">
+      {media ?? <NoPhoto />}
+      {!rows && rankChip}
+      {soldOut ? <span className="kit-cell-flag">{text.soldOut}</span> : addButton}
+    </div>
+  )
+  // 사진이 없는 행의 품절은 꼬리표 줄 맨 앞 — 채운 알약이 아니라 굵은 꼬리표(상태 값은 채우지 않는다)
+  const soldOutTag = rows && soldOut && !hasMedia
+  const allTags = [...(soldOutTag ? [text.soldOut] : []), ...(tags ?? [])]
+
+  const body = (
+    <>
       <p className="kit-cell-name">
+        {rows && rankChip}
         {href ? (
           <a className="kit-cell-link" href={href}>
             {name}
@@ -196,15 +201,32 @@ export const ProductCell = ({ name, price, discount, originalPrice, note, noteTo
           {note}
         </p>
       )}
-      {tags && tags.length > 0 && (
+      {allTags.length > 0 && (
         <ul className="kit-tags">
-          {tags.map((tag, index) => (
-            <li key={index} className="kit-tag">
+          {allTags.map((tag, index) => (
+            <li key={index} className="kit-tag" data-tone={soldOutTag && index === 0 ? 'strong' : undefined}>
               {tag}
             </li>
           ))}
         </ul>
       )}
+    </>
+  )
+
+  if (!rows) {
+    return (
+      <li className={classes}>
+        {mediaBox}
+        {body}
+      </li>
+    )
+  }
+  // 행: 글자 열이 먼저(읽는 순서), 사진은 오른쪽 썸네일. 사진이 없으면 담기 버튼이 행 끝에 그대로 선다
+  return (
+    <li className={classes}>
+      <div className="kit-cell-text">{body}</div>
+      {mediaBox}
+      {!hasMedia && addButton}
     </li>
   )
 }

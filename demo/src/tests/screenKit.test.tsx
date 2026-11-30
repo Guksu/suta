@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { Field, FieldGroup, PageHead, PhotoFrame, ProductCell, SummaryPanel } from '@skills/screen-kit/assets/ScreenKit'
+import { Field, FieldGroup, NoPhoto, PageHead, PhotoFrame, ProductCell, SummaryPanel } from '@skills/screen-kit/assets/ScreenKit'
 
 const assetsDir = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
 
@@ -31,8 +31,8 @@ describe('사진 틀과 콘텐츠 그림(.art)을 같은 요소에 쓴다', () =
   })
 })
 
-describe('PhotoFrame — 사진이 있으면 사진, 없으면 콘텐츠 그림', () => {
-  it('src가 있으면 비율 틀의 img다', () => {
+describe('PhotoFrame·NoPhoto — 사진은 사진, 없으면 회색 칸 + 선 아이콘(그림으로 지어 채우지 않는다)', () => {
+  it('PhotoFrame은 비율 틀의 img다', () => {
     render(<PhotoFrame src="/janchi.webp" alt="잔치국수" ratio="4 / 3" />)
     const img = screen.getByRole('img', { name: '잔치국수' })
     expect(img.tagName).toBe('IMG')
@@ -40,21 +40,14 @@ describe('PhotoFrame — 사진이 있으면 사진, 없으면 콘텐츠 그림'
     expect(img.style.getPropertyValue('--kit-frame-ratio')).toBe('4 / 3')
   })
 
-  it('src가 없으면 .art 장면 + 색 한 벌이고, 뜻이 있으면 role="img" + 이름으로 읽힌다', () => {
-    render(
-      <PhotoFrame art={{ scene: 'dish', tone: 'sand' }} alt="소금빵">
-        <svg data-testid="bread" />
-      </PhotoFrame>,
-    )
-    const art = screen.getByRole('img', { name: '소금빵' })
-    expect(art).toHaveClass('kit-frame', 'art', 'art--dish', 'art--sand')
-    expect(screen.getByTestId('bread')).toBeInTheDocument()
-  })
-
-  it('alt가 빈 글자면 장식이라 낭독기에서 숨긴다(옆에 이름 글자가 있을 때)', () => {
-    const { container } = render(<PhotoFrame art={{ scene: 'bowl', tone: 'clay' }} alt="" />)
+  it('NoPhoto는 같은 틀의 옅은 회색 칸 + 선 아이콘이고 장식이라 낭독기에서 숨긴다 — 콘텐츠 그림(.art)이 아니다', () => {
+    const { container } = render(<NoPhoto icon={<svg data-testid="utensils" />} />)
+    const cell = container.querySelector('.kit-cell-none')
+    expect(cell).toHaveClass('kit-frame')
+    expect(cell).not.toHaveClass('art')
+    expect(cell).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByTestId('utensils')).toBeInTheDocument()
     expect(screen.queryByRole('img')).toBeNull()
-    expect(container.querySelector('.art')).toHaveAttribute('aria-hidden', 'true')
   })
 })
 
@@ -100,6 +93,68 @@ describe('ProductCell — 상자 없는 상품 칸', () => {
       />,
     )
     expect(container).not.toHaveTextContent(/[가-힣]/)
+  })
+})
+
+describe('ProductCell layout="rows" — 사진 없는 항목이 많을 때의 행 목록(ul.kit-list)', () => {
+  const photo = <PhotoFrame src="/mandu.webp" alt="" />
+
+  it('글자 열(.kit-cell-text)이 먼저이고 사진은 그 뒤 썸네일이다', () => {
+    const { container } = render(<ProductCell layout="rows" name="손만두" price="7,500원" media={photo} />)
+    const cell = container.querySelector('.kit-cell') as HTMLElement
+    expect(cell.children[0]).toHaveClass('kit-cell-text')
+    expect(cell.children[1]).toHaveClass('kit-cell-media')
+    expect(cell.querySelector('.kit-cell-text .kit-cell-name')).toHaveTextContent('손만두')
+  })
+
+  it('사진이 없는 행은 썸네일 자리가 없다', () => {
+    const { container } = render(<ProductCell layout="rows" name="김치만두" price="7,500원" />)
+    expect(container.querySelector('.kit-cell-media')).toBeNull()
+    expect(container.querySelector('.kit-frame')).toBeNull()
+  })
+
+  it('순위 칩은 사진 유무와 상관없이 이름 앞이다', () => {
+    const { container } = render(<ProductCell layout="rows" name="유자차" price="4,000원" rank={2} />)
+    const name = container.querySelector('.kit-cell-name') as HTMLElement
+    expect(name.firstElementChild).toHaveClass('kit-cell-rank')
+    expect(name).toHaveTextContent('2인기 2위유자차')
+  })
+
+  it('사진이 있는 행의 품절은 썸네일 위 알약, 사진이 없는 행의 품절은 꼬리표 줄 맨 앞의 굵은 꼬리표다(채우지 않는다)', () => {
+    const withPhoto = render(<ProductCell layout="rows" name="메밀국수" price="9,000원" media={photo} soldOut tags={['내일 다시 팔아요']} />)
+    expect(withPhoto.container.querySelector('.kit-cell-media .kit-cell-flag')).toHaveTextContent('품절')
+    withPhoto.unmount()
+    const { container } = render(<ProductCell layout="rows" name="유자차" price="4,000원" soldOut tags={['내일 다시 팔아요']} />)
+    expect(container.querySelector('.kit-cell-flag')).toBeNull()
+    const tags = container.querySelectorAll('.kit-tag')
+    expect(tags[0]).toHaveTextContent('품절')
+    expect(tags[0]).toHaveAttribute('data-tone', 'strong')
+    expect(tags[1]).toHaveTextContent('내일 다시 팔아요')
+  })
+
+  it('사진이 없는 행의 담기 버튼은 행의 오른쪽 끝에 그대로 있다', () => {
+    const onAdd = vi.fn()
+    const { container } = render(<ProductCell layout="rows" name="유자차" price="4,000원" onAdd={onAdd} />)
+    const button = screen.getByRole('button', { name: '유자차 담기' })
+    expect(button.parentElement).toBe(container.querySelector('.kit-cell'))
+    fireEvent.click(button)
+    expect(onAdd).toHaveBeenCalledTimes(1)
+  })
+
+  it('격자 칸(기본)은 그대로 — 사진 안의 순위 칩, 글자 열 감싸개 없음', () => {
+    const { container } = render(<ProductCell name="잔치국수" price="7,000원" media={photo} rank={1} />)
+    expect(container.querySelector('.kit-cell-media .kit-cell-rank')).not.toBeNull()
+    expect(container.querySelector('.kit-cell-text')).toBeNull()
+  })
+
+  it('행 목록(.kit-list)과 사진 없는 칸(.kit-cell-none)의 모양은 목록 파일 한 곳에만 있다', () => {
+    for (const file of ['screen-kit.css', 'screen-kit-app.css', 'screen-kit-form.css', 'screen-kit-detail.css', 'screen-kit-settings.css', 'screen-kit-dashboard.css']) {
+      const css = readFileSync(resolve(assetsDir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+      expect(css, file).not.toMatch(/\.kit-list(?![\w-])|\.kit-cell-none|\.kit-cell-text/)
+    }
+    const list = readFileSync(resolve(assetsDir, 'screen-kit-list.css'), 'utf8')
+    expect(list).toMatch(/\.kit-list\s*\{/)
+    expect(list).toMatch(/\.kit-cell-none/)
   })
 })
 

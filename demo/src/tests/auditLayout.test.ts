@@ -1520,3 +1520,75 @@ describe('auditLayout — 글자 앞 색 점으로 표시한 상태 (status-dot)
     expect(found(css, 'a.css')).toEqual([])
   })
 })
+
+describe('auditLayout — 상태·등급 값의 강조색 채움 (filled-status)', () => {
+  const found = (text: string, file = 'a.css') => audit(file, text).filter((f) => f.rule === 'filled-status')
+
+  it('이름이 상태인 요소를 거의 검정으로 채우고 흰 글자를 얹으면 알린다 — warn이고 취향이다(목록 행의 상태 선택 "진행 중")', () => {
+    const css = '.status { height: 44px; border: 1px solid transparent; }\n.status.s-doing { background-color: #1c1c1c; color: #fff; }'
+    const findings = found(css)
+    expect(findings).toHaveLength(1)
+    expect(findings[0].severity).toBe('warn')
+    expect(findings[0].line).toBe(2)
+    expect(findings[0].fix).toMatch(/윤곽선/)
+    expect(findings[0].fix).toMatch(/예외/)
+  })
+
+  it('강조색 변수로 채운 등급 칩(VIP)도 — 파일 안 변수 정의를 따라가 거의 검정이면 같다', () => {
+    const css = ':root { --accent: #1c1c1c; }\n.chip { padding: 0 8px; background: #f3f3f3; }\n.chip--vip { background: var(--accent); color: #fff; }'
+    const findings = found(css)
+    expect(findings.map((f) => f.line)).toEqual([3])
+  })
+
+  it('브랜드 강조색(보라)으로 채운 상태 배지도 — 강조색 이름의 변수면 값을 몰라도 강조색 채움이다', () => {
+    expect(found('.order-state { background: var(--color-primary); color: var(--color-on-primary); }')).toHaveLength(1)
+    expect(found('.member-tier { background-color: var(--brand, #5b5bd6); color: white; }')).toHaveLength(1)
+    expect(found('.grade-badge { background: #111; color: #fafafa; }')).toHaveLength(1)
+  })
+
+  it('행 안의 상태 선택(select)을 검정으로 채우면 알린다', () => {
+    expect(found('select.row-status { background: #1c1c1c; color: #fff; }')).toHaveLength(1)
+    expect(found('.task select { background-color: rgb(28 28 28); color: #ffffff; }')).toHaveLength(1)
+  })
+
+  it('고른 것(aria-pressed·aria-selected·aria-current·:checked·is-active)은 조용하다 — 고른 칩·탭은 채움이 맞다', () => {
+    for (const selector of ['.state-tab[aria-selected="true"]', '.status-chip[aria-pressed="true"]', '.level-filter[aria-current="page"]', '.status-option:checked + label', '.tier-chip.is-active', '.status-chip.selected']) {
+      expect(found(`${selector} { background: #1c1c1c; color: #fff; }`), selector).toEqual([])
+    }
+  })
+
+  it('옅은 회색 칩·윤곽선·빨강 글자·채움만 있고 흰 글자가 없는 것은 조용하다', () => {
+    expect(found('.status { background: #f3f3f3; color: #1c1c1c; }')).toEqual([])
+    expect(found('.status--review { border: 1px solid #1c1c1c; background: #fff; color: #1c1c1c; }')).toEqual([])
+    expect(found('.status--late { color: #c8341f; font-weight: 700; }')).toEqual([])
+    expect(found('.state-bar { background: #1c1c1c; }')).toEqual([])
+  })
+
+  it('주 행동 버튼·순위·개수 표식·이름이 상태가 아닌 요소는 조용하다', () => {
+    for (const selector of ['.btn-primary', '.kit-button', '.kit-cell-rank', '.cart-count', '.badge', '.chip--hot', '.statement', '.estate-card']) {
+      expect(found(`${selector} { background: #1c1c1c; color: #fff; }`), selector).toEqual([])
+    }
+  })
+
+  it('누름 상태를 보이는 버튼(press-state·button-state)과 어두운 테마의 면(--surface 등)은 조용하다', () => {
+    expect(found('.press-state-fill { background: var(--color-accent); color: var(--color-on-accent); }')).toEqual([])
+    expect(found('.button-state--loading { background: #1c1c1c; color: #fff; }')).toEqual([])
+    // 데모 셸처럼 어두운 테마 — 면 변수가 어두운 값이라 select가 검정 바탕 + 밝은 글자가 된다
+    expect(found(':root { --surface: #1b1e24; --text: #f2f2f2; }\n.controls select { background: var(--surface); color: var(--text); }')).toEqual([])
+    expect(found('[data-theme="dark"] .status { background: #111; color: #fff; }')).toEqual([])
+  })
+
+  it('::before·::after(막대·점 같은 그림)는 조용하다', () => {
+    expect(found('.status::before { background: #1c1c1c; color: #fff; content: ""; }')).toEqual([])
+  })
+
+  it('HTML의 <style> 안에서도 본다', () => {
+    const html = '<!doctype html><html><head><style>\n:root { --ink: #1c1c1c; }\n.status.s-doing { background-color: var(--ink); color: #fff; }\n</style></head><body></body></html>'
+    expect(found(html, 'index.html').map((f) => f.line)).toEqual([3])
+  })
+
+  it('무시 주석이 있으면 건너뛴다', () => {
+    const css = '/* layout-audit-ignore: filled-status — 브랜드 가이드가 VIP 칩을 채움으로 정했다 */\n.chip--vip { background: #1c1c1c; color: #fff; }'
+    expect(found(css)).toEqual([])
+  })
+})

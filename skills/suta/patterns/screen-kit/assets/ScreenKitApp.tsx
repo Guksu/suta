@@ -157,7 +157,7 @@ type StateChipProps = {
   className?: string
 }
 
-/** 점 없이 채운 작은 칩 + 글자. 상태의 뜻은 글자가 전한다 */
+/** 점 없이 옅은 회색 작은 칩 + 글자. 상태의 뜻은 글자가 전한다. 강조색으로 채우지 않고, 행이 많은 관리 표에서는 예외 값에만 단다 */
 export const StateChip = ({ children, tone, className }: StateChipProps) => (
   <span className={className ? `kit-state ${className}` : 'kit-state'} data-tone={tone}>
     {children}
