@@ -68,7 +68,7 @@ const COPY = defineCopy({
       price: '콩국수 가격 정하기',
       knife: '칼 다루기 안전 수칙 정리',
     },
-    people: { jimin: '한지민', sehun: '오세훈', yuna: '장윤아', taeri: '김태리' },
+    people: { jimin: '한지우', sehun: '오세진', yuna: '장윤아', taeri: '김태윤' },
     nobody: '—',
     levels: { urgent: '긴급', high: '높음', normal: '보통', low: '낮음' },
     statuses: { todo: '할 일', doing: '진행 중', review: '검토 중', done: '완료' },
@@ -119,7 +119,8 @@ const COPY = defineCopy({
       price: 'Set the soy-noodle price',
       knife: 'Write knife safety rules',
     },
-    people: { jimin: 'Han Ji-min', sehun: 'Oh Se-hun', yuna: 'Jang Yun-a', taeri: 'Kim Tae-ri' },
+    // 함께하는 사람 열(104)은 이름만 — 영어 성·이름 두 사람("Han Ji-woo, Jang Yun-a" 157px)이 열을 넘어 잘렸다. 팀 안에서 부르는 이름이 영어 화면의 관례다
+    people: { jimin: 'Ji-woo', sehun: 'Se-jin', yuna: 'Yun-a', taeri: 'Tae-yun' },
     nobody: '—',
     levels: { urgent: 'Urgent', high: 'High', normal: 'Normal', low: 'Low' },
     statuses: { todo: 'To do', doing: 'In progress', review: 'In review', done: 'Done' },

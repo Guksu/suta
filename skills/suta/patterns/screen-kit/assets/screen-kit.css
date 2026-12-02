@@ -30,6 +30,17 @@
   word-break: keep-all;
 }
 
+/* 상자 크기 — 부품의 높이·폭 값(행 72·체크 16·검색칸 48 등)은 테두리·안쪽 여백을 포함한 크기다(border-box).
+ * 프로젝트에 전역 리셋(* { box-sizing: border-box })이 없는 한 파일 페이지에서는 그 값에 여백이 더해져 커졌다 —
+ * 좁은 화면의 두 줄 행이 72가 아니라 97, 체크 상자 16이 19(시험 실행 2026-12-01). 그래서 화면 틀 안에서 스스로 정한다.
+ * :where()로 명시도를 0으로 두어 프로젝트가 따로 준 box-sizing이 늘 이긴다 */
+:where(.kit-screen),
+:where(.kit-screen) *,
+:where(.kit-screen) *::before,
+:where(.kit-screen) *::after {
+  box-sizing: border-box;
+}
+
 /* 앱 화면(모바일 폭) — 좌우 여백 20. 화면 틀(.kit-screen)이나 그 조상에 붙인다.
  * 국내 앱의 좌우 여백은 16~20이고, 승인된 초안은 20이다. 흰 카드는 12 안쪽에 놓여 카드 안 글자가 32에서 시작한다 */
 .kit-app {
