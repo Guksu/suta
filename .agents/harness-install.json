@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "files": {
+    ".agents/hooks/blockGitMutation.mjs": {
+      "hash": "82fda3b8ffdfa66633390731b452a45e8d84bb72a761ccb30c9dab63d2f16107",
+      "version": "5.2.0"
+    },
+    ".agents/hooks/blockSecretAccess.mjs": {
+      "hash": "4298557be1ae0380d07000434cb94d3a27cea8b09fde3f6f67b320b2cf8fd9c2",
+      "version": "5.2.0"
+    },
+    ".agents/hooks/branchGuard.mjs": {
+      "hash": "af93b5e3d5967ba1ec1985d1c0e88be0085eba6be4e380de008952e6168cbf29",
+      "version": "5.2.0"
+    },
+    ".agents/hooks/verifierGate.mjs": {
+      "hash": "484035c2b33f076998f306566698972e7970eeb3a85944b54e5259eedb04417d",
+      "version": "5.2.0"
+    },
+    ".agents/harness-core-rules.md": {
+      "hash": "700775378340272d587914cd736924b159eeac5fb2813f5ca3fd639faba8ac2c",
+      "version": "5.2.0"
+    }
+  },
+  "ownedHooks": [
+    {
+      "app": "claude",
+      "event": "PreToolUse",
+      "entry": {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.agents/hooks/blockGitMutation.mjs\""
+          }
+        ]
+      }
+    },
+    {
+      "app": "claude",
+      "event": "PreToolUse",
+      "entry": {
+        "matcher": "Bash|Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.agents/hooks/blockSecretAccess.mjs\""
+          }
+        ]
+      }
+    },
+    {
+      "app": "claude",
+      "event": "PreToolUse",
+      "entry": {
+        "matcher": "Edit|Write|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.agents/hooks/branchGuard.mjs\""
+          }
+        ]
+      }
+    },
+    {
+      "app": "claude",
+      "event": "Stop",
+      "entry": {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.agents/hooks/verifierGate.mjs\""
+          }
+        ]
+      }
+    }
+  ],
+  "ownedDeny": [
+    "Read(./.env.local)",
+    "Read(./.env.*.local)"
+  ],
+  "ejected": [],
+  "version": "5.2.0",
+  "profile": "minimal",
+  "verifier": true,
+  "apps": [
+    "claude"
+  ]
+}
