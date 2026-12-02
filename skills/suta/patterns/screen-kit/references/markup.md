@@ -214,7 +214,7 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
       </div>
 
       <table class="kit-table kit-desk-table">
-        <colgroup><col /><col /><col style="--kit-desk-col: 104px" /><col style="--kit-desk-col: 136px" /><col style="--kit-desk-col: 152px" /><col style="--kit-desk-col: 128px" /><col style="--kit-desk-col: 56px" /></colgroup>
+        <colgroup><col /><col /><col style="--kit-desk-col: 96px" /><col style="--kit-desk-col: 128px" /><col style="--kit-desk-col: 144px" /><col style="--kit-desk-col: 120px" /><col style="--kit-desk-col: 56px" /></colgroup>
         <thead>
           <!-- 고른 행이 없을 때 -->
           <tr>
@@ -311,7 +311,7 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
       <span class="kit-desk-task-name">콩국수 시식 피드백 반영</span>
       <span class="kit-desk-task-meta">
         <span class="kit-desk-project"><span class="kit-sr">프로젝트 </span>여름 메뉴</span>
-        <span class="kit-desk-people"><span class="kit-sr">함께하는 사람 </span>한지민</span>
+        <span class="kit-desk-people"><span class="kit-sr">함께하는 사람 </span>한지우</span>
         <span class="kit-desk-priority" data-level="urgent"><span class="kit-sr">우선순위 </span>긴급</span>
         <span class="kit-desk-due"><span class="kit-sr">마감 </span><span class="kit-desk-due-date">11월 27일</span><span class="kit-desk-late">3일 지남</span></span>
       </span>

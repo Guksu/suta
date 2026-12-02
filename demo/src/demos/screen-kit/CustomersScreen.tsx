@@ -29,7 +29,9 @@ const RAW: [string, string, string | null, string | null, Grade, string, number,
   ['윤채원', 'Yoon Chae-won', '그린오피스', 'Green Office', 'gold', '2026-10-14', 1780000, 'active', 12, 2023],
   ['최민재', 'Choi Min-jae', null, null, 'basic', '2026-08-02', 86000, 'dormant', 4, 2025],
   ['오승민', 'Oh Seung-min', null, null, 'basic', '2026-06-30', 47000, 'dormant', 4, 2025],
-  ['임태윤', 'Lim Tae-yoon', null, null, 'basic', '2025-12-24', 132000, 'leaving', 5, 2024],
+  // 탈퇴 요청은 최근에 주문한 고객도 한다(이사 등) — 기본 정렬(최근 주문순) 첫 쪽에 예외 행이 하나 보이게 둔다.
+  // 휴면은 마지막 주문 뒤 오래 접속이 없는 상태라 최근 주문일(첫 쪽은 11월 11~30일)과 맞지 않아 첫 쪽에 두지 않는다
+  ['임태윤', 'Lim Tae-yoon', null, null, 'basic', '2026-11-26', 132000, 'leaving', 5, 2024],
   ['장미정', 'Jang Mi-jung', '성수초등학교', 'Seongsu Elementary', 'gold', '2026-11-26', 2380000, 'active', 8, 2024],
   ['노현우', 'Noh Hyun-woo', '연무장 공방', 'Yeonmujang Workshop', 'basic', '2026-11-20', 412000, 'active', 5, 2025],
   ['배수빈', 'Bae Su-bin', null, null, 'basic', '2026-11-17', 96000, 'active', 4, 2026],
@@ -496,10 +498,10 @@ export const CustomersScreen = () => {
             <colgroup>
               <col className="kit-desk-col-check" />
               <col />
-              <col style={{ '--kit-desk-col': '104px' } as CSSProperties} />
-              <col style={{ '--kit-desk-col': '136px' } as CSSProperties} />
-              <col style={{ '--kit-desk-col': '152px' } as CSSProperties} />
+              <col style={{ '--kit-desk-col': '96px' } as CSSProperties} />
               <col style={{ '--kit-desk-col': '128px' } as CSSProperties} />
+              <col style={{ '--kit-desk-col': '144px' } as CSSProperties} />
+              <col style={{ '--kit-desk-col': '120px' } as CSSProperties} />
               <col style={{ '--kit-desk-col': '56px' } as CSSProperties} />
             </colgroup>
             <DeskTableHead

@@ -19,6 +19,7 @@ import {
   TaskGroup,
 } from '@skills/screen-kit/assets/ScreenKitDesk'
 import type { SortState } from '@skills/screen-kit/assets/deskList'
+import { auditAll } from '../../../skills/suta/scripts/auditAll'
 
 const assetsDir = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -417,5 +418,40 @@ describe('screen-kit-desk.css — 기존 부품은 변수만 바꿔 쓴다', () 
     const narrow = desk.slice(desk.indexOf('@container kit (width < 600px)'))
     expect(narrow).toMatch(/td:has\(> \.kit-status:not\(\[data-attention\]\)\)/)
     expect(desk).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?transition: none/)
+  })
+})
+
+/* ---------------- 옮겨 쓴 대로 — 부품을 한 파일에 합친 페이지(시험 실행 2026-12-01의 모델이 한 그대로) ---------------- */
+
+describe('screen-kit — 부품을 한 파일로 합쳐 옮겨도 같은 모양·조용한 검사', () => {
+  const patternsDir = resolve(assetsDir, '../..')
+  const kitFiles = ['screen-kit.css', 'screen-kit-app.css', 'screen-kit-list.css', 'screen-kit-form.css', 'screen-kit-detail.css', 'screen-kit-settings.css', 'screen-kit-dashboard.css', 'screen-kit-desk.css']
+  const tokenFiles = ['layout-principles/assets/layout-tokens.css', 'motion-principles/assets/motion-tokens.css']
+  const merged = [...tokenFiles.map((file) => resolve(patternsDir, file)), ...kitFiles.map((file) => resolve(assetsDir, file))]
+    .map((path) => readFileSync(path, 'utf8'))
+    .join('\n')
+
+  it('토큰 두 파일과 screen-kit 파일 여덟 개를 이어 붙인 한 파일에 검사 경고가 없다(반경·그림자가 토큰 사슬 위)', () => {
+    const findings = auditAll([{ file: 'merged.css', text: merged }])
+    expect(findings.map((finding) => `${finding.severity} ${finding.rule}`)).toEqual([])
+  })
+
+  it('전역 box-sizing 리셋이 없는 페이지에서도 같은 크기 — 화면 틀 안의 상자 크기를 명시도 0으로 스스로 정한다', () => {
+    const base = stripComments(readFileSync(resolve(assetsDir, 'screen-kit.css'), 'utf8'))
+    const rule = base.match(/([^{}]*)\{\s*box-sizing: border-box;?\s*\}/)
+    const selectors = (rule?.[1] ?? '').split(',').map((part) => part.trim())
+    expect(selectors).toEqual([':where(.kit-screen)', ':where(.kit-screen) *', ':where(.kit-screen) *::before', ':where(.kit-screen) *::after'])
+  })
+
+  it('바깥 틀은 부모 높이가 없는 한 파일 페이지에서도 화면 높이를 채운다(100vh 다음 줄에 100dvh)', () => {
+    const desk = stripComments(readFileSync(resolve(assetsDir, 'screen-kit-desk.css'), 'utf8'))
+    const shell = desk.match(/\.kit-desk-shell \{[^}]*\}/)?.[0] ?? ''
+    expect(shell).toMatch(/min-block-size: 100vh;\s*min-block-size: 100dvh;/)
+    expect(shell).not.toMatch(/min-block-size: 100%/)
+  })
+
+  it('관리 표가 있는 본문은 표·머리·도구 줄을 한 최대 폭으로 묶는다(넓은 창에서 열이 벌어지지 않게)', () => {
+    const desk = stripComments(readFileSync(resolve(assetsDir, 'screen-kit-desk.css'), 'utf8'))
+    expect(desk).toMatch(/\.kit-desk-main:has\(\.kit-desk-table\) > \* \{\s*max-inline-size: var\(--kit-desk-table-max, \d+px\);/)
   })
 })

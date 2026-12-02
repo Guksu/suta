@@ -84,7 +84,7 @@ TS가 아닌 프로젝트에 복사할 때는 타입 표기를 벗겨 .js·.jsx�
 
 | 부품 | 클래스 | 값과 근거 |
 |---|---|---|
-| 화면 틀 | `.kit-screen` | 화면의 가장 바깥 요소(main)에 하나. 이름 있는 컨테이너 `kit`다. 없으면 부품이 모바일 값 그대로다 |
+| 화면 틀 | `.kit-screen` | 화면의 가장 바깥 요소(main)에 하나. 이름 있는 컨테이너 `kit`다. 없으면 부품이 모바일 값 그대로다. 안쪽의 상자 크기를 `border-box`로 스스로 정한다(명시도 0 — 프로젝트에 전역 리셋이 없어도 행 72·체크 16이 그 값으로 그려지고, 프로젝트가 따로 준 값이 이긴다) |
 | 앱 화면 여백 | `.kit-app` | 화면 틀에 함께 붙인다. 좌우 여백 20(`--kit-app-inline`) — 흰 카드는 12 안쪽에 놓여 카드 안 글자가 32에서 시작한다 |
 | 쪽 머리 | `.kit-head` · `-title` · `-sub` | 제목 모바일 24/800, 화면 틀 768px 이상 40/800. 행간 1.3, 자간 −2%, `text-wrap: balance`. 보조 한 줄 14(넓으면 16) 보조 글자색. 모바일은 크기보다 굵기로 앞에 선다. 쪽마다 하나. 앱 화면은 쪽 제목이 머리 줄에 든다(`.kit-appbar`) |
 | 탭 줄 | `.kit-tabs` · `.kit-tab` | 화면을 큰 구역으로 나누는 탭(웹, 상세의 정보·후기)에만. 앱 화면의 목록 거르개는 채운 칩 줄(`.kit-chips`)이다. 글자 탭 15, 현재 칸은 600 + 2px 밑줄(주 글자색), 칸 높이 44, 가로로 넘긴다. 모양만 — 밑줄이 미끄러지는 움직임은 `tab-indicator` |
@@ -169,11 +169,11 @@ TS가 아닌 프로젝트에 복사할 때는 타입 표기를 벗겨 .js·.jsx�
 | 부품 | 클래스 | 값과 근거 |
 |---|---|---|
 | 밀도 | `.kit-desk` | 화면 틀(`.kit-screen`)에 함께 붙인다. 기존 부품의 공개 변수만 바꾼다 — 버튼 36(`--kit-button-height`)·작은 버튼 28·글자 14, 탭 40/14·고른 탭 700(`--kit-tab-height`·`--kit-tab-size`·`--kit-tab-current-weight`), 칩 32(`--kit-chip-height`), 검색칸 36 흰 윤곽선(`--kit-search-bg`·`--kit-search-line`). 좌우 여백 `--kit-inline`은 0 — 본문(`.kit-desk-main`)이 여백을 가진다. 모바일 앱 값과 토큰은 그대로 |
-| 바깥 틀 | `.kit-desk-shell` · `.kit-desk-nav` · `-brand` · `-nav-label` · `-nav-list` · `-nav-item` · `-nav-count` · `.kit-desk-bar` · `-bar-title` · `.kit-desk-main` | 화면 틀 1024 이상 옆 메뉴 240(옅은 바탕, 항목 36 14/500 보조색, 고른 메뉴 회색 면 + 700, 손볼 수 12/600 옅은 숫자) \| 본문(안쪽 32). 1024 미만은 위 막대 52의 메뉴 버튼 44가 옆 메뉴를 본문 위에 연다(Esc·바깥 누름으로 닫힘). 작업 공간 이름만 — 지어낸 로고 칸 없이 |
+| 바깥 틀 | `.kit-desk-shell` · `.kit-desk-nav` · `-brand` · `-nav-label` · `-nav-list` · `-nav-item` · `-nav-count` · `.kit-desk-bar` · `-bar-title` · `.kit-desk-main` | 화면 틀 1024 이상 옆 메뉴 240(옅은 바탕, 항목 36 14/500 보조색, 고른 메뉴 회색 면 + 700, 손볼 수 12/600 옅은 숫자) \| 본문(안쪽 32). 1024 미만은 위 막대 52의 메뉴 버튼 44가 옆 메뉴를 본문 위에 연다(Esc·바깥 누름으로 닫힘). 작업 공간 이름만 — 지어낸 로고 칸 없이. 바깥 틀은 화면 높이를 채운다(`100dvh`, 앞 줄 `100vh`) — 목록이 짧아도 옆 메뉴 면이 아래까지 닿는다. 표가 있는 본문은 머리·도구 줄·표를 최대 폭 840(`--kit-desk-table-max`)으로 묶어 왼쪽에 둔다 |
 | 쪽 머리 | `.kit-desk-head` · `.kit-desk-count` · `.kit-desk-actions`(+ `.kit-head-title`·`.kit-head-sub`) | 제목 24/800 + 개수 15/600 옅게 또는 보조 한 줄, 오른쪽 주 버튼 하나 + 윤곽선. 넓어도 24다 — 실측 12곳의 도구 화면 제목은 20~24였다 |
 | 상태 탭 줄 | `.kit-tabs` · `.kit-tab` · `.kit-tab-count`(바탕 파일) | 40·14, 탭마다 개수. 상태 드롭다운 대신 |
 | 도구 줄 | `.kit-desk-tools` · `.kit-desk-push` · `.kit-desk-filter-value` · `.kit-desk-text-button` | 검색칸(`.kit-search`, 36 윤곽선, 최대 320) · 거르기(윤곽선 36 "등급 **전체**" — 값만 주 글자색 700) · 오른쪽 끝 정렬 글자 버튼(13/600) |
-| 데이터 표 | `.kit-table.kit-desk-table` · `.kit-desk-checkcell` · `.kit-desk-menucell` · `.kit-desk-open` · `.kit-desk-sub` · `.kit-desk-em` · `.kit-desk-sort` · `col` 의 `--kit-desk-col` | 대시보드 파일의 상자 없는 표(`.kit-table`)에 밀도만 더한다. 600 이상 머리 40(12/600 보조색), 행 56(두 줄 이름)·48(`data-density="compact"`), 칸 좌우 12·글자 14/500. 이름 칸은 이름 버튼 14/600(행 전체를 덮어 옆 패널을 연다) + 둘째 줄 12/500 옅게. 1024 이상 고정 열 폭(`<col style="--kit-desk-col: 136px">`, 이름 열이 남는 폭). 정렬 머리는 th의 `aria-sort` + 버튼, 정렬된 열만 주 글자색 + 화살표. 상태는 `.kit-status`(정상 글자, 가벼운 예외 `data-attention="quiet"` 회색 칩, 행동이 필요한 예외 `data-attention` 빨강). 가장 높은 등급만 `.kit-desk-em`(굵게). 고른 행 `data-selected`, 패널이 열린 행 `data-open` — 옅은 회색. 600 미만은 대시보드 파일의 두 줄 행에 정상 상태·체크·행 메뉴를 숨기고 이름의 둘째 줄을 아래 줄 맨 앞으로 |
+| 데이터 표 | `.kit-table.kit-desk-table` · `.kit-desk-checkcell` · `.kit-desk-menucell` · `.kit-desk-open` · `.kit-desk-sub` · `.kit-desk-em` · `.kit-desk-sort` · `col` 의 `--kit-desk-col` | 대시보드 파일의 상자 없는 표(`.kit-table`)에 밀도만 더한다. 600 이상 머리 40(12/600 보조색), 행 56(두 줄 이름)·48(`data-density="compact"`), 칸 좌우 12·글자 14/500. 이름 칸은 이름 버튼 14/600(행 전체를 덮어 옆 패널을 연다) + 둘째 줄 12/500 옅게. 1024 이상 고정 열 폭(`<col style="--kit-desk-col: 128px">`, 이름 열이 남는 폭 — 본문 최대 폭 840 안에서). 정렬 머리는 th의 `aria-sort` + 버튼, 정렬된 열만 주 글자색 + 화살표. 상태는 `.kit-status`(정상 글자, 가벼운 예외 `data-attention="quiet"` 회색 칩, 행동이 필요한 예외 `data-attention` 빨강). 가장 높은 등급만 `.kit-desk-em`(굵게). 고른 행 `data-selected`, 패널이 열린 행 `data-open` — 옅은 회색. 600 미만은 대시보드 파일의 두 줄 행에 정상 상태·체크·행 메뉴를 숨기고 이름의 둘째 줄을 아래 줄 맨 앞으로 |
 | 체크 상자 | `.kit-desk-check` · `-input` · `-box` | 실제 `input[type=checkbox]`를 누르는 칸 32 전체에 깐다(보이는 상자 16, 모서리 4). 일부만 고르면 `indeterminate`(가로 막대). 600 미만은 22/44. 상세의 체크 행(`.kit-check`, 행 전체 라벨 22)과 따로 둔 것은 칸 하나짜리 조작이라서다 |
 | 일괄 처리 줄 | `tr.kit-desk-bulk` · `.kit-desk-bulk-inner` · `.kit-desk-bulk-count` | 고른 행이 생기면 열 머리 줄(40)이 같은 자리에서 바뀐다 — 옅은 회색, 머리 체크(일부) · "3명 선택" 14/700(`role="status"`) · 작은 윤곽선 버튼 28 · 오른쪽 끝 "선택 해제". 떠 있는 검정 막대가 아니다(초안 비교에서 사용자가 고름) |
 | 메뉴 | `.kit-desk-menu-wrap` · `.kit-desk-menu` · `.kit-desk-menu-item` · `.kit-desk-menu-end` | 행 메뉴(더 보기 `.kit-desk-icon` 32)·상태 선택·거르기 버튼이 같은 메뉴다 — 폭 180 이상, 항목 36, 모서리 12, `--shadow-raised`. 고른 항목 700 + 체크, 나머지에 숫자 키 1~N. 아래에 자리가 없으면 위로(`data-side="top"`), 왼쪽으로 넘치면 왼쪽 끝에 맞춘다(`data-align="start"`). 위험한 항목 `data-tone="danger"` |
@@ -493,7 +493,7 @@ import { AnswerHead, BarChart, Goal, Metrics, Periods } from './ScreenKitDashboa
 
 ## 사용 방법 — 데스크톱 업무 도구 (React)
 
-고객 관리 표. 고르기·정렬·쪽은 `deskList.ts`, 모양은 클래스다. 견본 숫자(탭 개수·"30명 중 1–12")는 같은 데이터에서 센다.
+고객 관리 표. 고르기·정렬·쪽은 `deskList.ts`, 모양은 클래스다. 견본 숫자(탭 개수·"30명 중 1–12")는 같은 데이터에서 센다. 관리 표의 첫 쪽에 받은 견본이 보이게 한다. 요청이 준 견본 행이 기본 정렬의 첫 쪽에 먼저 서게, 지어낸 행은 그 뒤로 가는 값으로 둔다.
 
 ```tsx
 import { ChoiceMenu, DeskCheck, DeskHead, DeskPanel, DeskShell, DeskTableHead, Pager, RowMenu, SortHeader } from './ScreenKitDesk'
@@ -525,7 +525,7 @@ const pageIds = pageRows.map((row) => row.id)
       </ChoiceMenu>
     </div>
     <table className="kit-table kit-desk-table">
-      <colgroup><col /><col /><col style={{ '--kit-desk-col': '104px' }} />…</colgroup>
+      <colgroup><col /><col /><col style={{ '--kit-desk-col': '96px' }} />…</colgroup>
       <DeskTableHead checkState={pageCheckState({ selected, pageIds })} onToggleAll={() => setSelected(togglePage({ selected, pageIds }))} allLabel="이 쪽 모두 선택"
         selectedCount={selected.length} selectedText={`${selected.length}명 선택`} span={6}
         actions={<button type="button" className="kit-button kit-button-outline kit-button-small">등급 바꾸기</button>}
@@ -723,7 +723,7 @@ React가 아니면 같은 마크업에 코어만 잇는다 — `references/marku
 | 상세 | `--kit-hero-ratio`(1)·`--kit-info-name-size`(26)·`--kit-info-price-size`(22)·`--kit-pick-columns`(2)·`--kit-pick-on`(고른 칸 채움, 주 글자색)·`--kit-pick-on-text`·`--kit-pick-radius`·`--kit-check-line`(체크 상자 테두리) |
 | 하단 고정 바 | `--kit-actionbar-button-height`(56)·`--kit-actionbar-button-radius`(16)·`--kit-actionbar-height`(81, 고정 바 자리) |
 | 설정 | `--kit-row-height`(56)·`--kit-rows-radius`(흰 묶음 모서리 16 — 폭 가득 목록이면 0)·`--kit-chevron`(꺾쇠 색)·`--kit-row-hover`·`--kit-band`(띠 높이 8)·`--kit-column-width`(넓을 때 열 폭 560) |
-| 데스크톱 업무 도구 | `--kit-desk-nav-width`(240)·`--kit-desk-panel`(400)·`--kit-desk-filters-width`(232)·`--kit-desk-row`(56, `data-density="compact"`면 48)·`--kit-desk-col`(`col`마다 고정 폭)·`--kit-desk-task-columns`(작업 행 격자)·`--kit-desk-row-value`(목록 행의 값 열 176)·`--kit-desk-check-size`(16)·`--kit-desk-done-size`(18)·`--kit-desk-line-strong`(윤곽선·묶음 머리 선 #d4d4d4)·`--kit-desk-icon`(아이콘 #7a7a7a)·`--kit-desk-nav-bg`·`--kit-desk-nav-current`·`--kit-desk-row-hover`·`--kit-desk-row-selected`. 기존 부품의 밀도 변수 — `--kit-button-size`·`--kit-button-padding`·`--kit-button-small-size`·`--kit-button-small-padding`·`--kit-tab-height`·`--kit-tab-size`·`--kit-tab-current-weight`·`--kit-chip-height`·`--kit-chip-padding`·`--kit-search-bg`·`--kit-search-line`·`--kit-search-padding`·`--kit-metrics-columns`·`--kit-metric-padding`·`--kit-metric-label-size`·`--kit-metric-value-size`·`--kit-metric-last-span` |
+| 데스크톱 업무 도구 | `--kit-desk-nav-width`(240)·`--kit-desk-panel`(400)·`--kit-desk-filters-width`(232)·`--kit-desk-row`(56, `data-density="compact"`면 48)·`--kit-desk-col`(`col`마다 고정 폭)·`--kit-desk-table-max`(표가 있는 본문의 최대 폭 840 — 열이 많으면 고정 열 폭 합 + 이름 열 240~280)·`--kit-desk-task-columns`(작업 행 격자)·`--kit-desk-row-value`(목록 행의 값 열 176)·`--kit-desk-check-size`(16)·`--kit-desk-done-size`(18)·`--kit-desk-line-strong`(윤곽선·묶음 머리 선 #d4d4d4)·`--kit-desk-icon`(아이콘 #7a7a7a)·`--kit-desk-nav-bg`·`--kit-desk-nav-current`·`--kit-desk-row-hover`·`--kit-desk-row-selected`. 기존 부품의 밀도 변수 — `--kit-button-size`·`--kit-button-padding`·`--kit-button-small-size`·`--kit-button-small-padding`·`--kit-tab-height`·`--kit-tab-size`·`--kit-tab-current-weight`·`--kit-chip-height`·`--kit-chip-padding`·`--kit-search-bg`·`--kit-search-line`·`--kit-search-padding`·`--kit-metrics-columns`·`--kit-metric-padding`·`--kit-metric-label-size`·`--kit-metric-value-size`·`--kit-metric-last-span` |
 | 대시보드 | `--kit-answer-size`(clamp 32~40)·`--kit-answer-size-wide`(56)·`--kit-trend-up`(완료 초록)·`--kit-trend-down`(오류 빨강)·`--kit-goal-track`·`--kit-goal-fill`·`--kit-metric-bg`·`--kit-metric-radius`(16)·`--kit-chart-height`(200)·`--kit-chart-bar`(무채색 막대)·`--kit-chart-emphasis`(강조 막대, 주 글자색)·`--kit-attention`(손봐야 할 상태 글자색, 오류 빨강)·`--kit-board-aside`(320)·`--kit-board-gap`(72) |
 
 색·글자 크기·간격은 프로젝트 토큰(`--color-*`·`--text-*`·`--space-*`·`--radius-*`)을 먼저 읽는다. 강조색은 `--color-accent` 하나다.
