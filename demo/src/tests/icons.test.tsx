@@ -20,6 +20,11 @@ describe('layout-principles 아이콘 한 벌', () => {
     for (const name of needed) expect(ICONS).toHaveProperty(name)
   })
 
+  it('학습 홈·커뮤니티의 연속 기록·재생·잠김·글쓰기·반응·저장·공유·아바타 자리에 필요한 이름을 모두 갖는다', () => {
+    const needed = ['flame', 'play', 'lock', 'check', 'pencil', 'message', 'heart', 'bookmark', 'share', 'user', 'more']
+    for (const name of needed) expect(ICONS).toHaveProperty(name)
+  })
+
   it('은행 거래 행의 분류(교통·카드·이체·장보기·통신·저축·입금·은행)마다 다른 모양을 갖는다 — 모든 행에 같은 아이콘을 두지 않게', () => {
     const needed = ['bus', 'credit-card', 'arrow-left-right', 'shopping-basket', 'smartphone', 'piggy-bank', 'wallet', 'landmark', 'coffee', 'utensils']
     for (const name of needed) expect(ICONS).toHaveProperty(name)

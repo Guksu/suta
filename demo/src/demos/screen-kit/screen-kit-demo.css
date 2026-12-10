@@ -173,6 +173,16 @@
   --skd-wide: min(1280px, calc(100vw - 256px - var(--space-8)));
 }
 
+/* 학습 홈의 넓은 틀 — 본문 | 360 두 열이 실제 데스크톱 폭(1280)에서 보이게 */
+.skd-frame[data-width='wide'][data-learn] {
+  --skd-wide: min(1280px, calc(100vw - 256px - var(--space-8)));
+}
+
+/* 커뮤니티 목록에서 고른 분류에 글이 없을 때 한 줄 */
+.skd-empty {
+  padding: var(--space-8) var(--page-inline);
+}
+
 /* 휴대폰 틀 안의 업무 도구 — 틀이 스크롤 칸이라 옆 패널의 안쪽이 틀 위에 붙는다 */
 .skd-frame[data-desk] .kit-desk {
   min-block-size: 100%;

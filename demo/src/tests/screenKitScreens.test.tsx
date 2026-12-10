@@ -175,6 +175,11 @@ describe('barShare — 막대 높이(가장 큰 값에 대한 비율)', () => {
   it('음수는 0으로 그린다(막대가 아래로 뚫고 나가지 않게)', () => {
     expect(barShare({ values: [-5, 10] })).toEqual([0, 1])
   })
+
+  it('max를 주면 축의 위 끝을 그 값까지 늘린다(목표선이 가장 큰 막대보다 높을 때) — 값보다 작은 max는 무시한다', () => {
+    expect(barShare({ values: [5, 10], max: 20 })).toEqual([0.25, 0.5])
+    expect(barShare({ values: [5, 10], max: 4 })).toEqual([0.5, 1])
+  })
 })
 
 describe('BarChart — CSS 막대 줄', () => {
@@ -204,6 +209,11 @@ describe('BarChart — CSS 막대 줄', () => {
     const empty = container.querySelectorAll('.kit-chart-col')[2]
     expect(empty).toHaveAttribute('data-empty')
     expect(empty.querySelector('.kit-chart-value')).toBeNull()
+  })
+
+  it('max를 넘기면 막대 높이가 그 축을 따른다(학습 홈의 목표선과 같은 축)', () => {
+    const { container } = render(<BarChart label="학습 시간" data={[{ label: '월', value: 10 }]} max={20} />)
+    expect(container.querySelector<HTMLElement>('.kit-chart-col')?.style.getPropertyValue('--kit-chart-value')).toBe('0.5')
   })
 
   it('강조할 칸 하나만 data-emphasis다', () => {

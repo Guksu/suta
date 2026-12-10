@@ -525,6 +525,19 @@ describe('auditLayout — 유채색 계열 수 (hue-count)', () => {
     expect(audit('a.css', css).filter((f) => f.rule === 'hue-count')).toEqual([])
   })
 
+  it('연속 학습 불꽃(이름에 flame·streak)도 보상 그림이라 따로 센다 — 동 채움 + 같은 계열 잉크', () => {
+    const css = [
+      ':root {',
+      '  --color-accent: #1f6b4f;',
+      '  --color-danger: #c8341f;',
+      '  --streak-flame: #e07f42;',
+      '  --streak-flame-ink: #4d1f00;',
+      '}',
+      '.streak svg { --_kit-flame: var(--brand-flame, #e07f42); fill: var(--_kit-flame); stroke: var(--streak-flame-ink); }',
+    ].join('\n')
+    expect(audit('a.css', css).filter((f) => f.rule === 'hue-count')).toEqual([])
+  })
+
   it('보상 변수 밖에 직접 쓴 금색은 그대로 계열로 센다', () => {
     const css = [':root {', '  --color-accent: #1f6b4f;', '  --color-danger: #c8341f;', '  --color-reward: #ffc233;', '}', '.badge { color: #ffc233; }'].join('\n')
     const findings = audit('a.css', css).filter((f) => f.rule === 'hue-count')

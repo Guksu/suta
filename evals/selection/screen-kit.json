@@ -17,7 +17,11 @@
     "관리자 고객 표 화면 만들어줘, 체크해서 일괄 처리하고 옆 패널로 상세 보기",
     "내 작업 목록 페이지, 밀린 작업·오늘 마감으로 묶고 행에서 상태 바꾸게",
     "채용 공고 목록 짜줘, 왼쪽에 조건 거르기 체크 목록이랑 마감 임박 표시",
-    "build an admin data table with bulk actions, sortable headers, pagination and a side panel"
+    "build an admin data table with bulk actions, sortable headers, pagination and a side panel",
+    "학습 앱 홈 화면 만들어줘, 오늘 목표 진행이랑 이어서 듣기 버튼, 연속 학습 일수",
+    "온라인 강의 코스 상세 페이지, 단원별 레슨 목록에 완료·잠김 표시",
+    "동네 커뮤니티 글 목록 화면, 인기 글 순위랑 글쓰기 버튼",
+    "build a community post detail page with comments, replies, a like button and a comment input bar"
   ],
   "shouldNot": [
     "탭 바꿀 때 밑줄 움직이게 해줘",
@@ -27,6 +31,7 @@
     "휠 돌려서 시간 고르는 피커",
     "목록 불러오는 동안 스켈레톤 보여줘",
     "토글 스위치 하나만 만들어줘, 켜면 썸이 미끄러지게",
-    "드롭다운 메뉴 하나만 만들어줘, 키보드로 항목 고르게"
+    "드롭다운 메뉴 하나만 만들어줘, 키보드로 항목 고르게",
+    "하트 누르면 톡 튀는 좋아요 버튼 하나만"
   ]
 }
