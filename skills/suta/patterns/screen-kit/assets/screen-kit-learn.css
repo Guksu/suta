@@ -91,7 +91,7 @@
 }
 
 .kit-learn-ring-value {
-  stroke: var(--kit-learn-ring-fill, var(--color-text, #1c1c1c));
+  stroke: var(--kit-learn-ring-fill, var(--color-accent, #1c1c1c));
 }
 
 .kit-learn-ring-label {
@@ -152,8 +152,9 @@
  * 받은 브랜드색이 중간 밝기면 흰 70% 글자가 4.5:1에 못 미칠 수 있다 — --kit-learn-continue-sub를 흰색 쪽으로 올린다 */
 .kit-learn-continue {
   --_fg: var(--color-on-accent, #fff);
-  --_sub: var(--kit-learn-continue-sub, color-mix(in srgb, var(--color-on-accent, #fff) 70%, transparent));
-  --_todo: color-mix(in srgb, var(--color-on-accent, #fff) 25%, transparent);
+  /* 유채 강조색(테라코타·그린·블루)에서도 보조 줄 대비가 4.5:1 이상 유지되도록 92%로 둔다 */
+  --_sub: var(--kit-learn-continue-sub, color-mix(in srgb, var(--color-on-accent, #fff) 92%, transparent));
+  --_todo: color-mix(in srgb, var(--color-on-accent, #fff) 28%, transparent);
   --kit-button-height: 52px;
   --kit-button-hover: color-mix(in srgb, var(--color-on-accent, #fff), var(--color-accent, #1c1c1c) var(--hover-mix, 5%));
   /* 강조색 면 위에서는 포커스 링이 강조색이면 보이지 않는다 — 면 위 글자색으로 뒤집는다 */
@@ -420,7 +421,7 @@
   inline-size: calc(var(--kit-learn-value, 0) * 100%);
   block-size: 100%;
   border-radius: inherit;
-  background: var(--kit-learn-bar-fill, var(--color-text, #1c1c1c));
+  background: var(--kit-learn-bar-fill, var(--color-accent, #1c1c1c));
   content: '';
 }
 

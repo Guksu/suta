@@ -2,6 +2,8 @@ import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Field, FieldGroup, PageHead, SummaryPanel } from '@skills/screen-kit/assets/ScreenKit'
 import { inSlotRange, pickSlotRange, slotRangeTime, timeSlots, type SlotRange } from '@skills/screen-kit/assets/slotRange'
 import '@skills/layout-principles/assets/content-art.css'
+import '@skills/layout-principles/assets/tone-presets.css'
+import { TONE_PRESETS, type TonePresetId } from '@skills/layout-principles/assets/tonePresets'
 import { defineCopy, useDemoLang } from '../../demoLang'
 import { HomeScreen } from './HomeScreen'
 import { OrdersScreen } from './OrdersScreen'
@@ -49,6 +51,8 @@ const MAX_SLOTS = 6 // 3시간까지
 const COPY = defineCopy({
   ko: {
     controlsLabel: '보기 옵션',
+    toneLabel: '비주얼 톤',
+    toneRecommended: '화면별 추천 톤',
     homeWidth: '홈·메뉴 목록 틀',
     ordersWidth: '주문 내역 틀',
     formWidth: '예약 폼 틀',
@@ -117,6 +121,8 @@ const COPY = defineCopy({
   },
   en: {
     controlsLabel: 'View options',
+    toneLabel: 'Visual tone',
+    toneRecommended: 'Recommended per screen',
     homeWidth: 'Home and menu frame',
     ordersWidth: 'Orders frame',
     formWidth: 'Booking form frame',
@@ -383,8 +389,30 @@ const BookingForm = () => {
 
 /* ---------------- 데모 ---------------- */
 
+type ToneMode = 'recommended' | TonePresetId
+const PRESET_IDS: TonePresetId[] = ['warm-everyday', 'clean-product', 'editorial-calm', 'crisp-commerce']
+
+/** 화면 성격과 사진 유무에 맞춘 추천 톤 — 사진이 주인공인 홈·상세만 흑백, 나머지는 온기와 신뢰가 살아나는 프리셋 */
+const RECOMMENDED_TONE = {
+  home: 'crisp-commerce',
+  orders: 'warm-everyday',
+  form: 'warm-everyday',
+  detail: 'crisp-commerce',
+  settings: 'warm-everyday',
+  dashboard: 'clean-product',
+  customers: 'clean-product',
+  tasks: 'clean-product',
+  jobs: 'clean-product',
+  learn: 'editorial-calm',
+  course: 'editorial-calm',
+  community: 'warm-everyday',
+  post: 'warm-everyday',
+} as const satisfies Record<string, TonePresetId>
+
 export const ScreenKitDemo = () => {
-  const t = COPY[useDemoLang()]
+  const lang = useDemoLang()
+  const t = COPY[lang]
+  const [toneMode, setToneMode] = useState<ToneMode>('recommended')
   const [homeWidth, setHomeWidth] = useState<FrameWidth>('phone')
   const [ordersWidth, setOrdersWidth] = useState<FrameWidth>('phone')
   const [formWidth, setFormWidth] = useState<FrameWidth>('wide')
@@ -398,6 +426,14 @@ export const ScreenKitDemo = () => {
   const [courseWidth, setCourseWidth] = useState<FrameWidth>('phone')
   const [communityWidth, setCommunityWidth] = useState<FrameWidth>('phone')
   const [postWidth, setPostWidth] = useState<FrameWidth>('phone')
+
+  const toneFor = (screen: keyof typeof RECOMMENDED_TONE): TonePresetId =>
+    toneMode === 'recommended' ? RECOMMENDED_TONE[screen] : toneMode
+
+  const toneTag = (screen: keyof typeof RECOMMENDED_TONE) => {
+    const id = toneFor(screen)
+    return <span className="skd-tone-tag">{TONE_PRESETS[id].label[lang]}</span>
+  }
 
   const widthControl = ({ legend, name, value, onChange }: { legend: string; name: string; value: FrameWidth; onChange: (next: FrameWidth) => void }) => (
     <fieldset>
@@ -414,6 +450,30 @@ export const ScreenKitDemo = () => {
   return (
     <div className="playground">
       <section className="controls" aria-label={t.controlsLabel}>
+        <div className="skd-tone-bar" role="group" aria-label={t.toneLabel}>
+          <span className="skd-tone-label">{t.toneLabel}</span>
+          <button
+            type="button"
+            className="skd-tone-btn"
+            aria-pressed={toneMode === 'recommended'}
+            onClick={() => setToneMode('recommended')}
+          >
+            {t.toneRecommended}
+          </button>
+          {PRESET_IDS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="skd-tone-btn"
+              aria-pressed={toneMode === id}
+              onClick={() => setToneMode(id)}
+            >
+              <span className="skd-tone-dot" style={{ background: TONE_PRESETS[id].tokens['--color-accent'] }} aria-hidden="true" />
+              {TONE_PRESETS[id].label[lang]}
+            </button>
+          ))}
+        </div>
+
         {widthControl({ legend: t.homeWidth, name: 'skd-home-width', value: homeWidth, onChange: setHomeWidth })}
         {widthControl({ legend: t.ordersWidth, name: 'skd-orders-width', value: ordersWidth, onChange: setOrdersWidth })}
         {widthControl({ legend: t.formWidth, name: 'skd-form-width', value: formWidth, onChange: setFormWidth })}
@@ -431,92 +491,131 @@ export const ScreenKitDemo = () => {
       </section>
 
       <figure className="skd-figure">
-        <figcaption>{t.homeCaption}</figcaption>
-        <div className="skd-frame" data-width={homeWidth} data-screen="home">
+        <figcaption>
+          {t.homeCaption}
+          {toneTag('home')}
+        </figcaption>
+        <div className="skd-frame" data-width={homeWidth} data-screen="home" data-suta-tone={toneFor('home')}>
           <HomeScreen />
         </div>
       </figure>
 
       <figure className="skd-figure">
-        <figcaption>{t.ordersCaption}</figcaption>
-        <div className="skd-frame" data-width={ordersWidth} data-screen="orders">
+        <figcaption>
+          {t.ordersCaption}
+          {toneTag('orders')}
+        </figcaption>
+        <div className="skd-frame" data-width={ordersWidth} data-screen="orders" data-suta-tone={toneFor('orders')}>
           <OrdersScreen />
         </div>
       </figure>
 
       <figure className="skd-figure">
-        <figcaption>{t.formCaption}</figcaption>
-        <div className="skd-frame" data-width={formWidth}>
+        <figcaption>
+          {t.formCaption}
+          {toneTag('form')}
+        </figcaption>
+        <div className="skd-frame" data-width={formWidth} data-suta-tone={toneFor('form')}>
           <BookingForm />
         </div>
       </figure>
 
       <figure className="skd-figure">
-        <figcaption>{t.detailCaption}</figcaption>
-        <div className="skd-frame" data-width={detailWidth} data-screen="detail">
+        <figcaption>
+          {t.detailCaption}
+          {toneTag('detail')}
+        </figcaption>
+        <div className="skd-frame" data-width={detailWidth} data-screen="detail" data-suta-tone={toneFor('detail')}>
           <DetailScreen />
         </div>
       </figure>
 
       <figure className="skd-figure">
-        <figcaption>{t.settingsCaption}</figcaption>
-        <div className="skd-frame" data-width={settingsWidth} data-screen="settings">
+        <figcaption>
+          {t.settingsCaption}
+          {toneTag('settings')}
+        </figcaption>
+        <div className="skd-frame" data-width={settingsWidth} data-screen="settings" data-suta-tone={toneFor('settings')}>
           <SettingsScreen />
         </div>
       </figure>
 
       <figure className="skd-figure">
-        <figcaption>{t.dashboardCaption}</figcaption>
-        <div className="skd-frame" data-width={dashboardWidth} data-screen="dashboard">
+        <figcaption>
+          {t.dashboardCaption}
+          {toneTag('dashboard')}
+        </figcaption>
+        <div className="skd-frame" data-width={dashboardWidth} data-screen="dashboard" data-suta-tone={toneFor('dashboard')}>
           <DashboardScreen frame={dashboardWidth} />
         </div>
       </figure>
 
       <figure className="skd-figure">
-        <figcaption>{t.customersCaption}</figcaption>
-        <div className="skd-frame" data-width={customersWidth} data-desk="" data-screen="customers">
+        <figcaption>
+          {t.customersCaption}
+          {toneTag('customers')}
+        </figcaption>
+        <div className="skd-frame" data-width={customersWidth} data-desk="" data-screen="customers" data-suta-tone={toneFor('customers')}>
           <CustomersScreen />
         </div>
       </figure>
 
       <figure className="skd-figure">
-        <figcaption>{t.tasksCaption}</figcaption>
-        <div className="skd-frame" data-width={tasksWidth} data-desk="" data-screen="tasks">
+        <figcaption>
+          {t.tasksCaption}
+          {toneTag('tasks')}
+        </figcaption>
+        <div className="skd-frame" data-width={tasksWidth} data-desk="" data-screen="tasks" data-suta-tone={toneFor('tasks')}>
           <TasksScreen />
         </div>
       </figure>
 
       <figure className="skd-figure">
-        <figcaption>{t.jobsCaption}</figcaption>
-        <div className="skd-frame" data-width={jobsWidth} data-desk="" data-screen="jobs">
+        <figcaption>
+          {t.jobsCaption}
+          {toneTag('jobs')}
+        </figcaption>
+        <div className="skd-frame" data-width={jobsWidth} data-desk="" data-screen="jobs" data-suta-tone={toneFor('jobs')}>
           <JobsScreen />
         </div>
       </figure>
 
       <figure className="skd-figure">
-        <figcaption>{t.learnCaption}</figcaption>
-        <div className="skd-frame" data-width={learnWidth} data-learn="" data-screen="learn">
+        <figcaption>
+          {t.learnCaption}
+          {toneTag('learn')}
+        </figcaption>
+        <div className="skd-frame" data-width={learnWidth} data-learn="" data-screen="learn" data-suta-tone={toneFor('learn')}>
           <LearnScreen />
         </div>
       </figure>
 
       <figure className="skd-figure">
-        <figcaption>{t.courseCaption}</figcaption>
-        <div className="skd-frame" data-width={courseWidth} data-screen="course">
+        <figcaption>
+          {t.courseCaption}
+          {toneTag('course')}
+        </figcaption>
+        <div className="skd-frame" data-width={courseWidth} data-screen="course" data-suta-tone={toneFor('course')}>
           <CourseScreen />
         </div>
       </figure>
 
       <figure className="skd-figure">
-        <figcaption>{t.communityCaption}</figcaption>
-        <div className="skd-frame" data-width={communityWidth} data-screen="community">
+        <figcaption>
+          {t.communityCaption}
+          {toneTag('community')}
+        </figcaption>
+        <div className="skd-frame" data-width={communityWidth} data-screen="community" data-suta-tone={toneFor('community')}>
           <CommunityScreen />
         </div>
       </figure>
 
       <figure className="skd-figure">
-        <figcaption>{t.postCaption}</figcaption>
-        <div className="skd-frame" data-width={postWidth} data-screen="post">
+        <figcaption>
+          {t.postCaption}
+          {toneTag('post')}
+        </figcaption>
+        <div className="skd-frame" data-width={postWidth} data-screen="post" data-suta-tone={toneFor('post')}>
           <PostScreen />
         </div>
       </figure>

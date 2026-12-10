@@ -141,8 +141,8 @@
 .kit-chip[aria-selected='true'],
 .kit-chip[aria-current='page'],
 .kit-chip[aria-current='true'] {
-  background: var(--kit-chip-on, var(--color-text, #1c1c1c));
-  color: var(--kit-chip-on-text, var(--color-surface, #fff));
+  background: var(--kit-chip-on, var(--color-accent, #1c1c1c));
+  color: var(--kit-chip-on-text, var(--color-on-accent, #fff));
   font-weight: var(--weight-bold, 700);
 }
 
@@ -401,7 +401,7 @@ a.kit-block-aside:focus-visible {
 
 .kit-step[data-state='done']::before,
 .kit-step[data-state='current']::before {
-  background: var(--kit-steps-fill, var(--color-text, #1c1c1c));
+  background: var(--kit-steps-fill, var(--color-accent, #1c1c1c));
 }
 
 .kit-step[data-state='current'] {

@@ -109,7 +109,7 @@
   inline-size: calc(min(1, var(--kit-goal-value, 0)) * 100%);
   block-size: 100%;
   border-radius: inherit;
-  background: var(--kit-goal-fill, var(--color-text, #1c1c1c));
+  background: var(--kit-goal-fill, var(--color-accent, #1c1c1c));
   content: '';
 }
 
@@ -242,7 +242,7 @@
 }
 
 .kit-chart-col[data-emphasis] .kit-chart-bar {
-  background: var(--kit-chart-emphasis, var(--color-text, #1c1c1c));
+  background: var(--kit-chart-emphasis, var(--color-accent, #1c1c1c));
 }
 
 .kit-chart-col[data-emphasis] .kit-chart-value,
