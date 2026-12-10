@@ -1,3 +1,4 @@
+/* @shared-core carouselCore.ts origin: carousel — 다른 패턴 assets에 복사될 때 이 헤더를 유지한다(validateSkills가 원본과 해시 비교) */
 /**
  * 프레임워크 무관 캐러셀 코어 (의존성 0).
  *

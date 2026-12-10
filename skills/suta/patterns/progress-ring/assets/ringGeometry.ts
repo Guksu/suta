@@ -1,3 +1,4 @@
+/* @shared-core ringGeometry.ts origin: progress-ring — 다른 패턴 assets에 복사될 때 이 헤더를 유지한다(validateSkills가 원본과 해시 비교) */
 /**
  * 진행 링의 순수 기하 계산 (의존성 0, DOM 없음).
  *

@@ -114,8 +114,9 @@ export const Metrics = ({ items, className }: MetricsProps) => (
  * 막대 높이 — 가장 큰 값에 대한 0~1 비율. 값이 없는 칸(null: 아직 오지 않은 시간·쉬는 날)은 null로 두고 최댓값에서 뺀다.
  * 모두 0이면 0(0으로 나누지 않는다), 음수는 0으로 그린다 — 이 막대 줄은 0에서 위로만 자란다.
  */
-export const barShare = ({ values }: { values: (number | null)[] }) => {
-  const max = Math.max(0, ...values.map((value) => value ?? 0))
+export const barShare = ({ values, max: axis = 0 }: { values: (number | null)[]; max?: number }) => {
+  // max — 축의 위 끝을 그 값까지 늘린다(학습 홈의 목표선이 가장 큰 막대보다 높을 때). 값보다 작으면 무시한다
+  const max = Math.max(0, axis, ...values.map((value) => value ?? 0))
   return values.map((value) => (value === null ? null : max > 0 ? Math.max(0, value) / max : 0))
 }
 
@@ -139,12 +140,14 @@ type BarChartProps = {
   format?: (value: number) => string
   /** 값 글자를 둘 칸 — 'key'(기본: 가장 높은 칸과 강조한 칸)·'all'(모든 칸, 칸이 5개 이하일 때) */
   values?: 'key' | 'all'
+  /** 축의 위 끝 — 기본은 가장 큰 값. 목표선을 함께 그릴 때 목표가 더 크면 그 값(learnProgress.ts goalLineShare의 max) */
+  max?: number
   className?: string
 }
 
 /** role="img" 하나 — 안쪽 글자(값·축)는 보이는 그림의 일부이고, 낭독은 label이 맡는다(모든 값을 label에 적는다) */
-export const BarChart = ({ label, data, emphasis, format = String, values = 'key', className }: BarChartProps) => {
-  const shares = barShare({ values: data.map((item) => item.value) })
+export const BarChart = ({ label, data, emphasis, format = String, values = 'key', max, className }: BarChartProps) => {
+  const shares = barShare({ values: data.map((item) => item.value), max })
   const marks = chartValueMarks({ values: data.map((item) => item.value), emphasis })
   return (
     <div className={className ? `kit-chart ${className}` : 'kit-chart'} role="img" aria-label={label}>

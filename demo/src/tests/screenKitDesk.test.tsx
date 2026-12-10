@@ -425,13 +425,13 @@ describe('screen-kit-desk.css — 기존 부품은 변수만 바꿔 쓴다', () 
 
 describe('screen-kit — 부품을 한 파일로 합쳐 옮겨도 같은 모양·조용한 검사', () => {
   const patternsDir = resolve(assetsDir, '../..')
-  const kitFiles = ['screen-kit.css', 'screen-kit-app.css', 'screen-kit-list.css', 'screen-kit-form.css', 'screen-kit-detail.css', 'screen-kit-settings.css', 'screen-kit-dashboard.css', 'screen-kit-desk.css']
+  const kitFiles = ['screen-kit.css', 'screen-kit-app.css', 'screen-kit-list.css', 'screen-kit-form.css', 'screen-kit-detail.css', 'screen-kit-settings.css', 'screen-kit-dashboard.css', 'screen-kit-desk.css', 'screen-kit-learn.css', 'screen-kit-community.css']
   const tokenFiles = ['layout-principles/assets/layout-tokens.css', 'motion-principles/assets/motion-tokens.css']
   const merged = [...tokenFiles.map((file) => resolve(patternsDir, file)), ...kitFiles.map((file) => resolve(assetsDir, file))]
     .map((path) => readFileSync(path, 'utf8'))
     .join('\n')
 
-  it('토큰 두 파일과 screen-kit 파일 여덟 개를 이어 붙인 한 파일에 검사 경고가 없다(반경·그림자가 토큰 사슬 위)', () => {
+  it('토큰 두 파일과 screen-kit 파일 열 개를 이어 붙인 한 파일에 검사 경고가 없다(반경·그림자가 토큰 사슬 위)', () => {
     const findings = auditAll([{ file: 'merged.css', text: merged }])
     expect(findings.map((finding) => `${finding.severity} ${finding.rule}`)).toEqual([])
   })

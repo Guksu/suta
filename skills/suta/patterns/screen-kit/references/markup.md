@@ -1,4 +1,4 @@
-# screen-kit — 앱 화면·홈 상품 칸·표·순위·스위치 행·데스크톱 업무 도구 마크업
+# screen-kit — 앱 화면·홈 상품 칸·표·순위·스위치 행·데스크톱 업무 도구·학습 홈·커뮤니티 마크업
 
 React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙은 `../PATTERN.md`의 "부품과 값"에 있다.
 
@@ -365,4 +365,189 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
     </ul>
   </section>
 </div>
+```
+
+## 학습 홈·코스 상세 — 연속 기록·오늘 목표·이어서 하기·요일 줄·진도 행·복습 칩·목표선·단원 묶음
+
+`screen-kit.css` + `screen-kit-app.css`(머리·흰 카드·구역 머리) + `screen-kit-dashboard.css`(막대 줄) + `screen-kit-learn.css`. 숫자는 `learnProgress.ts`가 한 값에서 센다 — 링 `goalProgress`·`ringStroke`, 칸 막대 `lessonSegments`, 요일 `weekRow`, 연속 일수 `streakOf`, % `percentOf`, 레슨 상태 `curriculum`, 목표선 `goalLineShare`. 이어서 하기 카드는 화면에 하나(강조색 채움 — 주 행동 버튼의 확장)다. 표지는 받은 것만 둔다.
+
+```html
+<main class="kit-screen kit-app kit-canvas">
+  <div class="kit-learn">
+    <header class="kit-appbar">
+      <h1 class="kit-appbar-title">오늘의 수업</h1>
+      <button type="button" class="kit-learn-streak"><!-- flame 20 채움, aria-hidden --><span class="kit-sr">연속 학습 23일, 달력 보기</span><span class="kit-learn-streak-days" aria-hidden="true">23</span><span class="kit-learn-streak-unit" aria-hidden="true">일</span></button>
+    </header>
+    <div class="kit-learn-board">
+      <!-- 본문 열 — 좁으면 data-order대로 옆 열 덩어리와 섞여 한 열 -->
+      <div class="kit-learn-main">
+        <section class="kit-learn-continue" data-order="2" aria-label="이어서 하기">
+          <div class="kit-learn-continue-top">
+            <!-- 받은 표지만: <img class="kit-learn-cover" src="/covers/kalguksu.webp" alt="" width="64" height="64"> -->
+            <div class="kit-learn-continue-text">
+              <p class="kit-learn-kicker">손칼국수 기초 코스 · 2단원 멸치 육수 내기</p>
+              <h2 class="kit-learn-lesson-title">레슨 3 · 멸치 내장 손질하고 볶기</h2>
+            </div>
+          </div>
+          <div class="kit-learn-continue-row">
+            <div>
+              <div class="kit-learn-segments" role="img" aria-label="레슨 5개 중 2개 끝냄, 3번째 진행 중">
+                <span class="kit-learn-segment" data-state="done"></span><span class="kit-learn-segment" data-state="done"></span><span class="kit-learn-segment" data-state="now"></span><span class="kit-learn-segment" data-state="todo"></span><span class="kit-learn-segment" data-state="todo"></span>
+              </div>
+              <p class="kit-learn-continue-meta"><b>레슨 3/5</b> · 약 8분</p>
+            </div>
+            <button type="button" class="kit-button kit-learn-go"><!-- play 18 --> 이어서 하기</button>
+          </div>
+        </section>
+        <section class="kit-card" data-order="4" aria-label="수강 중인 코스">
+          <div class="kit-block-head"><h2 class="kit-block-title">내 코스</h2><a class="kit-block-aside" href="/courses">전체 보기</a></div>
+          <ul class="kit-learn-courses">
+            <li><a class="kit-learn-course" href="/courses/kalguksu">
+              <!-- 받은 표지만: <img class="kit-learn-course-cover" src="…" alt="" width="96" height="54"> -->
+              <div class="kit-learn-course-text">
+                <p class="kit-learn-course-name">손칼국수 기초 코스</p>
+                <p class="kit-learn-course-sub">성수 면공방 · 3단원 중 2단원</p>
+                <div class="kit-learn-progress"><b class="kit-learn-progress-value">46%</b><span class="kit-learn-bar" aria-hidden="true" style="--kit-learn-value: 0.46"></span></div>
+              </div>
+            </a></li>
+            <li><a class="kit-learn-course" href="/courses/mandu"><div class="kit-learn-course-text"><p class="kit-learn-course-name">손만두 빚기</p><p class="kit-learn-course-sub">성수 면공방 · 4단원</p><p class="kit-learn-complete"><!-- check 16 -->수강 완료</p></div></a></li>
+          </ul>
+        </section>
+        <section class="kit-card" data-order="5" aria-label="복습">
+          <div class="kit-block-head"><h2 class="kit-block-title">복습할 요점 9</h2><p class="kit-block-aside">5분이면 끝나요</p></div>
+          <ul class="kit-learn-terms">
+            <li class="kit-learn-term">가수율<span class="kit-learn-term-meaning">밀가루 대비 물</span></li>
+            <li class="kit-learn-term-more">외 4개</li>
+          </ul>
+          <button type="button" class="kit-button kit-button-outline kit-learn-review-action">복습 시작하기</button>
+        </section>
+      </div>
+      <!-- 옆 열 — 누르는 것이 없는 덩어리만(좁은 화면에서 Tab 순서가 보이는 순서와 같게) -->
+      <div class="kit-learn-side">
+        <section class="kit-card" data-order="1" aria-label="오늘 목표">
+          <div class="kit-learn-goal">
+            <div class="kit-learn-ring" role="progressbar" aria-label="오늘 목표 20분 중 12분" aria-valuemin="0" aria-valuemax="20" aria-valuenow="12">
+              <svg viewBox="0 0 96 96" aria-hidden="true"><circle class="kit-learn-ring-track" cx="48" cy="48" r="43" fill="none" stroke-width="10" /><circle class="kit-learn-ring-value" cx="48" cy="48" r="43" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="270.18" stroke-dashoffset="108.07" /></svg>
+              <span class="kit-learn-ring-label" aria-hidden="true"><span class="kit-learn-ring-done">12분</span><span class="kit-learn-ring-goal">/ 20분</span></span>
+            </div>
+            <div class="kit-learn-goal-text"><p class="kit-learn-goal-title">8분 더 하면 오늘 목표 달성</p><p class="kit-learn-goal-sub">오늘 <b>밤 12시</b>까지 하면 연속 기록이 이어져요</p></div>
+          </div>
+        </section>
+        <section class="kit-card" data-order="3" aria-label="이번 주 기록">
+          <div class="kit-block-head"><h2 class="kit-block-title">연속 23일째</h2></div>
+          <ol class="kit-learn-week" aria-label="이번 주">
+            <li class="kit-learn-day" data-state="done"><span>수</span><span class="kit-learn-day-mark" aria-hidden="true"><!-- check 18 --></span><span class="kit-sr">학습함</span></li>
+            <li class="kit-learn-day" data-state="today" data-today aria-current="date"><span>오늘</span><span class="kit-learn-day-mark" aria-hidden="true"></span><span class="kit-sr">아직 목표 전</span></li>
+            <!-- 놓친 날 data-state="missed", 앞으로의 날 data-state="future" -->
+          </ol>
+          <p class="kit-learn-week-note">최장 <b>41일</b> · 오늘 목표를 채우면 24일</p>
+        </section>
+        <section class="kit-card" data-order="6" aria-label="최근 7일">
+          <div class="kit-block-head"><h2 class="kit-block-title">최근 7일 153분</h2><p class="kit-block-aside">하루 평균 22분</p></div>
+          <div class="kit-learn-chart" style="--kit-learn-goal: 0.625">
+            <div class="kit-chart" role="img" aria-label="최근 7일 학습 시간. 일요일 32분이 가장 많고 오늘 12분, 하루 목표 20분"><!-- .kit-chart-col × 7, 오늘 칸에 data-emphasis --></div>
+            <span class="kit-learn-goal-line" aria-hidden="true"></span>
+          </div>
+          <p class="kit-learn-legend" aria-hidden="true">하루 목표 20분</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+```
+
+코스 상세 — 단원 머리는 제목 안의 버튼(`aria-expanded`), 잠긴 레슨은 링크가 아니다.
+
+```html
+<section class="kit-learn-unit">
+  <h2 class="kit-learn-unit-title">
+    <button type="button" class="kit-learn-unit-head" aria-expanded="true" aria-controls="unit-2">
+      <span class="kit-learn-unit-no" aria-hidden="true">2</span>
+      <span class="kit-learn-unit-text"><span class="kit-learn-unit-name">멸치 육수 내기</span><span class="kit-learn-unit-meta">레슨 5개 · 38분</span></span>
+      <span class="kit-learn-unit-chevron" aria-hidden="true"><!-- chevron-down 20 --></span>
+    </button>
+  </h2>
+  <div id="unit-2">
+    <ol class="kit-learn-lessons">
+      <li><a class="kit-learn-lesson" data-state="done" href="/lessons/1"><span class="kit-learn-state" aria-hidden="true"><!-- check 12 --></span><span class="kit-learn-lesson-name"><span class="kit-learn-lesson-no">01</span>멸치와 다시마 고르기<span class="kit-sr">, 완료</span></span><span class="kit-learn-lesson-time">6분</span></a></li>
+      <li><a class="kit-learn-lesson" data-state="now" href="/lessons/3" aria-current="step"><span class="kit-learn-state" aria-hidden="true"></span><span class="kit-learn-lesson-name"><span class="kit-learn-lesson-no">03</span>멸치 내장 손질하고 볶기<span class="kit-sr">, 지금 레슨</span></span><span class="kit-learn-lesson-time">8분</span></a></li>
+    </ol>
+  </div>
+</section>
+<section class="kit-learn-unit">
+  <!-- 잠긴 단원: 머리 아래 <p class="kit-learn-unit-note">2단원을 끝내면 열려요</p>, 레슨은 <div class="kit-learn-lesson" data-state="locked">(자물쇠 16) -->
+</section>
+<div class="kit-actionbar" data-align="center"><button type="button" class="kit-button"><span class="kit-learn-resume"><!-- play 18 채움 -->레슨 3 이어서 하기</span></button></div>
+```
+
+## 커뮤니티 목록·글 상세 — 인기 글·글 행·글쓰기·작성자 줄·사진 줄·반응 막대·댓글·입력 바
+
+`screen-kit.css` + `screen-kit-app.css`(머리·칩 줄) + `screen-kit-community.css`. 분류는 글자, 반응 수는 회색, 빨강은 내가 누른 공감에만이다. 사진이 없는 글은 썸네일 자리가 없다. 아바타는 받은 사진, 없으면 옅은 회색 원 + 사람 선 아이콘 — 이름 첫 글자를 넣지 않는다. 숫자·꼴은 `communityFeed.ts`(`thumbCount`·`photoLayout`·`photoPill`·`photoKey`·`toggleLike`·`composerDock`)다.
+
+```html
+<section class="kit-comm-popular" aria-labelledby="popular">
+  <div class="kit-block-head"><h2 id="popular" class="kit-block-title">이번 주 인기 글</h2><p class="kit-block-aside">공감 많은 순</p></div>
+  <ol class="kit-comm-popular-list">
+    <li><a class="kit-comm-popular-row" href="/posts/cat"><span class="kit-comm-rank" aria-hidden="true">1</span><span class="kit-comm-popular-title">회색 고양이 찾아요</span><span class="kit-comm-count"><!-- heart 16 --><span class="kit-sr">공감 </span>52</span></a></li>
+  </ol>
+</section>
+<div class="kit-band"></div>
+<ul class="kit-comm-feed" aria-label="글 목록">
+  <li><a class="kit-comm-post" href="/posts/parking">
+    <div class="kit-comm-post-text">
+      <p class="kit-comm-category">동네 질문</p>
+      <p class="kit-comm-post-title">망원시장 근처 주차 어디가 편해요?</p>
+      <p class="kit-comm-excerpt">주말에 부모님이 차로 오시는데 시장 근처에 세울 곳이 있을까요</p>
+      <div class="kit-comm-post-foot"><span class="kit-comm-meta">망원1동 · 12분 전</span><span class="kit-comm-counts"><span class="kit-comm-count"><!-- message 16 --><span class="kit-sr">댓글 </span>9</span><span class="kit-comm-count"><!-- heart 16 --><span class="kit-sr">공감 </span>4</span></span></div>
+    </div>
+    <!-- 받은 사진이 있는 글만: <div class="kit-comm-thumb"><img src="…" alt="" width="72" height="72"><span class="kit-comm-photo-count"><span class="kit-sr">사진 </span>+2</span></div> -->
+  </a></li>
+</ul>
+<a class="kit-comm-write" href="/write"><!-- pencil 18 -->글쓰기</a>
+```
+
+글 상세 — 입력 바는 화면의 맨 끝. 스크립트가 반응 막대의 아래 끝이 바 높이만큼 올라갔을 때만 `data-docked`를 단다(`composerDock`).
+
+```html
+<header class="kit-comm-head"><p class="kit-comm-category">맛집</p><h1 class="kit-comm-title">성미산 쪽 새로 생긴 칼국수집 후기</h1></header>
+<div class="kit-comm-author">
+  <span class="kit-comm-avatar" aria-hidden="true"><!-- 받은 사진 <img src="…" alt="">, 없으면 user 22 --></span>
+  <div class="kit-comm-who"><p class="kit-comm-name">국수좋아</p><p class="kit-comm-who-meta">망원2동 · 1시간 전</p></div>
+  <button type="button" class="kit-icon-button" aria-label="글 메뉴"><!-- more --></button>
+</div>
+<div class="kit-comm-article"><p>…</p><p>…</p></div>
+<div class="kit-comm-photos" data-layout="strip" role="region" aria-label="사진 3장" tabindex="0">
+  <figure class="kit-comm-photo"><img src="…" alt="바지락칼국수"><span class="kit-comm-photo-pill" aria-hidden="true">1/3</span></figure>
+  <!-- 1장 data-layout="single"(4:3), 2장 "pair"(1:1) — tabindex·알약 없음 -->
+</div>
+<div class="kit-comm-reactions">
+  <button type="button" class="kit-comm-like" aria-pressed="true"><!-- heart 18 -->공감 32</button>
+  <span class="kit-comm-reaction-text">댓글 14</span>
+  <span class="kit-comm-reaction-end"><button type="button" class="kit-icon-button" aria-label="저장"><!-- bookmark 22 --></button><button type="button" class="kit-icon-button" aria-label="공유"><!-- share 22 --></button></span>
+</div>
+<div class="kit-band"></div>
+<section class="kit-comm-comments" aria-labelledby="comments">
+  <h2 id="comments" class="kit-comm-comments-title">댓글 14</h2>
+  <ul class="kit-comm-thread">
+    <li>
+      <div class="kit-comm-comment">
+        <span class="kit-comm-avatar" data-size="comment" aria-hidden="true"><!-- user 18 --></span>
+        <div class="kit-comm-comment-main">
+          <p class="kit-comm-comment-head"><span class="kit-comm-comment-name">성산동산책</span></p>
+          <p class="kit-comm-comment-meta">망원2동 · 38분 전</p>
+          <p class="kit-comm-comment-body">혹시 주차할 데 있나요?</p>
+          <div class="kit-comm-comment-actions"><button type="button" class="kit-comm-text-button" aria-pressed="false">공감 1</button><button type="button" class="kit-comm-text-button">답글 달기</button></div>
+        </div>
+      </div>
+      <ul class="kit-comm-replies">
+        <li class="kit-comm-comment"><span class="kit-comm-avatar" data-size="reply" aria-hidden="true"><!-- user 14 --></span><div class="kit-comm-comment-main"><p class="kit-comm-comment-head"><span class="kit-comm-comment-name">국수좋아</span><span class="kit-comm-writer">글쓴이</span></p>…</div></li>
+      </ul>
+    </li>
+  </ul>
+  <button type="button" class="kit-comm-more">댓글 10개 더 보기</button>
+</section>
+<form class="kit-comm-composer">
+  <input class="kit-comm-composer-input" type="text" aria-label="댓글" placeholder="댓글을 남겨 보세요" />
+  <button type="submit" class="kit-comm-send" disabled>등록</button>
+</form>
 ```

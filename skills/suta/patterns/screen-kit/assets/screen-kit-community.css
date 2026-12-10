@@ -1,0 +1,738 @@
+/* screen-kit — 커뮤니티 목록·글 상세 부품: 글 행(C1)과 사진 수 배지(C2)·작성자 줄과 아바타(C3)·반응 막대(C4)·댓글 묶음(C5)·
+ * 인기 글 순위(C6)·떠 있는 글쓰기 버튼(C7)·글 사진 묶음(C8)·댓글 입력 바(C9).
+ * screen-kit.css(바탕 — 아이콘 버튼·구역 띠)·screen-kit-app.css(앱 머리·칩 줄·구역 머리)와 함께 쓴다.
+ *
+ * 왜 이 꼴인가: 커뮤니티 목록은 글자가 주인이다 — 잰 15곳의 390 첫 화면에서 사진·그림 면적 중앙값 2.0%, UI 유채색 계열 중앙값 1.
+ * 생기는 색보다 아바타(15곳 중 11곳)·반응 수·굵기 대비에서 난다. 커머스 밖 진단(2026-12-01)의 두 판은 사진 자리를 그림으로 지어내고,
+ * 인기 글을 회색 상자에 쌓고, 분류마다 다른 색 꼬리표를 달았다(기준 판). 실제 제품의 꼴로 그린 초안을 사용자가 승인했다(2026-12-02):
+ *   - 사진 없는 글은 썸네일 자리가 없다(글 열이 폭을 다 쓴다). 그림으로 채우지 않는다.
+ *   - 분류는 글자(13/500 보조색) — 분류마다 색 꼬리표를 달지 않는다.
+ *   - 반응 수는 회색 윤곽선 아이콘 + 숫자. 빨강은 내가 누른 공감(하트 채움)에만.
+ *   - 아바타 자리는 둔다 — 글쓴이 줄·댓글의 아바타는 실제 제품 7곳 중 6곳이 지키는 구조 자리라, 받은 사진이 있으면 그 사진,
+ *     없으면 옅은 회색 원 + 사람 선 아이콘(40 글쓴이 / 32 댓글 / 24 답글)이다. 이름 첫 글자·색은 넣지 않는다.
+ *   - 인기 글은 상자 없이 순위 숫자 + 제목 한 줄.
+ *   - 댓글 입력 바가 반응 막대를 가리지 않는다 — 본문 끝에서 바가 제자리로 오거나(sticky), 창에 고정하면 바 높이만큼 아래 자리를 둔다.
+ *
+ * 값의 사슬은 바탕 파일과 같다: 공개 변수(--kit-comm-*) → 프로젝트 토큰 → 숫자. */
+
+/* ---------------- C6 인기 글 순위 — 상자 없이 행 3개(순위 숫자 20/800 + 제목 15/600 한 줄 + 하트 수) ---------------- */
+.kit-comm-popular {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  margin: var(--space-6, 24px) var(--_inline) var(--space-4, 16px);
+}
+
+.kit-comm-popular .kit-block-head {
+  margin-block-end: var(--space-1, 4px);
+}
+
+.kit-comm-popular-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-comm-popular-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  min-block-size: 48px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-comm-rank {
+  flex: none;
+  inline-size: 24px;
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-extrabold, 800);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-comm-popular-title {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 반응 수 — 회색 선 아이콘 16 + 13/500. 목록에서는 빨강을 쓰지 않는다(빨강은 내가 누른 공감에만) */
+.kit-comm-count {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  font-size: 13px;
+  font-weight: var(--weight-medium, 500);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-comm-count svg {
+  display: block;
+  flex: none;
+}
+
+/* ---------------- C1 글 행 — 분류 13 → 제목 16/700 두 줄 → 본문 첫 줄 14 → 메타 13 ↔ 반응 수, (받은 사진 72) ---------------- */
+.kit-comm-feed {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  margin: 0 var(--_inline);
+  padding: 0;
+  list-style: none;
+}
+
+.kit-comm-feed > li + li {
+  border-block-start: 1px solid var(--color-line, #e6e6e6);
+}
+
+.kit-comm-post {
+  display: flex;
+  gap: var(--space-4, 16px);
+  padding-block: var(--space-4, 16px);
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-comm-post:focus-visible,
+.kit-comm-popular-row:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset, 2px);
+  border-radius: var(--radius-control, 8px);
+}
+
+.kit-comm-post-text {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* 분류는 글자 — 분류마다 색 꼬리표를 달지 않는다(국내 커뮤니티의 고정 분류에 색을 나눠 준 곳이 없었다) */
+.kit-comm-category {
+  margin: 0;
+  font-size: 13px;
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-text-secondary, #525252);
+}
+
+.kit-comm-post-title {
+  display: -webkit-box;
+  margin: var(--space-1, 4px) 0 0;
+  overflow: hidden;
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-bold, 700);
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.kit-comm-excerpt {
+  margin: var(--space-1, 4px) 0 0;
+  overflow: hidden;
+  font-size: var(--text-small, 14px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-text-secondary, #525252);
+}
+
+.kit-comm-post-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  margin: var(--space-3, 12px) 0 0;
+  font-size: 13px;
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-comm-meta {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kit-comm-counts {
+  display: flex;
+  flex: none;
+  gap: var(--space-3, 12px);
+}
+
+/* 받은 사진이 있는 글만 — 오른쪽 72(모서리 8), 글 열 위쪽에 맞춘다 */
+.kit-comm-thumb {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  inline-size: var(--kit-comm-thumb, 72px);
+  block-size: var(--kit-comm-thumb, 72px);
+  margin-block-start: 2px;
+}
+
+.kit-comm-thumb img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: var(--radius-control, 8px);
+  object-fit: cover;
+  background-color: var(--color-canvas, #f3f3f3);
+}
+
+/* C2 사진 수 — 썸네일 오른쪽 아래, 검정 60% 알약 20 + 흰 12/700("+2"). 아이콘 없이 숫자만 */
+.kit-comm-photo-count {
+  position: absolute;
+  inset-block-end: 6px;
+  inset-inline-end: 6px;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding: 0 var(--space-1, 4px);
+  border-radius: var(--radius-full, 999px);
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-bold, 700);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* ---------------- C7 글쓰기 — 오른쪽 아래 떠 있는 알약 52(강조색 채움 + 연필 18 + 15/700) ----------------
+ * 기본은 sticky: 목록 끝에 두면 스크롤하는 동안 화면 아래에 떠 있고, 끝까지 내리면 마지막 글 아래 제자리로 와 글을 가리지 않는다.
+ * 앱 셸처럼 창에 고정하려면 data-fixed(오른쪽 아래 16 + 안전 영역). 하단 탭 바가 있으면 --kit-comm-write-bottom을 탭 바 높이 + 16으로 */
+.kit-comm-write {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  position: sticky;
+  inset-block-end: calc(var(--kit-comm-write-bottom, var(--space-4, 16px)) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-sticky, 30);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  inline-size: fit-content;
+  min-block-size: 52px;
+  margin: var(--space-4, 16px) var(--space-4, 16px) var(--space-4, 16px) auto;
+  padding: 0 var(--space-5, 20px) 0 var(--space-4, 16px);
+  border: 0;
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-accent, #1c1c1c);
+  box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
+  color: var(--color-on-accent, #fff);
+  font: inherit;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-bold, 700);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--motion-duration-release, 220ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.kit-comm-write[data-fixed] {
+  position: fixed;
+  inset-inline-end: var(--space-4, 16px);
+  margin: 0;
+}
+
+.kit-comm-write svg {
+  flex: none;
+}
+
+.kit-comm-write:active {
+  transform: scale(var(--motion-press-scale, 0.96));
+  transition-duration: var(--motion-duration-press, 60ms);
+}
+
+.kit-comm-write:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* ---------------- 글 상세 — 머리·작성자 줄·본문 ---------------- */
+.kit-comm-head {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  padding: var(--space-1, 4px) var(--_inline) 0;
+}
+
+.kit-comm-title {
+  margin: var(--space-1, 4px) 0 0;
+  font-size: var(--text-title, 24px);
+  font-weight: var(--weight-extrabold, 800);
+  line-height: var(--leading-tight, 1.3);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* C3 작성자 줄 — 아바타 40 + 이름 15/700 + 메타 13 + 오른쪽 더 보기 44 */
+.kit-comm-author {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  margin: var(--space-4, 16px) 0 0;
+  padding-inline: var(--_inline) max(0px, calc(var(--_inline) - 10px));
+}
+
+.kit-comm-who {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.kit-comm-name {
+  margin: 0;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-bold, 700);
+  line-height: 1.35;
+}
+
+.kit-comm-who-meta {
+  margin: 0;
+  font-size: 13px;
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-text-tertiary, #686868);
+}
+
+/* 아바타 — 받은 사진이 있으면 그 사람의 사진, 없으면 옅은 회색 원 + 사람 선 아이콘. 이름 첫 글자·색은 넣지 않는다.
+ * 크기는 자리마다: 글쓴이 40(아이콘 22) · 댓글 32(18) · 답글 24(14) */
+.kit-comm-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--_size, 40px);
+  block-size: var(--_size, 40px);
+  overflow: hidden;
+  border-radius: var(--radius-full, 999px);
+  background: var(--kit-comm-avatar-bg, #ececec);
+  color: var(--kit-comm-avatar-ink, #9a9a9a);
+}
+
+.kit-comm-avatar[data-size='comment'] {
+  --_size: 32px;
+}
+
+.kit-comm-avatar[data-size='reply'] {
+  --_size: 24px;
+}
+
+.kit-comm-avatar img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.kit-comm-article {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  padding: var(--space-5, 20px) var(--_inline) 0;
+  font-size: var(--text-body, 16px);
+  line-height: 1.6;
+}
+
+.kit-comm-article p {
+  margin: 0;
+}
+
+.kit-comm-article p + p {
+  margin-block-start: var(--space-3, 12px);
+}
+
+/* ---------------- C8 글 사진 묶음 — 1장 폭 가득 4:3, 2장 나란히 1:1, 3장부터 가로로 넘기는 줄(240, 끝 칸 반쯤) + "1/3" ---------------- */
+.kit-comm-photos {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-2, 8px);
+  margin: var(--space-5, 20px) 0 0;
+  padding: 0 var(--_inline);
+}
+
+.kit-comm-photo {
+  position: relative;
+  margin: 0;
+}
+
+.kit-comm-photo img {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-card, 12px);
+  object-fit: cover;
+  background-color: var(--color-canvas, #f3f3f3);
+}
+
+.kit-comm-photos[data-layout='single'] .kit-comm-photo img {
+  aspect-ratio: 4 / 3;
+}
+
+/* 세 장부터 — 가로로 넘기는 줄. 스냅은 CSS가, 지금 사진 추적·키보드 넘김은 carouselCore.ts가 맡는다 */
+.kit-comm-photos[data-layout='strip'] {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--_inline);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.kit-comm-photos[data-layout='strip']::-webkit-scrollbar {
+  display: none;
+}
+
+.kit-comm-photos[data-layout='strip'] .kit-comm-photo {
+  flex: none;
+  inline-size: var(--kit-comm-photo-size, 240px);
+  scroll-snap-align: start;
+}
+
+/* 줄이 넘침을 자르므로 포커스 링은 안쪽으로 */
+.kit-comm-photos[data-layout='strip']:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+.kit-comm-photo-pill {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  block-size: 24px;
+  padding: 0 var(--space-2, 8px);
+  border-radius: var(--radius-full, 999px);
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-bold, 700);
+  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+}
+
+/* ---------------- C4 반응 막대 — 공감 토글(윤곽선 알약 36) · "댓글 14" · 오른쪽 끝 저장·공유 44 ---------------- */
+.kit-comm-reactions {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  padding-block: var(--space-5, 20px);
+  padding-inline: var(--_inline) max(0px, calc(var(--_inline) - 10px));
+}
+
+.kit-comm-like {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  /* 줄 안 버튼 — 프로젝트의 button 규칙(align-self 등)이 새어 들어와도 저장·공유와 같은 가운데에 선다 */
+  align-self: center;
+  gap: var(--space-1, 4px);
+  min-block-size: 36px;
+  padding: 0 var(--space-4, 16px) 0 var(--space-3, 12px);
+  border: 0;
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-surface, #fff);
+  box-shadow: inset 0 0 0 1px var(--kit-button-outline, #d4d4d4);
+  color: var(--color-text, #1c1c1c);
+  font: inherit;
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+/* 누르는 영역 44 — 보이는 알약(36)의 위아래 4씩 */
+.kit-comm-like::after {
+  position: absolute;
+  inset: -4px 0;
+  content: '';
+}
+
+.kit-comm-like svg {
+  flex: none;
+}
+
+/* 내가 누른 공감만 빨강 — 하트 채움 + 수 700 */
+.kit-comm-like[aria-pressed='true'] {
+  font-weight: var(--weight-bold, 700);
+}
+
+.kit-comm-like[aria-pressed='true'] svg {
+  color: var(--kit-comm-like, var(--color-danger, #c8341f));
+  fill: currentColor;
+}
+
+/* 방금 누른 때만 하트가 한 번 튄다(이미 누른 채로 그려진 화면은 data-pop="false") — transform만 */
+.kit-comm-like[aria-pressed='true']:not([data-pop='false']) svg {
+  animation: kit-comm-like-pop var(--kit-comm-like-pop, var(--motion-duration-slow, 350ms)) var(--motion-ease-overshoot, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+
+@keyframes kit-comm-like-pop {
+  0% {
+    transform: scale(0.6);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.kit-comm-like:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.kit-comm-reaction-text {
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary, #525252);
+}
+
+.kit-comm-reaction-end {
+  display: flex;
+  margin-inline-start: auto;
+}
+
+/* ---------------- C5 댓글 묶음 — 아바타 32 + 이름 14/700 + 메타 12 + 본문 15 + "공감 2 · 답글 달기" ----------------
+ * 답글은 44 들여쓰고 아바타 24. 글쓴이면 이름 옆 "글쓴이" 옅은 회색 칩 20 */
+.kit-comm-comments {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  padding: var(--space-6, 24px) var(--_inline) 0;
+}
+
+.kit-comm-comments-title {
+  margin: 0;
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-extrabold, 800);
+  letter-spacing: -0.01em;
+}
+
+.kit-comm-thread {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-comm-comment {
+  display: flex;
+  gap: var(--space-3, 12px);
+  padding-block-start: var(--space-4, 16px);
+}
+
+.kit-comm-comment-main {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.kit-comm-comment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2, 8px);
+  margin: 0;
+}
+
+.kit-comm-comment-name {
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-bold, 700);
+  line-height: 1.4;
+}
+
+.kit-comm-writer {
+  display: inline-flex;
+  align-items: center;
+  block-size: 20px;
+  padding: 0 var(--space-1, 4px);
+  border-radius: var(--radius-tag, 6px);
+  background: var(--color-canvas, #f3f3f3);
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text-secondary, #525252);
+}
+
+.kit-comm-comment-meta {
+  margin: 0;
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-text-tertiary, #686868);
+}
+
+.kit-comm-comment-body {
+  margin: var(--space-1, 4px) 0 0;
+  font-size: var(--text-name, 15px);
+  line-height: var(--leading-body, 1.5);
+}
+
+.kit-comm-comment-actions {
+  display: flex;
+  gap: var(--space-4, 16px);
+  margin: 2px 0 0;
+}
+
+/* 글자 버튼 32 — 누르는 영역은 위아래·옆 6씩 넓혀 44 */
+.kit-comm-text-button {
+  position: relative;
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary, #525252);
+  font: inherit;
+  font-size: 13px;
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.kit-comm-text-button::after {
+  position: absolute;
+  inset: -6px;
+  content: '';
+}
+
+.kit-comm-text-button[aria-pressed='true'] {
+  color: var(--color-text, #1c1c1c);
+  font-weight: var(--weight-bold, 700);
+}
+
+.kit-comm-text-button:focus-visible,
+.kit-comm-more:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.kit-comm-replies {
+  margin: 0 0 0 calc(var(--space-12, 48px) - var(--space-1, 4px));
+  padding: 0;
+  list-style: none;
+}
+
+.kit-comm-replies .kit-comm-comment {
+  gap: var(--space-2, 8px);
+}
+
+.kit-comm-more {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min, 44px);
+  margin: var(--space-3, 12px) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text, #1c1c1c);
+  font: inherit;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+  cursor: pointer;
+}
+
+/* ---------------- C9 댓글 입력 바 — 아래 64, 회색 채운 입력 44(16px — iOS 확대 방지) + "등록" 15/700 ----------------
+ * 화면의 맨 끝 요소로 둔다. 기본은 본문 끝 제자리(마지막 댓글 아래)라 아무것도 가리지 않는다.
+ * data-docked면 화면 아래에 붙는다(sticky) — React 래퍼는 반응 막대의 아래 끝이 바 높이만큼 올라간 뒤에만 붙여(composerDock)
+ * 본문을 읽는 동안 공감 버튼을 가리지 않는다. 늘 붙이려면 data-docked를 처음부터 단다(끝까지 내리면 제자리로 온다) */
+.kit-comm-composer {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  position: relative;
+  inset-block-end: 0;
+  z-index: var(--z-sticky, 30);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  block-size: calc(var(--kit-comm-composer-height, 64px) + env(safe-area-inset-bottom, 0px));
+  margin: var(--space-6, 24px) 0 0;
+  padding-block: 0 env(safe-area-inset-bottom, 0px);
+  padding-inline: var(--_inline) max(0px, calc(var(--_inline) - var(--space-2, 8px)));
+  border-block-start: 1px solid var(--color-line, #e6e6e6);
+  background: var(--color-surface, #fff);
+}
+
+.kit-comm-composer[data-docked] {
+  position: sticky;
+}
+
+.kit-comm-composer-input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 44px;
+  padding: 0 var(--space-4, 16px);
+  border: 0;
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-canvas, #f3f3f3);
+  color: var(--color-text, #1c1c1c);
+  font: inherit;
+  font-size: var(--text-body, 16px);
+}
+
+.kit-comm-composer-input::placeholder {
+  color: var(--color-text-tertiary, #686868);
+  opacity: 1;
+}
+
+.kit-comm-composer-input:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.kit-comm-send {
+  flex: none;
+  align-self: center;
+  min-inline-size: var(--tap-min, 44px);
+  min-block-size: var(--tap-min, 44px);
+  padding: 0 var(--space-2, 8px);
+  border: 0;
+  background: none;
+  color: var(--color-text, #1c1c1c);
+  font: inherit;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-bold, 700);
+  cursor: pointer;
+}
+
+/* 글이 없으면 옅은 글자 — 눌러도 보낼 것이 없다 */
+.kit-comm-send:disabled {
+  color: var(--disabled-text, var(--color-text-tertiary, #686868));
+  cursor: default;
+}
+
+.kit-comm-send:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit-comm-post:hover .kit-comm-post-title,
+  .kit-comm-popular-row:hover .kit-comm-popular-title,
+  .kit-comm-text-button:hover,
+  .kit-comm-more:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .kit-comm-like:hover {
+    background: color-mix(in srgb, var(--color-surface, #fff), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-comm-write {
+    transition: none;
+  }
+
+  .kit-comm-write:active {
+    transform: none;
+  }
+
+  .kit-comm-like[aria-pressed='true']:not([data-pop='false']) svg {
+    animation: none;
+  }
+
+  .kit-comm-photos[data-layout='strip'] {
+    scroll-behavior: auto;
+  }
+}
+
+/* 고대비(forced-colors)에서는 배경이 지워진다 — 알약·칩·입력칸을 테두리로 다시 묶는다 */
+@media (forced-colors: active) {
+  .kit-comm-like,
+  .kit-comm-writer,
+  .kit-comm-composer-input,
+  .kit-comm-write,
+  .kit-comm-photo-count,
+  .kit-comm-photo-pill {
+    border: 1px solid CanvasText;
+  }
+}

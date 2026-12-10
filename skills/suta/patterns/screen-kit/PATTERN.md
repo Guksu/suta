@@ -1,6 +1,6 @@
 ---
 name: screen-kit
-description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한다. 큰 제목·검색칸·사진 분류 줄·칩 줄·사진 틀·상품 칸·상태 칩·진행 단계·옵션·날짜 띠·시간 칸·프로필 줄·설정 행·지표 칸·관리 표의 체크·일괄 처리·옆 패널·작업 행·거르기 옆 칸이다. "앱 홈, 메뉴 목록, 주문 내역, 예약 페이지, 메뉴 상세, 알림 켜고 끄는 설정 페이지, 매출 대시보드, 고객 관리 표, 내 작업 목록, 채용 공고, product detail page, order history, admin data table" 요청에 먼저 복사한다.
+description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한다. 큰 제목·검색칸·사진 분류 줄·칩 줄·사진 틀·상품 칸·상태 칩·옵션·날짜 띠·시간 칸·프로필 줄·설정 행·관리 표·옆 패널·이어서 하기 카드·레슨 목록·글 행·댓글이다. "앱 홈, 메뉴 목록, 주문 내역, 예약 페이지, 메뉴 상세, 알림 켜고 끄는 설정, 매출 대시보드, 고객 관리 표, 내 작업, 채용 공고, 학습 홈, 코스 상세, 커뮤니티 글, product detail page, order history, admin data table" 요청에 먼저 복사한다.
 ---
 
 # screen-kit — 화면 바탕 부품 한 벌
@@ -30,7 +30,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 - 글자 단계가 굵다 — 쪽 제목 24/800, 구역 제목 20/800, 핵심 숫자 40/800, 가격 17/800, 격자 이름 15/600, 행 이름 16/500, 칩 14/600(고른 것 700).
 - 채운 꼴 — 알약 칩(고른 것 검정 채움 + 흰 글자), 회색 채움 검색칸, 둥근 사진(12)과 사진 위 순위·품절 칩, 회색 바탕 위 흰 둥근 카드(16), 회색 지표 칸, 큰 하단 주 버튼(56).
 - 상태는 점이 아니다 — 옅은 회색 작은 칩(+ 글자, 취소만 빨강 글자)이나 큰 굵은 글자 + 진행 단계 막대.
-- **채움은 주 행동·고른 것·작은 표식에만.** 강조색(기본 거의 검정)으로 채우는 것은 화면의 주 행동 버튼, 사용자가 고른 것(고른 칩·탭·날짜·켜진 스위치), 순위·개수 같은 작은 표식(사진 위 순위·품절 알약 포함)뿐이다. 상태·등급·분류 같은 데이터 값은 채우지 않는다 — 글자(굵기)·옅은 회색 칩·윤곽선으로 그리고, 행 안의 상태 선택(select)은 윤곽선 꼴이다. 관리 표·긴 목록의 상태는 정상 값은 글자로, 손봐야 할 예외 값(연체·휴면·실패)만 칩이나 빨강 글자로 둔다 — 모든 행에 같은 칩을 달지 않는다(검사 규칙 `filled-status`).
+- **채움은 주 행동·고른 것·작은 표식에만.** 강조색(기본 거의 검정)으로 채우는 것은 화면의 주 행동 버튼, 사용자가 고른 것(고른 칩·탭·날짜·켜진 스위치), 순위·개수 같은 작은 표식(사진 위 순위·품절 알약 포함)뿐이다. 이어서 하기 카드(학습 홈)는 덩어리 전체가 주 행동이라 주 행동 버튼의 확장으로 강조색을 채운다 — 화면에 하나만. 상태·등급·분류 같은 데이터 값은 채우지 않는다 — 글자(굵기)·옅은 회색 칩·윤곽선으로 그리고, 행 안의 상태 선택(select)은 윤곽선 꼴이다. 관리 표·긴 목록의 상태는 정상 값은 글자로, 손봐야 할 예외 값(연체·휴면·실패)만 칩이나 빨강 글자로 둔다 — 모든 행에 같은 칩을 달지 않는다(검사 규칙 `filled-status`).
 - 색은 사진·굵은 빨강 할인율에서 난다. 강조색은 그대로 거의 검정(받은 브랜드색이 없을 때).
 - 가는 구분선과 작은 회색 설명을 줄인다. 덩어리는 간격·면·굵기로 가른다.
 - 홈·목록의 꼴은 앱 머리 → 회색 검색칸 → 사진 분류 줄(요청에 분류가 있을 때 — 아래 "사진 분류 줄", 분류 이름은 바꾸지 않는다) → 정렬 칩 줄 → 상자 없는 2열 상품 칸(사진 위 순위·품절 칩, 꼬리표) → 담은 수량·금액이 든 하단 주문 버튼이다. 사진 없는 상품이 가게 전체 항목의 4개 중 1개를 넘으면 2열 칸 대신 행 목록이다(분류·정렬·검색으로 거른 뒤에도 그 꼴)(아래 "사진 없는 상품·메뉴 칸").
@@ -40,9 +40,19 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 
 - 정상 값은 글자, 예외 값만 표시한다. 빨강은 화면마다 한 종류의 자리(작업의 "N일 지남", 고객의 탈퇴 요청, 공고의 D-3 이하).
 - 우선순위·등급은 글자만(가장 높은 것만 굵게). 글자 앞에 작은 표식(색 점·동그라미·신호 막대 아이콘)을 두지 않는다 — 사용자가 "글자 옆 동그라미"를 AI 티로 짚었다.
-- 정보 없는 꾸밈 칸을 두지 않는다 — 이름 첫 글자 원, 회사 첫 글자 칸. 로고·사진이 없는 목록 행의 닻은 그 행의 실제 값(마감 D-day·날짜·수량)이다.
+- 정보 없는 꾸밈 칸을 두지 않는다 — 이름 첫 글자 원, 회사 첫 글자 칸. 로고·사진이 없는 목록 행의 닻은 그 행의 실제 값(마감 D-day·날짜·수량)이다. 단, 커뮤니티 글쓴이 줄·댓글의 아바타 자리는 실제 제품이 지키는 구조 자리라 둔다 — 받은 사진, 없으면 옅은 회색 원 + 사람 선 아이콘(`user`)이고, 이름 첫 글자·색은 넣지 않는다.
 - 일괄 처리는 열 머리 줄이 같은 자리에서 "N명 선택 · 행동" 줄로 바뀌는 꼴, 옆 패널은 스크림 없이 표 위를 덮는다(폭 400).
 - 데스크톱 밀도 값은 이 파일에만 있다. 기존 부품(글자 탭·회색 칩·지표 칸·버튼·검색칸·상자 없는 표)은 새로 만들지 않고 크기 변수만 바꿔 쓴다 — 모바일 앱 값(버튼 56·행 56·검색칸 48)은 그대로다.
+
+**학습 홈·커뮤니티의 꼴 — 2026-12-02 초안 승인.** 학습 홈·코스 상세는 `screen-kit-learn.css`, 커뮤니티 목록·글 상세는 `screen-kit-community.css`다. 커머스 밖 진단(suta 0.26, 2026-12-01)에서 두 화면은 깔끔했지만 기준 판보다 평평했다 — 이어서 하기를 회색 면에 두고, 복습 단어를 표 행으로 펼치고, 인기 글을 회색 상자에 쌓고, 사진 자리를 그림으로 지어냈다. 학습 제품 14곳·커뮤니티 16곳의 공개 쪽과 앱 마켓 스크린샷 11개 앱을 보고 그린 초안을 사용자가 승인했다.
+
+- 이어서 하기 카드(학습 홈)는 덩어리 전체가 주 행동이라 주 행동 버튼의 확장으로 강조색을 채운다 — 화면에 하나만. 흰 글자·흰 버튼 52, 칸 막대(레슨 수만큼)와 "레슨 3/5"가 든다. 받은 표지가 있으면 왼쪽 위 64.
+- 연속 학습 불꽃(`flame`)도 보상 그림이다 — 동 채움(`--color-reward-bronze`) + 같은 계열 잉크 윤곽(`--color-reward-bronze-ink`)으로 그리고, 이모지 불꽃은 쓰지 않는다. 앱 머리 오른쪽에 "23 일"과 함께 둔다.
+- 오늘 목표 링(하루)과 이어서 하기의 칸 막대(레슨)를 함께 둔다 — 서로 다른 것을 센다. 숫자(링·"8분 더"·요일 체크·연속 일수·%)는 `learnProgress.ts`가 한 값에서 센다.
+- 강의 표지·글 사진은 받은 것만 둔다. 없으면 그 자리가 없다(글 열이 폭을 다 쓴다) — 그라데이션·도형·그림으로 지어내지 않는다.
+- 분류는 글자다. 분류마다 색 꼬리표를 달지 않는다. 반응 수는 회색 선 아이콘 + 숫자, 빨강은 내가 누른 공감(하트 채움)에만.
+- 단, 커뮤니티 글쓴이 줄·댓글의 아바타 자리는 실제 제품이 지키는 구조 자리라 둔다 — 받은 사진, 없으면 옅은 회색 원 + 사람 선 아이콘(`user`)이고, 이름 첫 글자·색은 넣지 않는다. 크기는 글쓴이 40·댓글 32·답글 24.
+- 인기 글은 상자 없이 순위 숫자 + 제목 한 줄. 댓글 입력 바는 반응 막대가 바 높이만큼 올라간 뒤에만 아래에 붙는다(`composerDock`) — 진단의 suta 판은 고정 바가 공감 버튼을 반쯤 가렸다.
 
 목록·격자는 그대로 상자 없이 둔다. 흰 카드는 주문 하나·설정 묶음처럼 한 덩어리로 읽히는 묶음에만 한 겹 쓰고, 카드 안에 카드를 두지 않는다. 넓은 화면 웹의 수상작 값(사진 모서리 0, 밑줄 글자 탭)이 맞는 화면은 공개 변수로 되돌린다(`--kit-frame-radius: 0`).
 
@@ -69,12 +79,19 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 | `assets/ScreenKitSettings.tsx` | React 래퍼 — `ProfileRow`·`SettingsGroup`·`SettingsRow`. 바탕·앱·설정 CSS를 불러온다 | 설정 화면(React) |
 | `assets/ScreenKitDashboard.tsx` | React 래퍼 — `AnswerHead`·`Periods`·`Goal`·`Metrics`·`BarChart`(+ 막대 높이 `barShare`, 값 글자 칸 `chartValueMarks`). 바탕·앱·대시보드 CSS를 불러온다 | 대시보드 화면(React) |
 | `assets/ScreenKitDesk.tsx` | React 래퍼 — `DeskShell`·`DeskHead`·`DeskCheck`·`DeskTableHead`(열 머리 ↔ 일괄 처리 줄)·`SortHeader`·`ChoiceMenu`·`StatusSelect`·`RowMenu`·`DeskPanel`·`Pager`·`FilterRail`·`ChosenChips`·`SortChoice`·`DeadlineAnchor`·`TaskGroup`·`DoneCheck`. 바탕·앱·대시보드·데스크 CSS를 불러온다(`deskList.ts`·`deadline.ts`도 복사) | 업무 도구 화면(React) |
+| `assets/screen-kit-learn.css` | 학습 홈·코스 상세 — 연속 기록 표식·오늘 목표 링·이어서 하기 카드(강조색 채움)와 칸 막대·요일 줄·강의 진도 행과 진도 줄·복습 칩·주간 막대의 목표선·학습 홈 판(좁으면 한 열, 960 이상 본문 \| 360)·단원 묶음과 레슨 행·하단 바 글자 | 학습 홈·코스 상세 |
+| `assets/screen-kit-community.css` | 커뮤니티 목록·글 상세 — 인기 글 순위·반응 수·글 행과 썸네일·사진 수 배지·글쓰기 알약·글 머리·작성자 줄과 아바타·본문·글 사진 묶음과 "1/3"·반응 막대와 공감 토글·댓글과 답글·글쓴이 칩·댓글 입력 바 | 커뮤니티 목록·글 상세 |
+| `assets/learnProgress.ts` | 코어 — `goalProgress`(링 진행률·남은 양, 올려 센다)·`ringStroke`·`lessonSegments`·`percentOf`(내림)·`streakOf`(연속·오늘 하면·최장)·`weekRow`(월~일, 한 날·놓친 날·오늘·앞으로)·`curriculum`(단원·레슨 상태, 지금 단원 뒤는 잠김)·`goalLineShare`(목표선과 축) | 학습 홈·코스 상세(순수 JS도) — `ringGeometry.ts`도 복사 |
+| `assets/communityFeed.ts` | 코어 — `thumbCount`("+2")·`photoLayout`(1장·2장·줄)·`photoPill`("1/3")·`photoKey`(화살표·Home·End, rtl)·`toggleLike`·`composerDock`(입력 바를 붙여도 되는가)·`canSend`·`hiddenComments`·`rankBy` | 커뮤니티(순수 JS도) |
+| `assets/ringGeometry.ts` · `assets/carouselCore.ts` | 공유 코어 — `progress-ring`·`carousel`에서 복사한 파일(첫 줄 `@shared-core`). 링의 둘레·dashoffset, 사진 줄의 지금 사진 추적·스냅 자리로 넘기기 | 학습 홈의 링 · 글 사진이 세 장 이상이면 |
+| `assets/ScreenKitLearn.tsx` | React 래퍼 — `StreakMark`·`TodayGoal`·`Segments`·`ContinueCard`·`WeekRow`·`ProgressLine`·`CourseList`·`UnitGroup`·`ReviewTerms`·`GoalChart`(대시보드의 `BarChart` + 목표선). 바탕·앱·대시보드·학습 CSS를 불러온다 | 학습 홈·코스 상세(React) |
+| `assets/ScreenKitCommunity.tsx` | React 래퍼 — `ReactionCount`·`PostRow`·`PopularList`·`Avatar`·`AuthorLine`·`PhotoStrip`·`LikeToggle`·`ReactionBar`·`CommentThread`·`Composer`·`WriteButton`. 바탕·앱·커뮤니티 CSS를 불러온다 | 커뮤니티(React) |
 
-화면 유형마다 CSS 파일 하나다. 바탕(`screen-kit.css`)에, 앱 화면이면 `screen-kit-app.css`를, 그리고 그 화면의 파일을 더해 복사한다 — 홈·목록 `screen-kit-list.css`, 주문 내역은 앱 파일만, 상세 `-detail.css`, 설정 `-settings.css`, 대시보드 `-dashboard.css`, 폼·예약 `-form.css`. 데스크톱 업무 도구(관리 표·작업 목록·거르기 있는 목록)는 바탕 + 앱(칩·검색칸) + 대시보드(상자 없는 표·상태·지표 칸) + `-desk.css` 네 파일이다 — 표·칩·지표 칸을 데스크 파일에 다시 만들지 않았다(한 부품 한 곳). 값을 읽고 손으로 다시 그리지 말고 파일을 연다 — 0.25 시험 실행에서 파일을 열지 않은 홈은 순위 칩·꼬리표가 빠졌다. 하단 고정 바(`.kit-actionbar` — 홈의 주문 바와 상세의 담기 바)·개수 배지(`.kit-count`)·꼬리표(`.kit-tags`)는 홈·목록과 상세가 함께 쓰므로 바탕 파일에 있다 — 0.25.1 시험 실행 두 번 모두 상세 파일에만 있던 주문 바를 찾지 못하고 손으로 그렸다. 상세의 사진 머리·대시보드의 순위 사진을 React로 그리면 `ScreenKit.tsx`의 `PhotoFrame`을 쓴다 — 그 파일도 복사하고, 목록·예약 CSS가 없으면 그 두 import 줄을 지운다.
+화면 유형마다 CSS 파일 하나다. 바탕(`screen-kit.css`)에, 앱 화면이면 `screen-kit-app.css`를, 그리고 그 화면의 파일을 더해 복사한다 — 홈·목록 `screen-kit-list.css`, 주문 내역은 앱 파일만, 상세 `-detail.css`, 설정 `-settings.css`, 대시보드 `-dashboard.css`, 폼·예약 `-form.css`. 데스크톱 업무 도구(관리 표·작업 목록·거르기 있는 목록)는 바탕 + 앱(칩·검색칸) + 대시보드(상자 없는 표·상태·지표 칸) + `-desk.css` 네 파일이다 — 표·칩·지표 칸을 데스크 파일에 다시 만들지 않았다(한 부품 한 곳). 학습 홈·코스 상세는 바탕 + 앱(머리·흰 카드·구역 머리) + 대시보드(주간 막대 `.kit-chart`) + `-learn.css`, 커뮤니티 목록·글 상세는 바탕 + 앱(머리·칩 줄) + `-community.css`다. 값을 읽고 손으로 다시 그리지 말고 파일을 연다 — 0.25 시험 실행에서 파일을 열지 않은 홈은 순위 칩·꼬리표가 빠졌다. 하단 고정 바(`.kit-actionbar` — 홈의 주문 바와 상세의 담기 바)·개수 배지(`.kit-count`)·꼬리표(`.kit-tags`)는 홈·목록과 상세가 함께 쓰므로 바탕 파일에 있다 — 0.25.1 시험 실행 두 번 모두 상세 파일에만 있던 주문 바를 찾지 못하고 손으로 그렸다. 상세의 사진 머리·대시보드의 순위 사진을 React로 그리면 `ScreenKit.tsx`의 `PhotoFrame`을 쓴다 — 그 파일도 복사하고, 목록·예약 CSS가 없으면 그 두 import 줄을 지운다.
 
 스위치는 `switch`, 수량 스테퍼는 `quantity-stepper`, 하단 탭 바는 `bottom-nav` 패턴의 파일이다(탭 바 기본값 60·라벨 12/600·현재 탭 700 + 채운 아이콘이 이 꼴에 맞춰져 있다) — 이 패턴은 그것을 놓는 자리만 정한다. 선 아이콘은 `layout-principles` 패턴의 파일이다. 경로로 가져와 함께 복사한다(import로 엮지 않는다).
 
-- `patterns/layout-principles/assets/icons.ts`(React는 `Icon.tsx`) — 분류 줄의 "전체"(`category`)와 사진이 없는 분류 칸·상품 칸(`NoPhoto`)의 선 아이콘.
+- `patterns/layout-principles/assets/icons.ts`(React는 `Icon.tsx`) — 분류 줄의 "전체"(`category`)와 사진이 없는 분류 칸·상품 칸(`NoPhoto`)의 선 아이콘. 학습·커뮤니티 부품은 아이콘을 넘겨받는다 — `flame`(채움)·`play`·`check`·`lock`·`pencil`·`message`·`heart`·`bookmark`·`share`·`user`·`more`.
 - 상품·메뉴 사진 자리에는 콘텐츠 그림(`content-art.css`)·그림 아이콘(`illustrations.ts`)을 쓰지 않는다 — 사진이 없으면 위 "사진 없는 상품·메뉴 칸"대로 꼴이 바뀐다.
 - 값의 토큰은 `patterns/layout-principles/assets/layout-tokens.css`다. 없어도 숫자 기본값으로 그려진다.
 
@@ -191,6 +208,38 @@ TS가 아닌 프로젝트에 복사할 때는 타입 표기를 벗겨 .js·.jsx�
 **누르는 영역.** WCAG 2.2 2.5.8(최소 대상 크기, AA)은 24×24다. 실측 12곳의 데스크톱 표 안 조작은 체크 보이는 16(shadcn/ui·Ant Design·Primer — shadcn은 누르는 칸도 16이라 간격 예외로만 통과), 행 안 선택 약 28(Sentry), 도구 버튼 32~36이었다. 그래서 표 안의 체크는 보이는 16에 누르는 칸 32(행 48~56 안에 든다), 행 안 조작은 28, 아이콘 버튼 32, 도구 줄은 36이다 — 모두 24를 넘는다. 손가락으로 누르는 600 미만 폭에서는 44다(체크·완료 원은 칸 자체를 44로, 보이는 36 버튼은 위아래 4를 덧댄다).
 
 **표와의 관계.** 데이터 표는 대시보드 파일의 상자 없는 표(`.kit-table`)를 그대로 쓴다 — 좁은 화면에서 "이름 + 핵심 값 / 나머지 한 줄"로 바뀌는 규칙(검사 규칙 `table-squeeze`가 보는 컨테이너 쿼리 안의 `display` 변경)도 그 파일 하나에 있다. 데스크 파일은 600 이상의 밀도와 체크·메뉴 칸만 더한다.
+
+### 학습 홈·코스 상세 — `screen-kit-learn.css`
+
+| 부품 | 클래스 | 값과 근거 |
+|---|---|---|
+| 연속 기록 표식(L1) | `.kit-learn-streak` · `-days` · `-unit` | 앱 머리 오른쪽 끝. 채운 `flame` 20 + 숫자 17/800 + "일" 14/600, 누르는 영역 44. 불꽃은 동 채움 + 같은 계열 잉크 윤곽(보상 그림 — 이름에 flame이 든 내부 변수라 검사 `hue-count`가 UI 색과 따로 센다). 보이는 숫자가 버튼 이름 안에 낱말로 들게 낭독 이름(`.kit-sr`)을 쓴다. 누르면 이번 주 기록·달력 시트 |
+| 오늘 목표(L2) | `.kit-learn-goal` · `.kit-learn-ring` · `-ring-track` · `-ring-value` · `-ring-label` · `-ring-done` · `-ring-goal` · `.kit-learn-goal-text` · `-goal-title` · `-goal-sub` | 흰 카드 안. 링 96(선 10, 트랙 선 색, 채움 주 글자색 — 값이라 강조색 채움이 아니다) 가운데 "12분" 24/800 + "/ 20분" 13/500. 링과 글 사이 16, 남은 것 20/800("8분 더 하면 오늘 목표 달성" — 숫자에 색을 칠하지 않는다), 마감 14/500(시각만 700). 링은 `role="progressbar"` |
+| 이어서 하기 카드(L3) | `.kit-learn-continue` · `-continue-top` · `-continue-text` · `.kit-learn-cover` · `.kit-learn-kicker` · `.kit-learn-lesson-title` · `.kit-learn-segments` · `.kit-learn-segment[data-state]` · `.kit-learn-continue-row` · `-continue-meta` · `.kit-button.kit-learn-go` | 강조색 채움, 모서리 16, 안쪽 20, 화면에 하나. 윗줄 13/600 흰 70% → 레슨 이름 24/800 두 줄까지 → 칸 막대(레슨 수만큼, 높이 6·사이 4, 지난 칸 흰색·지금 칸 절반·남은 칸 흰 25%, `role="img"`) → 메타 14/500(앞 숫자만 700) → 흰 버튼 52(글자 강조색 700, 채운 `play` 18). 받은 표지만 왼쪽 위 64(모서리 12). 포커스 링은 면 위 글자색으로 뒤집는다 |
+| 요일 줄(L4) | `.kit-learn-week` · `.kit-learn-day[data-state][data-today]` · `-day-mark` · `.kit-learn-week-note` | 7칸 같은 폭(월~일). 요일 12/500 옅은 글자 + 원 32: 한 날 강조색 채움 + 흰 체크(해낸 것 — 완료 표시), 아직 안 한 오늘 2px 고리 + 요일 700, 놓친 날 옅은 회색 채움, 앞으로의 날 옅은 선. 상태는 낭독 글자로도. 아래 "최장 41일 · 오늘 목표를 채우면 24일" 13/500 |
+| 강의 진도 행(L5) | `.kit-learn-courses` · `.kit-learn-course` · `-course-cover` · `-course-text` · `-course-name` · `-course-sub` · `.kit-learn-progress` · `-progress-value` · `.kit-learn-bar` · `.kit-learn-complete` | 행 전체가 링크, 행 사이 1px 선. 받은 표지만 96×54(16:9, 모서리 8) — 없으면 자리 없이 글 열이 폭을 다 쓴다. 이름 16/700 두 줄 + 강사·단원 13/500 + "46%" 14/800 + 가는 막대 4(트랙 선 색, 채움 주 글자색, `--kit-learn-value` 0~1). 다 들었으면 체크 + "수강 완료" 14/600 보조색 |
+| 복습 묶음(L7) | `.kit-learn-terms` · `.kit-learn-term` · `-term-meaning` · `-term-more` · `.kit-learn-review-action` | 회색 채움 칩 32(모서리 8, 단어 14/700 + 뜻 13/500 보조색) 3~5개 + "외 4개" 13/600 + 윤곽선 버튼 48 폭 가득. 표 행으로 펼치지 않는다 |
+| 주간 막대 + 목표선 | `.kit-learn-chart` · `.kit-learn-goal-line` · `.kit-learn-legend` | 대시보드 파일의 막대 줄(`.kit-chart`, 높이 168)에 점선 목표선 하나. 지난 7일(오늘이 오른쪽 끝), 값 글자는 가장 높은 막대와 오늘만, 오늘만 주 글자색. 선 높이는 `--kit-learn-goal`(0~1) — 목표가 가장 큰 값보다 크면 축을 목표까지 늘린다(`goalLineShare`의 `max`를 `BarChart`에) |
+| 학습 홈 판 | `.kit-learn` · `.kit-learn-board` · `.kit-learn-main` · `.kit-learn-side` · `[data-order]` | 회색 바탕(`.kit-canvas`) 위 흰 카드. DOM은 본문 열(이어서 하기·코스·복습) → 옆 열(목표·요일·주간)이고, 좁으면 두 열 상자를 풀어(`display: contents`) `data-order` 1~6으로 목표 → 이어서 하기 → 요일 → 코스 → 복습 → 주간 순서에 놓는다. 옆 열 덩어리에는 누르는 것이 없어 Tab 순서는 두 폭에서 보이는 순서와 같다. 화면 틀 960 이상이면 1120 가운데, 제목 40/800, 본문 \| 360(간격 24), 카드 안쪽 32, 레슨 이름 32 |
+| 단원 묶음(L6) | `.kit-learn-head-progress` · `-head-note` · `.kit-learn-unit` · `-unit-title` · `-unit-head` · `-unit-no` · `-unit-text` · `-unit-name` · `-unit-meta` · `-unit-chevron` · `-unit-note` | 쪽 머리(`.kit-head`) 아래 진도 줄 + "레슨 13개 중 6개 끝냄". 단원은 1px 선으로 나누고, 머리 68은 제목 안의 버튼(`aria-expanded`): 번호 칸 24(모서리 6, 회색, 13/800) + 이름 16/700 + "레슨 5개 · 38분" 13/500 + 꺾쇠 44(펴면 위를 본다, 200ms). 잠긴 단원은 "2단원을 끝내면 열려요" 13 |
+| 레슨 행(L6) | `.kit-learn-lessons` · `.kit-learn-lesson[data-state]` · `.kit-learn-state` · `-lesson-name` · `-lesson-no` · `-lesson-time` · `.kit-learn-resume` | 행 48. 상태 원 20(24 칸 가운데 — 단원 번호 칸과 같은 세로선): 완료 강조색 채움 + 흰 체크 12, 지금 2px 고리 + 점 8(`aria-current="step"`, 이름 700), 남음 옅은 테 1.5, 잠김 자물쇠 16(링크가 아니다, 이름 보조색). "01" 600 옅은 글자 + 이름 15/500(단원 이름과 같은 선 56에서 시작) + 오른쪽 시간 13 `tabular-nums`. 상태 이름은 낭독 글자로도. 아래 하단 고정 바(`.kit-actionbar[data-align=center]`) "▶ 레슨 3 이어서 하기" |
+
+### 커뮤니티 목록·글 상세 — `screen-kit-community.css`
+
+| 부품 | 클래스 | 값과 근거 |
+|---|---|---|
+| 인기 글 순위(C6) | `.kit-comm-popular` · `-popular-list` · `-popular-row` · `.kit-comm-rank` · `-popular-title` | 상자 없이 행 3개(48). 구역 머리 20/800 + "공감 많은 순" 14 보조색. 순위 숫자 20/800(폭 24, 주 글자색 — 색을 칠하지 않는다) + 제목 15/600 한 줄 말줄임 + 오른쪽 반응 수. 순위는 `ol`의 순서가 말한다 |
+| 반응 수 | `.kit-comm-count` · `.kit-comm-counts` | 회색 선 아이콘 16(`message`·`heart`) + 13/500 옅은 글자 `tabular-nums`, 사이 12. 목록에서는 빨강을 쓰지 않는다 |
+| 글 행(C1) | `.kit-comm-feed` · `.kit-comm-post` · `-post-text` · `.kit-comm-category` · `-post-title` · `.kit-comm-excerpt` · `-post-foot` · `.kit-comm-meta` | 행 전체가 링크, 위아래 16, 행 사이 1px 선. 분류 13/500 보조색(꼬리표 아님) → 제목 16/700 두 줄 → 본문 첫 줄 14 보조색 한 줄 → 메타 13/500 옅은 글자("망원2동 · 1시간 전") ↔ 반응 수. 글자만 있는 행 약 110 |
+| 썸네일·사진 수(C2) | `.kit-comm-thumb` · `.kit-comm-photo-count` | 받은 사진이 있는 글만 오른쪽 72(모서리 8, 글 열 위쪽 맞춤). 장수는 오른쪽 아래 검정 60% 알약 20 + 흰 12/700 "+2"(보이는 한 장 말고 남은 수, 아이콘 없이) |
+| 글쓰기(C7) | `.kit-comm-write[data-fixed]` | 목록 끝에 둔다. 강조색 채운 알약 52 + `pencil` 18 + 15/700, `--shadow-raised`(떠 있는 것). 기본 sticky — 스크롤하는 동안 오른쪽 아래 16에 뜨고, 끝에서는 마지막 글 아래 제자리라 글을 가리지 않는다. 앱 셸이면 `data-fixed`, 하단 탭 바가 있으면 `--kit-comm-write-bottom`을 탭 바 높이 + 16 |
+| 글 머리 | `.kit-comm-head` · `.kit-comm-category` · `.kit-comm-title` | 상단 바(뒤로) 아래 분류 13 → 제목 24/800 |
+| 작성자 줄(C3) | `.kit-comm-author` · `.kit-comm-avatar[data-size]` · `.kit-comm-who` · `-name` · `-who-meta` | 아바타 40 + 이름 15/700 + 메타 13/500 + 오른쪽 더 보기 44. 아바타는 받은 사진, 없으면 옅은 회색 원 + 사람 선 아이콘(40은 22, 댓글 32는 18, 답글 24는 14). 이름 첫 글자·색을 넣지 않는다. 그림은 장식(`aria-hidden`) — 이름이 옆 글자다 |
+| 본문 | `.kit-comm-article` | 16, 행간 1.6, 문단 사이 12 |
+| 글 사진 묶음(C8) | `.kit-comm-photos[data-layout]` · `.kit-comm-photo` · `.kit-comm-photo-pill` | `photoLayout`대로 — 1장 폭 가득 4:3, 2장 나란히 1:1, 3장부터 가로로 넘기는 줄(240, 사이 8, 끝 칸 반쯤 보임, 스냅) + 사진마다 오른쪽 위 "1/3" 알약. 줄은 포커스를 받아 화살표·Home·End로 넘긴다(손으로 넘긴 자리에서 이어서). 모서리 12 |
+| 반응 막대(C4) | `.kit-comm-reactions` · `.kit-comm-like[aria-pressed]` · `-reaction-text` · `-reaction-end` | 본문 아래 한 줄. 공감 토글 윤곽선 알약 36(누르는 영역 44, `heart` 18 + "공감 31" 14/600) — 누르면 하트만 `--color-danger` 채움 + 수 700, 방금 누른 때만 한 번 튄다(transform). "댓글 14" 14/600 보조색, 오른쪽 끝 저장·공유 아이콘 버튼 44 |
+| 댓글(C5) | `.kit-comm-comments` · `-comments-title` · `.kit-comm-thread` · `.kit-comm-comment` · `-comment-main` · `-comment-head` · `-comment-name` · `.kit-comm-writer` · `-comment-meta` · `-comment-body` · `-comment-actions` · `.kit-comm-text-button[aria-pressed]` · `.kit-comm-replies` · `.kit-comm-more` | 구역 띠(`.kit-band`) 뒤 "댓글 14" 20/800. 아바타 32 + 이름 14/700 + 메타 12/500 + 본문 15 행간 1.5 + 글자 버튼 "공감 2 · 답글 달기" 13/600(32, 누르는 영역 44). 답글은 44 들여쓰고 아바타 24, 글쓴이면 "글쓴이" 옅은 회색 칩 20(12/600). 맨 아래 "댓글 9개 더 보기" 15/600 |
+| 댓글 입력 바(C9) | `.kit-comm-composer[data-docked]` · `-composer-input` · `.kit-comm-send` | 화면의 맨 끝 요소. 높이 64(+ 안전 영역), 회색 채운 입력 44(알약, 16px — iOS 확대 방지) + "등록" 15/700(글이 없으면 잠긴 옅은 글자). 기본은 본문 끝 제자리, `data-docked`면 아래에 붙는다(sticky). React의 `Composer`는 반응 막대(`anchor`)가 바 높이만큼 올라간 뒤에만 붙인다(`composerDock`) — 본문을 읽는 동안 공감 버튼을 가리지 않는다 |
 
 **근거.** 앱 화면의 홈·주문 내역·대시보드·설정 꼴은 국내 서비스 19곳·해외 제품 32곳·디자인 시스템 15곳의 실측과 캡처를 본 뒤 그린 초안을 사용자가 눈으로 승인한 것이다(2026-11-30). 상세의 옵션·하단 바는 상 받은 화면 조사(공개 화면 46쪽)에서 보지 못했다 — 목록·예약에서 통한 원칙을 옮기고 사용자가 초안을 승인했다. 설정은 레퍼런스 앱 30곳 161장의 다수(폭 가득 목록)와 다르다 — 아래 "관례와 다른 곳"에 있다.
 
@@ -618,6 +667,76 @@ import { chosenFilters, countOptions, matchesFilters, toggleFilter } from './des
 
 React가 아니면 같은 마크업에 코어만 잇는다 — `references/markup.md`의 "데스크톱 업무 도구".
 
+## 사용 방법 — 학습 홈·커뮤니티 (React)
+
+학습 홈. 숫자는 한 값에서 센다 — 오늘 한 분과 목표, 공부한 날 목록, 코스의 끝낸 레슨 수. 아이콘은 `layout-principles`의 `Icon.tsx`를 넘긴다.
+
+```tsx
+import { AppBar } from './ScreenKitApp'
+import { ContinueCard, CourseList, GoalChart, StreakMark, TodayGoal, WeekRow, curriculum, goalProgress, percentOf, streakOf, weekRow } from './ScreenKitLearn'
+import { Icon } from './Icon'
+
+const streak = streakOf({ today, doneDates }) // { current: 23, ifTodayDone: 24, longest: 41 }
+const goal = goalProgress({ done: 12, goal: 20 }) // { remaining: 8, reached: false }
+const course = curriculum({ units: [4, 5, 4], doneCount: 6 }) // current: { unit: 1, lesson: 2 }
+
+<main className="kit-screen kit-app kit-canvas">
+  <div className="kit-learn">
+    <AppBar title="오늘의 수업" actions={<StreakMark days={streak.current} unit="일" label={(d) => `연속 학습 ${d}일, 달력 보기`} icon={<Icon name="flame" size={20} strokeWidth={1.5} filled />} onClick={openCalendar} />} />
+    <div className="kit-learn-board">
+      <div className="kit-learn-main">
+        <div data-order="2">
+          <ContinueCard label="이어서 하기" kicker="손칼국수 기초 코스 · 2단원 멸치 육수 내기" title="레슨 3 · 멸치 내장 손질하고 볶기"
+            count={5} current={course.current.lesson} segmentsLabel="레슨 5개 중 2개 끝냄, 3번째 진행 중"
+            meta={<><b>레슨 3/5</b> · 약 8분</>} action={<><Icon name="play" size={18} />이어서 하기</>} />
+        </div>
+        <section className="kit-card" data-order="4" aria-label="수강 중인 코스">…<CourseList items={[{ href, name, sub, percent: percentOf({ done: 6, total: 13 }) }]} /></section>
+      </div>
+      <div className="kit-learn-side">
+        <div data-order="1">
+          <TodayGoal label="오늘 목표" done={12} goal={20} doneText="12분" goalText="/ 20분" ringLabel="오늘 목표 20분 중 12분"
+            title={goal.reached ? '오늘 목표를 채웠어요' : `${goal.remaining}분 더 하면 오늘 목표 달성`} sub={<>오늘 <b>밤 12시</b>까지 하면 연속 기록이 이어져요</>} />
+        </div>
+        <section className="kit-card" data-order="3" aria-label="이번 주 기록">…<WeekRow label="이번 주" days={weekRow({ today, doneDates }).map(toCell)} /></section>
+        <section className="kit-card" data-order="6" aria-label="최근 7일">…<GoalChart label="최근 7일 학습 시간. …" goal={20} legend="하루 목표 20분" data={last7} /></section>
+      </div>
+    </div>
+  </div>
+</main>
+```
+
+코스 상세는 쪽 머리(`.kit-head`) → `.kit-learn-head-progress`(`ProgressLine` + 한 줄) → 단원마다 `UnitGroup`(레슨 상태는 `curriculum`이 낸다, `icons={{ done: <Icon name="check" size={12} strokeWidth={3} />, locked: <Icon name="lock" size={16} /> }}`) → `ActionBar`(`align="center"`, 글자는 `<span className="kit-learn-resume">`)다. 화면 틀 안에 `.kit-column`을 두면 넓은 창에서 560 열이 된다.
+
+커뮤니티 목록과 글 상세.
+
+```tsx
+import { AppBar, ChipRow } from './ScreenKitApp'
+import { AuthorLine, Avatar, CommentThread, Composer, LikeToggle, PhotoStrip, PopularList, PostRow, ReactionBar, ReactionCount, WriteButton, rankBy, toggleLike } from './ScreenKitCommunity'
+
+// 목록
+<ul className="kit-comm-feed" aria-label="글 목록">
+  {posts.map((post) => (
+    <li key={post.id}>
+      <PostRow href={post.href} category="맛집" title={post.title} excerpt={post.excerpt} meta="망원2동 · 1시간 전"
+        counts={<><ReactionCount icon={<Icon name="message" size={16} />} value={14} label="댓글" /><ReactionCount icon={<Icon name="heart" size={16} />} value={31} label="공감" /></>}
+        photo={post.photos ? { src: post.photos[0], count: post.photos.length } : undefined} />
+    </li>
+  ))}
+</ul>
+<WriteButton label="글쓰기" icon={<Icon name="pencil" size={18} />} href="/write" />
+
+// 글 상세 — 입력 바는 맨 끝, anchor는 반응 막대
+const reactions = useRef<HTMLDivElement>(null)
+<AuthorLine avatar={<Avatar photo={author.photo} icon={<Icon name="user" size={22} />} />} name="국수좋아" meta="망원2동 · 1시간 전" menu={…} />
+<PhotoStrip label="사진 3장" photos={[{ src, alt: '바지락칼국수' }, …]} />
+<ReactionBar ref={reactions} like={<LikeToggle liked={like.liked} count={like.count} label="공감" icon={<Icon name="heart" size={18} />} onChange={() => setLike(toggleLike(like))} />} comments="댓글 14" actions={…} />
+<div className="kit-band" />
+<section className="kit-comm-comments">…<CommentThread items={comments} /></section>
+<Composer label="댓글" placeholder="댓글을 남겨 보세요" sendLabel="등록" anchor={reactions} onSubmit={send} />
+```
+
+React가 아니면 마크업은 `references/markup.md`의 "학습 홈·코스 상세"·"커뮤니티 목록·글 상세" 절, 숫자는 `learnProgress.ts`·`communityFeed.ts`(타입 표기만 벗긴다)다. 사진 줄은 `carouselCore.ts`의 `observeActiveSlide`·`scrollToSlide` + `photoKey`, 입력 바는 스크롤마다 `composerDock`으로 `data-docked`를 켜고 끈다.
+
 ## 사용 방법 — 표·순위·스위치 행 (마크업)
 
 표는 이름 칸에 `kit-table-name`, 핵심 값(금액) 칸에 `kit-table-key`, 숫자 칸에 `kit-table-num`을 단다. 화면 틀이 600px보다 좁으면 행이 "이름 + 핵심 값 / 나머지 칸 한 줄"로 바뀐다. 앱 화면(머리·검색칸·분류 줄·칩 줄·카드·상태 칩·진행 단계)·순위 목록(`ol.kit-ranks`)·스위치 행(`label.switch.kit-row-switch`)·막대 줄의 순수 HTML은 `references/markup.md`에 있다.
@@ -700,6 +819,15 @@ React가 아니면 같은 마크업에 코어만 잇는다 — `references/marku
 | 업무 도구: 600 미만 폭 | 표는 두 줄 행(정상 상태·행 메뉴 숨김, 열을 빼지 않는다), 체크는 "선택"을 눌러야 보이고 아래 행동 줄이 붙는다. 쪽 넘김은 "더 보기" | `assets` |
 | 업무 도구: 마감이 오늘·지났다·없다 | 오늘 D-day(빨강), 지난 공고는 `closed`(목록에서 빼는 것이 보통), 없으면 "상시". 시간대에 밀리지 않게 날짜만 센다 | `assets`(`deadlineOf`) · 프로젝트(지난 공고) |
 | 대시보드: 막대·축·값이 많다 | 막대 줄은 값 몇 개(7~12칸)까지다. 계열이 여럿이거나 축 눈금·툴팁·확대가 필요하면 차트 라이브러리를 쓰고 색 기준(무채색 + 강조 하나)만 가져간다 | 프로젝트 |
+| 학습: 오늘 목표를 넘겼다·0분이다 | 링은 한 바퀴에서 멈추고(값은 최대), 글은 "오늘 목표를 채웠어요"로 바꾼다(`goalProgress`의 `reached`). 0분이면 채움 원을 그리지 않는다. 남은 분은 올려 센다 | `assets` · 프로젝트(문구) |
+| 학습: 오늘 아직 안 했다 | 연속 기록은 어제까지로 세고(자정 전까지 살아 있다) "오늘 목표를 채우면 24일"을 함께 쓴다. 요일 줄의 오늘은 고리 | `assets`(`streakOf`·`weekRow`) |
+| 학습: 강의 표지가 없다·일부만 있다 | 없는 코스는 표지 자리 없이 글 열이 폭을 다 쓴다. 그라데이션·도형·그림으로 지어내지 않는다 | `assets` |
+| 학습: 단원을 다 끝냈다·코스를 다 끝냈다 | 단원 메타에 "완료", 지난 단원은 접어 둔다. 코스를 다 끝내면 지금 레슨이 없어(`current: null`) 하단 바는 다른 행동(처음부터 다시 보기)이다 | `assets` · 프로젝트 |
+| 학습: 잠긴 레슨 | 링크가 아니다(누를 수 없다) — 자물쇠 + 보조색 이름 + 단원 위 여는 조건 한 줄. 차례 없이 듣는 코스면 `lockUnits: false` | `assets` |
+| 커뮤니티: 사진이 없는 글·한 장·여러 장 | 목록은 사진이 있는 글만 72 + "+N"(한 장이면 배지 없음). 상세는 1장 폭 가득·2장 나란히·3장부터 줄 + "1/3" | `assets`(`thumbCount`·`photoLayout`) |
+| 커뮤니티: 글쓴이 사진이 없다 | 옅은 회색 원 + 사람 선 아이콘. 이름 첫 글자·색 원을 쓰지 않는다 | `assets` |
+| 커뮤니티: 입력 바와 반응 막대 | 반응 막대가 화면 아래 띠(바 높이)에 있는 동안 바는 본문 끝 제자리 — 막대가 그만큼 올라가면 붙는다. 넓은 창·스크롤 칸 안 모두 잰다(문서에서 capture로 스크롤을 듣는다) | `assets`(`Composer`) |
+| 커뮤니티: 공감 수를 서버가 늦게 준다 | 누르면 바로 바꾸고(`toggleLike`, 0 아래로 내려가지 않는다) 실패하면 되돌린다 | 프로젝트 |
 
 ## 커스터마이즈 포인트
 
@@ -725,6 +853,8 @@ React가 아니면 같은 마크업에 코어만 잇는다 — `references/marku
 | 설정 | `--kit-row-height`(56)·`--kit-rows-radius`(흰 묶음 모서리 16 — 폭 가득 목록이면 0)·`--kit-chevron`(꺾쇠 색)·`--kit-row-hover`·`--kit-band`(띠 높이 8)·`--kit-column-width`(넓을 때 열 폭 560) |
 | 데스크톱 업무 도구 | `--kit-desk-nav-width`(240)·`--kit-desk-panel`(400)·`--kit-desk-filters-width`(232)·`--kit-desk-row`(56, `data-density="compact"`면 48)·`--kit-desk-col`(`col`마다 고정 폭)·`--kit-desk-table-max`(표가 있는 본문의 최대 폭 840 — 열이 많으면 고정 열 폭 합 + 이름 열 240~280)·`--kit-desk-task-columns`(작업 행 격자)·`--kit-desk-row-value`(목록 행의 값 열 176)·`--kit-desk-check-size`(16)·`--kit-desk-done-size`(18)·`--kit-desk-line-strong`(윤곽선·묶음 머리 선 #d4d4d4)·`--kit-desk-icon`(아이콘 #7a7a7a)·`--kit-desk-nav-bg`·`--kit-desk-nav-current`·`--kit-desk-row-hover`·`--kit-desk-row-selected`. 기존 부품의 밀도 변수 — `--kit-button-size`·`--kit-button-padding`·`--kit-button-small-size`·`--kit-button-small-padding`·`--kit-tab-height`·`--kit-tab-size`·`--kit-tab-current-weight`·`--kit-chip-height`·`--kit-chip-padding`·`--kit-search-bg`·`--kit-search-line`·`--kit-search-padding`·`--kit-metrics-columns`·`--kit-metric-padding`·`--kit-metric-label-size`·`--kit-metric-value-size`·`--kit-metric-last-span` |
 | 대시보드 | `--kit-answer-size`(clamp 32~40)·`--kit-answer-size-wide`(56)·`--kit-trend-up`(완료 초록)·`--kit-trend-down`(오류 빨강)·`--kit-goal-track`·`--kit-goal-fill`·`--kit-metric-bg`·`--kit-metric-radius`(16)·`--kit-chart-height`(200)·`--kit-chart-bar`(무채색 막대)·`--kit-chart-emphasis`(강조 막대, 주 글자색)·`--kit-attention`(손봐야 할 상태 글자색, 오류 빨강)·`--kit-board-aside`(320)·`--kit-board-gap`(72) |
+| 학습 | `--kit-learn-flame`·`--kit-learn-flame-ink`(불꽃 채움·윤곽 — 기본 동 보상 색)·`--kit-learn-ring-size`(96)·`--kit-learn-ring-track`·`--kit-learn-ring-fill`·`--kit-learn-continue-sub`(카드 윗줄·메타 글자 — 중간 밝기 브랜드색이면 흰색 쪽으로)·`--kit-learn-title-size`(24, 넓으면 32)·`--kit-learn-day-line`·`--kit-learn-bar-track`·`--kit-learn-bar-fill`·`--kit-learn-chart-height`(168)·`--kit-learn-goal-line`·`--kit-learn-mark-line`(남은 레슨 테)·`--kit-learn-side`(360)·`--kit-learn-max`(1120) |
+| 커뮤니티 | `--kit-comm-thumb`(72)·`--kit-comm-photo-size`(줄의 사진 240)·`--kit-comm-avatar-bg`·`--kit-comm-avatar-ink`·`--kit-comm-like`(누른 하트, 오류 빨강)·`--kit-comm-like-pop`(350ms)·`--kit-comm-composer-height`(64)·`--kit-comm-write-bottom`(16) |
 
 색·글자 크기·간격은 프로젝트 토큰(`--color-*`·`--text-*`·`--space-*`·`--radius-*`)을 먼저 읽는다. 강조색은 `--color-accent` 하나다.
 
@@ -743,13 +873,17 @@ React가 아니면 같은 마크업에 코어만 잇는다 — `references/marku
 - `count-up` — 대시보드 큰 수치가 바뀔 때 숫자를 올리는 움직임이 요청에 있으면.
 - `dropdown-menu`·`select` — 업무 도구의 메뉴가 하위 메뉴·검색·여러 고르기를 요구할 때. 이 패턴의 메뉴(`ChoiceMenu`·`RowMenu`)는 상태 선택·행 메뉴에 필요한 최소(위아래·숫자 키·Esc·바깥 누름·포커스 되돌리기)다.
 - `toast-stack` — 일괄 처리 뒤 "3명에게 메시지를 보냈어요" 같은 알림.
+- `progress-ring` — 학습 홈 링의 기하(`ringGeometry.ts`)를 복사해 쓴다. 링이 차오르는 움직임이나 여러 겹 링이 요청에 있으면 그 패턴의 컴포넌트를 쓴다.
+- `carousel` — 글 사진 줄의 지금 사진 추적·넘기기(`carouselCore.ts`)를 복사해 쓴다. 점·화살표가 요청에 있으면 그 패턴이다.
+- `like-pop` — 더블탭 하트 버스트가 요청에 있을 때. 반응 막대의 공감 토글은 하트 한 번 튀기만 한다.
+- `accordion` — 단원 묶음의 높이까지 움직여야 하면(여기 단원은 `hidden`으로 바로 접힌다).
 - `bottom-nav` — 앱 화면의 하단 탭 바. 기본값(60·라벨 12/600·현재 탭 700 + 채운 아이콘)이 이 패턴의 꼴에 맞춰져 있다.
 
 ## 주의사항
 
 - **요청과 기존 체계가 먼저다.** 요청이 카드·그림자·색을 정했으면 그대로 따르고, 이 부품은 정하지 않은 부분에만 쓴다.
 - **쪽마다 큰 제목 하나.** 쪽 머리를 구역마다 반복하면 위계가 다시 평평해진다. 구역 제목은 `.kit-section-title`·`.kit-block-title`(20)이다.
-- **상태·등급 값을 강조색으로 채우지 않는다.** 채움은 주 행동 버튼·고른 것(칩·탭·날짜·켜진 스위치)·순위·개수 표식에만이다. 관리 표·긴 목록은 정상 값은 글자, 손봐야 할 예외 값만 칩이나 빨강 글자 — 모든 행에 같은 칩을 달지 않는다. 행 안의 상태 선택은 윤곽선 꼴이다. 검사 규칙 `filled-status`가 상태·등급 이름의 요소를 검정·강조색으로 채우고 흰 글자를 얹은 것을 잡는다.
+- **상태·등급 값을 강조색으로 채우지 않는다.** 채움은 주 행동 버튼·고른 것(칩·탭·날짜·켜진 스위치)·순위·개수 표식에만이다. 이어서 하기 카드(학습 홈)는 덩어리 전체가 주 행동이라 주 행동 버튼의 확장으로 강조색을 채운다 — 화면에 하나만. 관리 표·긴 목록은 정상 값은 글자, 손봐야 할 예외 값만 칩이나 빨강 글자 — 모든 행에 같은 칩을 달지 않는다. 행 안의 상태 선택은 윤곽선 꼴이다. 검사 규칙 `filled-status`가 상태·등급 이름의 요소를 검정·강조색으로 채우고 흰 글자를 얹은 것을 잡는다.
 - **상태를 글자 앞 색 점으로 표시하지 않는다.** 상태 칩(`.kit-state`)이나 큰 상태 글자 + 진행 단계(`.kit-steps`)다. 검사 규칙 `status-dot`이 점 + 글자를 잡는다. 개수 배지·페이지 점·안 읽음 점은 상태 글자가 아니다.
 - **채운 고름 줄은 하나.** 사진 분류 줄의 고름은 고리 + 굵은 이름이고, 채운 고름은 정렬 칩 줄 하나다. 분류를 칩 줄로 그리면 정렬은 글자 버튼이다.
 - **분류 칸의 사진은 그 분류의 사진이다.** 다른 분류의 사진을 빌리지 않는다. 사진이 없는 칸만 회색 원 + 선 아이콘이다.
@@ -765,6 +899,9 @@ React가 아니면 같은 마크업에 코어만 잇는다 — `references/marku
 - **보이는 글자와 다른 `aria-label`로 덮지 않는다.** 행·버튼의 이름은 보이는 글자(라벨 + 값, 행동 + 합계)다. 보충이 필요하면 `.kit-sr` 글자를 덧붙인다.
 - **하단 바는 화면의 맨 끝 요소로 둔다.** 뒤에 다른 내용이 오면 sticky가 그 내용 위에 붙는다.
 - **업무 도구는 정상 값을 글자로, 예외만 표시한다.** 모든 행에 "활성" 칩을 달지 않고, 상태·등급·우선순위를 채우지 않는다. 빨강은 화면마다 한 종류의 자리다.
-- **글자 앞에 작은 표식을 두지 않는다.** 우선순위 신호 막대·진행 고리·색 점 없이 글자(긴급만 굵게)다. 이름 첫 글자 원·회사 첫 글자 칸처럼 정보 없는 꾸밈 칸도 두지 않는다 — 행의 닻은 그 행의 실제 값(마감·날짜·수량)이다.
+- **글자 앞에 작은 표식을 두지 않는다.** 우선순위 신호 막대·진행 고리·색 점 없이 글자(긴급만 굵게)다. 이름 첫 글자 원·회사 첫 글자 칸처럼 정보 없는 꾸밈 칸도 두지 않는다 — 행의 닻은 그 행의 실제 값(마감·날짜·수량)이다. 단, 커뮤니티 글쓴이 줄·댓글의 아바타 자리는 실제 제품이 지키는 구조 자리라 둔다 — 받은 사진, 없으면 옅은 회색 원 + 사람 선 아이콘(`user`)이고, 이름 첫 글자·색은 넣지 않는다.
 - **데스크톱 밀도는 `.kit-desk` 안에서만.** 같은 화면에 모바일 앱 부품을 섞으면 그 부품도 36·28로 줄어든다 — 모바일 앱 화면에는 `.kit-desk`를 붙이지 않는다.
+- **이어서 하기 카드는 화면에 하나.** 강조색 채움이 둘 이상이면 주 행동이 갈린다. 코스 상세의 하단 바처럼 같은 화면에 채운 주 버튼이 따로 있으면 카드를 흰 카드 + 검정 버튼으로 낮춘다.
+- **표지·글 사진·아바타 사진은 받은 것만.** 지어낸 표지·그림 썸네일·이름 첫 글자 원을 두지 않는다. 자리 없는 꼴(글 열이 폭을 다 쓴다)이 부품에 들어 있다.
+- **입력 바는 맨 끝, 반응 막대를 `anchor`로.** 처음부터 붙이면(`data-docked`) 짧은 휴대폰 화면에서 공감 버튼을 가린다.
 - **옆 패널 뒤에 스크림을 깔지 않는다.** 표는 계속 눌려야 한다. 모달이 필요한 일(삭제 확인)은 `modal-dialog`다.

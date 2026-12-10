@@ -613,8 +613,8 @@ const newTally = (): Tally => ({ sizes: new Map(), weights: new Map(), radii: ne
 
 /** 등락 색 짝을 정의하는 변수 — 시세·손익의 상승·하락 색은 강조색·오류 빨강과 따로 센다(tone.md 2절) */
 const TREND_VAR = /^--(?:[\w-]*-)?(rise|fall|up|down|gain|loss|bull|bear)(?:-[\w-]*)?$/
-/** 보상 색을 정의하는 변수 — 메달·트로피·코인·1~3위 표시 같은 보상 그림의 색도 따로 센다(tone.md 2절). 직접 쓴 값은 그대로 센다 */
-const REWARD_VAR = /^--(?:[\w-]*-)?(reward|medal|trophy|coin|gold|silver|bronze)(?:-[\w-]*)?$/
+/** 보상 색을 정의하는 변수 — 메달·트로피·코인·순위 1~3위 표시·축하의 보상 그림·연속 학습 불꽃의 색도 따로 센다(tone.md 2절). 직접 쓴 값은 그대로 센다 */
+const REWARD_VAR = /^--(?:[\w-]*-)?(reward|medal|trophy|coin|gold|silver|bronze|flame|streak)(?:-[\w-]*)?$/
 
 /** 선언 하나의 색 — 계열은 모든 색 속성·변수에서(등락 색·보상 색 변수는 빼고), 옅은 면은 바탕과 변수 정의에서 센다 */
 const tallyColors = ({ prop, value, line, tally }: { prop: string; value: string; line: number; tally: Tally }) => {
