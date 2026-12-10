@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { ContinueCard, CourseList, GoalChart, StreakMark, TodayGoal, UnitGroup, WeekRow, type LessonItem } from '@skills/screen-kit/assets/ScreenKitLearn'
 import { Avatar, Composer, LikeToggle, PhotoStrip, PopularList, PostRow } from '@skills/screen-kit/assets/ScreenKitCommunity'
+import { contrastExact } from '@skills/layout-principles/assets/palette'
 
 const assetsDir = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -268,6 +269,13 @@ describe('screen-kit-learn.css·community.css — 기존 부품은 다시 정의
     expect(streak).toMatch(/--_kit-flame-ink: var\(--kit-learn-flame-ink, var\(--color-reward-bronze-ink,/)
     const flame = learnCss.match(/\.kit-learn-streak svg \{[^}]*\}/)?.[0] ?? ''
     expect(flame).toMatch(/fill: var\(--_kit-flame\);\s*stroke: var\(--_kit-flame-ink\);/)
+  })
+
+  it('남은 레슨의 상태 원 테는 흰 면에서 3:1 이상 — 글자가 아닌 그래픽의 기준', () => {
+    const ring = learnCss.match(/\.kit-learn-state::before \{[^}]*\}/)?.[0] ?? ''
+    const line = ring.match(/var\(--kit-learn-mark-line, (#[0-9a-f]{6})\)/)?.[1] ?? ''
+    expect(line).not.toBe('')
+    expect(contrastExact(line, '#ffffff')).toBeGreaterThanOrEqual(3)
   })
 
   it('빨강은 내가 누른 공감에만', () => {
