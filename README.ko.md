@@ -6,9 +6,9 @@ Claude Code와 Codex가 React UI를 만들 때 쓰는 스킬입니다. 키보드
 
 ## 무엇이 들어 있나
 
-- **레이아웃·상호작용 기준.** 키보드 조작, 대화상자를 열고 닫을 때의 포커스 이동과 복귀, 320~390px 넘침, 글자 대비, 동작 줄이기. 프로젝트에 디자인 체계가 있어도 적용합니다. 색·카드·화면 구성 같은 suta의 기본값은 디자인 기준이 없는 프로젝트에서만 쓰고, 기존 토큰과 컴포넌트는 그대로 둡니다. 기준이 없는 새 화면에는 화면 유형 26종의 관례와 업종에 맞춘 글자 크기·글꼴을 쓰고, 맞는 유형이 없으면 화면이 맡은 일(고르기·살피기·넣기·지켜보기)에서 뼈대를 잡습니다.
+- **편안한 디자인 기준과 비주얼 톤 프리셋 4종.** 키보드 조작, 대화상자 포커스 이동과 복귀, 320~390px 넘침, 글자 대비, 동작 줄이기 같은 사용 문제는 프로젝트에 디자인 체계가 있어도 적용합니다. 디자인 기준이 없는 새 화면에서는 무조건 흑백에 갇히지 않고, 사진 유무와 서비스 성격에 맞춘 4가지 검증된 비주얼 톤 프리셋(`warm-everyday`·`clean-product`·`editorial-calm`·`crisp-commerce`)과 경량화된 기본값으로 시작합니다.
 - **패턴 58종.** 모달, 바텀시트, 토스트, 드롭다운, 셀렉트, 폼 입력, 제스처 등. 패턴마다 의존성 없는 TypeScript 코어, React 래퍼, CSS가 있고 키보드·스크린 리더 처리가 들어 있습니다. 컴포넌트 패턴 53종의 설명서에는 붙인 뒤 생기는 상황(빠른 응답, 실패, 긴 글자, 잠김, 고대비)을 어떻게 처리하는지 적은 표가 있습니다. 그림자 3단계와 겹치는 순서 5단계는 토큰으로 맞췄습니다. [데모에서 만져 보기](https://guksu.github.io/suta/)
-- **편집 후 검사.** Claude Code·Codex 플러그인으로 설치하면 파일을 고칠 때마다 검사합니다. 11px 미만 글자, 장식 그림 안의 버튼, 화면보다 넓어지는 grid 틀, 레이아웃 속성 애니메이션, 동작 줄이기 누락 같은 error는 file:line과 함께 에이전트에게 돌려보냅니다. 스타일 경고는 알리기만 합니다.
+- **사용 문제 중심 편집 후 검사.** Claude Code·Codex 플러그인으로 설치하면 파일을 고칠 때마다 검사합니다. 11px 미만 글자, 장식 그림 안의 버튼, 화면보다 넓어지는 grid 틀, 레이아웃 속성 애니메이션, 동작 줄이기 누락 같은 error는 file:line과 함께 에이전트에게 돌려보내고, 읽기·조작·넘침에 걸리는 사용 문제 warn만 알립니다. 스타일 취향 경고는 편집 중 디자인이 위축되지 않도록 훅에서 울리지 않으며, 필요할 때 `audit.mjs` CLI로 확인합니다.
 
 ## 같은 요청으로 잰 결과
 
@@ -101,7 +101,7 @@ npx skills add Guksu/suta --skill suta
 
 [![Deploy demo](https://github.com/Guksu/suta/actions/workflows/deploy-demo.yml/badge.svg)](https://github.com/Guksu/suta/actions/workflows/deploy-demo.yml)
 ![Patterns](https://img.shields.io/badge/suta-58%20patterns-1b1e24)
-![Tests](https://img.shields.io/badge/tests-1732%20passing-555555)
+![Tests](https://img.shields.io/badge/tests-1739%20passing-555555)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555555)](LICENSE)
 
 ## 라이선스

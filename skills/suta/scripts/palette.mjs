@@ -14,8 +14,28 @@
  */
 import { buildPalette, cvdPairCheck, formatCss } from '../patterns/layout-principles/assets/palette.ts'
 import { COLOR } from '../patterns/layout-principles/assets/layoutTokens.ts'
+import { TONE_PRESETS, formatPresetCss } from '../patterns/layout-principles/assets/tonePresets.ts'
 
 const args = process.argv.slice(2)
+
+// --preset <이름>: 편안한 디자인 비주얼 톤 프리셋 4종 중 하나의 :root 블록을 출력한다
+if (args.includes('--presets')) {
+  for (const preset of Object.values(TONE_PRESETS)) {
+    console.log(`${preset.id} — ${preset.label.ko}: ${preset.fit.ko}`)
+  }
+  process.exit(0)
+}
+const presetIdx = args.indexOf('--preset')
+if (presetIdx >= 0) {
+  const id = args[presetIdx + 1]
+  if (!id || !(id in TONE_PRESETS)) {
+    console.error(`사용 가능한 프리셋: ${Object.keys(TONE_PRESETS).join(', ')}`)
+    process.exit(2)
+  }
+  if (args.includes('--json')) console.log(JSON.stringify(TONE_PRESETS[id], null, 2))
+  else process.stdout.write(formatPresetCss(id))
+  process.exit(0)
+}
 
 // --check: 색각 이상 시뮬레이션(적색·녹색 계열 Viénot 1999, 청색 계열 Brettel 1997)으로 뜻 짝의 OKLab 거리를 잰다.
 // 문턱(색각 이상 0.12·밝기 0.1, 정상 0.1)은 판단값이다 — 넘지 못한 짝은 색 말고 다른 신호(아이콘·글자·부호)를 함께 둔다
@@ -41,7 +61,7 @@ if (args.includes('--check')) {
 }
 const accent = args.find((a) => /^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(a))
 if (!accent) {
-  console.error("사용: node palette.mjs '<강조색 hex>' [--tint] [--json]  |  node palette.mjs --check ['<색>' '<색>']")
+  console.error("사용: node palette.mjs '<강조색 hex>' [--tint] [--json]  |  node palette.mjs --preset <warm-everyday|clean-product|editorial-calm|crisp-commerce>  |  node palette.mjs --check ['<색>' '<색>']")
   process.exit(2)
 }
 const { tokens, notes, issues } = buildPalette({ accent: accent.startsWith('#') ? accent : `#${accent}`, tint: args.includes('--tint') ? 'accent' : 'pure' })

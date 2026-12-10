@@ -1,0 +1,64 @@
+/* layout-principles — 편안한 디자인 비주얼 톤 프리셋 4종.
+ * layout-tokens.css 뒤에 불러오고, 루트(html·body·화면 틀)에 data-suta-tone="..."을 붙인다.
+ * 브랜드색이 없을 때 흑백에 갇히지 않고, 사진 유무와 화면 성격에 맞는 검증된 톤으로 시작한다.
+ * 모든 글자 3단계와 강조색 글자는 면(surface)·바탕(canvas)·선택 바탕(accent-soft)에서 4.5:1 이상이다. */
+
+/* 1. 따뜻한 일상 — 예약·생활·동네 커뮤니티·가계부·건강처럼 사진이 적고 친근해야 하는 앱 */
+[data-suta-tone="warm-everyday"] {
+  --color-surface: #ffffff;
+  /* layout-audit-ignore: tinted-surface — 따뜻한 일상 톤의 린넨 오프화이트 바탕(채도 극저, 글자 대비 4.5:1 이상) */
+  --color-canvas: #f6f3ee;
+  --color-line: #e6e0d6;
+  --color-text: #1f1c18;
+  --color-text-secondary: #555048;
+  --color-text-tertiary: #666056;
+  /* layout-audit-ignore: hue-count — 한 파일에 4개 프리셋 정의를 모아 두었으며, 화면에는 하나만 적용된다 */
+  --color-accent: #008451;
+  --color-on-accent: #ffffff;
+  --color-accent-text: #007045;
+  --color-accent-soft: #e6f3ee;
+}
+
+/* 2. 깔끔한 업무 도구 — SaaS·대시보드·관리 표·작업 목록·채용처럼 정보 밀도와 신뢰가 중요한 도구 */
+[data-suta-tone="clean-product"] {
+  --color-surface: #ffffff;
+  --color-canvas: #f4f5f7;
+  --color-line: #e4e6eb;
+  /* layout-audit-ignore: neutral-temperature — clean-product 프리셋의 중성 회색이며 editorial-calm과 별도 적용된다 */
+  --color-text: #18181b;
+  --color-text-secondary: #4d515a;
+  --color-text-tertiary: #636874;
+  --color-accent: #1b5fd4;
+  --color-on-accent: #ffffff;
+  --color-accent-text: #1b5fd4;
+  --color-accent-soft: #e8effb;
+}
+
+/* 3. 차분한 읽기·학습 — 기사·리뷰·문서·어학 학습·코스처럼 오래 읽고 집중하는 화면 */
+[data-suta-tone="editorial-calm"] {
+  --color-surface: #fdfcf9;
+  /* layout-audit-ignore: tinted-surface — 읽기 화면의 눈부심을 줄이는 미색 종이 바탕(글자 대비 4.5:1 이상) */
+  --color-canvas: #f4f1ea;
+  --color-line: #e5dfd4;
+  --color-text: #201e1b;
+  --color-text-secondary: #565149;
+  --color-text-tertiary: #666056;
+  --color-accent: #b84824;
+  --color-on-accent: #ffffff;
+  --color-accent-text: #a8411f;
+  --color-accent-soft: #f8ede9;
+}
+
+/* 4. 사진이 주인공 — 음식 주문·커머스·숙소·갤러리처럼 실제 사진이 화면의 색을 채우는 화면 */
+[data-suta-tone="crisp-commerce"] {
+  --color-surface: #ffffff;
+  --color-canvas: #f3f3f3;
+  --color-line: #e6e6e6;
+  --color-text: #1c1c1c;
+  --color-text-secondary: #525252;
+  --color-text-tertiary: #686868;
+  --color-accent: #1c1c1c;
+  --color-on-accent: #ffffff;
+  --color-accent-text: #1c1c1c;
+  --color-accent-soft: #ebebeb;
+}

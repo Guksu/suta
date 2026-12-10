@@ -149,13 +149,10 @@ export const USABILITY_WARN_RULES: ReadonlySet<string> = new Set([
 
 const isUsability = (f: Finding) => USABILITY_WARN_RULES.has(f.rule)
 
-const oneLine = (f: Finding) => `- ${f.severity === 'warn' && isUsability(f) ? '[사용 문제] ' : ''}${f.file}:${f.line} ${f.rule} — ${f.message}`
-
-// 사용 문제 warn을 앞에 둔다 — 줄 수를 줄일 때 먼저 잘려 나가지 않게
-const usabilityFirst = (findings: Finding[]) => [...findings.filter(isUsability), ...findings.filter((f) => !isUsability(f))]
+const oneLine = (f: Finding) => `- [사용 문제] ${f.file}:${f.line} ${f.rule} — ${f.message}`
 
 const WARN_GUIDE =
-  '[사용 문제]는 기존 디자인 체계에서도 고친다. 나머지는 취향·관례라 디자인 기준이 없는 화면에서만 고치고, 프로젝트 디자인 체계의 값이면 그대로 둔다.'
+  '읽기·조작·넘침·성능에 걸리는 사용 문제다. 기존 디자인 체계가 있어도 그 값만 고친다(취향·관례 검사는 필요할 때 audit.mjs CLI로 본다).'
 
 const listWithRest = ({ findings, max }: { findings: Finding[]; max: number }) => {
   const lines = findings.slice(0, max).map(oneLine)
@@ -163,22 +160,23 @@ const listWithRest = ({ findings, max }: { findings: Finding[]; max: number }) =
   return lines.join('\n')
 }
 
-/** 검사 결과 → 훅 응답. 이번 편집이 만든 error는 막고(고친 뒤 계속), warn은 알리기만 하고, 그 밖에는 조용하다.
+/** 검사 결과 → 훅 응답. 이번 편집이 만든 error는 막고(고친 뒤 계속), 사용 문제 warn만 알린다.
+ * 취향·관례 warn(간격·반경·색 수 등)은 매 편집마다 내보내지 않는다 — 경고를 피하려 디자인이 흑백·단조롭게 위축되는 부작용을 막는다.
  * changed가 없으면 모든 지적을 이번 편집의 것으로 본다 */
 export const hookResponse = ({ findings, changed, maxLines = 5 }: { findings: Finding[]; changed?: ChangedLines; maxLines?: number }): HookResponse => {
   const mine = findings.filter((finding) => touchesEdit({ finding, changed }))
   const errors = mine.filter((f) => f.severity === 'error')
-  const warns = usabilityFirst(mine.filter((f) => f.severity === 'warn'))
+  const warns = mine.filter((f) => f.severity === 'warn' && isUsability(f))
   const before = findings.filter((f) => f.severity === 'error' && !mine.includes(f)).length
   // 기존 error는 막지 않는다 — 이미 무언가를 알릴 때만 한 줄로 덧붙인다(편집마다 같은 소리를 내지 않게)
   const beforeNote = before > 0 ? `\n이 파일에는 이번 편집과 무관한 기존 error ${before}건이 더 있다 — 이번 작업 범위가 아니면 그대로 둔다.` : ''
   if (errors.length > 0) {
     const detail = errors.map((f) => `${f.file}:${f.line} [error] ${f.rule} — ${f.message}\n    → ${f.fix}`).join('\n')
-    const warnPart = warns.length > 0 ? `\n\nwarn ${warns.length}건 — ${WARN_GUIDE}\n${listWithRest({ findings: warns, max: maxLines })}` : ''
+    const warnPart = warns.length > 0 ? `\n\n사용 문제 warn ${warns.length}건 — ${WARN_GUIDE}\n${listWithRest({ findings: warns, max: maxLines })}` : ''
     return { exitCode: 2, stdout: '', stderr: `suta 검사 — 방금 고친 줄에 error ${errors.length}건. 고친 뒤 계속한다.\n${detail}\n${IGNORE_GUIDE}${warnPart}${beforeNote}\n` }
   }
   if (warns.length > 0) {
-    const additionalContext = `suta 검사 warn ${warns.length}건 — 편집은 유지된다. ${WARN_GUIDE}\n${listWithRest({ findings: warns, max: maxLines })}${beforeNote}`
+    const additionalContext = `suta 검사 사용 문제 warn ${warns.length}건 — 편집은 유지된다. ${WARN_GUIDE}\n${listWithRest({ findings: warns, max: maxLines })}${beforeNote}`
     return { exitCode: 0, stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext } }), stderr: '' }
   }
   return { exitCode: 0, stdout: '', stderr: '' }
