@@ -211,6 +211,7 @@ export const LearnScreen = () => {
           <div className="kit-learn-main">
             <div data-order="2">
               <ContinueCard
+                surface="soft"
                 label={t.continueLabel}
                 kicker={`${t.course} · ${t.unitLine(NOW.unit + 1, unitName)}`}
                 title={t.lessonTitle(NOW.lesson + 1, lessonName)}

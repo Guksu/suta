@@ -1422,7 +1422,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
 
 /* 고른 행·패널이 열린 행 — 옅은 회색(마우스 올림보다 한 단계 짙게) */
 .kit-desk-table tbody tr:is([data-selected], [data-open]) > td {
-  background: var(--kit-desk-row-selected, #f1f1f1);
+  background: var(--kit-desk-row-selected, var(--color-accent-soft, #f1f1f1));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1504,7 +1504,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   }
 
   .kit-desk-table tbody tr:is([data-selected], [data-open]) {
-    background: var(--kit-desk-row-selected, #f1f1f1);
+    background: var(--kit-desk-row-selected, var(--color-accent-soft, #f1f1f1));
   }
 
   .kit-desk-table td.kit-desk-checkcell,

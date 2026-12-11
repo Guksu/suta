@@ -151,14 +151,20 @@ type ContinueCardProps = {
   label: string
   /** 제목 수준 — 앱 머리가 h1이면 2 */
   level?: 2 | 3
+  /** 카드 면 스타일 — solid(강조색 채움, 기본) 또는 soft(연한 강조 바탕 + 먹색 글자 + 강조색 버튼) */
+  surface?: 'solid' | 'soft'
   className?: string
 }
 
-/** 강조색으로 채운 덩어리 — 화면의 주 행동(주 행동 버튼의 확장). 화면에 하나만 둔다 */
-export const ContinueCard = ({ kicker, title, count, current, segmentsLabel, meta, action, onAction, cover, label, level = 2, className }: ContinueCardProps) => {
+/** 이어서 하기 카드 — 화면의 주 행동(주 행동 버튼의 확장). 화면에 하나만 둔다 */
+export const ContinueCard = ({ kicker, title, count, current, segmentsLabel, meta, action, onAction, cover, label, level = 2, surface = 'solid', className }: ContinueCardProps) => {
   const Heading = level === 2 ? 'h2' : 'h3'
   return (
-    <section className={className ? `kit-learn-continue ${className}` : 'kit-learn-continue'} aria-label={label}>
+    <section
+      className={className ? `kit-learn-continue ${className}` : 'kit-learn-continue'}
+      data-surface={surface === 'soft' ? 'soft' : undefined}
+      aria-label={label}
+    >
       <div className="kit-learn-continue-top">
         {cover && <img className="kit-learn-cover" src={cover.src} alt={cover.alt ?? ''} width={64} height={64} loading="lazy" decoding="async" />}
         <div className="kit-learn-continue-text">

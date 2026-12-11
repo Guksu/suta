@@ -131,7 +131,7 @@
 .kit-tab[aria-current='page'],
 .kit-tab[aria-current='true'] {
   font-weight: var(--kit-tab-current-weight, var(--weight-semibold, 600));
-  color: var(--kit-tab-current, var(--color-text, #1c1c1c));
+  color: var(--kit-tab-current, var(--color-accent-text, var(--color-accent, #1c1c1c)));
   border-block-end-color: currentColor;
 }
 

@@ -211,7 +211,7 @@
 .kit-category[aria-selected='true'] .kit-category-media,
 .kit-category[aria-current='page'] .kit-category-media,
 .kit-category[aria-current='true'] .kit-category-media {
-  outline: 2px solid var(--kit-category-ring, var(--color-text, #1c1c1c));
+  outline: 2px solid var(--kit-category-ring, var(--color-accent, #1c1c1c));
   outline-offset: 2px;
 }
 
