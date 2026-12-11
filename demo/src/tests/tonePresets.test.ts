@@ -74,4 +74,22 @@ describe('tonePresets — 편안한 디자인 비주얼 톤 프리셋 4종', () 
     expect(css).toContain('--color-accent: #008451;')
     expect(css).toContain('--color-canvas: #f6f3ee;')
   })
+
+  it('screen-kit의 선택·진행·강조 부품이 --color-text 대신 --color-accent 토큰 사슬을 따른다', () => {
+    const readKit = (file: string) =>
+      readFileSync(resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets', file), 'utf8')
+
+    expect(readKit('screen-kit.css')).toContain('--kit-tab-current, var(--color-accent-text, var(--color-accent, #1c1c1c))')
+    expect(readKit('screen-kit-app.css')).toContain('--kit-chip-on, var(--color-accent, #1c1c1c)')
+    expect(readKit('screen-kit-app.css')).toContain('--kit-chip-on-text, var(--color-on-accent, #fff)')
+    expect(readKit('screen-kit-app.css')).toContain('--kit-steps-fill, var(--color-accent, #1c1c1c)')
+    expect(readKit('screen-kit-dashboard.css')).toContain('--kit-goal-fill, var(--color-accent, #1c1c1c)')
+    expect(readKit('screen-kit-dashboard.css')).toContain('--kit-chart-emphasis, var(--color-accent, #1c1c1c)')
+    expect(readKit('screen-kit-detail.css')).toContain('--kit-pick-on, var(--color-accent, #1c1c1c)')
+    expect(readKit('screen-kit-detail.css')).toContain('--kit-pick-on-text, var(--color-on-accent, #fff)')
+    expect(readKit('screen-kit-learn.css')).toContain('--kit-learn-ring-fill, var(--color-accent, #1c1c1c)')
+    expect(readKit('screen-kit-learn.css')).toContain('--kit-learn-bar-fill, var(--color-accent, #1c1c1c)')
+    expect(readKit('screen-kit-list.css')).toContain('--kit-category-ring, var(--color-accent, #1c1c1c)')
+    expect(readKit('screen-kit-desk.css')).toContain('--kit-desk-row-selected, var(--color-accent-soft, #f1f1f1)')
+  })
 })

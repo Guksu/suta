@@ -209,8 +209,8 @@
 }
 
 .kit-pick-input:checked + .kit-pick-face {
-  background: var(--kit-pick-on, var(--color-text, #1c1c1c));
-  color: var(--kit-pick-on-text, var(--color-surface, #fff));
+  background: var(--kit-pick-on, var(--color-accent, #1c1c1c));
+  color: var(--kit-pick-on-text, var(--color-on-accent, #fff));
   font-weight: var(--weight-semibold, 600);
 }
 
@@ -273,7 +273,7 @@
   inset-inline-start: 6px;
   inline-size: 6px;
   block-size: 11px;
-  border: solid var(--kit-pick-on-text, var(--color-surface, #fff));
+  border: solid var(--kit-pick-on-text, var(--color-on-accent, #fff));
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
   opacity: 0;
@@ -281,8 +281,8 @@
 }
 
 .kit-check-input:checked + .kit-check-box {
-  border-color: var(--kit-pick-on, var(--color-text, #1c1c1c));
-  background: var(--kit-pick-on, var(--color-text, #1c1c1c));
+  border-color: var(--kit-pick-on, var(--color-accent, #1c1c1c));
+  background: var(--kit-pick-on, var(--color-accent, #1c1c1c));
 }
 
 .kit-check-input:checked + .kit-check-box::after {

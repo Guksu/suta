@@ -36,17 +36,16 @@
 
 /* 3. 차분한 읽기·학습 — 기사·리뷰·문서·어학 학습·코스처럼 오래 읽고 집중하는 화면 */
 [data-suta-tone="editorial-calm"] {
-  --color-surface: #fdfcf9;
-  /* layout-audit-ignore: tinted-surface — 읽기 화면의 눈부심을 줄이는 미색 종이 바탕(글자 대비 4.5:1 이상) */
-  --color-canvas: #f4f1ea;
-  --color-line: #e5dfd4;
-  --color-text: #201e1b;
-  --color-text-secondary: #565149;
-  --color-text-tertiary: #666056;
-  --color-accent: #b84824;
+  --color-surface: #ffffff;
+  --color-canvas: #f5f7f9;
+  --color-line: #e4e8ee;
+  --color-text: #191d23;
+  --color-text-secondary: #4e5662;
+  --color-text-tertiary: #636c79;
+  --color-accent: #0078c8;
   --color-on-accent: #ffffff;
-  --color-accent-text: #a8411f;
-  --color-accent-soft: #f8ede9;
+  --color-accent-text: #006fbc;
+  --color-accent-soft: #eaf4fc;
 }
 
 /* 4. 사진이 주인공 — 음식 주문·커머스·숙소·갤러리처럼 실제 사진이 화면의 색을 채우는 화면 */
