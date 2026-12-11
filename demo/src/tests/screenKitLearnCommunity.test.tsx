@@ -54,6 +54,11 @@ describe('ContinueCard — 이어서 하기(강조색 채움 덩어리)', () => 
     rerender(<ContinueCard kicker="코스" title="레슨" count={2} current={0} segmentsLabel="칸" meta="메타" action="이어서" label="이어서 하기" cover={{ src: '/broth.webp' }} />)
     expect(container.querySelector('img.kit-learn-cover')).toHaveAttribute('alt', '')
   })
+
+  it('surface="soft"면 부드러운 연한 면(data-surface="soft")으로 그린다', () => {
+    const { container } = render(<ContinueCard surface="soft" kicker="코스" title="레슨" count={3} current={1} segmentsLabel="칸" meta="메타" action="이어서" label="이어서 하기" />)
+    expect(container.querySelector('.kit-learn-continue')).toHaveAttribute('data-surface', 'soft')
+  })
 })
 
 describe('WeekRow — 요일 줄', () => {

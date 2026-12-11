@@ -152,7 +152,7 @@
  * 받은 브랜드색이 중간 밝기면 흰 70% 글자가 4.5:1에 못 미칠 수 있다 — --kit-learn-continue-sub를 흰색 쪽으로 올린다 */
 .kit-learn-continue {
   --_fg: var(--color-on-accent, #fff);
-  /* 유채 강조색(테라코타·그린·블루)에서도 보조 줄 대비가 4.5:1 이상 유지되도록 92%로 둔다 */
+  /* 유채 강조색(그린·블루 등)에서도 보조 줄 대비가 4.5:1 이상 유지되도록 92%로 둔다 */
   --_sub: var(--kit-learn-continue-sub, color-mix(in srgb, var(--color-on-accent, #fff) 92%, transparent));
   --_todo: color-mix(in srgb, var(--color-on-accent, #fff) 28%, transparent);
   --kit-button-height: 52px;
@@ -261,6 +261,33 @@
 .kit-learn-go svg {
   flex: none;
   fill: currentColor;
+}
+
+/* 부드러운 연한 면 변형 — 유채 강조색(맑은 앱 블루 등)에서 큰 카드가 무겁게 보이지 않도록 연한 강조 바탕 + 먹색 글자 + 강조색 주 버튼 1개로 푼다 */
+.kit-learn-continue[data-surface='soft'] {
+  --_fg: var(--color-text, #1c1c1c);
+  --_sub: var(--color-text-secondary, #525252);
+  --_todo: color-mix(in srgb, var(--color-accent, #1c1c1c) 16%, transparent);
+  --kit-button-hover: color-mix(in srgb, var(--color-accent, #1c1c1c), var(--color-on-accent, #fff) 10%);
+  --focus-ring-color: var(--color-accent, #1c1c1c);
+
+  background: var(--color-accent-soft, var(--color-canvas, #f3f3f3));
+  color: var(--_fg);
+}
+
+.kit-learn-continue[data-surface='soft'] .kit-learn-kicker {
+  font-weight: var(--weight-bold, 700);
+  color: var(--color-accent-text, var(--color-accent, #1c1c1c));
+}
+
+.kit-learn-continue[data-surface='soft'] .kit-learn-segment[data-state='done'],
+.kit-learn-continue[data-surface='soft'] .kit-learn-segment[data-state='now']::before {
+  background: var(--color-accent, #1c1c1c);
+}
+
+.kit-learn-continue[data-surface='soft'] .kit-learn-go {
+  background: var(--color-accent, #1c1c1c);
+  color: var(--color-on-accent, #fff);
 }
 
 /* ---------------- L4 요일 줄 — 7칸 같은 폭, 요일 12 + 원 32 ----------------
