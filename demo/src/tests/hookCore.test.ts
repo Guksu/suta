@@ -3,13 +3,30 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { USABILITY_WARN_RULES, changedLines, editedFiles, hookResponse } from '../../../skills/suta/scripts/hookCore'
 
-const finding = ({ severity, line = 1 }: { severity: 'error' | 'warn'; line?: number }) => ({
+const finding = ({
+  severity,
+  line = 1,
+  rule,
+}: {
+  severity: 'error' | 'warn'
+  line?: number
+  rule?: string
+}) => ({
   file: 'src/menu.css',
   line,
-  rule: severity === 'error' ? 'tiny-text' : 'spacing-off-scale',
+  rule: rule ?? (severity === 'error' ? 'tiny-text' : 'input-zoom'),
   severity,
-  message: severity === 'error' ? '글자 10px — 읽히지 않는다(하한 12px)' : '4px 격자 밖 간격 1곳(3줄)',
+  message: severity === 'error' ? '글자 10px — 읽히지 않는다(하한 12px)' : '입력칸 글자 14px — iOS에서 화면이 확대된다',
   fix: '고치는 법',
+})
+
+const tasteFinding = ({ line = 1, rule = 'spacing-off-scale' }: { line?: number; rule?: string } = {}) => ({
+  file: 'src/menu.css',
+  line,
+  rule,
+  severity: 'warn' as const,
+  message: '4px 격자 밖 간격 1곳(3줄)',
+  fix: '척도로 맞춘다',
 })
 
 describe('hookCore — 고친 파일 찾기', () => {
@@ -43,17 +60,20 @@ describe('hookCore — 고친 파일 찾기', () => {
 })
 
 describe('hookCore — 훅 응답', () => {
-  it('error가 있으면 종료 코드 2와 stderr — 고치는 법과 예외 주석 안내를 담는다', () => {
-    const response = hookResponse({ findings: [finding({ severity: 'error' }), finding({ severity: 'warn', line: 3 })] })
+  it('error가 있으면 종료 코드 2와 stderr — 고치는 법과 예외 주석 안내, 사용 문제 warn만 함께 담는다', () => {
+    const response = hookResponse({
+      findings: [finding({ severity: 'error' }), finding({ severity: 'warn', line: 3 }), tasteFinding({ line: 4 })],
+    })
     expect(response.exitCode).toBe(2)
     expect(response.stdout).toBe('')
     expect(response.stderr).toContain('src/menu.css:1 [error] tiny-text')
     expect(response.stderr).toContain('고치는 법')
     expect(response.stderr).toContain('layout-audit-ignore')
-    expect(response.stderr).toContain('spacing-off-scale')
+    expect(response.stderr).toContain('input-zoom')
+    expect(response.stderr).not.toContain('spacing-off-scale')
   })
 
-  it('warn만 있으면 종료 코드 0과 additionalContext JSON — 최대 5줄로 줄인다', () => {
+  it('사용 문제 warn만 있으면 종료 코드 0과 additionalContext JSON — 최대 5줄로 줄인다', () => {
     const findings = Array.from({ length: 7 }, (_, i) => finding({ severity: 'warn', line: i + 1 }))
     const response = hookResponse({ findings })
     expect(response.exitCode).toBe(0)
@@ -61,22 +81,31 @@ describe('hookCore — 훅 응답', () => {
     const output = JSON.parse(response.stdout)
     expect(output.hookSpecificOutput.hookEventName).toBe('PostToolUse')
     const context: string = output.hookSpecificOutput.additionalContext
-    expect(context).toContain('warn 7건')
+    expect(context).toContain('사용 문제 warn 7건')
     expect(context.split('\n').filter((line) => line.startsWith('- '))).toHaveLength(5)
     expect(context).toContain('외 2건')
   })
 
-  it('warn 중 사용 문제(입력칸 확대 등)는 [사용 문제]로 앞에 두고, 취향 warn은 프로젝트 체계의 값이면 그대로 두라고 알린다', () => {
-    const taste = finding({ severity: 'warn', line: 1 })
+  it('취향·관례 warn(spacing-off-scale·radius-variety·status-dot 등)은 편집 후 훅에서 조용히 넘긴다 — 디자인 위축 방지', () => {
+    const response = hookResponse({
+      findings: [
+        tasteFinding({ line: 1, rule: 'spacing-off-scale' }),
+        tasteFinding({ line: 2, rule: 'radius-variety' }),
+        tasteFinding({ line: 3, rule: 'status-dot' }),
+      ],
+    })
+    expect(response).toEqual({ exitCode: 0, stdout: '', stderr: '' })
+  })
+
+  it('취향 warn과 사용 문제 warn이 함께 있으면 사용 문제 warn만 알린다', () => {
+    const taste = tasteFinding({ line: 1 })
     const usability = { ...finding({ severity: 'warn', line: 2 }), rule: 'input-zoom', message: '입력칸 글자 14px' }
     const context: string = JSON.parse(hookResponse({ findings: [taste, usability] }).stdout).hookSpecificOutput.additionalContext
     const lines = context.split('\n').filter((line) => line.startsWith('- '))
-    expect(lines[0]).toBe('- [사용 문제] src/menu.css:2 input-zoom — 입력칸 글자 14px')
-    expect(lines[1]).toBe('- src/menu.css:1 spacing-off-scale — 4px 격자 밖 간격 1곳(3줄)')
-    expect(context).toContain('프로젝트 디자인 체계의 값이면 그대로 둔다')
+    expect(lines).toEqual(['- [사용 문제] src/menu.css:2 input-zoom — 입력칸 글자 14px'])
   })
 
-  it('사용 문제 warn 목록의 이름은 모두 실제 검사 규칙이다 — 오타가 나면 그 warn이 취향으로 분류된다', () => {
+  it('사용 문제 warn 목록의 이름은 모두 실제 검사 규칙이다 — 오타가 나면 그 warn이 훅에서 누락된다', () => {
     const sources = ['layout-audit/assets/auditLayout.ts', 'motion-audit/assets/auditMotion.ts']
       .map((file) => readFileSync(resolve(process.cwd(), '../skills/suta/patterns', file), 'utf8'))
       .join('\n')
@@ -85,11 +114,11 @@ describe('hookCore — 훅 응답', () => {
 
   it('색각 이상에서 가까워지는 뜻 짝(cvd-pair)은 사용 문제다 — 색만으로 전하는 정보(WCAG 1.4.1)라 기존 체계에서도 고친다', () => {
     const usability = { ...finding({ severity: 'warn', line: 3 }), rule: 'cvd-pair', message: '오류 ↔ 완료 0.11' }
-    const lines = JSON.parse(hookResponse({ findings: [finding({ severity: 'warn', line: 1 }), usability] }).stdout).hookSpecificOutput.additionalContext.split('\n').filter((line: string) => line.startsWith('- '))
-    expect(lines[0]).toBe('- [사용 문제] src/menu.css:3 cvd-pair — 오류 ↔ 완료 0.11')
+    const lines = JSON.parse(hookResponse({ findings: [tasteFinding({ line: 1 }), usability] }).stdout).hookSpecificOutput.additionalContext.split('\n').filter((line: string) => line.startsWith('- '))
+    expect(lines).toEqual(['- [사용 문제] src/menu.css:3 cvd-pair — 오류 ↔ 완료 0.11'])
   })
 
-  it('error와 함께 오는 warn도 같은 구분으로 알린다', () => {
+  it('error와 함께 오는 사용 문제 warn도 같은 구분으로 알린다', () => {
     const usability = { ...finding({ severity: 'warn', line: 2 }), rule: 'accent-contrast', message: '대비 3.9:1' }
     const response = hookResponse({ findings: [finding({ severity: 'error' }), usability] })
     expect(response.stderr).toContain('- [사용 문제] src/menu.css:2 accent-contrast')
@@ -126,7 +155,7 @@ describe('hookCore — 이번 편집이 바꾼 줄', () => {
     expect([...(changedLines({ input, file: '/p/a.css', text }) ?? [])]).toEqual([3, 4])
   })
 
-  it('이번 편집이 건드리지 않은 기존 error는 막지 않고, 건드린 줄의 error와 관여 줄이 겹치는 요약 warn만 알린다', () => {
+  it('이번 편집이 건드리지 않은 기존 error는 막지 않고, 건드린 줄의 error와 관여 줄이 겹치는 사용 문제 warn만 알린다', () => {
     const old = { ...finding({ severity: 'error', line: 6 }), file: 'a.css' }
     const touchedWarn = { ...finding({ severity: 'warn', line: 9 }), file: 'a.css', lines: [3, 9] }
     const untouchedWarn = { ...finding({ severity: 'warn', line: 8 }), file: 'a.css', lines: [8] }
@@ -136,7 +165,7 @@ describe('hookCore — 이번 편집이 바꾼 줄', () => {
     const noted = hookResponse({ findings: [old, touchedWarn], changed })
     expect(noted.exitCode).toBe(0)
     const context: string = JSON.parse(noted.stdout).hookSpecificOutput.additionalContext
-    expect(context).toContain('warn 1건')
+    expect(context).toContain('사용 문제 warn 1건')
     expect(context).toContain('기존 error 1건')
     const blocked = hookResponse({ findings: [old, { ...old, line: 2 }], changed })
     expect(blocked.exitCode).toBe(2)

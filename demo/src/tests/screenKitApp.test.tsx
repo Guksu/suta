@@ -390,9 +390,10 @@ describe('부품 문서 — 0.26.0 시험 실행에서 빠진 것', () => {
   const skill = resolve(process.cwd(), '../skills/suta')
   const readSkill = (path: string) => readFileSync(resolve(skill, path), 'utf8')
 
-  it('분류 줄 코어(categoryRow.ts)를 진입 문서의 파일 대응과 목록 CSS 주석이 이름으로 가리키고, 목록 CSS 주석에 순수 JS로 붙이는 법이 있다', () => {
-    const fileLine = readSkill('SKILL.md').split('\n').find((line) => line.includes('screen-kit-list.css') && line.includes('모든 화면')) ?? ''
-    expect(fileLine).toContain('categoryRow.ts')
+  it('분류 줄 코어(categoryRow.ts)를 screen-kit 문서와 목록 CSS 주석이 이름으로 가리키고, 목록 CSS 주석에 순수 JS로 붙이는 법이 있다', () => {
+    const patternDoc = readSkill('patterns/screen-kit/PATTERN.md')
+    expect(patternDoc).toContain('categoryRow.ts')
+    expect(patternDoc).toContain('screen-kit-list.css')
     const list = readSkill('patterns/screen-kit/assets/screen-kit-list.css')
     expect(list).toMatch(/import \{ fitCategoryRow \} from '\.\/categoryRow\.js'/)
     expect(list).toMatch(/fitCategoryRow\(row\)/)

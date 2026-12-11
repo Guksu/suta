@@ -7,6 +7,7 @@ import '@skills/layout-principles/assets/layout-tokens.css'
 import { defineCopy, useDemoLang } from '../../demoLang'
 import './layout-principles-demo.css'
 import './layout-principles-before.css'
+import { TonePresetsShowcase } from './TonePresetsShowcase'
 
 type View = 'both' | 'before' | 'after'
 
@@ -1228,6 +1229,8 @@ export const LayoutPrinciplesDemo = () => {
         </label>
         <p className="controls-note">{t.note}</p>
       </section>
+
+      <TonePresetsShowcase />
 
       {EXAMPLES.map((example) => {
         const copy = t.examples[example.id]

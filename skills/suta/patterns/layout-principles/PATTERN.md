@@ -25,6 +25,8 @@ description: 화면의 순서·위계·묶음·정렬·강조를 정하는 레�
 |------|-----|----------|
 | `assets/layout-tokens.css` | 토큰 정본 — 간격 8단계·간격 역할·글자 9단계(앱 화면의 이름 15·가격 17 포함)·굵기 5단계(앱 화면 500·600·700·800)·반경 5종(꼬리표 6·웹 폼 8·카드와 사진 12·흰 카드 16·시트 24)·폭·비율·글꼴(`--font-sans` 한국어 UI 글꼴 한 벌 + 업종에 따라 일부 자리의 `--font-serif`·`--font-mono`)·색 역할 18개(글자 3단계·면 2단계 — 순수 회색·선·강조색·상태 색·시세 등락 색 짝·보상 그림의 금·은·동 채움과 잉크)·층(그림자 3단계·스크림·겹치는 순서 5단계) | 모든 프로젝트 |
 | `assets/layoutTokens.ts` | 같은 값의 TS 상수 + `toPx`·`isOnGrid`·`nearestSpace`·`groupGapOk` | JS에서 같은 값이 필요할 때 |
+| `assets/tone-presets.css` | 편안한 디자인 비주얼 톤 프리셋 4종(`warm-everyday`·`clean-product`·`editorial-calm`·`crisp-commerce`). `layout-tokens.css` 뒤에 두고 `data-suta-tone`으로 적용 | 브랜드색이 없는 새 화면에서 온기·톤을 잡을 때 |
+| `assets/tonePresets.ts` | 같은 톤 프리셋의 TS 정본 + `pickTonePreset`·`formatPresetCss`. CLI는 `scripts/palette.mjs --preset <이름>` | 화면 성격에 맞는 프리셋을 고르거나 런타임에 전환할 때 |
 | `assets/palette.ts` | 색 조합 — 강조색 하나 → 주 버튼 면·위 글자·강조 글자·선택 바탕·무채색 한 벌(대비 4.5:1 유지), 탁한 색·파스텔 진단. CLI는 스킬의 `scripts/palette.mjs` | 강조색을 정할 때, 테마를 런타임에 만들 때 |
 | `assets/cvd.ts` | 색각 이상 시뮬레이션(`simulateCvd` — 적색·녹색 계열 Viénot 1999, 청색 계열 Brettel 1997)과 색 짝 검사(`cvdPairCheck` — 정상·세 유형의 OKLab 거리·밝기 차와 판정). `palette.ts`가 다시 내보낸다. CLI는 `scripts/palette.mjs --check` | 뜻이 반대인 색 짝(오류·완료, 등락, 금·은·동)을 정할 때 |
 | `assets/icons.ts` | 선 아이콘 한 벌 79개(24 격자·선 1.75, Lucide 경로) — 홈·카테고리·검색·찜·마이·장바구니·설정·알림·꺾쇠·닫기·더하기·빼기·별·공유·쿠폰·포인트·배송·전화·재생·트로피·메달·자물쇠·불꽃·출석, 음식 분류(커피·피자·샐러드·치킨·회·케이크·빵 등)·옷, 금융 거래 분류(교통·카드·이체·장보기·통신·저축·입금·은행), 업무 도구(사람 묶음·내보내기·스크랩·프로젝트·받은 알림·정렬), 커뮤니티 글쓰기(연필) 등. `iconSvg()`가 SVG 문자열을 낸다 | 아이콘이 필요한 모든 프로젝트 |
