@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { App } from '../App'
 
 // 데모 첫 화면 — 처음 온 사람이 패턴 목록보다 먼저 "같은 요청의 전후, 달라진 것, 직접 확인할 곳, 설치"를 보게 한다
@@ -73,5 +73,21 @@ describe('데모 첫 화면', () => {
       ['alt', 'aria-label'].map((name) => element.getAttribute(name) ?? '').filter((value) => HANGUL.test(value)),
     )
     expect([...leaked, ...attributes]).toEqual([])
+  })
+
+  it('핵심·특수 필터로 패턴 목록을 24종·34종·58종으로 나눠 볼 수 있다', () => {
+    openHome('ko')
+    const patterns = screen.getByRole('region', { name: /패턴 58종/ })
+    expect(patterns.querySelectorAll('.demo-list > li')).toHaveLength(58)
+
+    const coreBtn = within(patterns).getByRole('button', { name: '핵심 24' })
+    fireEvent.click(coreBtn)
+    expect(coreBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(patterns.querySelectorAll('.demo-list > li')).toHaveLength(24)
+
+    const specialtyBtn = within(patterns).getByRole('button', { name: '특수 34' })
+    fireEvent.click(specialtyBtn)
+    expect(specialtyBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(patterns.querySelectorAll('.demo-list > li')).toHaveLength(34)
   })
 })

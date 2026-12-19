@@ -23,7 +23,7 @@
 | **주고받기** (채팅·댓글) | 시간순으로 대화를 나눈다 | 시간순 흐름 + 하단 고정 입력 | 가장 최근 메시지 |
 | **넘기기** (온보딩·완료·랜딩) | 핵심을 이해하고 다음으로 간다 | 메시지 하나 + 시각 근거 + 행동 하나 | 핵심 가치 한 줄 |
 
-두 일이 섞이면 순서대로 구간을 나눈다(예: 예약 = 날짜·시간 고르기 → 메모·확인 넣기). 특정 화면 유형의 세부 관례가 필요하면 `patterns/layout-principles/references/screen-conventions.md`의 해당 절만 참고한다.
+두 일이 섞이면 순서대로 구간을 나눈다(예: 예약 = 날짜·시간 고르기 → 메모·확인 넣기). 특정 화면 유형의 세부 관례가 필요하면 `patterns/layout-principles/references/screen-conventions.md`의 안내 표에서 해당 화면군 파일(`conventions-commerce.md` · `conventions-app.md` · `conventions-work.md` · `conventions-learn.md`) 하나만 참고한다.
 
 ## 3. 요소를 세 층으로 나눈다
 

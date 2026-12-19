@@ -92,4 +92,38 @@ describe('tonePresets — 편안한 디자인 비주얼 톤 프리셋 4종', () 
     expect(readKit('screen-kit-list.css')).toContain('--kit-category-ring, var(--color-accent, #1c1c1c)')
     expect(readKit('screen-kit-desk.css')).toContain('--kit-desk-row-selected, var(--color-accent-soft, #f1f1f1)')
   })
+
+  it('하위 참조 문서와 패턴 설명서에 옛 흑백 강제 문장이 남아 있지 않다', () => {
+    const outdated = /없으면 거의 검정|받지 않은 색을 고르지|링·진도 막대의 채움은 주 글자색|고른 것 검정 채움|스위치 때문에 색을 새로 정하지/
+    const docs = [
+      'patterns/layout-principles/PATTERN.md',
+      'patterns/layout-principles/references/tone.md',
+      'patterns/layout-principles/references/principles.md',
+      'patterns/layout-principles/references/screen-conventions.md',
+      'patterns/layout-principles/references/conventions-commerce.md',
+      'patterns/layout-principles/references/conventions-app.md',
+      'patterns/layout-principles/references/conventions-work.md',
+      'patterns/layout-principles/references/conventions-learn.md',
+      'patterns/screen-kit/PATTERN.md',
+      'patterns/switch/PATTERN.md',
+    ]
+    for (const rel of docs) {
+      const text = readFileSync(resolve(process.cwd(), '../skills/suta', rel), 'utf8')
+      expect(text, rel).not.toMatch(outdated)
+    }
+  })
+
+  it('screen-conventions.md가 공통 안내와 4개 화면군 파일로 분할돼 있고 각 파일이 경량 한도 안쪽이다', () => {
+    const refDir = resolve(process.cwd(), '../skills/suta/patterns/layout-principles/references')
+    const indexText = readFileSync(resolve(refDir, 'screen-conventions.md'), 'utf8')
+    expect(Buffer.byteLength(indexText, 'utf8')).toBeLessThanOrEqual(30_000)
+
+    const splitFiles = ['conventions-commerce.md', 'conventions-app.md', 'conventions-work.md', 'conventions-learn.md']
+    for (const file of splitFiles) {
+      expect(indexText).toContain(file)
+      const content = readFileSync(resolve(refDir, file), 'utf8')
+      expect(Buffer.byteLength(content, 'utf8'), file).toBeLessThanOrEqual(40_000)
+    }
+  })
 })
+

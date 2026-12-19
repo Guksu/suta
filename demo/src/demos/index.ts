@@ -59,6 +59,7 @@ import { BottomNavDemo } from './bottom-nav/BottomNavDemo'
 import { ScreenKitDemo } from './screen-kit/ScreenKitDemo'
 
 export type DemoCategory = '등장과 전환' | '로딩과 진행' | '피드백' | '내비게이션' | '제스처' | '컨트롤' | '표면과 스타일' | '원칙과 검토'
+export type DemoTier = 'core' | 'specialty'
 
 export type DemoEntry = {
   /** URL 해시 조각 (#/{slug}) — skills/suta/patterns/{slug}와 일치시킨다 */
@@ -69,6 +70,8 @@ export type DemoEntry = {
   titleEn: string
   descriptionEn: string
   category: DemoCategory
+  /** 핵심(자주 쓰는 기본 부품·원칙)과 특수(요청에 있을 때만 선택) 구분 — SKILL.md 색인·카탈로그·데모 필터의 단일 출처 */
+  tier: DemoTier
   /** 패턴 문서의 대표 사용 예시 — 데모 페이지의 "사용 예시" 코드 블록에 그대로 노출·복사된다 */
   usage: string
   Component: ComponentType
@@ -85,6 +88,7 @@ export const demos: DemoEntry[] = [
     titleEn: 'Enter/exit animation',
     descriptionEn: 'CSS animations when an element appears or disappears',
     category: '등장과 전환',
+    tier: 'core',
     usage: `import { Presence } from './Presence'
 import './enter-exit.css'
 
@@ -104,6 +108,7 @@ const Toast = ({ open, message }) => (
     titleEn: 'Scroll reveal',
     descriptionEn: 'Content appears in sequence as you scroll',
     category: '등장과 전환',
+    tier: 'specialty',
     usage: `import { ScrollReveal } from './ScrollReveal'
 import './scroll-reveal.css'
 
@@ -121,6 +126,7 @@ import './scroll-reveal.css'
     titleEn: 'Sticky header transition',
     descriptionEn: 'When the large title scrolls away, the fixed header shows a small title',
     category: '등장과 전환',
+    tier: 'specialty',
     usage: `import { useStickyHeader } from './useStickyHeader'
 
 const { headerRef, sentinelRef } = useStickyHeader()
@@ -138,6 +144,7 @@ const { headerRef, sentinelRef } = useStickyHeader()
     titleEn: 'List reorder (FLIP)',
     descriptionEn: 'Items move smoothly when the list order changes',
     category: '등장과 전환',
+    tier: 'specialty',
     usage: `import { useFlipList } from './useFlipList'
 
 const { containerRef } = useFlipList()
@@ -156,6 +163,7 @@ const { containerRef } = useFlipList()
     titleEn: 'Zoom lightbox',
     descriptionEn: 'Opens by scaling from the thumbnail position to the center of the screen',
     category: '등장과 전환',
+    tier: 'specialty',
     usage: `import { openZoom } from './openZoom'
 import './zoom-lightbox.css'
 
@@ -173,6 +181,7 @@ import './zoom-lightbox.css'
     titleEn: 'Skeleton shimmer',
     descriptionEn: 'Placeholder bones with a shimmer that hold the content area while loading',
     category: '로딩과 진행',
+    tier: 'core',
     usage: `import { Skeleton } from './Skeleton'
 
 <article aria-busy="true">
@@ -188,6 +197,7 @@ import './zoom-lightbox.css'
     titleEn: 'Count-up numbers',
     descriptionEn: 'Balances, points and other numbers step toward a target value',
     category: '로딩과 진행',
+    tier: 'specialty',
     usage: `import { CountUp } from './CountUp'
 
 <strong>
@@ -205,6 +215,7 @@ import './zoom-lightbox.css'
     titleEn: 'Story progress',
     descriptionEn: 'Story progress bars, long-press to pause, tap to move',
     category: '로딩과 진행',
+    tier: 'specialty',
     usage: `import { useStoryProgress } from './useStoryProgress'
 
 const story = useStoryProgress({ count: scenes.length, durationMs: 4000 })
@@ -228,6 +239,7 @@ const story = useStoryProgress({ count: scenes.length, durationMs: 4000 })
     titleEn: 'Loading button',
     descriptionEn: 'Shows sending and done states and prevents duplicate submits',
     category: '로딩과 진행',
+    tier: 'core',
     usage: `import { LoadingButton } from './LoadingButton'
 
 <LoadingButton
@@ -246,6 +258,7 @@ const story = useStoryProgress({ count: scenes.length, durationMs: 4000 })
     titleEn: 'Infinite scroll',
     descriptionEn: 'Loads the next page before the end of the list and prevents duplicate items',
     category: '로딩과 진행',
+    tier: 'specialty',
     usage: `import { useInfiniteScroll } from './useInfiniteScroll'
 
 const feed = useInfiniteScroll({
@@ -267,6 +280,7 @@ const feed = useInfiniteScroll({
     titleEn: 'Virtual list',
     descriptionEn: 'Renders mainly the visible items to handle long lists',
     category: '로딩과 진행',
+    tier: 'specialty',
     usage: `import { useVirtualList } from './useVirtualList'
 
 const ITEM_HEIGHT = 56
@@ -290,6 +304,7 @@ const list = useVirtualList({ itemCount: orders.length, itemHeight: ITEM_HEIGHT 
     titleEn: 'Press feedback',
     descriptionEn: 'Shrinks on press and restores on release',
     category: '피드백',
+    tier: 'core',
     usage: `<!-- CSS만 복사하면 끝 — 클래스를 붙인다 -->
 <button class="pressable">주문하기</button>
 <a class="pressable pressable-dim card" href="/menu">오늘의 국수</a>
@@ -303,6 +318,7 @@ const list = useVirtualList({ itemCount: orders.length, itemHeight: ITEM_HEIGHT 
     titleEn: 'Toast stack',
     descriptionEn: 'Stacks multiple notifications at the bottom or top banner position and closes each after its own duration',
     category: '피드백',
+    tier: 'core',
     usage: `import { useToastStack } from './useToastStack'
 
 const { toast } = useToastStack()
@@ -317,6 +333,7 @@ const { toast } = useToastStack()
     titleEn: 'Like pop',
     descriptionEn: 'Pop effect on heart click or photo double-tap',
     category: '피드백',
+    tier: 'specialty',
     usage: `import { LikeButton } from './LikeButton'
 import { DoubleTapArea } from './DoubleTapArea'
 
@@ -333,6 +350,7 @@ import { DoubleTapArea } from './DoubleTapArea'
     titleEn: 'Celebration overlay',
     descriptionEn: 'A one-time celebration over the current screen when a goal or badge is reached',
     category: '피드백',
+    tier: 'specialty',
     usage: `import { Celebration } from './Celebration'
 import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
 
@@ -354,6 +372,7 @@ import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
     titleEn: 'Cart fly',
     descriptionEn: 'Product flies into the cart icon',
     category: '피드백',
+    tier: 'specialty',
     usage: `import { useCartFly } from './useCartFly'
 import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
 
@@ -374,6 +393,7 @@ const { targetRef, flyFrom } = useCartFly()
     titleEn: 'Tab indicator slide',
     descriptionEn: 'Underline slides smoothly to the selected tab',
     category: '내비게이션',
+    tier: 'core',
     usage: `import { useTabIndicator } from './useTabIndicator'
 
 const { registerTab, indicatorRef } = useTabIndicator({ activeIndex })
@@ -396,6 +416,7 @@ const { registerTab, indicatorRef } = useTabIndicator({ activeIndex })
     titleEn: 'Snap carousel',
     descriptionEn: 'Slider that snaps to card boundaries when swiped sideways',
     category: '내비게이션',
+    tier: 'specialty',
     usage: `import { useCarousel } from './useCarousel'
 
 const { trackRef, activeIndex, goTo } = useCarousel()
@@ -414,6 +435,7 @@ const { trackRef, activeIndex, goTo } = useCarousel()
     titleEn: 'Bottom sheet',
     descriptionEn: 'Opens a sheet from the bottom; drag to resize or close',
     category: '제스처',
+    tier: 'core',
     usage: `import { BottomSheet } from './BottomSheet'
 
 <BottomSheet open={open} onClose={() => setOpen(false)}>
@@ -428,6 +450,7 @@ const { trackRef, activeIndex, goTo } = useCarousel()
     titleEn: 'Pull to refresh',
     descriptionEn: 'Pull the top of the list to refresh, with resistance',
     category: '제스처',
+    tier: 'specialty',
     usage: `import { PullToRefresh } from './PullToRefresh'
 
 <PullToRefresh onRefresh={reload}>
@@ -442,6 +465,7 @@ const { trackRef, activeIndex, goTo } = useCarousel()
     titleEn: 'Hamburger menu',
     descriptionEn: 'Morphs the menu icon into a close icon and shows the panel',
     category: '내비게이션',
+    tier: 'specialty',
     usage: `import { HamburgerButton, Drawer } from './HamburgerMenu'
 
 <HamburgerButton open={open} onToggle={() => setOpen(!open)} label="메뉴 열기" />
@@ -457,6 +481,7 @@ const { trackRef, activeIndex, goTo } = useCarousel()
     titleEn: 'Page transition',
     descriptionEn: 'Keeps the header and tab bar while transitioning screens in the direction of navigation',
     category: '내비게이션',
+    tier: 'specialty',
     usage: `import { usePageStack } from './usePageStack'
 
 const stack = usePageStack({ initial: { name: 'list' } })
@@ -478,6 +503,7 @@ const stack = usePageStack({ initial: { name: 'list' } })
     titleEn: 'Dropdown menu',
     descriptionEn: 'Action menu that repositions to fit the space and moves with arrow keys and first-letter typing',
     category: '내비게이션',
+    tier: 'core',
     usage: `import { DropdownMenu } from './DropdownMenu'
 
 <DropdownMenu
@@ -497,6 +523,7 @@ const stack = usePageStack({ initial: { name: 'list' } })
     titleEn: 'Tooltip',
     descriptionEn: 'Shows on mouse or keyboard input and positions by available space',
     category: '피드백',
+    tier: 'core',
     usage: `import { Tooltip } from './Tooltip'
 import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
 
@@ -512,6 +539,7 @@ import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
     titleEn: 'Custom select',
     descriptionEn: 'Dropdown with keyboard control and screen reader support',
     category: '컨트롤',
+    tier: 'core',
     usage: `import { Select } from './Select'
 
 <Select
@@ -529,6 +557,7 @@ import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
     titleEn: 'Accordion',
     descriptionEn: 'Expand and collapse content with a CSS height transition',
     category: '컨트롤',
+    tier: 'core',
     usage: `import { Accordion } from './Accordion'
 
 <Accordion
@@ -543,6 +572,7 @@ import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
     titleEn: 'Toggle switch',
     descriptionEn: 'On/off switch built on a native checkbox',
     category: '컨트롤',
+    tier: 'core',
     usage: `import { Switch } from './Switch'
 
 <Switch checked={extra} onChange={setExtra} label="곱빼기 (+1,000원)" />`,
@@ -555,6 +585,7 @@ import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
     titleEn: 'Floating label input',
     descriptionEn: 'Moves the placeholder text to a top label based on input state',
     category: '컨트롤',
+    tier: 'specialty',
     usage: `import { TextField } from './TextField'
 
 <TextField label="예약자 이름" value={name} onChange={(e) => setName(e.target.value)} />`,
@@ -567,6 +598,7 @@ import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
     titleEn: 'Modal dialog',
     descriptionEn: 'Open and close on the native <dialog>, with Esc key and focus handling',
     category: '등장과 전환',
+    tier: 'core',
     usage: `import { Modal } from './Modal'
 
 <Modal open={open} onClose={() => setOpen(false)} labelledBy="cancel-title">
@@ -582,6 +614,7 @@ import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
     titleEn: 'Checkbox · Radio',
     descriptionEn: 'Animates the check mark and radio dot to match the selected state',
     category: '컨트롤',
+    tier: 'core',
     usage: `import { Checkbox } from './Checkbox'
 import { Radio } from './Radio'
 
@@ -596,6 +629,7 @@ import { Radio } from './Radio'
     titleEn: 'OTP input',
     descriptionEn: 'Moves between cells on type and delete, supports pasting a code',
     category: '컨트롤',
+    tier: 'specialty',
     usage: `import { OtpInput, type OtpHandle } from './OtpInput'
 
 const otp = useRef<OtpHandle>(null)
@@ -617,6 +651,7 @@ const otp = useRef<OtpHandle>(null)
     titleEn: 'Search suggestions',
     descriptionEn: 'Searches when typing pauses and keeps stale responses from overwriting the latest results',
     category: '컨트롤',
+    tier: 'core',
     usage: `import { useSearchSuggest } from './useSearchSuggest'
 
 const search = useSearchSuggest({
@@ -647,6 +682,7 @@ const search = useSearchSuggest({
     titleEn: 'Range slider',
     descriptionEn: 'Range input with two handles for minimum and maximum',
     category: '컨트롤',
+    tier: 'specialty',
     usage: `import { RangeSlider } from './RangeSlider'
 
 const [price, setPrice] = useState({ lower: 8000, upper: 20000 })
@@ -670,6 +706,7 @@ const [price, setPrice] = useState({ lower: 8000, upper: 20000 })
     titleEn: 'Quantity stepper',
     descriptionEn: 'Adjust quantity with buttons, long-press to accelerate, switches to delete at the minimum',
     category: '컨트롤',
+    tier: 'core',
     usage: `import { QuantityStepper } from './QuantityStepper'
 
 <QuantityStepper
@@ -689,6 +726,7 @@ const [price, setPrice] = useState({ lower: 8000, upper: 20000 })
     titleEn: 'File upload',
     descriptionEn: 'File drop, preview and progress display, rejection reasons',
     category: '컨트롤',
+    tier: 'specialty',
     usage: `import { FileDropZone } from './FileDropZone'
 
 <FileDropZone
@@ -709,6 +747,7 @@ const [price, setPrice] = useState({ lower: 8000, upper: 20000 })
     titleEn: 'Form shake error',
     descriptionEn: 'Shakes fields with input errors and shows the error message',
     category: '피드백',
+    tier: 'core',
     usage: `import { useShake, FieldError } from './ShakeField'
 
 const field = useShake<HTMLInputElement>()
@@ -725,6 +764,7 @@ const field = useShake<HTMLInputElement>()
     titleEn: 'Swipe to delete',
     descriptionEn: 'Swipe sideways to reveal action buttons (a single delete, or several: archive, later, delete); swiping all the way runs the last action',
     category: '제스처',
+    tier: 'specialty',
     usage: `import { SwipeToDelete } from './SwipeToDelete'
 
 {items.map((item) => (
@@ -743,6 +783,7 @@ const field = useShake<HTMLInputElement>()
     titleEn: 'Feed pinch zoom',
     descriptionEn: 'Two-finger zoom on a photo, restores on release',
     category: '제스처',
+    tier: 'specialty',
     usage: `import { PinchZoom } from './PinchZoom'
 
 <PinchZoom maxScale={4}>
@@ -757,6 +798,7 @@ const field = useShake<HTMLInputElement>()
     titleEn: 'Spring physics motion',
     descriptionEn: 'Motion that carries drag velocity and settles like a spring',
     category: '등장과 전환',
+    tier: 'specialty',
     usage: `import { useSpring } from './useSpring'
 
 const x = useSpring({ onUpdate: (v) => { el.current.style.transform = \`translateX(\${v}px)\` } })
@@ -772,6 +814,7 @@ const x = useSpring({ onUpdate: (v) => { el.current.style.transform = \`translat
     titleEn: 'Dark mode toggle',
     descriptionEn: 'Circular theme transition from the press point, saves the choice and follows the device setting',
     category: '등장과 전환',
+    tier: 'specialty',
     usage: `import { ThemeToggle } from './ThemeToggle'
 
 <header>
@@ -794,6 +837,7 @@ const x = useSpring({ onUpdate: (v) => { el.current.style.transform = \`translat
     titleEn: 'Swipe-dismiss viewer',
     descriptionEn: 'Drag a photo down to shrink and close it, returning to its original position',
     category: '제스처',
+    tier: 'specialty',
     usage: `import { SwipeDismissViewer } from './SwipeDismissViewer'
 
 {open && (
@@ -813,6 +857,7 @@ const x = useSpring({ onUpdate: (v) => { el.current.style.transform = \`translat
     titleEn: 'Drag to reorder',
     descriptionEn: 'Reorder a list by drag or arrow keys',
     category: '제스처',
+    tier: 'specialty',
     usage: `import { useDragReorder } from './useDragReorder'
 
 const reorder = useDragReorder({ onReorder: move })
@@ -834,6 +879,7 @@ const reorder = useDragReorder({ onReorder: move })
     titleEn: 'Glassmorphism surface',
     descriptionEn: 'Translucent card, nav bar or modal with a blurred backdrop; falls back to an opaque surface when blur is unsupported',
     category: '표면과 스타일',
+    tier: 'specialty',
     usage: `import { Glass } from './Glass'
 
 <Glass as="header" variant="nav" tone="dark">국수집</Glass>
@@ -853,6 +899,7 @@ const reorder = useDragReorder({ onReorder: move })
     titleEn: 'Screen base kit',
     descriptionEn: 'Parts to lay down first when building a home, list, orders, booking, detail, settings, dashboard, admin table, task list, learning home or community screen. App screens get bold type steps, filled chips, a gray search field, a photo category row, rounded-photo product cells, white cards on a gray canvas, status chips and progress steps (no dots) and a big order bar; web forms get a date strip, time slots, stacked fields and a summary panel; dashboards get an answer head, goal bar, metric tiles and a boxless table; desktop work tools get a side nav, status tabs, a data table with a bulk bar, a side panel, task rows with outlined status selects, a filter rail and list rows anchored by a deadline tile; the learning home gets a streak flame, a goal ring, an accent-filled continue card, a weekday row, progress rows and a unit lesson list; the community parts are a popular list, post rows, an author line, a photo strip, a reaction bar, comments and a comment bar',
     category: '표면과 스타일',
+    tier: 'core',
     usage: `import { NoPhoto, PageHead, PhotoFrame, ProductCell } from './ScreenKit' // screen-kit*.css를 함께 불러온다
 import { listKindOf } from './productList' // 가게 전체 항목으로 한 번 — 사진 없는 항목이 4개 중 1개를 넘으면 행 목록(kit-list), 거른 뒤에도 그 꼴
 import { Icon } from './Icon' // layout-principles 선 아이콘
@@ -890,6 +937,7 @@ const kind = listKindOf({ items: MENU, hasPhoto: (item) => Boolean(item.photo) }
     titleEn: 'Segmented control',
     descriptionEn: 'Pill background slides behind the selected segment, built on a native radio group',
     category: '컨트롤',
+    tier: 'core',
     usage: `import { SegmentedControl } from './SegmentedControl'
 
 const ORDERS = [
@@ -909,6 +957,7 @@ const [order, setOrder] = useState('dine-in')
     titleEn: 'Wheel picker',
     descriptionEn: 'Drum picker that scrolls vertically and snaps to the center cell, with 3D tilt, click and keyboard',
     category: '컨트롤',
+    tier: 'specialty',
     usage: `import { useState } from 'react'
 import { WheelPicker } from './WheelPicker'
 
@@ -927,6 +976,7 @@ const ReservationHour = () => {
     titleEn: 'Long-press menu',
     descriptionEn: 'Long-press or right-click lifts the item, blurs the background and shows an action menu beside it',
     category: '제스처',
+    tier: 'specialty',
     usage: `import { LongPressMenu } from './LongPressMenu'
 
 <LongPressMenu
@@ -948,6 +998,7 @@ const ReservationHour = () => {
     titleEn: 'Card expand',
     descriptionEn: 'Shared-element transition: the pressed card grows in place into a detail screen and shrinks back on close',
     category: '등장과 전환',
+    tier: 'specialty',
     usage: `import { useCardExpand } from './useCardExpand'
 
 const { expandedId, expand, collapse } = useCardExpand({ containerRef, detailRef })
@@ -976,6 +1027,7 @@ const { expandedId, expand, collapse } = useCardExpand({ containerRef, detailRef
     titleEn: 'Progress ring',
     descriptionEn: 'SVG circle fills by value; three nested rings, over-target display, indeterminate loading',
     category: '로딩과 진행',
+    tier: 'specialty',
     usage: `import { ProgressRing } from './ProgressRing'
 import { ActivityRings } from './ActivityRings'
 
@@ -999,6 +1051,7 @@ import { ActivityRings } from './ActivityRings'
     titleEn: 'Card stack',
     descriptionEn: 'Stacked cards fan out vertically on press; the chosen card moves to the top and the rest fold beneath it',
     category: '등장과 전환',
+    tier: 'specialty',
     usage: `import { CardStack } from './CardStack'
 
 const CARDS = [
@@ -1017,6 +1070,7 @@ const CARDS = [
     titleEn: 'Stretchy image header',
     descriptionEn: 'Large image header scrolls at a slower rate and darkens, and stretches then snaps back when pulled at the top',
     category: '등장과 전환',
+    tier: 'specialty',
     usage: `import { useStretchyHeader } from './useStretchyHeader'
 
 const { containerRef, imageRef } = useStretchyHeader({ headerHeight: 240 })
@@ -1039,6 +1093,7 @@ const { containerRef, imageRef } = useStretchyHeader({ headerHeight: 240 })
     titleEn: 'Edge swipe back',
     descriptionEn: 'Drag from the left edge to pull in the previous screen; on release, distance and velocity decide whether to go back',
     category: '제스처',
+    tier: 'specialty',
     usage: `import { useEdgeSwipeBack } from './useEdgeSwipeBack'
 
 const { containerRef, screenRef, underlayRef, dimRef } = useEdgeSwipeBack({
@@ -1060,6 +1115,7 @@ const { containerRef, screenRef, underlayRef, dimRef } = useEdgeSwipeBack({
     titleEn: 'Motion principles & tokens',
     descriptionEn: 'One token set of 7 durations, 5 easings, stagger and reduced-motion, plus rules for which value each kind of movement uses',
     category: '원칙과 검토',
+    tier: 'core',
     usage: `/* motion-tokens.css를 전역에서 불러오면 패턴이 따라온다 — 패턴 CSS가 토큰을 거친다
    var(--sheet-duration, var(--motion-duration-slow, 350ms)) */
 :root {
@@ -1082,6 +1138,7 @@ const { containerRef, screenRef, underlayRef, dimRef } = useEdgeSwipeBack({
     titleEn: 'Motion audit',
     descriptionEn: 'Scans CSS and JS for layout-property animations, missing reduced-motion, out-of-range durations and more, reports them as file:line and points to the skill that fixes each',
     category: '원칙과 검토',
+    tier: 'core',
     usage: `# 폴더 전체 검사 — error가 있으면 exit 1
 node tools/motion-audit/audit.mjs src/
 
@@ -1100,6 +1157,7 @@ console.log(formatFindings(findings))
     titleEn: 'Layout principles & tokens',
     descriptionEn: '12 principles for order, hierarchy, grouping, alignment and emphasis, conventions per screen type, and one token set for spacing, type, color, radius and shadow, shown as before/after fixes of eleven typical AI screens (settings, login, AI chat, photo slots in a post list and layers of floating things included)',
     category: '원칙과 검토',
+    tier: 'core',
     usage: `/* layout-tokens.css를 전역에서 불러온 뒤, 숫자 대신 토큰만 쓴다 */
 .order-row {
   display: grid;
@@ -1126,6 +1184,7 @@ console.log(formatFindings(findings))
     titleEn: 'Layout audit',
     descriptionEn: 'Scans CSS, JSX and HTML for nested cards, sub-11px text, effect overuse, off-scale spacing, centered paragraphs and more, reports them as file:line with the principle that fixes each',
     category: '원칙과 검토',
+    tier: 'core',
     usage: `# 폴더 전체 검사 — error가 있으면 exit 1
 node tools/layout-audit/audit.mjs src/
 
@@ -1144,6 +1203,7 @@ console.log(formatFindings(findings))
     titleEn: 'Scroll-aware glass nav',
     descriptionEn: 'Transparent at the top, glass once scrolled; hides on scroll down and returns on scroll up, or collapses into a single pill. Links scroll to their section and the active pill follows',
     category: '내비게이션',
+    tier: 'specialty',
     usage: `import { useGlassNav } from './useGlassNav'
 
 // spy: 링크(href="#id")를 누르면 그 섹션으로 스크롤, 스크롤하면 활성 링크·알약이 따라온다
@@ -1171,6 +1231,7 @@ const { navRef, activeId } = useGlassNav({ mode: 'hide', spy: true }) // 'elevat
     titleEn: 'Bottom tab bar',
     descriptionEn: 'Fixed bottom navigation for 4–5 top-level screens: count badges and dots, hidden on detail screens and while typing, clear of the home indicator',
     category: '내비게이션',
+    tier: 'core',
     usage: `import { BottomNav } from './BottomNav'
 import { shouldShowBottomNav } from './bottomNavCore'
 import { Icon } from './Icon'

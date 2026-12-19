@@ -113,3 +113,56 @@ describe('catalog — 표시 블록 교체', () => {
     expect(replaceBlock({ document: doc, block: '새 색인', start: INDEX_START, end: INDEX_END })).toBe(`머리\n${INDEX_START}\n새 색인\n${INDEX_END}\n꼬리`)
   })
 })
+
+describe('catalog — 핵심(core) / 특수(specialty) 계층 분리', () => {
+  const source = [
+    "export const CATEGORIES: DemoCategory[] = ['등장과 전환', '피드백']",
+    'export const demos: DemoEntry[] = [',
+    "  { slug: 'toast-stack', title: '토스트 스택', category: '피드백', tier: 'core' },",
+    "  { slug: 'cart-fly', title: '카트 플라이', category: '피드백', tier: 'specialty' },",
+    "  { slug: 'modal-dialog', title: '모달 다이얼로그', category: '등장과 전환', tier: 'core' },",
+    ']',
+  ].join('\n')
+
+  const patterns = [
+    { name: 'toast-stack', description: '토스트 알림을 쌓는다. "토스트" 요청에 쓴다.' },
+    { name: 'cart-fly', description: '장바구니로 날아가는 연출을 구현한다. "카트 플라이" 요청에 쓴다.' },
+    { name: 'modal-dialog', description: '모달 다이얼로그를 구현한다. "모달" 요청에 쓴다.' },
+  ]
+
+  it('레지스트리 항목의 tier(core | specialty)를 함께 읽는다', () => {
+    expect(parseRegistry(source).entries).toEqual([
+      { slug: 'toast-stack', title: '토스트 스택', category: '피드백', tier: 'core' },
+      { slug: 'cart-fly', title: '카트 플라이', category: '피드백', tier: 'specialty' },
+      { slug: 'modal-dialog', title: '모달 다이얼로그', category: '등장과 전환', tier: 'core' },
+    ])
+  })
+
+  it('renderIndex는 tier가 있으면 핵심 패턴과 특수 패턴(요청할 때만) 두 표로 나눠 만든다', () => {
+    const { categories, entries } = parseRegistry(source)
+    const index = renderIndex({ patterns, categories, entries })
+    expect(index).toContain('### 핵심 패턴 (2)')
+    expect(index).toContain('### 특수 패턴 — 요청할 때만 (1)')
+    expect(index.indexOf('### 핵심 패턴 (2)')).toBeLessThan(index.indexOf('### 특수 패턴 — 요청할 때만 (1)'))
+    const [corePart, specialtyPart] = index.split('### 특수 패턴 — 요청할 때만 (1)')
+    expect(corePart).toContain('`modal-dialog` 모달 다이얼로그')
+    expect(corePart).toContain('`toast-stack` 토스트 스택')
+    expect(corePart).not.toContain('`cart-fly`')
+    expect(specialtyPart).toContain('`cart-fly` 카트 플라이')
+    expect(specialtyPart).not.toContain('`modal-dialog`')
+  })
+
+  it('renderCatalog는 tier가 있으면 핵심 패턴과 특수 패턴(요청할 때만) 두 절로 나눠 만든다', () => {
+    const { categories, entries } = parseRegistry(source)
+    const catalog = renderCatalog({ patterns, categories, entries, linkPrefix: '../patterns/' })
+    expect(catalog).toContain('## 핵심 패턴 (2)')
+    expect(catalog).toContain('## 특수 패턴 — 요청할 때만 (1)')
+    const [corePart, specialtyPart] = catalog.split('## 특수 패턴 — 요청할 때만 (1)')
+    expect(corePart).toContain('[`modal-dialog`](../patterns/modal-dialog/PATTERN.md)')
+    expect(corePart).toContain('[`toast-stack`](../patterns/toast-stack/PATTERN.md)')
+    expect(corePart).not.toContain('cart-fly')
+    expect(specialtyPart).toContain('[`cart-fly`](../patterns/cart-fly/PATTERN.md)')
+    expect(specialtyPart).not.toContain('modal-dialog')
+  })
+})
+
