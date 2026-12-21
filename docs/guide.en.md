@@ -157,7 +157,7 @@ Installed as a Claude Code or Codex plugin, suta runs layout and motion checks o
 |---|---|
 | error: usability problems such as text under 11px, buttons inside pictures, grid shells wider than the screen, layout-property animation, `transition: all`, missing reduced-motion | The list and how to fix each, sent back so the agent fixes it on the spot |
 | warn, usability: input zoom, low contrast, mobile `100vh`, zoom disabled, stretched photos and more | Marked `[사용 문제]` (usability) and listed first. Fixed even in an existing design system |
-| warn, taste: nested cards, effect overuse, off-scale spacing, muddy accents, mixed Korean endings and more | A notice only. Fixed only on screens without a design standard; values from the project's own system stay |
+| warn, taste: nested cards, effect overuse, off-scale spacing, muddy accents, mixed Korean endings and more | Silent in the post-edit hook so style notices do not make designs rigid. Run `scripts/audit.mjs` directly when you want the full audit |
 | Clean, or not a checked file | Nothing |
 
 - Only the lines this edit changed count. Problems that were already in the file never stop the agent. When something else is being reported, one extra line notes "N existing errors unrelated to this edit". A newly created file is checked in full.
@@ -169,7 +169,7 @@ Installed as a Claude Code or Codex plugin, suta runs layout and motion checks o
 
 ## 58 patterns
 
-Each name links to the pattern's manual, which is written in Korean. The demo link on the right opens the working screen.
+Each name links to the pattern's manual, which is written in Korean. The demo link on the right opens the working screen. In `SKILL.md`, `references/catalog.md` and the demo home page, patterns are grouped into **24 core patterns** (everyday components, screen parts and principles) and **34 specialty patterns** (on-demand gestures and expressive motion picked only when requested).
 
 ### Appearing and disappearing
 
@@ -291,11 +291,12 @@ The layout principles pattern contains these parts.
 skills/suta/                         The skill that gets installed
 ├─ SKILL.md                         Entry document read every time: priorities · usability rules · factual content · which doc to read · final checks · pattern index
 ├─ references/
+│  ├─ tones.md                      4 comfort-first visual tone presets and how to apply them
 │  ├─ design.md                     Screen design order: derive the skeleton from the screen's job · what to borrow when no screen type fits
 │  ├─ detail.md                     Detail standard: sample data · controls by value type · component states · finish
 │  ├─ defaults.md                   Defaults for projects without a design standard · layout and motion values
 │  ├─ checklist.md                  Final checks for no-standard projects and per screen type
-│  └─ catalog.md                    Pattern catalog with one-line summaries (generated)
+│  └─ catalog.md                    Pattern catalog (24 core · 34 specialty, one-line summaries, generated)
 ├─ scripts/
 │  ├─ audit.mjs                     Combined audit: layout and motion rules in one pass
 │  └─ post-edit-hook.mjs            Post-edit check hook (Claude Code and Codex plugins)

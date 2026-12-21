@@ -64,7 +64,7 @@ suta는 **10명이 봤을 때 5명 이상이 편안하게 느끼는 자연스러
 | 디자인 기준 없는 새 화면의 색·온도·분위기 정하기 | `references/tones.md` — 4가지 편안한 비주얼 톤 프리셋과 적용법 |
 | 여백·글자 크기·문구·모션의 기본값, 기존 화면 덜어내기 | `references/defaults.md` — 편안한 레이아웃·문구·모션 핵심 기준 |
 | 화면 뼈대 잡기 · 요청한 요소 끝까지 마감하기 | `references/design.md` (구조) · `references/detail.md` (조작·상태·마감) |
-| 특정 화면 유형의 세부 관례가 필요할 때 | `patterns/layout-principles/references/screen-conventions.md`의 해당 유형 절만 발췌 |
+| 특정 화면 유형의 세부 관례가 필요할 때 | `patterns/layout-principles/references/screen-conventions.md`(공통·안내) → 화면군 파일 1개(`conventions-commerce.md` · `conventions-app.md` · `conventions-work.md` · `conventions-learn.md`) |
 | 색 과학 · 그림자/층 · 문구 상세 · React Native | `patterns/layout-principles/references/tone.md` · `elevation.md` · `copy.md` · `react-native.md` |
 | 컴포넌트·제스처 패턴 고르기 | `references/catalog.md` → 고른 패턴의 `PATTERN.md` |
 | 마무리 점검 | 이 문서의 "끝내기 전에" + `references/checklist.md` |
@@ -91,16 +91,30 @@ suta는 **10명이 봤을 때 5명 이상이 편안하게 느끼는 자연스러
 한 줄 설명과 선택 예시는 `references/catalog.md`에 있다. 필요한 패턴만 골라 `patterns/{패턴}/PATTERN.md`를 읽는다.
 
 <!-- index:start -->
+### 핵심 패턴 (24)
+
 | 묶음 | 패턴 |
 |---|---|
-| 등장과 전환 | `enter-exit` 진입/퇴장 애니메이션, `scroll-reveal` 스크롤 리빌, `sticky-header` 스티키 헤더 전환, `flip-list` 리스트 재배치 (FLIP), `zoom-lightbox` 확대 전환 라이트박스, `modal-dialog` 모달 다이얼로그, `spring-physics` 스프링 물리 모션, `theme-toggle` 다크모드 전환, `card-expand` 카드 확장, `card-stack` 카드 묶음, `stretchy-header` 늘어나는 이미지 헤더 |
-| 로딩과 진행 | `skeleton` 스켈레톤 시머, `count-up` 숫자 카운트업, `story-progress` 스토리 프로그레스, `loading-button` 로딩 버튼, `infinite-scroll` 무한 스크롤, `virtual-list` 가상 스크롤, `progress-ring` 원형 진행 링 |
-| 피드백 | `press-feedback` 프레스 피드백, `toast-stack` 토스트 스택, `like-pop` 좋아요 팝 + 더블탭 버스트, `celebration` 축하 오버레이, `cart-fly` 카트 플라이, `tooltip` 툴팁, `form-shake-error` 폼 에러 흔들림 |
-| 내비게이션 | `tab-indicator` 탭 인디케이터 슬라이드, `carousel` 스냅 캐러셀, `hamburger-menu` 햄버거 메뉴, `page-transition` 화면 전환, `dropdown-menu` 드롭다운 메뉴, `glass-nav` 스크롤 반응 유리 GNB, `bottom-nav` 하단 탭 바(GNB) |
-| 제스처 | `bottom-sheet` 바텀시트, `pull-to-refresh` 당겨서 새로고침, `swipe-to-delete` 밀어서 삭제, `pinch-zoom` 피드 핀치줌, `swipe-dismiss-viewer` 끌어내려 닫는 뷰어, `drag-to-reorder` 끌어서 순서 바꾸기, `long-press-menu` 길게 눌러 메뉴, `edge-swipe-back` 가장자리 스와이프 뒤로가기 |
-| 컨트롤 | `select` 커스텀 셀렉트, `accordion` 아코디언, `switch` 토글 스위치, `floating-label` 플로팅 라벨 입력, `checkbox-radio` 체크박스 · 라디오, `otp-input` 인증번호 입력, `search-suggest` 검색어 자동완성, `range-slider` 범위 슬라이더, `quantity-stepper` 수량 스테퍼, `file-upload` 파일 업로드, `segmented-control` 세그먼트 컨트롤, `wheel-picker` 휠 피커 |
-| 표면과 스타일 | `glass-surface` 유리판 (글라스모피즘), `screen-kit` 화면 바탕 부품 한 벌 |
+| 등장과 전환 | `enter-exit` 진입/퇴장 애니메이션, `modal-dialog` 모달 다이얼로그 |
+| 로딩과 진행 | `skeleton` 스켈레톤 시머, `loading-button` 로딩 버튼 |
+| 피드백 | `press-feedback` 프레스 피드백, `toast-stack` 토스트 스택, `tooltip` 툴팁, `form-shake-error` 폼 에러 흔들림 |
+| 내비게이션 | `tab-indicator` 탭 인디케이터 슬라이드, `dropdown-menu` 드롭다운 메뉴, `bottom-nav` 하단 탭 바(GNB) |
+| 제스처 | `bottom-sheet` 바텀시트 |
+| 컨트롤 | `select` 커스텀 셀렉트, `accordion` 아코디언, `switch` 토글 스위치, `checkbox-radio` 체크박스 · 라디오, `search-suggest` 검색어 자동완성, `quantity-stepper` 수량 스테퍼, `segmented-control` 세그먼트 컨트롤 |
+| 표면과 스타일 | `screen-kit` 화면 바탕 부품 한 벌 |
 | 원칙과 검토 | `motion-principles` 모션 원칙과 토큰, `motion-audit` 모션 검사, `layout-principles` 레이아웃 원칙과 토큰, `layout-audit` 레이아웃 검사 |
+
+### 특수 패턴 — 요청할 때만 (34)
+
+| 묶음 | 패턴 |
+|---|---|
+| 등장과 전환 | `scroll-reveal` 스크롤 리빌, `sticky-header` 스티키 헤더 전환, `flip-list` 리스트 재배치 (FLIP), `zoom-lightbox` 확대 전환 라이트박스, `spring-physics` 스프링 물리 모션, `theme-toggle` 다크모드 전환, `card-expand` 카드 확장, `card-stack` 카드 묶음, `stretchy-header` 늘어나는 이미지 헤더 |
+| 로딩과 진행 | `count-up` 숫자 카운트업, `story-progress` 스토리 프로그레스, `infinite-scroll` 무한 스크롤, `virtual-list` 가상 스크롤, `progress-ring` 원형 진행 링 |
+| 피드백 | `like-pop` 좋아요 팝 + 더블탭 버스트, `celebration` 축하 오버레이, `cart-fly` 카트 플라이 |
+| 내비게이션 | `carousel` 스냅 캐러셀, `hamburger-menu` 햄버거 메뉴, `page-transition` 화면 전환, `glass-nav` 스크롤 반응 유리 GNB |
+| 제스처 | `pull-to-refresh` 당겨서 새로고침, `swipe-to-delete` 밀어서 삭제, `pinch-zoom` 피드 핀치줌, `swipe-dismiss-viewer` 끌어내려 닫는 뷰어, `drag-to-reorder` 끌어서 순서 바꾸기, `long-press-menu` 길게 눌러 메뉴, `edge-swipe-back` 가장자리 스와이프 뒤로가기 |
+| 컨트롤 | `floating-label` 플로팅 라벨 입력, `otp-input` 인증번호 입력, `range-slider` 범위 슬라이더, `file-upload` 파일 업로드, `wheel-picker` 휠 피커 |
+| 표면과 스타일 | `glass-surface` 유리판 (글라스모피즘) |
 <!-- index:end -->
 
 ## 쓰지 않는 경우·한계

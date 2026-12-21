@@ -28,10 +28,10 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 **앱 화면(모바일 폭)의 꼴 — 2026-11-30 승인.** 위 표의 값으로 만든 앱 화면(글자 탭·상자 없는 칸·각진 사진·가는 선·점 + 글자 상태)을 사용자가 "프로덕션 제품의 생동감이 없다, 탁하고 죽었다"고 거절했다. 토큰 값만 올린 셋째 초안도 거절됐다. 국내 서비스 19곳·해외 제품 32곳·디자인 시스템 15곳을 재고 캡처를 본 뒤 꼴을 바꾼 넷째 초안이 승인됐다 — 국내 18곳 중 17곳·해외 23곳 중 18곳의 주 버튼이 유채색이었고(UI 유채색 수 중앙값 1), 디자인 시스템 13곳 모두 상태를 채움 + 글자 2톤 이상으로 그렸다. 그래서 앱 화면의 기본은 `screen-kit-app.css`의 꼴이다.
 
 - 글자 단계가 굵다 — 쪽 제목 24/800, 구역 제목 20/800, 핵심 숫자 40/800, 가격 17/800, 격자 이름 15/600, 행 이름 16/500, 칩 14/600(고른 것 700).
-- 채운 꼴 — 알약 칩(고른 것 검정 채움 + 흰 글자), 회색 채움 검색칸, 둥근 사진(12)과 사진 위 순위·품절 칩, 회색 바탕 위 흰 둥근 카드(16), 회색 지표 칸, 큰 하단 주 버튼(56).
+- 채운 꼴 — 알약 칩(고른 것 강조색 채움 + `--color-on-accent` 글자), 회색 채움 검색칸, 둥근 사진(12)과 사진 위 순위·품절 칩, 바탕 위 흰 둥근 카드(16), 회색 지표 칸, 큰 하단 주 버튼(56).
 - 상태는 점이 아니다 — 옅은 회색 작은 칩(+ 글자, 취소만 빨강 글자)이나 큰 굵은 글자 + 진행 단계 막대.
-- **채움은 주 행동·고른 것·작은 표식에만.** 강조색(기본 거의 검정)으로 채우는 것은 화면의 주 행동 버튼, 사용자가 고른 것(고른 칩·탭·날짜·켜진 스위치), 순위·개수 같은 작은 표식(사진 위 순위·품절 알약 포함)뿐이다. 이어서 하기 카드(학습 홈)는 덩어리 전체가 주 행동이라 주 행동 버튼의 확장으로 강조색을 채운다 — 화면에 하나만. 상태·등급·분류 같은 데이터 값은 채우지 않는다 — 글자(굵기)·옅은 회색 칩·윤곽선으로 그리고, 행 안의 상태 선택(select)은 윤곽선 꼴이다. 관리 표·긴 목록의 상태는 정상 값은 글자로, 손봐야 할 예외 값(연체·휴면·실패)만 칩이나 빨강 글자로 둔다 — 모든 행에 같은 칩을 달지 않는다(검사 규칙 `filled-status`).
-- 색은 사진·굵은 빨강 할인율에서 난다. 강조색은 그대로 거의 검정(받은 브랜드색이 없을 때).
+- **채움은 주 행동·고른 것·작은 표식에만.** 강조색(`--color-accent`)으로 채우는 것은 화면의 주 행동 버튼, 사용자가 고른 것(고른 칩·탭·날짜·켜진 스위치), 순위·개수 같은 작은 표식(사진 위 순위·품절 알약 포함)뿐이다. 이어서 하기 카드(학습 홈)는 덩어리 전체가 주 행동이라 강조색 단색(`surface="solid"`)이나 연한 틴트 바탕(`surface="soft"`, `--color-accent-soft` 위 어두운 글자 + 강조색 버튼)을 쓴다 — 화면에 하나만. 상태·등급·분류 같은 데이터 값은 채우지 않는다 — 글자(굵기)·옅은 회색 칩·윤곽선으로 그리고, 행 안의 상태 선택(select)은 윤곽선 꼴이다. 관리 표·긴 목록의 상태는 정상 값은 글자로, 손봐야 할 예외 값(연체·휴면·실패)만 칩이나 빨강 글자로 둔다 — 모든 행에 같은 칩을 달지 않는다(검사 규칙 `filled-status`).
+- 색은 사진·굵은 빨강 할인율·강조색(`--color-accent`)에서 난다. 받은 브랜드색이 없으면 화면 성격에 맞는 4종 비주얼 톤 프리셋(`tone-presets.css`)을 연결한다(사진이 많은 커머스는 `crisp-commerce`).
 - 가는 구분선과 작은 회색 설명을 줄인다. 덩어리는 간격·면·굵기로 가른다.
 - 홈·목록의 꼴은 앱 머리 → 회색 검색칸 → 사진 분류 줄(요청에 분류가 있을 때 — 아래 "사진 분류 줄", 분류 이름은 바꾸지 않는다) → 정렬 칩 줄 → 상자 없는 2열 상품 칸(사진 위 순위·품절 칩, 꼬리표) → 담은 수량·금액이 든 하단 주문 버튼이다. 사진 없는 상품이 가게 전체 항목의 4개 중 1개를 넘으면 2열 칸 대신 행 목록이다(분류·정렬·검색으로 거른 뒤에도 그 꼴)(아래 "사진 없는 상품·메뉴 칸").
 - 하단 탭 바는 요청이 탭이나 오갈 화면 여럿을 말할 때만 둔다. 매출·주문 내역처럼 화면 하나를 요청받았으면 "앱 화면"이라도 넣지 않는다(0.25 시험 실행의 매출 화면 두 판 모두 요청에 없는 탭 바를 넣었다).
@@ -852,15 +852,15 @@ React가 아니면 마크업은 `references/markup.md`의 "학습 홈·코스 �
 | 하단 고정 바 | `--kit-actionbar-button-height`(56)·`--kit-actionbar-button-radius`(16)·`--kit-actionbar-height`(81, 고정 바 자리) |
 | 설정 | `--kit-row-height`(56)·`--kit-rows-radius`(흰 묶음 모서리 16 — 폭 가득 목록이면 0)·`--kit-chevron`(꺾쇠 색)·`--kit-row-hover`·`--kit-band`(띠 높이 8)·`--kit-column-width`(넓을 때 열 폭 560) |
 | 데스크톱 업무 도구 | `--kit-desk-nav-width`(240)·`--kit-desk-panel`(400)·`--kit-desk-filters-width`(232)·`--kit-desk-row`(56, `data-density="compact"`면 48)·`--kit-desk-col`(`col`마다 고정 폭)·`--kit-desk-table-max`(표가 있는 본문의 최대 폭 840 — 열이 많으면 고정 열 폭 합 + 이름 열 240~280)·`--kit-desk-task-columns`(작업 행 격자)·`--kit-desk-row-value`(목록 행의 값 열 176)·`--kit-desk-check-size`(16)·`--kit-desk-done-size`(18)·`--kit-desk-line-strong`(윤곽선·묶음 머리 선 #d4d4d4)·`--kit-desk-icon`(아이콘 #7a7a7a)·`--kit-desk-nav-bg`·`--kit-desk-nav-current`·`--kit-desk-row-hover`·`--kit-desk-row-selected`. 기존 부품의 밀도 변수 — `--kit-button-size`·`--kit-button-padding`·`--kit-button-small-size`·`--kit-button-small-padding`·`--kit-tab-height`·`--kit-tab-size`·`--kit-tab-current-weight`·`--kit-chip-height`·`--kit-chip-padding`·`--kit-search-bg`·`--kit-search-line`·`--kit-search-padding`·`--kit-metrics-columns`·`--kit-metric-padding`·`--kit-metric-label-size`·`--kit-metric-value-size`·`--kit-metric-last-span` |
-| 대시보드 | `--kit-answer-size`(clamp 32~40)·`--kit-answer-size-wide`(56)·`--kit-trend-up`(완료 초록)·`--kit-trend-down`(오류 빨강)·`--kit-goal-track`·`--kit-goal-fill`·`--kit-metric-bg`·`--kit-metric-radius`(16)·`--kit-chart-height`(200)·`--kit-chart-bar`(무채색 막대)·`--kit-chart-emphasis`(강조 막대, 주 글자색)·`--kit-attention`(손봐야 할 상태 글자색, 오류 빨강)·`--kit-board-aside`(320)·`--kit-board-gap`(72) |
-| 학습 | `--kit-learn-flame`·`--kit-learn-flame-ink`(불꽃 채움·윤곽 — 기본 동 보상 색)·`--kit-learn-ring-size`(96)·`--kit-learn-ring-track`·`--kit-learn-ring-fill`·`--kit-learn-continue-sub`(카드 윗줄·메타 글자 — 중간 밝기 브랜드색이면 흰색 쪽으로)·`--kit-learn-title-size`(24, 넓으면 32)·`--kit-learn-day-line`·`--kit-learn-bar-track`·`--kit-learn-bar-fill`·`--kit-learn-chart-height`(168)·`--kit-learn-goal-line`·`--kit-learn-mark-line`(남은 레슨 테, #949494 — 흰 면 3:1)·`--kit-learn-side`(360)·`--kit-learn-max`(1120) |
+| 대시보드 | `--kit-answer-size`(clamp 32~40)·`--kit-answer-size-wide`(56)·`--kit-trend-up`(완료 초록)·`--kit-trend-down`(오류 빨강)·`--kit-goal-track`·`--kit-goal-fill`(`--color-accent`)·`--kit-metric-bg`·`--kit-metric-radius`(16)·`--kit-chart-height`(200)·`--kit-chart-bar`(무채색 막대)·`--kit-chart-emphasis`(강조 막대, `--color-accent`)·`--kit-attention`(손봐야 할 상태 글자색, 오류 빨강)·`--kit-board-aside`(320)·`--kit-board-gap`(72) |
+| 학습 | `--kit-learn-flame`·`--kit-learn-flame-ink`(불꽃 채움·윤곽 — 기본 동 보상 색)·`--kit-learn-ring-size`(96)·`--kit-learn-ring-track`·`--kit-learn-ring-fill`(`--color-accent`)·`--kit-learn-continue-sub`(단색 카드 윗줄·메타 글자 — 기본 92%)·`surface="soft"`(`--color-accent-soft` 연한 틴트 바탕 + 어두운 글자 + 강조색 버튼)·`--kit-learn-title-size`(24, 넓으면 32)·`--kit-learn-day-line`·`--kit-learn-bar-track`·`--kit-learn-bar-fill`(`--color-accent`)·`--kit-learn-chart-height`(168)·`--kit-learn-goal-line`·`--kit-learn-mark-line`(남은 레슨 테, #949494 — 흰 면 3:1)·`--kit-learn-side`(360)·`--kit-learn-max`(1120) |
 | 커뮤니티 | `--kit-comm-thumb`(72)·`--kit-comm-photo-size`(줄의 사진 240)·`--kit-comm-avatar-bg`·`--kit-comm-avatar-ink`·`--kit-comm-like`(누른 하트, 오류 빨강)·`--kit-comm-like-pop`(350ms)·`--kit-comm-composer-height`(64)·`--kit-comm-write-bottom`(16) |
 
-색·글자 크기·간격은 프로젝트 토큰(`--color-*`·`--text-*`·`--space-*`·`--radius-*`)을 먼저 읽는다. 강조색은 `--color-accent` 하나다.
+색·글자 크기·간격은 프로젝트 토큰(`--color-*`·`--text-*`·`--space-*`·`--radius-*`)을 먼저 읽는다. 강조색은 `--color-accent` 하나이며, 브랜드색이 없으면 `tone-presets.css`의 4종 비주얼 톤 프리셋 중 하나를 루트에 붙여 연결한다.
 
 ## 함께 쓰는 패턴
 
-- `layout-principles` — 토큰(`layout-tokens.css`), 선 아이콘(`icons.ts` — 사진 없는 칸), 그림인 것이 분명한 자리의 콘텐츠 그림(`content-art.css`·`illustrations.ts` — 빈 상태·배너, 상품 사진 자리가 아니다), 화면 유형별 관례(`patterns/layout-principles/references/screen-conventions.md`).
+- `layout-principles` — 토큰(`layout-tokens.css`·`tone-presets.css`), 선 아이콘(`icons.ts` — 사진 없는 칸), 그림인 것이 분명한 자리의 콘텐츠 그림(`content-art.css`·`illustrations.ts` — 빈 상태·배너, 상품 사진 자리가 아니다), 화면 유형별 관례(`patterns/layout-principles/references/screen-conventions.md`).
 - `tab-indicator` — 탭을 바꿀 때 밑줄이 옆으로 따라가게.
 - `quantity-stepper`·`cart-fly` — 담기 뒤 수량·담기 애니메이션이 요청에 있을 때.
 - `bottom-sheet` — 정렬·필터 조건을 고르는 시트, 모바일 예약의 날짜 고르기.
@@ -883,25 +883,25 @@ React가 아니면 마크업은 `references/markup.md`의 "학습 홈·코스 �
 
 - **요청과 기존 체계가 먼저다.** 요청이 카드·그림자·색을 정했으면 그대로 따르고, 이 부품은 정하지 않은 부분에만 쓴다.
 - **쪽마다 큰 제목 하나.** 쪽 머리를 구역마다 반복하면 위계가 다시 평평해진다. 구역 제목은 `.kit-section-title`·`.kit-block-title`(20)이다.
-- **상태·등급 값을 강조색으로 채우지 않는다.** 채움은 주 행동 버튼·고른 것(칩·탭·날짜·켜진 스위치)·순위·개수 표식에만이다. 이어서 하기 카드(학습 홈)는 덩어리 전체가 주 행동이라 주 행동 버튼의 확장으로 강조색을 채운다 — 화면에 하나만. 관리 표·긴 목록은 정상 값은 글자, 손봐야 할 예외 값만 칩이나 빨강 글자 — 모든 행에 같은 칩을 달지 않는다. 행 안의 상태 선택은 윤곽선 꼴이다. 검사 규칙 `filled-status`가 상태·등급 이름의 요소를 검정·강조색으로 채우고 흰 글자를 얹은 것을 잡는다.
+- **상태·등급 값을 강조색으로 채우지 않는다.** 채움은 주 행동 버튼·고른 것(칩·탭·날짜·켜진 스위치)·순위·개수 표식에만이다. 이어서 하기 카드(학습 홈)는 덩어리 전체가 주 행동이라 주 행동 버튼의 확장으로 강조색 단색(`surface="solid"`)이나 연한 틴트 바탕(`surface="soft"`, `--color-accent-soft` 위 어두운 글자 + 강조색 버튼)을 쓴다 — 화면에 하나만. 관리 표·긴 목록은 정상 값은 글자, 손봐야 할 예외 값만 칩이나 빨강 글자 — 모든 행에 같은 칩을 달지 않는다. 행 안의 상태 선택은 윤곽선 꼴이다. 검사 규칙 `filled-status`가 상태·등급 이름의 요소를 검정·강조색으로 채우고 흰 글자를 얹은 것을 잡는다.
 - **상태를 글자 앞 색 점으로 표시하지 않는다.** 상태 칩(`.kit-state`)이나 큰 상태 글자 + 진행 단계(`.kit-steps`)다. 검사 규칙 `status-dot`이 점 + 글자를 잡는다. 개수 배지·페이지 점·안 읽음 점은 상태 글자가 아니다.
 - **채운 고름 줄은 하나.** 사진 분류 줄의 고름은 고리 + 굵은 이름이고, 채운 고름은 정렬 칩 줄 하나다. 분류를 칩 줄로 그리면 정렬은 글자 버튼이다.
 - **분류 칸의 사진은 그 분류의 사진이다.** 다른 분류의 사진을 빌리지 않는다. 사진이 없는 칸만 회색 원 + 선 아이콘이다.
-- **카드는 한 겹.** 목록·격자는 상자 없이, 주문·설정 묶음만 회색 바탕 위 흰 카드다. 카드 안에 카드를 두지 않는다.
+- **카드는 한 겹.** 목록·격자는 상자 없이, 주문·설정 묶음만 바탕 위 흰 카드다. 카드 안에 카드를 두지 않는다.
 - **`.kit-screen`을 잊지 말 것.** 없으면 넓은 화면에서도 2열·28px 제목 그대로다. `container-type: inline-size`라 이 요소의 폭은 내용이 아니라 부모가 정한다 — 내용 폭에 맞춰 줄어드는 요소(인라인 블록·flex 항목의 `width: auto`)에 붙이지 않는다.
 - **사진 틀에 모양을 직접 덮어쓰지 말 것.** `.kit-frame.art`에 `display`·`background`·`aspect-ratio`를 쓰면 그림이 깨진다. 비율·모서리는 변수로 바꾼다.
 - **입력칸의 `outline: none`은 칸 전체의 포커스 링(`:focus-within`)과 한 짝이다.** 링을 지우면 키보드 포커스가 보이지 않는다.
-- **선택은 색만으로 알리지 않는다.** 날짜·시간은 `aria-pressed`(또는 라디오의 `aria-checked`)와 굵기, 칩은 채움 반전(검정 면 + 흰 글자)과 굵기, 분류는 굵기, 사진 카드는 윤곽선 + "선택됨" 글자다.
+- **선택은 색만으로 알리지 않는다.** 날짜·시간은 `aria-pressed`(또는 라디오의 `aria-checked`)와 굵기, 칩은 채움 반전(`--color-accent` 면 + `--color-on-accent` 글자)과 굵기, 분류는 굵기, 사진 카드는 윤곽선 + "선택됨" 글자다.
 - **시간 칸에 테두리를 더하지 말 것.** 칸 수가 많아 선이 칸보다 많아진다. 고를 수 없는 칸에서 채움을 빼서 "잠김"과 "고를 수 있음"을 나눈다.
 - 가격 숫자는 `tabular-nums`다. 금액 형식(쉼표·통화)은 프로젝트가 맞춘다.
-- **켜진 스위치는 강조색 그대로다.** 받은 브랜드색이 있으면 그 색, 없으면 거의 검정이다. 스위치 때문에 색을 새로 정하지 않는다 — 꺼짐과는 손잡이 위치와 트랙 테두리로도 갈린다.
+- **켜진 스위치는 강조색 토큰(`--color-accent`) 그대로다.** 받은 브랜드색이나 고른 톤 프리셋의 강조색을 그대로 따르고, 스위치만 다른 색을 따로 두지 않는다 — 꺼짐과는 손잡이 위치와 트랙 테두리로도 갈린다.
 - **견본 숫자는 한곳에서 계산한다.** 상세의 합계 = (기본가 + 옵션) × 수량, 대시보드의 합계 = 막대 값의 합, 주문당 금액 = 합계 ÷ 주문 수, 지표의 대기 수 = 표에서 센 수.
 - **보이는 글자와 다른 `aria-label`로 덮지 않는다.** 행·버튼의 이름은 보이는 글자(라벨 + 값, 행동 + 합계)다. 보충이 필요하면 `.kit-sr` 글자를 덧붙인다.
 - **하단 바는 화면의 맨 끝 요소로 둔다.** 뒤에 다른 내용이 오면 sticky가 그 내용 위에 붙는다.
 - **업무 도구는 정상 값을 글자로, 예외만 표시한다.** 모든 행에 "활성" 칩을 달지 않고, 상태·등급·우선순위를 채우지 않는다. 빨강은 화면마다 한 종류의 자리다.
 - **글자 앞에 작은 표식을 두지 않는다.** 우선순위 신호 막대·진행 고리·색 점 없이 글자(긴급만 굵게)다. 이름 첫 글자 원·회사 첫 글자 칸처럼 정보 없는 꾸밈 칸도 두지 않는다 — 행의 닻은 그 행의 실제 값(마감·날짜·수량)이다. 단, 커뮤니티 글쓴이 줄·댓글의 아바타 자리는 실제 제품이 지키는 구조 자리라 둔다 — 받은 사진, 없으면 옅은 회색 원 + 사람 선 아이콘(`user`)이고, 이름 첫 글자·색은 넣지 않는다.
 - **데스크톱 밀도는 `.kit-desk` 안에서만.** 같은 화면에 모바일 앱 부품을 섞으면 그 부품도 36·28로 줄어든다 — 모바일 앱 화면에는 `.kit-desk`를 붙이지 않는다.
-- **이어서 하기 카드는 화면에 하나.** 강조색 채움이 둘 이상이면 주 행동이 갈린다. 코스 상세의 하단 바처럼 같은 화면에 채운 주 버튼이 따로 있으면 카드를 흰 카드 + 검정 버튼으로 낮춘다.
+- **이어서 하기 카드는 화면에 하나.** 강조색 카드가 둘 이상이면 주 행동이 갈린다. 유채 톤에서 단색 덩어리가 무거우면 `surface="soft"`로 연한 틴트 바탕(`--color-accent-soft`) + 강조색 버튼을 쓰고, 코스 상세의 하단 바처럼 같은 화면에 채운 주 버튼이 따로 있으면 카드를 흰 카드 + 보조 버튼으로 낮춘다.
 - **표지·글 사진·아바타 사진은 받은 것만.** 지어낸 표지·그림 썸네일·이름 첫 글자 원을 두지 않는다. 자리 없는 꼴(글 열이 폭을 다 쓴다)이 부품에 들어 있다.
 - **입력 바는 맨 끝, 반응 막대를 `anchor`로.** 처음부터 붙이면(`data-docked`) 짧은 휴대폰 화면에서 공감 버튼을 가린다.
 - **옆 패널 뒤에 스크림을 깔지 않는다.** 표는 계속 눌려야 한다. 모달이 필요한 일(삭제 확인)은 `modal-dialog`다.

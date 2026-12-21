@@ -170,12 +170,17 @@ const UsageBlock = ({ demo, lang }: { demo: DemoEntry; lang: Lang }) => {
 
 const Home = ({ lang }: { lang: Lang }) => {
   const [query, setQuery] = useState('')
+  const [tierFilter, setTierFilter] = useState<'all' | 'core' | 'specialty'>('all')
   const t = STRINGS[lang]
   const keyword = query.trim().toLowerCase()
+  const coreCount = demos.filter((demo) => demo.tier === 'core').length
+  const specialtyCount = demos.length - coreCount
+
   // 검색은 두 언어를 모두 뒤진다 — 영어 화면에서 한국어 이름을 기억하는 사람도, 그 반대도 찾을 수 있게
   const matches = (demo: DemoEntry) =>
-    keyword === '' ||
-    [demo.title, demo.description, demo.titleEn, demo.descriptionEn, demo.slug].some((text) => text.toLowerCase().includes(keyword))
+    (tierFilter === 'all' || demo.tier === tierFilter) &&
+    (keyword === '' ||
+      [demo.title, demo.description, demo.titleEn, demo.descriptionEn, demo.slug].some((text) => text.toLowerCase().includes(keyword)))
 
   const visible = demos.filter(matches)
 
@@ -221,15 +226,37 @@ const Home = ({ lang }: { lang: Lang }) => {
       </section>
       <section className="home-patterns" aria-labelledby="home-patterns-title">
         <h2 id="home-patterns-title" className="home-patterns-title">{t.patternsTitle(demos.length)}</h2>
-        <div className="home-search">
-          <input
-            type="search"
-            placeholder={t.searchPlaceholder}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label={t.searchLabel}
-          />
-          {keyword && <span className="home-search-count">{t.matches(visible.length)}</span>}
+        <p className="home-tier-hint">{t.tierHint}</p>
+        <div className="home-controls">
+          <div className="home-tier-filter" role="group" aria-label={t.tierFilterLabel}>
+            {(
+              [
+                { id: 'all', label: t.tierAll(demos.length) },
+                { id: 'core', label: t.tierCore(coreCount) },
+                { id: 'specialty', label: t.tierSpecialty(specialtyCount) },
+              ] as const
+            ).map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                className="home-tier-btn"
+                aria-pressed={tierFilter === option.id}
+                onClick={() => setTierFilter(option.id)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <div className="home-search">
+            <input
+              type="search"
+              placeholder={t.searchPlaceholder}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label={t.searchLabel}
+            />
+            {keyword && <span className="home-search-count">{t.matches(visible.length)}</span>}
+          </div>
         </div>
         {CATEGORIES.map((category) => {
           const group = visible.filter((demo) => demo.category === category)
@@ -241,7 +268,10 @@ const Home = ({ lang }: { lang: Lang }) => {
                 {group.map((demo) => (
                   <li key={demo.slug}>
                     <a href={`#/${demo.slug}`}>
-                      <strong>{titleOf({ demo, lang })}</strong>
+                      <span className="demo-card-head">
+                        <strong>{titleOf({ demo, lang })}</strong>
+                        {demo.tier === 'core' && <em className="demo-tier-badge">{t.tierCoreBadge}</em>}
+                      </span>
                       <span>{descriptionOf({ demo, lang })}</span>
                     </a>
                   </li>
