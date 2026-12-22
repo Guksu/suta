@@ -322,7 +322,7 @@
   gap: var(--space-1, 4px);
   padding: var(--space-1, 4px);
   border-radius: var(--radius-full, 999px);
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
 }
 
 .kit-land-billing-btn {
@@ -724,7 +724,7 @@
   }
 
   .kit-land-nav-link:hover {
-    background: color-mix(in srgb, var(--color-surface, #fff), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
+    background: var(--color-surface-hover, #ebebeb);
   }
 
   .kit-land-billing-btn:hover:not([aria-pressed='true']) {

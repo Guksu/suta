@@ -454,4 +454,31 @@ describe('screen-kit — 부품을 한 파일로 합쳐 옮겨도 같은 모양�
     const desk = stripComments(readFileSync(resolve(assetsDir, 'screen-kit-desk.css'), 'utf8'))
     expect(desk).toMatch(/\.kit-desk-main:has\(\.kit-desk-table\) > \* \{\s*max-inline-size: var\(--kit-desk-table-max, \d+px\);/)
   })
+
+  it('11개 screen-kit CSS는 다크 백화·회색 하드코딩 없이 Layer 2 토큰을 참조하고 새 --color-*·다크 블록을 선언하지 않는다', () => {
+    const legacyHex = /#(?:f8f8f8|e8e8e8|d4d4d4|8a8a8a|dcdcdc|7a7a7a|9e9e9e|9a9a9a|949494|ececec|f1f1f1)\b/i
+    for (const file of kitFiles) {
+      const css = stripComments(readFileSync(resolve(assetsDir, file), 'utf8'))
+      expect(css, `${file} legacy hex`).not.toMatch(legacyHex)
+      expect(css, `${file} --color-* definition`).not.toMatch(/--color-[\w-]+\s*:/)
+      expect(css, `${file} dark theme override`).not.toMatch(/\[data-theme\s*=\s*['"]?dark['"]?\]/)
+    }
+
+    const base = stripComments(readFileSync(resolve(assetsDir, 'screen-kit.css'), 'utf8'))
+    const app = stripComments(readFileSync(resolve(assetsDir, 'screen-kit-app.css'), 'utf8'))
+    const list = stripComments(readFileSync(resolve(assetsDir, 'screen-kit-list.css'), 'utf8'))
+    const settings = stripComments(readFileSync(resolve(assetsDir, 'screen-kit-settings.css'), 'utf8'))
+    const form = stripComments(readFileSync(resolve(assetsDir, 'screen-kit-form.css'), 'utf8'))
+    const detail = stripComments(readFileSync(resolve(assetsDir, 'screen-kit-detail.css'), 'utf8'))
+
+    expect(base).toMatch(/\.kit-count \{[^}]*color: var\(--kit-count-color, var\(--color-on-danger, #fff\)\);/)
+    expect(list).toMatch(/\.kit-cell-add > \.kit-count \{[^}]*background: var\(--kit-cell-count-bg, var\(--color-text, #181818\)\);[^}]*color: var\(--kit-cell-count-color, var\(--color-surface, #fff\)\);/)
+    expect(base).toMatch(/\.kit-button:hover:not\(:disabled\) \{[^}]*--color-accent-hover/)
+    expect(base).toMatch(/\.kit-button:active:not\(:disabled\) \{[^}]*--color-accent-active/)
+    expect(base).toMatch(/\.kit-button-outline:hover:not\(:disabled\) \{[^}]*--color-surface-hover/)
+    expect(settings).toMatch(/\.kit-row-switch:hover \{[^}]*--color-surface-hover/)
+    expect(form).toMatch(/\.kit-slot:hover \{[^}]*--color-surface-hover/)
+    expect(detail).toMatch(/\.kit-pick-input:not\(:checked, :disabled\) \+ \.kit-pick-face:hover \{[^}]*--color-surface-hover/)
+    expect(app).toMatch(/\.kit-canvas \.kit-chip:not\([^)]+\) \{\s*background: var\(--kit-chip-bg, var\(--color-surface, #fff\)\);/)
+  })
 })

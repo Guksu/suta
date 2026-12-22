@@ -44,13 +44,14 @@ suta는 **10명이 봤을 때 5명 이상이 편안하게 느끼는 자연스러
 
 1. **프로젝트와 요청을 읽는다.** 프레임워크, 스타일 방식, 기존 디자인 체계 유무를 확인하고 요청의 화면·기능·상태 목록을 적는다.
 2. **비주얼 톤을 고른다 (디자인 기준이 없을 때).**
-   - 브랜드색을 받았으면 `node <스킬 폴더>/scripts/palette.mjs '<색>'`으로 대비 4.5:1 팔레트를 뽑는다.
+   - 브랜드색을 받았으면 `node scripts/palette.mjs '<색>' --both`로 라이트·다크 대비 4.5:1 팔레트를 함께 뽑는다.
    - 브랜드색이 없으면 흑백에 갇히지 말고 `references/tones.md`의 4가지 프리셋 중 하나를 고른다:
      - 사진이 적고 친근한 생활·예약·커뮤니티·가계부 앱 → `warm-everyday` (따뜻한 오프화이트 + 보태니컬 그린)
      - SaaS·대시보드·관리 표·작업 목록·채용 도구 → `clean-product` (맑은 중성 + 코발트 블루)
      - 기사·문서·학습·코스처럼 오래 읽는 화면 → `editorial-calm` (맑은 화이트 + 맑은 앱 블루)
      - 실제 사진이 색을 채우는 음식 주문·커머스·갤러리 → `crisp-commerce` (순백·회색 + 거의 검정)
      - 다크 모드가 필요하면 같은 프리셋에 `data-theme="dark"`를 붙인다(`palette.mjs --preset <이름> --dark` — 순수 검정 `#000`·네온 글로우 금지).
+   - 강조색은 주 CTA·선택·진행 지표(화면 3~8%)에 집중하고, 상단 요약 카드 전체를 진한 강조색 단색으로 덮지 않는다.
 3. **뼈대와 위계를 잡는다.** 화면의 목적을 한 문장("누가 무엇을 하러 와서 무엇을 하고 나가는가")으로 적고, **1순위 정보 하나 + 주 행동 버튼 하나**가 첫 화면 안에 들어오게 배치한다(`references/design.md`). 새 화면의 바탕 부품이 필요하면 `patterns/screen-kit/assets/`와 `patterns/layout-principles/assets/layout-tokens.css`·`tone-presets.css`·`patterns/motion-principles/assets/motion-tokens.css`를 복사해 쓴다.
 4. **필요한 패턴을 고른다.** 아래 색인과 `references/catalog.md`에서 요청의 컴포넌트·제스처에 맞는 패턴만 골라 `PATTERN.md`의 주의사항까지 읽고 복사한다. React가 아니면 바닐라 코어(`.ts`, 의존성 0)와 CSS만 쓴다. `@shared-core` 헤더는 유지한다.
 5. **끝까지 마감한다.** 실제 같은 견본 데이터, 값의 종류에 맞는 조작(스테퍼·칩·세그먼트·시트), 인터랙션 상태(호버·눌림·포커스·선택·잠김·오류), 숫자 단위와 `tabular-nums`, 한국어 `word-break: keep-all`을 갖춘다(`references/detail.md`).

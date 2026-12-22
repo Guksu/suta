@@ -42,7 +42,7 @@ button.kit-profile {
   block-size: 56px;
   overflow: hidden;
   border-radius: var(--radius-full, 999px);
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
   color: var(--color-text-secondary, #525252);
   font-size: var(--text-heading, 20px);
   font-weight: var(--weight-extrabold, 800);
@@ -86,7 +86,7 @@ button.kit-profile {
   padding: 0 var(--space-3, 12px);
   border: 0;
   border-radius: var(--radius-control, 8px);
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
   color: var(--color-text, #1c1c1c);
   font: inherit;
   font-size: var(--text-small, 14px);
@@ -107,11 +107,11 @@ button.kit-profile {
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
-/* 꺾쇠 — 들어가는 행의 표시. 흰 면 3.45:1(그림 대비 3:1 이상), 글자보다는 옅다 */
+/* 꺾쇠 — 들어가는 행의 표시. 보조 아이콘 토큰(--color-icon-muted, 3:1 이상)으로 라이트·다크 모두 글자보다 옅게 유지 */
 .kit-chevron {
   display: grid;
   flex: none;
-  color: var(--kit-chevron, #8a8a8a);
+  color: var(--kit-chevron, var(--color-icon-muted, #717171));
 }
 
 /* 행이 링크·버튼이라 포커스 링은 행 안쪽에 — 이웃 행·띠에 걸리지 않게 */
@@ -271,11 +271,11 @@ button.kit-profile {
   button.kit-profile:hover,
   .kit-row-link:not([data-static]):hover,
   .kit-row-switch:hover {
-    background: var(--kit-row-hover, #f8f8f8);
+    background: var(--kit-row-hover, var(--color-surface-hover, #ebebeb));
   }
 
   .kit-profile-action:hover {
-    background: color-mix(in srgb, var(--color-canvas, #f3f3f3), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
+    background: color-mix(in srgb, var(--color-surface-subtle, var(--color-canvas, #efefef)), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
   }
 
   .kit-text-link:hover {

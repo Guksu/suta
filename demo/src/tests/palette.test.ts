@@ -1,5 +1,5 @@
 import { COLOR, contrastRatio } from '@skills/layout-principles/assets/layoutTokens'
-import { accentIssues, buildPalette, contrastExact, CVD_MIN_DISTANCE, CVD_MIN_LIGHTNESS, cvdPairCheck, formatCss, hexOfOklch, NORMAL_MIN_DISTANCE, oklchOf, simulateCvd } from '@skills/layout-principles/assets/palette'
+import { accentIssues, buildPalette, buildPaletteTheme, contrastExact, CVD_MIN_DISTANCE, CVD_MIN_LIGHTNESS, cvdPairCheck, formatCss, formatThemeCss, hexOfOklch, NORMAL_MIN_DISTANCE, oklchOf, simulateCvd } from '@skills/layout-principles/assets/palette'
 
 // 색 조합 — 강조색 하나에서 한 벌(강조·강조 글자·선택 바탕·무채색)을 만든다. 기준은 레퍼런스 31곳 실측(tone.md 3·4절)
 describe('palette — OKLCH 변환', () => {
@@ -132,6 +132,69 @@ describe('palette — 한 벌 만들기', () => {
     const css = formatCss(buildPalette({ accent: '#3182f6' }).tokens)
     expect(css.startsWith(':root {')).toBe(true)
     for (const name of ['--color-accent:', '--color-on-accent:', '--color-accent-text:', '--color-accent-soft:', '--color-text:', '--color-canvas:']) expect(css).toContain(name)
+  })
+})
+
+describe('palette — v0.32.0 OKLCH 양방향(라이트+다크) 자동 파생', () => {
+  it('대비 기반 on-accent 선택으로 #03c75a·#ff6f0f는 원본 브랜드색을 깎지 않고 어두운 잉크를 올린다', () => {
+    for (const vivid of ['#03c75a', '#ff6f0f']) {
+      const { tokens } = buildPalette({ accent: vivid, tint: 'accent' })
+      expect(tokens['--color-accent']).toBe(vivid)
+      expect(tokens['--color-on-accent']).not.toBe('#ffffff')
+      expect(contrastExact(tokens['--color-accent'], tokens['--color-on-accent'])).toBeGreaterThanOrEqual(4.5)
+      expect(contrastExact(tokens['--color-accent-hover'], tokens['--color-on-accent'])).toBeGreaterThanOrEqual(4.5)
+      expect(contrastExact(tokens['--color-accent-active'], tokens['--color-on-accent'])).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('대표 브랜드색 5종의 라이트·다크 파생 결과가 4단 표면 계층·색상각 보존·AA 대비를 모두 만족한다', () => {
+    const brands = ['#3182f6', '#007aff', '#03c75a', '#5b5bd6', '#ff6f0f']
+    for (const accent of brands) {
+      const theme = buildPaletteTheme({ accent, tint: 'accent' })
+      const src = oklchOf(accent)
+      const light = theme.tokens
+      const dark = theme.darkTokens
+
+      // 다크 표면 4단계 단조 증가
+      const darkLevels = [dark['--color-canvas'], dark['--color-surface'], dark['--color-surface-elevated'], dark['--color-surface-subtle']].map((hex) => oklchOf(hex).l)
+      for (let i = 1; i < darkLevels.length; i += 1) {
+        expect(darkLevels[i], `${accent} dark step ${i}`).toBeGreaterThan(darkLevels[i - 1])
+      }
+
+      // 색상각 보존(ΔH ≤ 2°)
+      const hueGap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180)
+      expect(hueGap(oklchOf(dark['--color-accent']).h, src.h), `${accent} dark hue`).toBeLessThanOrEqual(2)
+
+      // 라이트·다크 버튼·hover·active·accent-text·글자 3단계 대비 4.5:1+
+      for (const [mode, t] of [['light', light], ['dark', dark]] as const) {
+        expect(contrastExact(t['--color-accent'], t['--color-on-accent']), `${accent}/${mode} btn`).toBeGreaterThanOrEqual(4.5)
+        expect(contrastExact(t['--color-accent-hover'], t['--color-on-accent']), `${accent}/${mode} hover`).toBeGreaterThanOrEqual(4.5)
+        expect(contrastExact(t['--color-accent-active'], t['--color-on-accent']), `${accent}/${mode} active`).toBeGreaterThanOrEqual(4.5)
+        for (const g of [t['--color-surface'], t['--color-canvas'], t['--color-surface-subtle'], t['--color-accent-soft']]) {
+          expect(contrastExact(t['--color-accent-text'], g), `${accent}/${mode} accent-text on ${g}`).toBeGreaterThanOrEqual(4.5)
+        }
+        for (const g of [t['--color-surface'], t['--color-canvas'], t['--color-surface-subtle']]) {
+          expect(contrastExact(t['--color-text'], g), `${accent}/${mode} text`).toBeGreaterThanOrEqual(4.5)
+          expect(contrastExact(t['--color-text-secondary'], g), `${accent}/${mode} secondary`).toBeGreaterThanOrEqual(4.5)
+          expect(contrastExact(t['--color-text-tertiary'], g), `${accent}/${mode} tertiary`).toBeGreaterThanOrEqual(4.5)
+          expect(contrastExact(t['--color-line-strong'], g), `${accent}/${mode} line-strong`).toBeGreaterThanOrEqual(3)
+          expect(contrastExact(t['--color-icon-muted'], g), `${accent}/${mode} icon-muted`).toBeGreaterThanOrEqual(3)
+        }
+      }
+    }
+  })
+
+  it('formatThemeCss는 dark 및 both 형식으로 :root[data-theme="dark"] 블록을 출력한다', () => {
+    const theme = buildPaletteTheme({ accent: '#3182f6', tint: 'accent' })
+    const darkCss = formatThemeCss({ ...theme, theme: 'dark' })
+    expect(darkCss).toContain(':root[data-theme="dark"] {')
+    expect(darkCss).toContain('color-scheme: dark;')
+    expect(darkCss).toContain('--color-surface-subtle:')
+    expect(darkCss).toContain('--color-accent-hover:')
+
+    const bothCss = formatThemeCss({ ...theme, theme: 'both' })
+    expect(bothCss).toContain(':root {')
+    expect(bothCss).toContain(':root[data-theme="dark"] {')
   })
 })
 

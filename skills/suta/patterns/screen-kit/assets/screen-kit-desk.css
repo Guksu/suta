@@ -42,7 +42,7 @@
   --kit-search-height: 36px;
   --kit-search-radius: var(--radius-control, 8px);
   --kit-search-bg: var(--color-surface, #fff);
-  --kit-search-line: inset 0 0 0 1px var(--kit-desk-line-strong, var(--color-line, #d4d4d4));
+  --kit-search-line: inset 0 0 0 1px var(--kit-desk-line-strong, var(--color-line-strong, #858585));
   --kit-search-padding: var(--space-3, 12px);
   position: relative;
   font-size: var(--text-small, 14px);
@@ -125,7 +125,7 @@
 
 .kit-desk-nav-item svg {
   flex: none;
-  color: var(--kit-desk-icon, #7a7a7a);
+  color: var(--kit-desk-icon, var(--color-icon-muted, #717171));
 }
 
 .kit-desk-nav-item[aria-current='page'] {
@@ -290,7 +290,7 @@
   border: 0;
   border-radius: var(--radius-control, 8px);
   background: none;
-  color: var(--kit-desk-icon, #7a7a7a);
+  color: var(--kit-desk-icon, var(--color-icon-muted, #717171));
   cursor: pointer;
 }
 
@@ -331,7 +331,7 @@
   position: relative;
   inline-size: var(--kit-desk-check-size, 16px);
   block-size: var(--kit-desk-check-size, 16px);
-  border: 1.5px solid var(--kit-desk-check-line, #8a8a8a);
+  border: 1.5px solid var(--kit-desk-check-line, var(--color-line-strong, #858585));
   /* 꼬리표와 같은 작은 면의 반경(6) — 토큰 밖 4를 쓰면 부품을 한 파일로 합쳤을 때 반경이 5종이 된다(검사 radius-variety) */
   border-radius: var(--radius-tag, 6px);
   background: var(--color-surface, #fff);
@@ -488,7 +488,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
 /* 일괄 처리 줄 — 고른 행이 하나 이상이면 열 머리 줄(40)이 같은 자리에서 "3명 선택 · 행동들" 줄로 바뀐다.
  * 바탕은 옅은 회색. 행동은 작은 윤곽선 버튼(28), 오른쪽 끝 "선택 해제" 글자 버튼. 떠 있는 검정 막대가 아니다(초안 비교에서 고름) */
 .kit-desk-bulk th {
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
 }
 
 .kit-desk-bulk-inner {
@@ -521,7 +521,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   padding: var(--space-1, 4px);
   border: 1px solid var(--color-line, #e6e6e6);
   border-radius: var(--radius-card, 12px);
-  background: var(--color-surface, #fff);
+  background: var(--color-surface-elevated, var(--color-surface, #fff));
   box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
   list-style: none;
 }
@@ -556,7 +556,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
 .kit-desk-menu-item:focus-visible,
 .kit-desk-menu-item:focus {
   outline: none;
-  background: var(--color-canvas, #f3f3f3);
+  background: color-mix(in srgb, var(--color-surface-elevated, var(--color-surface, #fff)), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
 }
 
 .kit-desk-menu-item[aria-checked='true'] {
@@ -590,7 +590,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   min-inline-size: 88px;
   min-block-size: 28px;
   padding: 0 var(--space-1, 4px) 0 var(--space-3, 12px);
-  border: 1px solid var(--kit-desk-line-strong, var(--color-line, #d4d4d4));
+  border: 1px solid var(--kit-desk-line-strong, var(--color-line-strong, #858585));
   border-radius: var(--radius-control, 8px);
   background: var(--color-surface, #fff);
   color: var(--color-text, #1c1c1c);
@@ -603,7 +603,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
 
 .kit-desk-select svg {
   flex: none;
-  color: var(--kit-desk-icon, #7a7a7a);
+  color: var(--kit-desk-icon, var(--color-icon-muted, #717171));
 }
 
 .kit-desk-select[data-done] {
@@ -786,7 +786,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   margin: var(--space-2, 8px) 0 0;
   padding: var(--space-3, 12px) var(--space-4, 16px);
   border-radius: var(--radius-card, 12px);
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
 }
 
 .kit-desk-note p {
@@ -822,7 +822,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   align-items: center;
   gap: var(--space-1, 4px);
   min-block-size: 40px;
-  border-block-end: 1px solid var(--kit-desk-line-strong, var(--color-line, #d4d4d4));
+  border-block-end: 1px solid var(--kit-desk-line-strong, var(--color-line, #e6e6e6));
 }
 
 .kit-desk-group-title {
@@ -949,7 +949,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   position: relative;
   inline-size: var(--kit-desk-done-size, 18px);
   block-size: var(--kit-desk-done-size, 18px);
-  border: 1.5px solid var(--kit-desk-check-line, #8a8a8a);
+  border: 1.5px solid var(--kit-desk-check-line, var(--color-line-strong, #858585));
   border-radius: var(--radius-full, 999px);
 }
 
@@ -1036,7 +1036,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
 }
 
 .kit-desk-filter-group-head svg {
-  color: var(--kit-desk-icon, #7a7a7a);
+  color: var(--kit-desk-icon, var(--color-icon-muted, #717171));
   transition: transform var(--motion-duration-fast-plus, 200ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
@@ -1187,7 +1187,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   inline-size: 64px;
   block-size: 64px;
   border-radius: var(--radius-card, 12px);
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
 }
 
 .kit-desk-anchor-value {
@@ -1295,7 +1295,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   border: 0;
   border-radius: var(--radius-control, 8px);
   background: none;
-  color: var(--kit-desk-icon, #7a7a7a);
+  color: var(--kit-desk-icon, var(--color-icon-muted, #717171));
   cursor: pointer;
 }
 
@@ -1358,7 +1358,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
 }
 
 .kit-desk-page[aria-current='page'] {
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
   color: var(--color-text, #1c1c1c);
   font-weight: var(--weight-bold, 700);
 }
@@ -1404,15 +1404,15 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
 @media (hover: hover) and (pointer: fine) {
   .kit-desk-table tbody tr:hover > td,
   .kit-desk-task:hover {
-    background: var(--kit-desk-row-hover, color-mix(in srgb, var(--color-surface, #fff), var(--color-text, #1c1c1c) 4%));
+    background: var(--kit-desk-row-hover, var(--color-surface-hover, #ebebeb));
   }
 
   :is(.kit-desk-nav-item, .kit-desk-text-button, .kit-desk-icon, .kit-desk-page, .kit-desk-toggle, .kit-desk-sorts button):hover:not([aria-current='page'], :disabled) {
-    background: color-mix(in srgb, var(--color-surface, #fff), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
+    background: var(--color-surface-hover, #ebebeb);
   }
 
   .kit-desk-menu-item:hover {
-    background: var(--color-canvas, #f3f3f3);
+    background: color-mix(in srgb, var(--color-surface-elevated, var(--color-surface, #fff)), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
   }
 
   .kit-desk-select:hover {
@@ -1420,9 +1420,9 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   }
 }
 
-/* 고른 행·패널이 열린 행 — 옅은 회색(마우스 올림보다 한 단계 짙게) */
+/* 고른 행·패널이 열린 행 — 옅은 강조 면(마우스 올림보다 한 단계 짙게) */
 .kit-desk-table tbody tr:is([data-selected], [data-open]) > td {
-  background: var(--kit-desk-row-selected, var(--color-accent-soft, #f1f1f1));
+  background: var(--kit-desk-row-selected, var(--color-accent-soft, var(--color-surface-subtle, #efefef)));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1504,7 +1504,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   }
 
   .kit-desk-table tbody tr:is([data-selected], [data-open]) {
-    background: var(--kit-desk-row-selected, var(--color-accent-soft, #f1f1f1));
+    background: var(--kit-desk-row-selected, var(--color-accent-soft, var(--color-surface-subtle, #efefef)));
   }
 
   .kit-desk-table td.kit-desk-checkcell,

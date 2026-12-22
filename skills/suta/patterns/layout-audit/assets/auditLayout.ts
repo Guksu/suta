@@ -19,21 +19,21 @@
  *  spacing-off-scale   warn — 4px 격자 밖 margin·padding·gap. 파일마다 한 번 요약                           P4·P10
  *  centered-text-block warn — 문단(여러 줄 글)의 가운데 정렬                                                P6
  *  image-distort       warn — object-fit: fill·object-fill (사진이 늘어난다)                                 P9
- *  tinted-surface      warn — 연노랑·살구·연파랑 같은 옅은 유채색 바탕(변수 정의 포함). 파일마다 한 번 요약          P5·tone
- *  hue-count           warn — 한 파일에 유채색 계열 3종 이상(강조색 + 오류 빨강을 넘는다). 등락 색 변수(--*-rise·fall 등)와 보상 색 변수(--*-reward·gold 등)는 뺀다   tone
+ *  tinted-surface      warn — 연노랑·살구·연파랑 같은 옅은 유채색 바탕(배경·면 변수 정의 포함, 시맨틱 연한 안내 면 예외). 파일마다 한 번 요약          P5·tone
+ *  hue-count           warn — 한 파일에 유채색 계열 3종 이상(강조색 + 오류 빨강을 넘는다). 등락·보상·표준 시맨틱 상태(--color-info·success·warning, danger 파생, on-*) 변수는 뺀다   tone
  *  emoji-icon          warn — 아이콘·사진 자리의 이모지(그림 문자). 글자 기호(★ ✓ ×)와 주석은 뺀다. 파일마다 한 번 요약       tone
  *  viewport-height     warn — 100vh·h-screen에 dvh·svh 짝이 없다(모바일 브라우저·웹뷰에서 아래가 잘린다)          웹뷰
  *  input-zoom          warn — 16px 미만 글자 입력칸(iOS가 초점을 받을 때 화면을 확대한다)                       웹뷰
  *  zoom-disabled       warn — viewport의 user-scalable=no·maximum-scale=1(확대를 막는다, WCAG 1.4.4)            접근성
- *  muddy-accent        warn — 어둡고 탁한 강조색 변수(OKLCH 밝기 0.55 미만·채도 0.03~0.12) — 거의 검정처럼 읽힌다     tone
+ *  muddy-accent        warn — 어둡고 탁한 강조색 변수(OKLCH 밝기 0.28 이상 0.55 미만·채도 0.03~0.12) — 극저명도 다크 잉크는 빼고 탁한 중간톤만 잡는다     tone
  *  neutral-temperature warn — 따뜻한 강조색 옆의 푸른 회색(slate) 글자·면 — 무채색은 순수 회색이거나 강조색 쪽으로    tone
- *  accent-contrast     warn — 한 파일에 함께 정의된 강조색과 그 위 글자, 강조 글자와 바탕의 대비가 4.5:1 미만(반올림 없이)   tone·접근성
+ *  accent-contrast     warn — 같은 선택자 스코프(라이트·다크·톤 프리셋 블록)에 정의되거나 상속된 강조색과 그 위 글자, 강조 글자와 바탕의 대비가 4.5:1 미만(반올림 없이)   tone·접근성
  *  meta-copy           warn — 화면에 남은 개발·데모 문구((데모)·테스트 계정·Lorem ipsum·예시 데이터)                 copy
  *  mixed-tone          warn — 짧은 UI 문구에 해요체와 합쇼체가 둘 이상씩 섞였다(약관·긴 설명 문단은 뺀다)             copy
  *  numbered-markers    warn — 기능 목록의 01·02·03 번호 표식(01~09가 7개 이상이면 월·시 목록이라 뺀다)               랜딩
  *  stacked-icon-buttons error — display가 grid·flex·block인 아이콘 버튼 둘 이상을 flex·grid가 아닌 부모에 나란히(세로로 쌓인다)  렌더
  *  grid-blowout        error — 행을 fr로 나눈 grid 틀에 열이 없다(입력칸 기본 폭·줄임표 글자가 틀을 화면보다 넓게 민다)       렌더
- *  cvd-pair            warn — 뜻이 반대인 색 짝(오류↔완료·상승↔하락·금·은·동, 이름으로만 짝짓는다, 이름에 ink가 든 잉크는 뺀다)이 정상 시각(정의)이나 색각 이상(한 요소의 두 상태를 면·선 색으로 가를 때)에서 가깝다   tone·접근성
+ *  cvd-pair            warn — 뜻이 반대인 색 짝(오류↔완료·상승↔하락·금·은·동, 이름으로만 짝짓는다, 이름에 ink가 든 잉크·--color-on-* 전경 잉크·-soft 배경 면 변수는 뺀다)이 정상 시각(정의)이나 색각 이상(한 요소의 두 상태를 면·선 색으로 가를 때)에서 가깝다   tone·접근성
  *  status-dot          warn — 글자 앞의 작은 유채색 원(4~10px, ::before나 빈 요소·Tailwind w-2 h-2 rounded-full bg-색)으로 상태를 표시했다. 페이지 점·안 읽음 배지·스위치·라디오·타임라인·범례·글머리·떠 있는 점은 뺀다   tone
  *  filled-status       warn — 이름이 상태·등급(status·state·grade·tier·level·vip·membership)이거나 select인 요소를 거의 검정·강조색 변수로 채우고 흰 글자를 얹었다. 고른 것(aria-pressed·selected·current·:checked·is-active)은 뺀다   tone
  *  hidden-text-escape  error — 화면 높이(100dvh) 틀에서 숨김 글자(.sr-only, absolute)를 쓰는데 세로 스크롤 칸에 position이 없다(글자가 칸 밖으로 새어 페이지가 늘어난다)  렌더
@@ -315,11 +315,14 @@ const oklchOf = ({ r, g, b }: { r: number; g: number; b: number }) => {
   return { L, C: Math.hypot(A, B), h: ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360 }
 }
 
-// 회색 단계는 유채색이 아니다. slate·zinc 같은 푸른 회색(색상각 200~280)은 C 0.05까지 회색으로 본다 —
-// 디자인 시스템이 '회색'으로 쓰는 값이다. 나머지 계열은 C 0.02부터 색이다(옅은 살구 #fef2de는 C 0.03)
+// 회색 단계는 유채색이 아니다. slate·zinc 같은 푸른 회색(색상각 200~280)은 C 0.05까지,
+// stone·linen 같은 따뜻한 회색(색상각 40~95)은 C 0.032까지 회색으로 두어 온도별 불균형을 줄인다.
+// 나머지 계열은 C 0.02부터 색이다(옅은 면 판정 isTint는 기준을 따로 둔다)
 const isChromatic = (color: { r: number; g: number; b: number }) => {
   const { C, h } = oklchOf(color)
-  return h >= 200 && h <= 280 ? C >= 0.05 : C >= 0.02
+  if (h >= 200 && h <= 280) return C >= 0.05
+  if (h >= 40 && h <= 95) return C >= 0.032
+  return C >= 0.02
 }
 
 const HUE_FAMILIES: Array<[string, number]> = [['빨강', 15], ['주황', 40], ['노랑', 65], ['초록', 165], ['청록', 195], ['파랑', 250], ['보라', 290], ['분홍', 345], ['빨강', 361]]
@@ -338,8 +341,14 @@ const isTint = (color: Rgba) => {
   const { L, C, h } = oklchOf(overWhite(color))
   return L >= 0.9 && C >= (h >= 200 && h <= 280 ? 0.014 : 0.012) && C < 0.13
 }
-/** 강조색의 선택 바탕 변수 — palette.mjs가 내는 --color-accent-soft. 옅은 색 바탕을 선택 상태 하나에 강조색으로 쓰는 것은 tone.md가 허용한 자리다 */
-const ACCENT_SOFT_VAR = /^--(?:color-)?(?:accent|primary|brand|point|main)-(?:soft|subtle|weak|tint|muted)$/
+/** 강조색·시맨틱 상태의 연한 안내 면 변수 — Google M3·Apple HIG·Toss TDS의 연한 배지·안내 면처럼 오탐에서 뺀다 */
+const ACCENT_SOFT_VAR = /^--(?:color-)?(?:accent|primary|brand|point|main|info|success|warning|danger)-(?:soft|subtle|weak|tint|muted)(?:-(?:bg|background|surface))?$/
+/** 폴백 색을 품은 시맨틱 연한 안내 면 참조 — var(--color-info-soft, #eaf4fc) */
+const SOFT_SURFACE_REF = /^var\(\s*--(?:color-)?(?:accent|primary|brand|point|main|info|success|warning|danger)-(?:soft|subtle|weak|tint|muted)(?:-(?:bg|background|surface))?(?:\s*,|\s*\))/
+/** 배경·면 역할 CSS 변수 — --color-line·--color-text·--color-on-surface 같은 비배경 변수는 면으로 보지 않는다 */
+const SURFACE_COLOR_VAR = /^--(?:[\w-]*-)?(?:surface|canvas|bg|background|card|panel|sheet|tile|fill)(?:-[\w-]*)?$/
+const NON_SURFACE_ROLE = /(?:^|-)on-|-(?:border|line|divider|text|ink|fg|foreground|icon|shadow|ring|outline|stroke)$/
+const isSurfaceColorVar = (prop: string) => SURFACE_COLOR_VAR.test(prop) && !NON_SURFACE_ROLE.test(prop)
 
 const TW_HUES: Record<string, string> = { red: '빨강', rose: '빨강', orange: '주황', amber: '주황', yellow: '노랑', lime: '초록', green: '초록', emerald: '초록', teal: '청록', cyan: '청록', sky: '파랑', blue: '파랑', indigo: '파랑', violet: '보라', purple: '보라', fuchsia: '분홍', pink: '분홍' }
 const TW_COLOR = /^(bg|text|border(?:-[xytrblse])?|ring|fill|stroke|from|via|to|outline|decoration|accent|caret|divide|shadow)-([a-z]+)-(\d{2,3})(?:\/\d+)?$/
@@ -615,14 +624,18 @@ const newTally = (): Tally => ({ sizes: new Map(), weights: new Map(), radii: ne
 const TREND_VAR = /^--(?:[\w-]*-)?(rise|fall|up|down|gain|loss|bull|bear)(?:-[\w-]*)?$/
 /** 보상 색을 정의하는 변수 — 메달·트로피·코인·순위 1~3위 표시·축하의 보상 그림·연속 학습 불꽃의 색도 따로 센다(tone.md 2절). 직접 쓴 값은 그대로 센다 */
 const REWARD_VAR = /^--(?:[\w-]*-)?(reward|medal|trophy|coin|gold|silver|bronze|flame|streak)(?:-[\w-]*)?$/
+/** 표준 시맨틱 상태 변수 — 정보·성공·주의와 오류의 연한 면·전경 글자 파생 변수는 강조색 + 오류 빨강과 따로 센다.
+ *  기본 `--color-danger`는 기존 규칙(강조색 1 + 오류 빨강 1 = 2종 이하)과 회귀 테스트를 위해 계속 유채색으로 센다 */
+const SEMANTIC_STATUS_VAR = /^--color-(?:(?:info|success|warning)(?:-(?:soft|tint|subtle))?|danger-(?:soft|tint|subtle)|on-(?:info|success|warning|danger))$/
 
-/** 선언 하나의 색 — 계열은 모든 색 속성·변수에서(등락 색·보상 색 변수는 빼고), 옅은 면은 바탕과 변수 정의에서 센다 */
+/** 선언 하나의 색 — 계열은 모든 색 속성·변수에서(등락·보상·시맨틱 상태 변수는 빼고), 옅은 면은 바탕과 배경/면 변수 정의에서 센다 */
 const tallyColors = ({ prop, value, line, tally }: { prop: string; value: string; line: number; tally: Tally }) => {
   const colors = colorsIn(value)
   if (colors.length === 0 || ART_VAR.test(prop)) return
-  const ownFamily = TREND_VAR.test(prop) || REWARD_VAR.test(prop)
+  const ownFamily = TREND_VAR.test(prop) || REWARD_VAR.test(prop) || SEMANTIC_STATUS_VAR.test(prop)
   for (const color of colors) if (!ownFamily && color.a >= 0.05 && isChromatic(color)) remember({ map: tally.hues, key: familyOf(color), line })
-  const surface = /^background(-color|-image)?$/.test(prop) || (prop.startsWith('--') && !ACCENT_SOFT_VAR.test(prop))
+  const surfaceProp = /^background(-color|-image)?$/.test(prop) || (isSurfaceColorVar(prop) && !ACCENT_SOFT_VAR.test(prop))
+  const surface = surfaceProp && !SOFT_SURFACE_REF.test(value.trim())
   if (surface && colors.some(isTint)) tally.tints.push(line)
 }
 /** 값마다 나온 줄을 모은다 — 요약 지적의 첫 줄과 관여 줄 전체(편집 후 훅용)를 함께 낸다 */
@@ -1286,8 +1299,9 @@ const toneOf = (value: string): Tone | null => {
   const color = colorsIn(unwrapVar(value))[0]
   return color && color.a > 0.5 ? oklchOf(color) : null
 }
-/** 레퍼런스 31곳의 강조색은 밝기 0.58~0.76·채도 0.16~0.22(사분위). 탁한 강조색은 1곳(브랜드색)뿐이었다 */
-const isMuddy = ({ L, C }: Tone) => L < 0.55 && C >= 0.03 && C < 0.12
+/** 레퍼런스 31곳의 강조색은 밝기 0.58~0.76·채도 0.16~0.22(사분위). 탁한 강조색은 1곳(브랜드색)뿐이었다.
+ *  밝기 0.28 미만인 극저명도 다크 잉크(slate-900 #0f172a 등)는 거의 검정에 미세한 색온도만 더한 값이라 탁한 중간톤으로 보지 않는다 */
+const isMuddy = ({ L, C }: Tone) => L >= 0.28 && L < 0.55 && C >= 0.03 && C < 0.12
 const isWarm = ({ C, h }: Tone) => C >= 0.08 && (h < 110 || h >= 330)
 const isCoolGray = ({ C, h }: Tone) => C >= 0.005 && C < 0.05 && h >= 220 && h <= 290
 
@@ -1331,31 +1345,114 @@ const ON_ACCENT_VARS = ['--color-on-accent', '--on-accent', '--color-on-primary'
 const ACCENT_TEXT_VARS = ['--color-accent-text', '--accent-text', '--color-primary-text', '--primary-text']
 const GROUND_VARS = ['--color-surface', '--surface', '--color-canvas', '--canvas', '--color-bg', '--bg', '--color-accent-soft', '--accent-soft', '--color-primary-soft', '--primary-soft']
 
-/** 한 파일 안에서 강조색과 그 짝이 함께 정의되면 대비를 잰다 — 렌더 없이 잡히는 유일한 대비(토큰 정의) */
+type ColorDef = { color: Rgba; hex: string; line: number }
+type ContrastScope = { selector: string; tone: string | null; darkKind: 'media' | 'attr' | null; isBase: boolean; isGenericDark: boolean; own: Map<string, ColorDef> }
+
+const DARK_MEDIA = /prefers-color-scheme\s*:\s*dark/i
+const TONE_ATTR = /\[data-suta-tone\s*=\s*["']?([^"'\]]+)["']?\]/i
+const darkKindOf = (selector: string): 'media' | 'attr' | null => (DARK_MEDIA.test(selector) ? 'media' : DARK_THEME.test(selector) ? 'attr' : null)
+const toneNameOf = (selector: string) => selector.match(TONE_ATTR)?.[1] ?? null
+const isBaseSelector = (selector: string) =>
+  darkKindOf(selector) == null &&
+  toneNameOf(selector) == null &&
+  splitTopLevel(selector).some((part) => /^(?::root|html|:host)$/i.test(part.trim()))
+
+const extractColorDefs = (decls: BlockFacts['decls']) => {
+  const defs = new Map<string, ColorDef>()
+  for (const { prop, value, line } of decls) {
+    if (!prop.startsWith('--') || defs.has(prop)) continue
+    const colors = colorsIn(unwrapVar(value))
+    if (colors.length === 1 && colors[0].a > 0.99) defs.set(prop, { color: colors[0], hex: value.trim(), line })
+  }
+  return defs
+}
+
+const mergeFirstDefs = ({ target, source }: { target: Map<string, ColorDef>; source: Map<string, ColorDef> }) => {
+  for (const [prop, def] of source) if (!target.has(prop)) target.set(prop, def)
+}
+
+const overrideDefs = ({ target, source }: { target: Map<string, ColorDef>; source: Map<string, ColorDef> }) => {
+  for (const [prop, def] of source) target.set(prop, def)
+}
+
+/** 선택자 블록 단위(라이트 기본·다크·톤 프리셋)로 토큰 짝을 나눠 대비를 잰다.
+ *  한 블록이 일부 변수만 재정의해도 상위 기본값(base → 톤 라이트 → 같은 방식의 공용 다크)을 폴백으로 잇고, 서로 다른 톤 블록끼리는 섞지 않는다 */
 const auditAccentContrast = ({ facts, push }: { facts: BlockFacts[]; push: Push }) => {
-  const defs = new Map<string, { color: Rgba; hex: string; line: number }>()
-  for (const { decls } of facts) {
-    for (const { prop, value, line } of decls) {
-      if (!prop.startsWith('--') || defs.has(prop)) continue
-      const colors = colorsIn(unwrapVar(value))
-      if (colors.length === 1 && colors[0].a > 0.99) defs.set(prop, { color: colors[0], hex: value.trim(), line })
+  const scopes = new Map<string, ContrastScope>()
+  const baseDefs = new Map<string, ColorDef>()
+  const lightToneDefs = new Map<string, Map<string, ColorDef>>()
+  const genericDarkDefs = new Map<'media' | 'attr', Map<string, ColorDef>>()
+
+  for (const { block, decls } of facts) {
+    const own = extractColorDefs(decls)
+    if (own.size === 0) continue
+    const normalized = block.selector.replace(/\s+/g, ' ').trim()
+    const isBase = isBaseSelector(normalized)
+    const tone = toneNameOf(normalized)
+    const darkKind = darkKindOf(normalized)
+    const isGenericDark = darkKind != null && tone == null
+    const scopeKey = isBase ? ':root' : normalized
+    const entry = scopes.get(scopeKey) ?? { selector: normalized, tone, darkKind, isBase, isGenericDark, own: new Map<string, ColorDef>() }
+    mergeFirstDefs({ target: entry.own, source: own })
+    scopes.set(scopeKey, entry)
+    if (isBase) mergeFirstDefs({ target: baseDefs, source: own })
+    if (tone && darkKind == null) {
+      const toneMap = lightToneDefs.get(tone) ?? new Map<string, ColorDef>()
+      mergeFirstDefs({ target: toneMap, source: own })
+      lightToneDefs.set(tone, toneMap)
+    }
+    if (isGenericDark && darkKind) {
+      const darkMap = genericDarkDefs.get(darkKind) ?? new Map<string, ColorDef>()
+      mergeFirstDefs({ target: darkMap, source: own })
+      genericDarkDefs.set(darkKind, darkMap)
     }
   }
-  const failing = (target: { color: Rgba }, others: string[]) =>
-    others.flatMap((name) => {
-      const other = defs.get(name)
-      return other ? [{ name, hex: other.hex, ratio: contrastOf(target.color, other.color) }] : []
-    }).filter(({ ratio }) => ratio < 4.5)
-  for (const [name, accent] of defs) {
-    if (!ACCENT_VAR.test(name)) continue
-    const bad = failing(accent, ON_ACCENT_VARS)
-    if (bad.length) push(contrastFinding({ line: accent.line, what: `강조색 ${name}(${accent.hex})과 그 위 글자`, bad }))
-  }
-  for (const name of ACCENT_TEXT_VARS) {
-    const text = defs.get(name)
-    if (!text) continue
-    const bad = failing(text, GROUND_VARS)
-    if (bad.length) push(contrastFinding({ line: text.line, what: `강조 글자 ${name}(${text.hex})과 바탕`, bad }))
+
+  const seen = new Set<string>()
+  for (const scope of scopes.values()) {
+    const resolved = new Map<string, ColorDef>()
+    overrideDefs({ target: resolved, source: baseDefs })
+    if (scope.tone && scope.darkKind != null) {
+      const lightTone = lightToneDefs.get(scope.tone)
+      if (lightTone) overrideDefs({ target: resolved, source: lightTone })
+    }
+    if (scope.darkKind != null && !scope.isGenericDark) {
+      const genericDark = genericDarkDefs.get(scope.darkKind)
+      if (genericDark) overrideDefs({ target: resolved, source: genericDark })
+    }
+    overrideDefs({ target: resolved, source: scope.own })
+
+    const failing = ({ target, others }: { target: ColorDef; others: string[] }) =>
+      others
+        .flatMap((name) => {
+          const other = resolved.get(name)
+          return other ? [{ name, hex: other.hex, line: other.line, ratio: contrastOf(target.color, other.color) }] : []
+        })
+        .filter(({ ratio }) => ratio < 4.5)
+
+    const report = ({ name, target, others, what }: { name: string; target: ColorDef; others: string[]; what: string }) => {
+      const bad = failing({ target, others })
+      if (bad.length === 0) return
+      // 이 블록이 직접 건드린 변수가 하나도 없으면 상위 블록의 실패가 그대로 내려온 것이라 중복 지적하지 않는다
+      const targetOwned = scope.own.has(name)
+      const ownedBad = bad.filter((item) => scope.own.has(item.name))
+      if (!targetOwned && ownedBad.length === 0) return
+      const line = targetOwned ? target.line : ownedBad[0].line
+      const key = `${line}|${what}|${bad.map(({ name: otherName, hex }) => `${otherName}:${hex}`).join(',')}`
+      if (seen.has(key)) return
+      seen.add(key)
+      push(contrastFinding({ line, what, bad }))
+    }
+
+    for (const [name, accent] of resolved) {
+      if (!ACCENT_VAR.test(name)) continue
+      report({ name, target: accent, others: ON_ACCENT_VARS, what: `강조색 ${name}(${accent.hex})과 그 위 글자` })
+    }
+    for (const name of ACCENT_TEXT_VARS) {
+      const text = resolved.get(name)
+      if (!text) continue
+      report({ name, target: text, others: GROUND_VARS, what: `강조 글자 ${name}(${text.hex})과 바탕` })
+    }
   }
 }
 
@@ -1414,18 +1511,22 @@ const MEDAL_WORD = /^(gold|silver|bronze)$/
 const wordsOf = (text: string) => text.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
 
 /**
- * 잉크 — 보상 원판(채움) 위 아이콘·순위 숫자의 색(`--color-reward-ink`·`--color-reward-silver-ink` 등). 구별 신호가 아니라 채움 위 글자색이라
- * 세 잉크가 서로 가까워도 1~3위는 원판 채움이 가른다 — 짝에서 뺀다(tone.md 2절)
+ * 잉크 — 보상 원판(채움) 위 아이콘·순위 숫자의 색(`--color-reward-ink` 등)과 각 면 위 전경 글자색(`--color-on-*`·`--on-*`).
+ * 구별 신호가 아니라 채움 위 글자색이라 서로 가까워도 바탕 채움이 가른다 — 짝에서 뺀다(tone.md 2절)
  */
 const isInkWord = (word: string) => word === 'ink'
+const ON_COLOR_VAR = /^--(?:color-)?on-[\w-]+$/
+const isForegroundInkVar = (name: string) => wordsOf(name).some(isInkWord) || ON_COLOR_VAR.test(name)
+/** 연한 배경 면 변수 — 라이트(PALE_L 0.9 이상)와 대칭적으로 다크 모드의 낮은 명도 `-soft` 면도 뜻 표시가 아니라 글자가 놓이는 면이다 */
+const SOFT_STATUS_VAR = /^--(?:[\w-]*-)?soft(?:-(?:bg|background|surface))?$/
 
 /**
- * 이름의 뜻과 틀 — 뜻 단어를 @로 바꾼 나머지가 틀이다. 틀이 같은 두 이름만 짝이 된다(`--color-danger-soft`는 `--color-success-soft`와).
+ * 이름의 뜻과 틀 — 뜻 단어를 @로 바꾼 나머지가 틀이다. 틀이 같은 두 이름만 짝이 된다(`--color-danger-fill`은 `--color-success-fill`과).
  * 보상은 `--color-reward`(금)·`--color-reward-silver`·`--color-reward-bronze`가 한 틀(color-reward-@)이다
  */
 const pairNameOf = (name: string): (PairSide & { template: string }) | null => {
+  if (isForegroundInkVar(name)) return null
   const words = wordsOf(name)
-  if (words.some(isInkWord)) return null
   const at = words.findIndex((w, i) => PAIR_WORDS[w] || (w === 'reward' && !MEDAL_WORD.test(words[i + 1] ?? '')))
   if (at < 0) return null
   const word = words[at]
@@ -1500,7 +1601,7 @@ const auditCvdPairs = ({ facts, allFacts, push }: { facts: BlockFacts[]; allFact
   for (const { decls } of facts) {
     const byTemplate = new Map<string, Map<string, PairColor>>()
     for (const { prop, value, line } of decls) {
-      if (!prop.startsWith('--')) continue
+      if (!prop.startsWith('--') || SOFT_STATUS_VAR.test(prop)) continue
       const meaning = pairNameOf(prop)
       const color = meaning ? opaqueColorOf(value) : null
       if (!meaning || !color) continue
@@ -1527,8 +1628,8 @@ const auditCvdPairs = ({ facts, allFacts, push }: { facts: BlockFacts[]; allFact
     for (const { prop, value, line } of decls) {
       if (!MARK_COLOR_PROP.test(prop)) continue
       const refs = [...value.matchAll(VAR_REF)].map((m) => m[1])
-      // 잉크 변수로 칠한 아이콘·숫자는 원판 위 글자색이다 — 두 상태를 가르는 색이 아니다
-      if (refs.some((name) => wordsOf(name).some(isInkWord))) continue
+      // 잉크 변수(--color-*-ink·--color-on-*)와 연한 상태 면(-soft)은 두 상태를 가르는 표시 색이 아니다
+      if (refs.some((name) => isForegroundInkVar(name) || SOFT_STATUS_VAR.test(name))) continue
       const named = refs.map((name) => ({ name, meaning: pairNameOf(name) })).find((r) => r.meaning)
       const ref = named?.name ?? refs[0]
       const color = (ref && defs.get(ref)) || opaqueColorOf(value)

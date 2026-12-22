@@ -175,7 +175,7 @@
   block-size: 100%;
   border-radius: var(--radius-control, 8px);
   object-fit: cover;
-  background-color: var(--color-canvas, #f3f3f3);
+  background-color: var(--color-surface-subtle, var(--color-canvas, #efefef));
 }
 
 /* C2 사진 수 — 썸네일 오른쪽 아래, 검정 60% 알약 20 + 흰 12/700("+2"). 아이콘 없이 숫자만 */
@@ -298,8 +298,8 @@
   block-size: var(--_size, 40px);
   overflow: hidden;
   border-radius: var(--radius-full, 999px);
-  background: var(--kit-comm-avatar-bg, #ececec);
-  color: var(--kit-comm-avatar-ink, #9a9a9a);
+  background: var(--kit-comm-avatar-bg, var(--color-surface-subtle, #efefef));
+  color: var(--kit-comm-avatar-ink, var(--color-icon-muted, #717171));
 }
 
 .kit-comm-avatar[data-size='comment'] {
@@ -354,7 +354,7 @@
   aspect-ratio: 1;
   border-radius: var(--radius-card, 12px);
   object-fit: cover;
-  background-color: var(--color-canvas, #f3f3f3);
+  background-color: var(--color-surface-subtle, var(--color-canvas, #efefef));
 }
 
 .kit-comm-photos[data-layout='single'] .kit-comm-photo img {
@@ -425,7 +425,7 @@
   border: 0;
   border-radius: var(--radius-full, 999px);
   background: var(--color-surface, #fff);
-  box-shadow: inset 0 0 0 1px var(--kit-button-outline, #d4d4d4);
+  box-shadow: inset 0 0 0 1px var(--kit-button-outline, var(--color-line-strong, #858585));
   color: var(--color-text, #1c1c1c);
   font: inherit;
   font-size: var(--text-small, 14px);
@@ -538,7 +538,7 @@
   block-size: 20px;
   padding: 0 var(--space-1, 4px);
   border-radius: var(--radius-tag, 6px);
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
   font-size: var(--text-caption, 12px);
   font-weight: var(--weight-semibold, 600);
   color: var(--color-text-secondary, #525252);
@@ -651,7 +651,7 @@
   padding: 0 var(--space-4, 16px);
   border: 0;
   border-radius: var(--radius-full, 999px);
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
   color: var(--color-text, #1c1c1c);
   font: inherit;
   font-size: var(--text-body, 16px);
@@ -703,7 +703,7 @@
   }
 
   .kit-comm-like:hover {
-    background: color-mix(in srgb, var(--color-surface, #fff), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
+    background: var(--color-surface-hover, #ebebeb);
   }
 }
 

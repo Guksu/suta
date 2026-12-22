@@ -176,7 +176,7 @@
 .kit-button-outline {
   background: var(--color-surface, #fff);
   color: var(--color-text, #1c1c1c);
-  box-shadow: inset 0 0 0 1px var(--kit-button-outline, #d4d4d4);
+  box-shadow: inset 0 0 0 1px var(--kit-button-outline, var(--color-line-strong, #858585));
   font-weight: var(--weight-semibold, 600);
 }
 
@@ -201,7 +201,7 @@
 
 /* 잠긴 버튼 — 흐린 강조색이 아니라 회색 면. 왜 잠겼는지는 버튼 위 한 줄에 적는다 */
 .kit-button:disabled {
-  background: var(--disabled-surface, var(--color-canvas, #f3f3f3));
+  background: var(--disabled-surface, var(--color-surface-subtle, var(--color-canvas, #efefef)));
   color: var(--disabled-text, var(--color-text-tertiary, #686868));
   box-shadow: none;
   cursor: not-allowed;
@@ -277,7 +277,7 @@
   aspect-ratio: var(--_ratio);
   object-fit: cover;
   border-radius: var(--_radius);
-  background-color: var(--color-canvas, #f3f3f3);
+  background-color: var(--color-surface-subtle, var(--color-canvas, #efefef));
 }
 
 /* ---------------- 상단 바 — 뒤로 같은 아이콘 버튼 한 줄(상세·설정처럼 들어온 화면) ----------------
@@ -333,7 +333,7 @@
   padding: 0 var(--space-1, 4px);
   border-radius: var(--radius-full, 999px);
   background: var(--kit-count-bg, var(--color-danger, #c8341f));
-  color: #fff;
+  color: var(--kit-count-color, var(--color-on-danger, #fff));
   font-size: var(--text-caption, 12px);
   font-weight: var(--weight-bold, 700);
   font-variant-numeric: tabular-nums;
@@ -363,7 +363,7 @@
   min-block-size: 24px;
   padding: 0 var(--space-2, 8px);
   border-radius: var(--radius-tag, 6px);
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
   color: var(--color-text-secondary, #525252);
   font-size: var(--text-caption, 12px);
   font-weight: var(--weight-semibold, 600);
@@ -414,16 +414,25 @@
   }
 
   .kit-icon-button:hover {
-    background: color-mix(in srgb, var(--color-surface, #fff), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
+    background: var(--color-surface-hover, #ebebeb);
   }
 
   .kit-button:hover:not(:disabled) {
-    background: var(--kit-button-hover, var(--color-accent, #1c1c1c));
+    background: var(--kit-button-hover, var(--color-accent-hover, var(--color-accent, #181818)));
   }
 
   .kit-button-outline:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--color-surface, #fff), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
+    background: var(--color-surface-hover, #ebebeb);
   }
+}
+
+/* 눌림 색은 :hover 뒤에 두어 마우스로 누르는 동안에도 유지되게 하고, 윤곽선 버튼은 강조색으로 채우지 않는다 */
+.kit-button:active:not(:disabled) {
+  background: var(--kit-button-active, var(--color-accent-active, var(--color-accent, #181818)));
+}
+
+.kit-button-outline:active:not(:disabled) {
+  background: var(--color-surface-hover, #ebebeb);
 }
 
 @media (prefers-reduced-motion: reduce) {

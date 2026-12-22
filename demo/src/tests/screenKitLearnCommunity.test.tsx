@@ -276,11 +276,18 @@ describe('screen-kit-learn.css·community.css — 기존 부품은 다시 정의
     expect(flame).toMatch(/fill: var\(--_kit-flame\);\s*stroke: var\(--_kit-flame-ink\);/)
   })
 
-  it('남은 레슨의 상태 원 테는 흰 면에서 3:1 이상 — 글자가 아닌 그래픽의 기준', () => {
+  it('남은 레슨의 상태 원 테는 강한 선 토큰(--color-line-strong)으로 라이트·다크 표면 모두 3:1 이상 — 글자가 아닌 그래픽의 기준', () => {
     const ring = learnCss.match(/\.kit-learn-state::before \{[^}]*\}/)?.[0] ?? ''
-    const line = ring.match(/var\(--kit-learn-mark-line, (#[0-9a-f]{6})\)/)?.[1] ?? ''
+    const line = ring.match(/var\(--kit-learn-mark-line, var\(--color-line-strong, (#[0-9a-f]{6})\)\)/)?.[1] ?? ''
     expect(line).not.toBe('')
     expect(contrastExact(line, '#ffffff')).toBeGreaterThanOrEqual(3)
+    const tokens = stripComments(readFileSync(resolve(assetsDir, '../../layout-principles/assets/layout-tokens.css'), 'utf8'))
+    const darkBlock = tokens.match(/\[data-theme="dark"\] \{[^}]*\}/)?.[0] ?? ''
+    const darkLine = darkBlock.match(/--color-line-strong:\s*(#[0-9a-f]{6})/i)?.[1] ?? ''
+    const darkSurface = darkBlock.match(/--color-surface:\s*(#[0-9a-f]{6})/i)?.[1] ?? ''
+    expect(darkLine).not.toBe('')
+    expect(darkSurface).not.toBe('')
+    expect(contrastExact(darkLine, darkSurface)).toBeGreaterThanOrEqual(3)
   })
 
   it('빨강은 내가 누른 공감에만', () => {

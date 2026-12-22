@@ -135,7 +135,7 @@
   min-inline-size: 0;
   padding: var(--kit-metric-padding, var(--space-4, 16px));
   border-radius: var(--kit-metric-radius, var(--radius-surface, 16px));
-  background: var(--kit-metric-bg, var(--color-canvas, #f3f3f3));
+  background: var(--kit-metric-bg, var(--color-surface-subtle, var(--color-canvas, #efefef)));
 }
 
 /* 칸 수가 홀수면 마지막 칸이 줄을 채운다(세 칸 한 줄로 둘 때는 --kit-metric-last-span: auto) */
@@ -219,7 +219,7 @@
   inline-size: min(48px, 100%);
   block-size: calc(var(--kit-chart-value, 0) * (100% - 52px));
   border-radius: var(--radius-tag, 6px) var(--radius-tag, 6px) 0 0;
-  background: var(--kit-chart-bar, var(--color-line, #dcdcdc));
+  background: var(--kit-chart-bar, var(--color-line, #e6e6e6));
 }
 
 .kit-chart-value,
@@ -309,7 +309,7 @@
   min-block-size: 24px;
   padding: 0 var(--space-2, 8px);
   border-radius: var(--radius-tag, 6px);
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
   color: var(--kit-attention, var(--color-danger, #c8341f));
   font-weight: var(--weight-bold, 700);
 }
