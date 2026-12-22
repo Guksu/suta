@@ -1,5 +1,6 @@
 /* long-press-menu — 길게 누르면 항목이 떠오르고 뒤가 흐려지며 옆에 메뉴가 나타난다.
- * 커스터마이즈: --lpm-duration, --lpm-blur, --lpm-menu-bg, --lpm-radius (그 외 --lpm-tint, --lpm-lift-shadow, --lpm-destructive).
+ * 커스터마이즈: --lpm-duration, --lpm-blur, --lpm-menu-bg, --lpm-menu-border, --lpm-menu-color, --lpm-disabled-color,
+ *              --lpm-radius (그 외 --lpm-tint, --lpm-lift-shadow, --lpm-destructive).
  * 기본값은 --_ 내부 변수의 폴백으로 둔다 — 요소 자신에 선언하면 조상 설정이 상속되지 못한다.
  * 메뉴 위치(top·left·data-side)는 React 래퍼가 placeContextMenu 결과를 인라인으로 쓴다. 여기는 모양과 등장 연출이다. */
 
@@ -21,7 +22,7 @@
 }
 
 .lpm-item:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--lpm-focus, var(--focus-ring-color, var(--color-accent, #1c1c1c)));
+  outline: var(--focus-ring-width, 2px) solid var(--lpm-focus, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
@@ -62,10 +63,10 @@
   overscroll-behavior: contain;
   margin: 0;
   padding: 0.25rem;
-  border: 1px solid var(--lpm-menu-border, rgb(255 255 255 / 0.12));
+  border: 1px solid var(--lpm-menu-border, var(--color-line, #e6e6e6));
   border-radius: var(--lpm-radius, 16px);
-  background: var(--lpm-menu-bg, color-mix(in srgb, var(--color-surface, #fff) 92%, transparent));
-  color: var(--lpm-menu-color, var(--color-text, #1c1c1c));
+  background: var(--lpm-menu-bg, color-mix(in srgb, var(--color-surface-elevated, var(--color-surface, #fff)) 94%, transparent));
+  color: var(--lpm-menu-color, var(--color-text, #181818));
   box-shadow: var(--lpm-menu-shadow, var(--shadow-overlay, 0 2px 6px rgb(0 0 0 / 0.1), 0 24px 64px rgb(0 0 0 / 0.24)));
   animation: lpm-pop-in var(--_duration) var(--_ease);
 }
@@ -116,18 +117,18 @@
 
 /* 메뉴 폭을 가득 채운 항목 — 메뉴의 둥근 모서리에 잘리지 않게 안쪽에 그린다 */
 .lpm-menu-item:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--lpm-focus, var(--focus-ring-color, var(--color-accent, #1c1c1c)));
+  outline: var(--focus-ring-width, 2px) solid var(--lpm-focus, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset-inset, -2px);
 }
 
 /* 되돌리기 어려운 항목(삭제·숨기기) — 붉은 글자 */
 .lpm-menu-item[data-destructive='true'] {
-  color: var(--lpm-destructive, var(--color-danger, #c8341f));
+  color: var(--lpm-destructive, var(--color-danger, #b61e2a));
 }
 
 /* 쓸 수 없는 항목 — 포커스는 받지만 흐리게 보이고 눌리지 않는다 */
 .lpm-menu-item[aria-disabled='true'] {
-  color: var(--color-text-tertiary, #686868);
+  color: var(--lpm-disabled-color, var(--disabled-text, var(--color-text-tertiary, #636363)));
   cursor: default;
 }
 

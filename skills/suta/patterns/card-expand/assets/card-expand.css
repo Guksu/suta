@@ -1,5 +1,5 @@
 /* card-expand — 누른 카드가 제자리에서 자라나 상세 화면이 되고, 닫으면 그 자리로 줄어든다.
- * 커스터마이즈: --card-expand-duration, --card-expand-radius, --card-expand-bg.
+ * 커스터마이즈: --card-expand-duration, --card-expand-radius, --card-expand-bg, --card-expand-color.
  *   ※ duration·radius는 반드시 :root(또는 html)에 선언해야 한다. ::view-transition-* 가상 요소는
  *      전환되는 요소가 아니라 **문서 루트**에 붙기 때문에, 컨테이너에 선언한 변수는 닿지 않는다.
  *
@@ -105,6 +105,7 @@
   inset: 0;
   overflow: clip;
   background: var(--card-expand-bg, var(--color-surface, #fff));
+  color: var(--card-expand-color, inherit);
   /* 상세 화면은 목록 위에 뜬다 */
   z-index: 1;
 }

@@ -8,8 +8,8 @@
 .range-root {
   --_h: var(--range-height, 6px);
   --_thumb: var(--range-thumb-size, 24px); /* WCAG 2.2 누르는 영역 최소 24px — 손잡이가 곧 누르는 영역이다 */
-  --_track: var(--range-track, #e6e6e6);
-  --_fill: var(--range-fill-color, var(--range-accent, #1c1c1c));
+  --_track: var(--range-track, var(--color-line, #e6e6e6));
+  --_fill: var(--range-fill-color, var(--range-accent, var(--color-accent, #181818)));
   --_to: right;
   position: relative;
   height: var(--_thumb);
@@ -68,9 +68,9 @@
   -webkit-appearance: none;
   width: var(--_thumb);
   height: var(--_thumb);
-  border: 2px solid var(--range-thumb-border, var(--range-accent, #1c1c1c));
+  border: 2px solid var(--range-thumb-border, var(--range-accent, var(--color-accent, #181818)));
   border-radius: 50%;
-  background: var(--range-thumb, #fff);
+  background: var(--range-thumb, var(--color-surface, #fff));
   box-shadow: var(--range-thumb-shadow, var(--shadow-low, 0 1px 3px rgb(0 0 0 / 0.2)));
   cursor: grab;
   pointer-events: auto;
@@ -80,9 +80,9 @@
 .range-input::-moz-range-thumb {
   width: var(--_thumb);
   height: var(--_thumb);
-  border: 2px solid var(--range-thumb-border, var(--range-accent, #1c1c1c));
+  border: 2px solid var(--range-thumb-border, var(--range-accent, var(--color-accent, #181818)));
   border-radius: 50%;
-  background: var(--range-thumb, #fff);
+  background: var(--range-thumb, var(--color-surface, #fff));
   box-shadow: var(--range-thumb-shadow, var(--shadow-low, 0 1px 3px rgb(0 0 0 / 0.2)));
   cursor: grab;
   pointer-events: auto;
@@ -101,12 +101,12 @@
 }
 
 .range-input:focus-visible::-webkit-slider-thumb {
-  outline: var(--focus-ring-width, 2px) solid var(--range-accent, var(--focus-ring-color, var(--color-accent, #1c1c1c)));
+  outline: var(--focus-ring-width, 2px) solid var(--range-accent, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
 .range-input:focus-visible::-moz-range-thumb {
-  outline: var(--focus-ring-width, 2px) solid var(--range-accent, var(--focus-ring-color, var(--color-accent, #1c1c1c)));
+  outline: var(--focus-ring-width, 2px) solid var(--range-accent, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 

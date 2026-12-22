@@ -1,13 +1,13 @@
 /* bottom-nav — 하단 탭 바(GNB). 화면 아래에 붙고, 홈 표시줄(안전 영역)만큼 아래를 더 비운다.
  * 커스터마이즈: --bottom-nav-height, --bottom-nav-bg, --bottom-nav-line, --bottom-nav-color, --bottom-nav-current,
- *              --bottom-nav-badge-bg, --bottom-nav-max-width, --bottom-nav-z, --bottom-nav-duration.
+ *              --bottom-nav-badge-bg, --bottom-nav-badge-color, --bottom-nav-max-width, --bottom-nav-z, --bottom-nav-duration.
  * 본문은 탭 바에 가리지 않게 아래를 비운다: padding-bottom: calc(var(--bottom-nav-height, 60px) + env(safe-area-inset-bottom)).
  * env()가 0이 아니려면 viewport 메타에 viewport-fit=cover가 있어야 한다. */
 
 .bottom-nav {
   --_height: var(--bottom-nav-height, 60px);
-  --_color: var(--bottom-nav-color, #686868);
-  --_current: var(--bottom-nav-current, #1c1c1c);
+  --_color: var(--bottom-nav-color, var(--color-text-tertiary, #636363));
+  --_current: var(--bottom-nav-current, var(--color-accent-text, var(--color-accent, #181818)));
   --_duration: var(--bottom-nav-duration, var(--motion-duration-base, 250ms));
   --_ease: var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 
@@ -75,7 +75,7 @@
 .bottom-nav-link:focus-visible {
   /* 탭은 바 높이를 가득 채운 칸이 나란히 붙어 있다 — 링을 안쪽에 그려야 이웃 탭과 바 밖으로 넘지 않는다.
    * --bottom-nav-current를 준 프로젝트는 링도 그 색을 따른다 */
-  outline: var(--focus-ring-width, 2px) solid var(--bottom-nav-current, var(--focus-ring-color, var(--color-accent, #1c1c1c)));
+  outline: var(--focus-ring-width, 2px) solid var(--bottom-nav-current, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset-inset, -2px);
   border-radius: 8px;
 }
@@ -108,9 +108,10 @@
   height: 18px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--bottom-nav-badge-bg, #c8341f);
-  box-shadow: 0 0 0 2px var(--bottom-nav-bg, #fff);
-  color: #fff;
+  background: var(--bottom-nav-badge-bg, var(--color-danger, #b61e2a));
+  /* 다크 표면에서 흰 링이 뜨지 않도록 탭 바 배경 변수를 거쳐 --color-surface로 잇는다 */
+  box-shadow: 0 0 0 2px var(--bottom-nav-bg, var(--color-surface, #fff));
+  color: var(--bottom-nav-badge-color, var(--color-on-danger, #fff));
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

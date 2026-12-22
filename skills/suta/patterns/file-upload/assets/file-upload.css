@@ -1,9 +1,9 @@
 /* file-upload — 파일을 끌어다 놓는 영역과 목록.
- * 커스터마이즈: --upload-accent, --upload-border, --upload-bg, --upload-radius, --upload-error, --upload-disabled-bg, --upload-disabled-text.
+ * 커스터마이즈: --upload-accent, --upload-border, --upload-item-border, --upload-bg, --upload-thumb-bg, --upload-icon-color, --upload-action-hover, --upload-radius, --upload-error, --upload-disabled-bg, --upload-disabled-text.
  * 기본값은 --_ 내부 변수의 폴백으로 둔다 — 요소 자신에 선언하면 조상 설정이 상속되지 못한다. */
 
 .upload-root {
-  --_accent: var(--upload-accent, #1c1c1c);
+  --_accent: var(--upload-accent, var(--color-accent, #181818));
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -11,7 +11,7 @@
 
 .upload-zone {
   position: relative;
-  border: 2px dashed var(--upload-border, #d4d4d4);
+  border: 2px dashed var(--upload-border, var(--color-line-strong, #858585));
   border-radius: var(--upload-radius, 12px);
   background: var(--upload-bg, transparent);
   transition:
@@ -30,8 +30,8 @@
 /* 잠김(개수가 다 찼거나 disabled) — 흐리게(불투명도) 하지 않고 옅은 바탕 + 잠김 글자색으로 바꾼다.
  * 0.55로 흐리면 안내 글자가 3.8:1, 제한 줄이 2.3:1이 된다. 점선 테두리는 그대로 두어 자리를 지킨다 */
 .upload-zone[data-disabled='true'] {
-  background: var(--upload-disabled-bg, var(--disabled-surface, var(--color-canvas, #f3f3f3)));
-  color: var(--upload-disabled-text, var(--disabled-text, var(--color-text-tertiary, #686868)));
+  background: var(--upload-disabled-bg, var(--disabled-surface, var(--color-surface-subtle, #efefef)));
+  color: var(--upload-disabled-text, var(--disabled-text, var(--color-text-tertiary, #636363)));
 }
 
 /* 라벨이 영역 전체를 덮는다 — 클릭도 키보드도 파일 선택으로 이어진다 */
@@ -58,7 +58,7 @@
 }
 
 .upload-input:focus-visible + .upload-guide {
-  outline: var(--focus-ring-width, 2px) solid var(--upload-accent, var(--focus-ring-color, var(--color-accent, #1c1c1c)));
+  outline: var(--focus-ring-width, 2px) solid var(--upload-accent, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset, 2px);
   border-radius: 8px;
 }
@@ -70,7 +70,7 @@
 }
 
 .upload-limits {
-  color: var(--upload-dim, var(--color-text-tertiary, #686868));
+  color: var(--upload-dim, var(--color-text-tertiary, #636363));
   font-size: 0.82rem;
 }
 
@@ -88,13 +88,13 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem;
-  border: 1px solid var(--upload-border, #d4d4d4);
+  border: 1px solid var(--upload-item-border, var(--upload-border, var(--color-line, #e6e6e6)));
   border-radius: 12px; /* 끌어 놓는 칸과 같은 카드 반경 — 파일 행도 카드다 */
   animation: upload-item-in var(--motion-duration-fast-plus, 200ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .upload-item[data-error='true'] {
-  border-color: var(--upload-error, var(--color-danger, #c8341f));
+  border-color: var(--upload-error, var(--color-danger, #b61e2a));
 }
 
 .upload-thumb {
@@ -103,13 +103,13 @@
   flex: none;
   border-radius: 8px;
   object-fit: cover;
-  background: var(--upload-thumb-bg, #f3f4f6);
+  background: var(--upload-thumb-bg, var(--color-surface-subtle, #efefef));
 }
 
 .upload-thumb-icon {
   display: grid;
   place-items: center;
-  color: var(--upload-icon-color, #525252);
+  color: var(--upload-icon-color, var(--color-icon-muted, #717171));
 }
 
 .upload-meta {
@@ -127,12 +127,12 @@
 }
 
 .upload-size {
-  color: var(--upload-dim, var(--color-text-tertiary, #686868));
+  color: var(--upload-dim, var(--color-text-tertiary, #636363));
   font-size: 0.8rem;
 }
 
 .upload-item[data-error='true'] .upload-size {
-  color: var(--upload-error, var(--color-danger, #c8341f));
+  color: var(--upload-error, var(--color-danger, #b61e2a));
 }
 
 .upload-progress {
@@ -180,7 +180,7 @@
   border: none;
   border-radius: 50%;
   background: none;
-  color: var(--upload-dim, var(--color-text-tertiary, #686868));
+  color: var(--upload-dim, var(--color-text-tertiary, #636363));
   font: inherit;
   cursor: pointer;
 }
@@ -189,14 +189,14 @@
 @media (hover: hover) and (pointer: fine) {
   .upload-remove:hover,
   .upload-retry:hover {
-    background: var(--upload-thumb-bg, color-mix(in srgb, var(--color-surface, #fff), var(--color-text, #1c1c1c) var(--hover-mix, 5%)));
+    background: var(--upload-action-hover, var(--color-surface-hover, #ebebeb));
     color: inherit;
   }
 }
 
 .upload-remove:focus-visible,
 .upload-retry:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--upload-accent, var(--focus-ring-color, var(--color-accent, #1c1c1c)));
+  outline: var(--focus-ring-width, 2px) solid var(--upload-accent, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 

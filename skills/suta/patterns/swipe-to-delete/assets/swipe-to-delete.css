@@ -1,6 +1,6 @@
 /* swipe-to-delete — 행을 왼쪽으로(dir="rtl"이면 오른쪽으로) 밀어 액션 버튼(한 개 또는 여러 개)을 드러내고, 삭제되면 높이가 접히며 사라진다.
  * 커스터마이즈: --swipe-action-width(버튼 하나 폭), --swipe-duration, --swipe-bg,
- *   tone별 배경 --swipe-action-bg(danger) · --swipe-action-accent-bg · --swipe-action-default-bg.
+ *   tone별 배경·글자색 --swipe-action-danger-bg(구 --swipe-action-bg)·-color / --swipe-action-accent-bg·-color / --swipe-action-default-bg·-color.
  * 기본값은 --_ 내부 변수의 폴백으로 둔다 — 요소 자신에 선언하면 조상 설정이 상속되지 못한다.
  * 드래그 중 위치는 코어가 인라인 transform으로 쓰고, 놓은 뒤 정착 이동은 여기의 transition이 담당한다. */
 
@@ -8,10 +8,13 @@
   --_action-w: var(--swipe-action-width, 88px);
   --_duration: var(--swipe-duration, var(--motion-duration-base, 250ms));
   --_ease-out: var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
-  /* tone별 배경 — 마지막 액션이 danger(삭제)인 기존 사용법은 --swipe-action-bg 하나로 그대로 바꿀 수 있다 */
-  --_tone-danger: var(--swipe-action-bg, var(--color-danger, #c8341f));
-  --_tone-accent: var(--swipe-action-accent-bg, #1c1c1c);
-  --_tone-default: var(--swipe-action-default-bg, var(--color-text-tertiary, #686868));
+  /* tone별 배경·글자색 — danger는 기존 --swipe-action-bg 이름도 그대로 폴백으로 받아 하위 호환을 지킨다 */
+  --_tone-danger: var(--swipe-action-danger-bg, var(--swipe-action-bg, var(--color-danger, #b61e2a)));
+  --_on-danger: var(--swipe-action-danger-color, var(--color-on-danger, #fff));
+  --_tone-accent: var(--swipe-action-accent-bg, var(--color-accent, #181818));
+  --_on-accent: var(--swipe-action-accent-color, var(--color-on-accent, #fff));
+  --_tone-default: var(--swipe-action-default-bg, var(--color-surface-subtle, #efefef));
+  --_on-default: var(--swipe-action-default-color, var(--color-text, #181818));
   position: relative;
   overflow: hidden;
   /* 삭제 후 접힘 — 행을 1행 grid로 두고 grid-template-rows를 1fr→0fr로 전이한다(accordion과 같은 기법).
@@ -56,15 +59,16 @@
 }
 
 .swipe-action {
-  /* tone별 배경은 --_bg 하나로 모은다 — 앱 전역 button:hover 등이 background를 덮으면 var(--_bg)로 되돌리면 된다 */
+  /* tone별 배경·글자색은 --_bg·--_color 하나로 모은다 — 앱 전역 button:hover 등이 background를 덮으면 var(--_bg)로 되돌리면 된다 */
   --_bg: var(--_tone-default);
+  --_color: var(--_on-default);
   flex: 0 0 var(--_action-w);
   width: var(--_action-w);
   border: none;
   border-radius: 0;
   padding: 0;
   background: var(--_bg);
-  color: #fff;
+  color: var(--_color);
   font: inherit;
   font-weight: 600;
   cursor: pointer; /* 닫혀 있는 동안은 .swipe-content가 위를 덮어 눌리지 않는다 */
@@ -75,10 +79,12 @@
 
 .swipe-action[data-tone='danger'] {
   --_bg: var(--_tone-danger);
+  --_color: var(--_on-danger);
 }
 
 .swipe-action[data-tone='accent'] {
   --_bg: var(--_tone-accent);
+  --_color: var(--_on-accent);
 }
 
 /* iOS 메일처럼 끝까지 밀리면 마지막 액션이 늘어나 앞의 버튼들을 덮는다 */
@@ -86,9 +92,9 @@
   flex-grow: 1;
 }
 
-/* 행동 버튼은 빨강·강조색으로 칠한 면이라 강조색 링은 묻힌다 — 면 위 링 색을 안쪽에 그린다(행 밖은 잘린다) */
+/* 각 버튼의 배경색(위험·강조·중립)마다 짝을 이루는 글자색(currentColor)으로 링을 안쪽에 그려 라이트·다크 모든 tone에서 대비를 지킨다 */
 .swipe-action:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--swipe-focus, var(--focus-ring-color-inverse, var(--color-on-accent, #fff)));
+  outline: var(--focus-ring-width, 2px) solid var(--swipe-focus, currentColor);
   outline-offset: var(--focus-ring-offset-inset, -2px);
 }
 

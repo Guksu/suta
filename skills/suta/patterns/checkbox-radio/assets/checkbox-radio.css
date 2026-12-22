@@ -6,8 +6,8 @@
 .check {
   --_size: var(--check-size, 22px);
   --_duration: var(--check-duration, var(--motion-duration-fast-plus, 200ms));
-  --_accent: var(--check-accent, #1c1c1c);
-  --_border: var(--check-border, #8a8a8a);
+  --_accent: var(--check-accent, var(--color-accent, #181818));
+  --_border: var(--check-border, var(--color-line-strong, #858585));
   --_ease-out: var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   /* 누르는 영역 — 박스(22px)와 한 줄 라벨은 손가락에 낮다. 위아래 안쪽 여백으로 44px까지 넓히고, 같은 크기의 음수 바깥 여백으로
    * 자리는 그대로 둔다(레이아웃이 밀리지 않는다). 여백도 label이라 눌러도 같은 입력이 토글된다 */
@@ -61,7 +61,7 @@
   width: 70%;
   height: 70%;
   fill: none;
-  stroke: var(--check-mark, #fff);
+  stroke: var(--check-mark, var(--color-on-accent, #fff));
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -75,7 +75,7 @@
   width: 50%;
   height: 50%;
   border-radius: 50%;
-  background: var(--check-mark, #fff);
+  background: var(--check-mark, var(--color-on-accent, #fff));
   transform: scale(0);
   transition: transform var(--_duration) var(--motion-ease-overshoot, cubic-bezier(0.34, 1.56, 0.64, 1));
 }
@@ -110,7 +110,7 @@
   width: 50%;
   height: 2px;
   border-radius: 2px;
-  background: var(--check-mark, #fff);
+  background: var(--check-mark, var(--color-on-accent, #fff));
   transform: translateY(-50%) scaleX(0);
   transition: transform var(--_duration) var(--_ease-out);
 }
@@ -132,7 +132,7 @@
 
 /* 오류 — 필수 동의를 빼고 제출했을 때. 고르지 않은 박스의 테두리만 물들인다(고른 것은 이미 문제가 아니다) */
 .check-input[aria-invalid='true']:not(:checked) + .check-box {
-  border-color: var(--check-error, var(--color-danger, #c8341f));
+  border-color: var(--check-error, var(--color-danger, #b61e2a));
 }
 
 /* 누르는 동안 살짝 움츠린다 — 눌림 피드백 */
@@ -141,14 +141,14 @@
 }
 
 .check-input:focus-visible + .check-box {
-  outline: var(--focus-ring-width, 2px) solid var(--check-accent, var(--focus-ring-color, var(--color-accent, #1c1c1c)));
+  outline: var(--focus-ring-width, 2px) solid var(--check-accent, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
 /* 잠김 — 라벨 글자는 흐리게(불투명도) 하지 않고 잠김 색으로 바꾼다. 흐리면 주 글자가 3.3:1이 된다.
  * 박스는 글자 없는 그림이라 불투명도로 흐린다 — 고른 채로 잠긴 칸도 강조색이 옅어질 뿐 모양이 그대로 남는다 */
 .check:has(.check-input:disabled) {
-  color: var(--check-disabled-text, var(--disabled-text, var(--color-text-tertiary, #686868)));
+  color: var(--check-disabled-text, var(--disabled-text, var(--color-text-tertiary, #636363)));
   cursor: not-allowed;
 }
 

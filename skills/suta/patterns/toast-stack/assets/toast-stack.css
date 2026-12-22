@@ -1,7 +1,7 @@
 /* toast-stack — 화면 하단 중앙(기본) 또는 상단 중앙(data-position="top")에 쌓이는 토스트.
  * 스택 이동은 코어가 transform으로 구동하고, 등장/퇴장은 data-state에 CSS가 반응한다.
  * 등장 방향(상단에서 내려옴)은 transform과 겹치지 않도록 별도 속성 translate로 그린다.
- * 커스터마이즈: --toast-bg, --toast-color, --toast-duration. 기본값은 --_ 폴백으로(상속 규칙). */
+ * 커스터마이즈: --toast-bg, --toast-color, --toast-border, --toast-shadow, --toast-duration. 기본값은 --_ 폴백으로(상속 규칙). */
 
 .toast-region {
   position: fixed;
@@ -32,14 +32,16 @@
   align-self: end;
   padding: 0.75rem 1.25rem;
   /* 한 줄이면 알약, 줄이 꺾이면 둥근 사각형 — 999px는 두세 줄에서 양 끝이 반원으로 부푼다 */
+  border: 1px solid var(--toast-border, var(--color-line, #e6e6e6));
   border-radius: 1.5rem;
-  background: var(--toast-bg, rgb(28 28 28 / 0.95));
-  color: var(--toast-color, #fff);
+  /* 토큰 없이 단독 사용할 때도 글자 폴백(#181818)과 짝을 맞춰 고대비를 유지하도록 밝은 면으로 끝낸다 */
+  background: var(--toast-bg, var(--color-surface-elevated, var(--color-surface, #fff)));
+  color: var(--toast-color, var(--color-text, #181818));
   font-size: 0.9rem;
   /* 한글은 낱말 단위로 꺾고, 띄어쓰기 없는 긴 주소·번호는 어디서든 꺾어 화면 밖으로 나가지 않게 한다 */
   word-break: keep-all;
   overflow-wrap: anywhere;
-  box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
+  box-shadow: var(--toast-shadow, var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12)));
   transition:
     transform var(--_duration) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
     opacity var(--_duration) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),

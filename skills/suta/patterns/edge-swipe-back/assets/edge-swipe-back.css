@@ -1,6 +1,6 @@
 /* edge-swipe-back — 왼쪽 가장자리(dir="rtl"이면 오른쪽)를 끌면 현재 화면이 밀리고 이전 화면이 따라 나온다.
  * 커스터마이즈: --edge-shift(이전 화면이 물러나 있는 거리, 30%), --edge-dim(이전 화면 위 어둠, 0.4),
- *              --edge-screen-bg(현재 화면 배경 — 불투명해야 아래가 비치지 않는다).
+ *              --edge-screen-bg(현재 화면 배경 — 불투명해야 아래가 비치지 않는다), --edge-swipe-color(글자색).
  *
  * 놓았을 때의 이동은 CSS transition이 아니라 코어의 JS 스프링이 맡는다 — 손가락 속도를 이어받아야 하기 때문이다.
  * 그래서 transition은 두지 않고 will-change만 둔다. 정지 상태(진행도 0)의 모양은 여기 CSS가 정의하고,
@@ -28,6 +28,7 @@
 .edge-swipe-screen {
   z-index: 3;
   background: var(--edge-screen-bg, var(--color-surface, #fff));
+  color: var(--edge-swipe-color, inherit);
   box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
   will-change: transform; /* motion-audit-ignore: will-change-global — 화면이 가장자리 드래그로 계속 끌리는 요소 */
 }

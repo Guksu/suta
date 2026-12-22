@@ -3,10 +3,10 @@
  * 색은 layout-principles 토큰(--color-reward·--color-reward-ink·--color-accent)을 따르고, 없으면 같은 값으로 떨어진다. */
 
 .celebration {
-  --_surface: var(--celebration-surface, var(--color-surface, #ffffff));
-  --_text: var(--celebration-text, var(--color-text, #1c1c1c));
-  --_muted: var(--celebration-muted, var(--color-text-secondary, #525252));
-  --_tone-accent: var(--celebration-accent, var(--color-accent, #1c1c1c));
+  --_surface: var(--celebration-bg, var(--celebration-surface, var(--color-surface-elevated, var(--color-surface, #fff))));
+  --_text: var(--celebration-text, var(--color-text, #181818));
+  --_muted: var(--celebration-muted, var(--color-text-secondary, #505050));
+  --_tone-accent: var(--celebration-accent, var(--color-accent, #181818));
   --_on-accent: var(--celebration-on-accent, var(--color-on-accent, #ffffff));
   --_tone-reward: var(--celebration-reward, var(--color-reward, #ffc233));
   --_tone-silver: var(--celebration-silver, var(--color-reward-silver, #a9b4c5));
@@ -20,7 +20,7 @@
   width: min(100% - 32px, 360px);
   margin: auto;
   padding: 32px 24px 24px;
-  border: 0;
+  border: 1px solid var(--celebration-border, var(--color-line-elevated, transparent));
   border-radius: 20px;
   background: var(--_surface);
   color: var(--_text);
@@ -31,7 +31,7 @@
 }
 
 .celebration::backdrop {
-  background: var(--celebration-dim, rgb(0 0 0 / 0.6));
+  background: var(--celebration-backdrop, var(--celebration-dim, var(--scrim, rgb(0 0 0 / 0.5))));
 }
 
 .celebration[open] {
@@ -155,9 +155,19 @@
   cursor: pointer;
 }
 
+@media (hover: hover) {
+  .celebration-action:hover {
+    background: var(--celebration-accent-hover, var(--color-accent-hover, #2e2e2e));
+  }
+}
+
+.celebration-action:active {
+  background: var(--celebration-accent-active, var(--color-accent-active, #404040));
+}
+
 /* 링 색은 버튼 면 색(분위기 색)과 같다 — 바깥 간격으로 면과 떨어져 보인다 */
 .celebration-action:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--_tone-accent, var(--focus-ring-color, var(--color-accent, #1c1c1c)));
+  outline: var(--focus-ring-width, 2px) solid var(--_tone-accent, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 

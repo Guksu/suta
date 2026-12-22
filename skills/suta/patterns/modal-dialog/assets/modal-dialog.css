@@ -1,5 +1,5 @@
 /* modal-dialog — 네이티브 <dialog> 위에 얹는 모달. 백드롭 페이드 + 패널 스케일·상승 진입, 닫힘은 역재생.
- * 커스터마이즈: --modal-duration, --modal-width, --modal-bg, --modal-radius, --modal-backdrop.
+ * 커스터마이즈: --modal-duration, --modal-width, --modal-bg, --modal-border, --modal-color, --modal-radius, --modal-backdrop.
  * 기본값은 --_ 내부 변수의 폴백으로 둔다 — 요소 자신에 선언하면 조상 설정이 상속되지 못한다.
  * 진입은 transition이 아니라 animation이다 — display:none→block로 바뀌는 순간에는 transition이 걸리지 않는다. */
 
@@ -9,10 +9,11 @@
   width: var(--modal-width, min(420px, calc(100vw - 32px)));
   max-height: min(80vh, 640px);
   padding: 0;
-  border: none;
+  border: 1px solid var(--modal-border, var(--color-line-elevated, transparent));
   border-radius: var(--modal-radius, 16px);
-  background: var(--modal-bg, var(--color-surface, #fff));
-  color: inherit;
+  background: var(--modal-bg, var(--color-surface-elevated, var(--color-surface, #fff)));
+  /* 다크 셸이 --modal-bg만 덮어쓰는 경우를 위해 기본은 부모 글자색을 상속한다 */
+  color: var(--modal-color, inherit);
   box-shadow: var(--shadow-overlay, 0 2px 6px rgb(0 0 0 / 0.1), 0 24px 64px rgb(0 0 0 / 0.24));
   overflow: hidden; /* 둥근 모서리 안으로 내용을 자른다 — 스크롤은 .modal-body가 담당 */
 }

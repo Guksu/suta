@@ -1,5 +1,5 @@
 /* select — 트리거 버튼 + 아래로 펼쳐지는 리스트박스 패널.
- * 커스터마이즈: --select-duration, --select-bg, --select-border, --select-highlight, --select-accent, --select-error,
+ * 커스터마이즈: --select-duration, --select-bg, --select-panel-bg, --select-color, --select-border, --select-panel-border, --select-highlight, --select-accent, --select-error,
  * --select-panel-max-height, --select-min-width, --select-disabled-bg, --select-disabled-text.
  * 기본값은 --_ 내부 변수의 폴백으로 둔다 — 요소 자신에 선언하면 조상 설정이 상속되지 못한다.
  * 패널은 언마운트하지 않고 data-open으로만 여닫는다 — 닫힘 애니메이션이 공짜가 된다. */
@@ -7,7 +7,7 @@
 .select {
   --_duration: var(--select-duration, var(--motion-duration-fast-plus, 200ms));
   --_bg: var(--select-bg, var(--color-surface, #fff));
-  --_border: var(--select-border, #d4d4d4);
+  --_border: var(--select-border, var(--color-line-strong, #858585));
   position: relative; /* 패널의 offsetParent — 트리거 기준 좌표계를 만든다 */
   display: inline-block;
   min-width: var(--select-min-width, 200px);
@@ -26,7 +26,7 @@
   border-radius: 10px;
   background: var(--_bg);
   font: inherit;
-  color: inherit; /* 버튼의 기본 글자색(검정)이 아니라 둘레의 글자색을 따른다 — 어두운 바탕에서 글자가 묻히지 않게 */
+  color: var(--select-color, inherit); /* 버튼의 기본 글자색(검정)이 아니라 둘레의 글자색을 따른다 — 어두운 바탕에서 글자가 묻히지 않게 */
   text-align: start;
   cursor: pointer;
 }
@@ -39,24 +39,24 @@
 
 /* 포커스는 늘 트리거에 있다(옵션은 aria-activedescendant로 가리킨다) — 링도 트리거에만 */
 .select-trigger:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--select-accent, var(--focus-ring-color, var(--color-accent, #1c1c1c)));
+  outline: var(--focus-ring-width, 2px) solid var(--select-accent, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
 /* 잠김 — 흐리게(불투명도) 하지 않고 옅은 바탕 + 잠김 글자색. 0.5로 흐리면 고른 값이 3.3:1이 된다 */
 .select-trigger:disabled {
-  background: var(--select-disabled-bg, var(--disabled-surface, var(--color-canvas, #f3f3f3)));
-  color: var(--select-disabled-text, var(--disabled-text, var(--color-text-tertiary, #686868)));
+  background: var(--select-disabled-bg, var(--disabled-surface, var(--color-surface-subtle, #efefef)));
+  color: var(--select-disabled-text, var(--disabled-text, var(--color-text-tertiary, #636363)));
   cursor: not-allowed;
 }
 
 /* 오류 — 문구는 트리거 밖(아래 한 줄)에 둔다 */
 .select-trigger[aria-invalid='true'] {
-  border-color: var(--select-error, var(--color-danger, #c8341f));
+  border-color: var(--select-error, var(--color-danger, #b61e2a));
 }
 
 .select-placeholder {
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #636363);
 }
 
 .select-chevron {
@@ -77,8 +77,8 @@
   margin: 0;
   padding: 4px;
   list-style: none;
-  background: var(--_bg);
-  border: 1px solid var(--_border);
+  background: var(--select-panel-bg, var(--select-bg, var(--color-surface-elevated, var(--color-surface, #fff))));
+  border: 1px solid var(--select-panel-border, var(--select-border, var(--color-line, #e6e6e6)));
   border-radius: 12px;
   box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
   max-height: var(--select-panel-max-height, 240px);
@@ -120,17 +120,17 @@
 /* 고를 수 없는 옵션(품절 등) — 자리는 지키고 잠김 글자색으로. 키보드는 건너뛰고 눌러도 반응하지 않는다.
  * 0.45로 흐리면 2.85:1이라 왜 못 고르는지 적은 글자("품절")까지 읽기 어렵다 */
 .select-option[aria-disabled='true'] {
-  color: var(--select-disabled-text, var(--disabled-text, var(--color-text-tertiary, #686868)));
+  color: var(--select-disabled-text, var(--disabled-text, var(--color-text-tertiary, #636363)));
   cursor: not-allowed;
 }
 
-/* 하이라이트(키보드·호버)와 선택(값)은 다른 상태다 — 각각 다른 속성으로 표현한다 */
+/* 하이라이트(키보드·호버)와 선택(값)은 다른 상태다 — 떠 있는 패널 위에서도 구분되도록 elevated 면에 글자색을 8% 섞는다 */
 .select-option[data-highlighted='true'] {
-  background: var(--select-highlight, var(--color-canvas, #f3f3f3));
+  background: var(--select-highlight, color-mix(in srgb, var(--color-surface-elevated, var(--color-surface, #fff)), var(--color-text, #181818) 8%));
 }
 
 .select-option[aria-selected='true'] {
-  color: var(--select-accent, #1c1c1c);
+  color: var(--select-accent, var(--color-accent-text, var(--color-accent, #181818)));
   font-weight: 600;
 }
 
