@@ -551,3 +551,168 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
   <button type="submit" class="kit-comm-send" disabled>등록</button>
 </form>
 ```
+
+## 랜딩·서비스 소개
+
+`screen-kit.css` + `screen-kit-landing.css`. 히어로와 기능 구역의 제품 화면 시각물은 바깥 하나에 `role="img"`와 `aria-label`을 두고, 안쪽은 버튼·입력칸 태그 대신 `span`·`div`로 모양만 그린다. 720px 미만에서 가로가 좁아지는 그림은 `.kit-land-visual-desktop`과 `.kit-land-visual-mobile`로 나눈다. 요금제의 월간/연간 전환 금액과 절약률은 `landingPricing.ts`의 타입 표기만 벗긴 `resolvePlanPrice`로 계산한다.
+
+```html
+<div class="kit-screen">
+  <header class="kit-land-nav">
+    <div class="kit-land-nav-inner">
+      <a class="kit-land-brand" href="/">성수 면공방</a>
+      <nav class="kit-land-nav-menu" aria-label="주요 메뉴">
+        <ul class="kit-land-nav-links">
+          <li><a class="kit-land-nav-link" href="#features" aria-current="page">기능</a></li>
+          <li><a class="kit-land-nav-link" href="#pricing">요금제</a></li>
+          <li><a class="kit-land-nav-link" href="#faq">자주 묻는 질문</a></li>
+        </ul>
+      </nav>
+      <div class="kit-land-nav-cta">
+        <a class="kit-button kit-button-small" href="#start">무료로 시작하기</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- data-layout="center"(기본) 또는 "split"(960 이상 좌우 배치) -->
+    <section class="kit-land-hero" data-layout="center" aria-labelledby="hero-title">
+      <div class="kit-land-hero-inner">
+        <div class="kit-land-hero-copy">
+          <h1 id="hero-title" class="kit-land-hero-title">동네 국수집 예약과 주문을 한 화면에서</h1>
+          <p class="kit-land-hero-lead">전화 응대와 종이 장부 대신 손님 예약·포장 주문을 한곳에 모았어요.</p>
+          <div class="kit-land-hero-actions">
+            <a class="kit-button" href="#start">14일 무료 체험</a>
+            <a class="kit-button kit-button-outline" href="#features">기능 보기</a>
+          </div>
+          <p class="kit-land-hero-note">카드 등록 없이 바로 체험 · 1분 만에 매장 열기</p>
+        </div>
+        <!-- 제품 화면 시각물은 role="img" + aria-label, 안쪽 요소는 비상호작용 span/div -->
+        <div class="kit-land-hero-visual" role="img" aria-label="성수 면공방 오늘 예약 현황과 주문 목록 화면">
+          <div class="kit-land-visual-desktop">
+            <!-- 데스크톱 2열·표 화면 조각 -->
+          </div>
+          <div class="kit-land-visual-mobile">
+            <!-- 720 미만 모바일 한 열 화면 조각 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- data-flip="true"를 주면 720 이상에서 시각물이 왼쪽으로 교차 배치된다 -->
+    <section id="features" class="kit-land-feature" aria-labelledby="feat-1">
+      <div class="kit-land-feature-inner">
+        <div class="kit-land-feature-copy">
+          <p class="kit-land-eyebrow">실시간 예약</p>
+          <h2 id="feat-1" class="kit-land-section-title">시간대별 좌석과 포장 주문을 한눈에</h2>
+          <p class="kit-land-section-desc">점심 피크 시간에도 중복 예약 없이 남은 좌석만 열어 둡니다.</p>
+          <ul class="kit-land-points">
+            <li class="kit-land-point"><span class="kit-land-point-icon" aria-hidden="true"><!-- check 16 --></span><span>30분 단위 예약 칸 자동 마감</span></li>
+            <li class="kit-land-point"><span class="kit-land-point-icon" aria-hidden="true"><!-- check 16 --></span><span>포장 픽업 시각 알림 자동 발송</span></li>
+          </ul>
+        </div>
+        <div class="kit-land-feature-visual" role="img" aria-label="점심시간 예약 칸과 픽업 알림 미리보기">
+          <!-- 기능 화면 조각 -->
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing" class="kit-land-pricing" aria-labelledby="pricing-title">
+      <div class="kit-land-pricing-inner">
+        <div class="kit-land-pricing-top">
+          <div class="kit-land-section-head">
+            <h2 id="pricing-title" class="kit-land-section-title">매장 규모에 맞는 요금제</h2>
+            <p class="kit-land-section-desc">필요한 시점에 언제든 요금제를 바꿀 수 있어요.</p>
+          </div>
+          <div class="kit-land-billing" role="group" aria-label="결제 주기">
+            <button type="button" class="kit-land-billing-btn" aria-pressed="false">월간 결제</button>
+            <button type="button" class="kit-land-billing-btn" aria-pressed="true">연간 결제</button>
+          </div>
+        </div>
+        <div class="kit-land-plans">
+          <article class="kit-land-plan">
+            <div class="kit-land-plan-head">
+              <div class="kit-land-plan-title-row"><h3 class="kit-land-plan-name">동네 첫걸음</h3></div>
+              <p class="kit-land-plan-desc">작은 매장이나 팝업 운영에 맞춘 시작 요금제</p>
+            </div>
+            <div class="kit-land-plan-price-row">
+              <p class="kit-land-plan-price">0원</p><span class="kit-land-plan-unit">/ 월</span>
+            </div>
+            <ul class="kit-land-plan-features">
+              <li class="kit-land-plan-feature"><span class="kit-land-point-icon" aria-hidden="true"><!-- check 16 --></span><span>월 100건 주문</span></li>
+              <li class="kit-land-plan-feature"><span class="kit-land-point-icon" aria-hidden="true"><!-- check 16 --></span><span>메뉴판 링크 1개</span></li>
+            </ul>
+            <div class="kit-land-plan-action"><a class="kit-button kit-button-outline" href="#start">무료로 시작</a></div>
+          </article>
+          <!-- 추천 플랜 하나만 data-featured="true" -->
+          <article class="kit-land-plan" data-featured="true">
+            <div class="kit-land-plan-head">
+              <div class="kit-land-plan-title-row"><h3 class="kit-land-plan-name">바쁜 가게</h3><span class="kit-land-plan-badge">추천</span></div>
+              <p class="kit-land-plan-desc">홀 예약과 포장을 함께 받는 매장용</p>
+            </div>
+            <div class="kit-land-plan-price-row">
+              <p class="kit-land-plan-price">23,000원</p><span class="kit-land-plan-unit">/ 월</span><span class="kit-land-plan-saving">21% 절약</span>
+            </div>
+            <ul class="kit-land-plan-features">
+              <li class="kit-land-plan-feature"><span class="kit-land-point-icon" aria-hidden="true"><!-- check 16 --></span><span>무제한 주문·예약</span></li>
+              <li class="kit-land-plan-feature"><span class="kit-land-point-icon" aria-hidden="true"><!-- check 16 --></span><span>카카오 알림톡 연동</span></li>
+            </ul>
+            <div class="kit-land-plan-action"><a class="kit-button" href="#start">14일 무료 체험</a></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="kit-land-faq" aria-labelledby="faq-title">
+      <div class="kit-land-faq-inner">
+        <div class="kit-land-section-head">
+          <h2 id="faq-title" class="kit-land-section-title">자주 묻는 질문</h2>
+        </div>
+        <div class="kit-land-faq-list">
+          <details class="kit-land-faq-item" open>
+            <summary class="kit-land-faq-q"><span>무료 체험이 끝나면 자동으로 결제되나요?</span><span class="kit-land-faq-chevron" aria-hidden="true"><!-- chevron-down 20 --></span></summary>
+            <div class="kit-land-faq-a">아니요. 카드를 미리 받지 않으며, 원할 때만 유료 요금제로 전환합니다.</div>
+          </details>
+          <details class="kit-land-faq-item">
+            <summary class="kit-land-faq-q"><span>기존 메뉴 데이터를 옮길 수 있나요?</span><span class="kit-land-faq-chevron" aria-hidden="true"><!-- chevron-down 20 --></span></summary>
+            <div class="kit-land-faq-a">엑셀이나 기존 메뉴판 사진을 올리면 바로 등록해 드립니다.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- data-surface="soft"(기본: 연한 강조 바탕) 또는 "solid"(강조색 채움 + on-accent 글자·버튼 반전) -->
+    <section class="kit-land-cta-band" data-surface="solid" aria-labelledby="cta-title">
+      <div class="kit-land-cta-inner">
+        <div class="kit-land-cta-copy">
+          <h2 id="cta-title" class="kit-land-cta-title">오늘 점심 장사부터 바로 써 보세요</h2>
+          <p class="kit-land-cta-desc">설치 없이 웹에서 1분 만에 매장 페이지를 열 수 있어요.</p>
+        </div>
+        <div class="kit-land-cta-actions"><a class="kit-button" href="#start">무료로 시작하기</a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="kit-land-footer">
+    <div class="kit-land-footer-inner">
+      <div class="kit-land-footer-top">
+        <div class="kit-land-footer-brand">
+          <div class="kit-land-footer-logo">성수 면공방</div>
+          <p class="kit-land-footer-desc">동네 식당을 위한 주문·예약 도구</p>
+        </div>
+        <nav class="kit-land-footer-cols" aria-label="하단 안내 링크">
+          <div>
+            <h2 class="kit-land-footer-heading">서비스</h2>
+            <ul class="kit-land-footer-list">
+              <li><a class="kit-land-footer-link" href="#features">기능 소개</a></li>
+              <li><a class="kit-land-footer-link" href="#pricing">요금 안내</a></li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+      <p class="kit-land-footer-footnote">© 성수 면공방 · 서울특별시 성동구</p>
+    </div>
+  </footer>
+</div>
+```
+

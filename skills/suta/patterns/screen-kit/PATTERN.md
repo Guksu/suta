@@ -9,7 +9,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 
 ## 언제 쓰는가
 
-디자인 기준(토큰·컴포넌트·브랜드 가이드·일관된 기존 화면)이 없는 프로젝트에서 홈·목록·주문 내역·예약·폼·상세·설정·대시보드 화면을 **새로** 만들 때, 화면의 일에 맞는 부품을 먼저 복사하고 그 위에 짓는다. 이 부품들은 suta 우선순위의 맨 끝(suta 기본값)이다.
+디자인 기준(토큰·컴포넌트·브랜드 가이드·일관된 기존 화면)이 없는 프로젝트에서 홈·목록·주문 내역·예약·폼·상세·설정·대시보드·랜딩 화면을 **새로** 만들 때, 화면의 일에 맞는 부품을 먼저 복사하고 그 위에 짓는다. 이 부품들은 suta 우선순위의 맨 끝(suta 기본값)이다.
 
 - 사용자가 카드·그림자·모서리·색을 정했으면 요청을 따른다. 부품의 공개 변수로 맞추거나, 그 부분만 쓰지 않는다.
 - 프로젝트에 디자인 체계가 있으면 그 컴포넌트를 쓴다. 이 패턴의 값으로 바꾸지 않는다.
@@ -54,9 +54,11 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 - 단, 커뮤니티 글쓴이 줄·댓글의 아바타 자리는 실제 제품이 지키는 구조 자리라 둔다 — 받은 사진, 없으면 옅은 회색 원 + 사람 선 아이콘(`user`)이고, 이름 첫 글자·색은 넣지 않는다. 크기는 글쓴이 40·댓글 32·답글 24.
 - 인기 글은 상자 없이 순위 숫자 + 제목 한 줄. 댓글 입력 바는 반응 막대가 바 높이만큼 올라간 뒤에만 아래에 붙는다(`composerDock`) — 진단의 suta 판은 고정 바가 공감 버튼을 반쯤 가렸다.
 
+**랜딩·서비스 소개의 꼴.** `screen-kit-landing.css`다. 상단 내비 → 히어로(`center`·`split`, 제품 화면 `role="img"` + 720 미만 모바일 별도 시각물) → 기능 좌우 교차(`flip`) → 같은 규격 열의 요금제(추천 1개만 강조색 테두리, 월간/연간 계산은 `landingPricing.ts`) → 네이티브 `<details>`/`<summary>` FAQ → 마지막 행동 띠(`soft`/`solid`) → 푸터로 구성한다.
+
 목록·격자는 그대로 상자 없이 둔다. 흰 카드는 주문 하나·설정 묶음처럼 한 덩어리로 읽히는 묶음에만 한 겹 쓰고, 카드 안에 카드를 두지 않는다. 넓은 화면 웹의 수상작 값(사진 모서리 0, 밑줄 글자 탭)이 맞는 화면은 공개 변수로 되돌린다(`--kit-frame-radius: 0`).
 
-**기술 선택:** CSS가 모양을 모두 맡는다(막대 줄의 높이도 CSS 변수 하나로 넘긴다 — 차트 라이브러리가 아니다). 넓은 화면 값은 화면 폭이 아니라 **화면 틀(`.kit-screen`)의 폭**으로 바뀐다(컨테이너 쿼리). 미리보기 틀·사이드바 옆처럼 창보다 좁은 자리에서도 모바일 값이 맞게 나온다. TypeScript는 시간 칸의 구간 고르기(`slotRange.ts`, 의존성 0), 사진 분류 줄을 쓸지와 끝 칸 간격(`categoryRow.ts`, 의존성 0), 상품 목록을 격자로 둘지 행 목록으로 둘지(`productList.ts`, 의존성 0), 막대 높이 비율(`barShare`)·값 글자를 둘 칸(`chartValueMarks`), 진행 단계의 지남·지금·남음(`stepStates`), 데스크톱 업무 도구의 여러 행 고르기·정렬·쪽 넘김 범위·고른 조건과 개수·메뉴 키(`deskList.ts`, 의존성 0), 마감 D-day와 작업 묶음(`deadline.ts`, 의존성 0 — 날짜만 UTC로 세 시간대에 밀리지 않는다)만 한다. 사이에 예약된 칸이 끼면 구간이 끊기는 판정이 화면 코드에 흩어지면 겹친 예약이 생긴다.
+**기술 선택:** CSS가 모양을 모두 맡는다(막대 줄의 높이도 CSS 변수 하나로 넘긴다 — 차트 라이브러리가 아니다). 넓은 화면 값은 화면 폭이 아니라 **화면 틀(`.kit-screen`)의 폭**으로 바뀐다(컨테이너 쿼리). 미리보기 틀·사이드바 옆처럼 창보다 좁은 자리에서도 모바일 값이 맞게 나온다. TypeScript는 시간 칸의 구간 고르기(`slotRange.ts`, 의존성 0), 사진 분류 줄을 쓸지와 끝 칸 간격(`categoryRow.ts`, 의존성 0), 상품 목록을 격자로 둘지 행 목록으로 둘지(`productList.ts`, 의존성 0), 막대 높이 비율(`barShare`)·값 글자를 둘 칸(`chartValueMarks`), 진행 단계의 지남·지금·남음(`stepStates`), 데스크톱 업무 도구의 여러 행 고르기·정렬·쪽 넘김 범위·고른 조건과 개수·메뉴 키(`deskList.ts`, 의존성 0), 마감 D-day와 작업 묶음(`deadline.ts`, 의존성 0 — 날짜만 UTC로 세 시간대에 밀리지 않는다), 랜딩 요금제의 결제 주기별 금액·절약률(`landingPricing.ts`, 의존성 0)만 한다. 사이에 예약된 칸이 끼면 구간이 끊기는 판정이 화면 코드에 흩어지면 겹친 예약이 생긴다.
 
 | 파일 | 층 | 복사 대상 |
 |------|-----|----------|
@@ -86,8 +88,11 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 | `assets/ringGeometry.ts` · `assets/carouselCore.ts` | 공유 코어 — `progress-ring`·`carousel`에서 복사한 파일(첫 줄 `@shared-core`). 링의 둘레·dashoffset, 사진 줄의 지금 사진 추적·스냅 자리로 넘기기 | 학습 홈의 링 · 글 사진이 세 장 이상이면 |
 | `assets/ScreenKitLearn.tsx` | React 래퍼 — `StreakMark`·`TodayGoal`·`Segments`·`ContinueCard`·`WeekRow`·`ProgressLine`·`CourseList`·`UnitGroup`·`ReviewTerms`·`GoalChart`(대시보드의 `BarChart` + 목표선). 바탕·앱·대시보드·학습 CSS를 불러온다 | 학습 홈·코스 상세(React) |
 | `assets/ScreenKitCommunity.tsx` | React 래퍼 — `ReactionCount`·`PostRow`·`PopularList`·`Avatar`·`AuthorLine`·`PhotoStrip`·`LikeToggle`·`ReactionBar`·`CommentThread`·`Composer`·`WriteButton`. 바탕·앱·커뮤니티 CSS를 불러온다 | 커뮤니티(React) |
+| `assets/screen-kit-landing.css` | 랜딩·서비스 소개 — 상단 내비·히어로(`center`/`split`, 모바일 별도 시각물)·구역 머리·기능 교차(`flip`)·요금제(토글·같은 규격 열·추천 1개)·자주 묻는 질문(`<details>`/`<summary>`)·마지막 행동 띠(`soft`/`solid`)·푸터 | 랜딩·서비스 소개 화면 |
+| `assets/landingPricing.ts` | 코어 — `resolvePlanPrice`(월간/연간 결제 주기에 따른 표시 금액·절약률 `savingsPercent`·연간 청구 여부 `billedAnnually`, 무료·문의 플랜 방어) | 랜딩 요금제가 있으면(순수 JS도) |
+| `assets/ScreenKitLanding.tsx` | React 래퍼 — `LandingNav`·`LandingHero`·`LandingFeature`·`LandingPricing`(+ `resolvePlanPrice`)·`LandingFaq`·`LandingCtaBand`·`LandingFooter`. 바탕·랜딩 CSS를 불러온다 | 랜딩·서비스 소개(React) |
 
-화면 유형마다 CSS 파일 하나다. 바탕(`screen-kit.css`)에, 앱 화면이면 `screen-kit-app.css`를, 그리고 그 화면의 파일을 더해 복사한다 — 홈·목록 `screen-kit-list.css`, 주문 내역은 앱 파일만, 상세 `-detail.css`, 설정 `-settings.css`, 대시보드 `-dashboard.css`, 폼·예약 `-form.css`. 데스크톱 업무 도구(관리 표·작업 목록·거르기 있는 목록)는 바탕 + 앱(칩·검색칸) + 대시보드(상자 없는 표·상태·지표 칸) + `-desk.css` 네 파일이다 — 표·칩·지표 칸을 데스크 파일에 다시 만들지 않았다(한 부품 한 곳). 학습 홈·코스 상세는 바탕 + 앱(머리·흰 카드·구역 머리) + 대시보드(주간 막대 `.kit-chart`) + `-learn.css`, 커뮤니티 목록·글 상세는 바탕 + 앱(머리·칩 줄) + `-community.css`다. 값을 읽고 손으로 다시 그리지 말고 파일을 연다 — 0.25 시험 실행에서 파일을 열지 않은 홈은 순위 칩·꼬리표가 빠졌다. 하단 고정 바(`.kit-actionbar` — 홈의 주문 바와 상세의 담기 바)·개수 배지(`.kit-count`)·꼬리표(`.kit-tags`)는 홈·목록과 상세가 함께 쓰므로 바탕 파일에 있다 — 0.25.1 시험 실행 두 번 모두 상세 파일에만 있던 주문 바를 찾지 못하고 손으로 그렸다. 상세의 사진 머리·대시보드의 순위 사진을 React로 그리면 `ScreenKit.tsx`의 `PhotoFrame`을 쓴다 — 그 파일도 복사하고, 목록·예약 CSS가 없으면 그 두 import 줄을 지운다.
+화면 유형마다 CSS 파일 하나다. 바탕(`screen-kit.css`)에, 앱 화면이면 `screen-kit-app.css`를, 그리고 그 화면의 파일을 더해 복사한다 — 홈·목록 `screen-kit-list.css`, 주문 내역은 앱 파일만, 상세 `-detail.css`, 설정 `-settings.css`, 대시보드 `-dashboard.css`, 폼·예약 `-form.css`. 데스크톱 업무 도구(관리 표·작업 목록·거르기 있는 목록)는 바탕 + 앱(칩·검색칸) + 대시보드(상자 없는 표·상태·지표 칸) + `-desk.css` 네 파일이다 — 표·칩·지표 칸을 데스크 파일에 다시 만들지 않았다(한 부품 한 곳). 학습 홈·코스 상세는 바탕 + 앱(머리·흰 카드·구역 머리) + 대시보드(주간 막대 `.kit-chart`) + `-learn.css`, 커뮤니티 목록·글 상세는 바탕 + 앱(머리·칩 줄) + `-community.css`다. 랜딩·서비스 소개는 바탕(`screen-kit.css`) + `screen-kit-landing.css` 두 파일이다(앱 CSS는 쓰지 않는다). 값을 읽고 손으로 다시 그리지 말고 파일을 연다 — 0.25 시험 실행에서 파일을 열지 않은 홈은 순위 칩·꼬리표가 빠졌다. 하단 고정 바(`.kit-actionbar` — 홈의 주문 바와 상세의 담기 바)·개수 배지(`.kit-count`)·꼬리표(`.kit-tags`)는 홈·목록과 상세가 함께 쓰므로 바탕 파일에 있다 — 0.25.1 시험 실행 두 번 모두 상세 파일에만 있던 주문 바를 찾지 못하고 손으로 그렸다. 상세의 사진 머리·대시보드의 순위 사진을 React로 그리면 `ScreenKit.tsx`의 `PhotoFrame`을 쓴다 — 그 파일도 복사하고, 목록·예약 CSS가 없으면 그 두 import 줄을 지운다.
 
 스위치는 `switch`, 수량 스테퍼는 `quantity-stepper`, 하단 탭 바는 `bottom-nav` 패턴의 파일이다(탭 바 기본값 60·라벨 12/600·현재 탭 700 + 채운 아이콘이 이 꼴에 맞춰져 있다) — 이 패턴은 그것을 놓는 자리만 정한다. 선 아이콘은 `layout-principles` 패턴의 파일이다. 경로로 가져와 함께 복사한다(import로 엮지 않는다).
 
@@ -240,6 +245,18 @@ TS가 아닌 프로젝트에 복사할 때는 타입 표기를 벗겨 .js·.jsx�
 | 반응 막대(C4) | `.kit-comm-reactions` · `.kit-comm-like[aria-pressed]` · `-reaction-text` · `-reaction-end` | 본문 아래 한 줄. 공감 토글 윤곽선 알약 36(누르는 영역 44, `heart` 18 + "공감 31" 14/600) — 누르면 하트만 `--color-danger` 채움 + 수 700, 방금 누른 때만 한 번 튄다(transform). "댓글 14" 14/600 보조색, 오른쪽 끝 저장·공유 아이콘 버튼 44 |
 | 댓글(C5) | `.kit-comm-comments` · `-comments-title` · `.kit-comm-thread` · `.kit-comm-comment` · `-comment-main` · `-comment-head` · `-comment-name` · `.kit-comm-writer` · `-comment-meta` · `-comment-body` · `-comment-actions` · `.kit-comm-text-button[aria-pressed]` · `.kit-comm-replies` · `.kit-comm-more` | 구역 띠(`.kit-band`) 뒤 "댓글 14" 20/800. 아바타 32 + 이름 14/700 + 메타 12/500 + 본문 15 행간 1.5 + 글자 버튼 "공감 2 · 답글 달기" 13/600(32, 누르는 영역 44). 답글은 44 들여쓰고 아바타 24, 글쓴이면 "글쓴이" 옅은 회색 칩 20(12/600). 맨 아래 "댓글 9개 더 보기" 15/600 |
 | 댓글 입력 바(C9) | `.kit-comm-composer[data-docked]` · `-composer-input` · `.kit-comm-send` | 화면의 맨 끝 요소. 높이 64(+ 안전 영역), 회색 채운 입력 44(알약, 16px — iOS 확대 방지) + "등록" 15/700(글이 없으면 잠긴 옅은 글자). 기본은 본문 끝 제자리, `data-docked`면 아래에 붙는다(sticky). React의 `Composer`는 반응 막대(`anchor`)가 바 높이만큼 올라간 뒤에만 붙인다(`composerDock`) — 본문을 읽는 동안 공감 버튼을 가리지 않는다 |
+
+### 랜딩(서비스 소개) — `screen-kit-landing.css`
+
+| 부품 | 클래스 | 값과 근거 |
+|---|---|---|
+| 상단 내비 | `.kit-land-nav` · `-nav-inner` · `.kit-land-brand` · `-nav-menu` · `-nav-links` · `-nav-link` · `-nav-cta` | `position: sticky` 상단 고정 + 반투명 유리 배경(`blur(12px)`), 아래 1px 선. 안쪽 최대 1120(`--kit-land-max`), 최소 높이 64. 브랜드 17/700(누르는 높이 44), 링크 14/500(`aria-current="page"`면 600), 오른쪽 주 CTA 하나. 720 미만은 메뉴 줄이 2행으로 내려가 가로 스크롤(포커스 링 안쪽 `-2px`), 720 이상은 한 줄 가운데 배치 |
+| 히어로 | `.kit-land-hero[data-layout]` · `-hero-inner` · `-hero-copy` · `-hero-title` · `-hero-lead` · `-hero-actions` · `-hero-note` · `-hero-visual` · `.kit-land-visual-desktop` · `.kit-land-visual-mobile` | `center`(기본 — 제목·한 줄 안내·버튼은 가운데, 리드 문단은 `fit-content` + 왼쪽 정렬이라 여러 줄일 때도 시작선이 흔들리지 않는다)와 `split`(960 이상 `1fr \| 1.15fr` 좌우 배치). 제목 32/700(720 이상 40/700, `--kit-land-hero-size`), 리드 16 최대 65ch. 시각물은 테두리·배경 없는 슬롯(`role="img"` + `aria-label`, 모서리 16) — `mobileVisual`을 주면 720 미만에서 `.kit-land-visual-mobile`만 보인다 |
+| 기능 교차 구역 | `.kit-land-feature[data-flip]` · `-feature-inner` · `-feature-copy` · `.kit-land-section-head` · `.kit-land-eyebrow` · `.kit-land-section-title` · `.kit-land-section-desc` · `.kit-land-points` · `.kit-land-point` · `-point-icon` · `.kit-land-feature-visual` | 윗줄 `.kit-land-eyebrow`(14/600 강조 글자색) → 구역 제목 24/700(720 이상 32/700) → 설명 16 → 체크포인트 목록(15/500 + 아이콘 20). 720 이상 2열 교차(`data-flip="true"`면 `order: -1`로 시각물을 왼쪽에 — 시각물이 순수 그림이라 키보드 Tab 순서가 어긋나지 않는다) |
+| 요금제 | `.kit-land-pricing` · `-pricing-inner` · `-pricing-top` · `.kit-land-billing` · `-billing-btn[aria-pressed]` · `.kit-land-plans` · `.kit-land-plan[data-featured]` · `-plan-head` · `-plan-title-row` · `-plan-name` · `-plan-badge` · `-plan-desc` · `-plan-price-row` · `-plan-price` · `-plan-unit` · `-plan-saving` · `-plan-features` · `-plan-feature` · `-plan-action` | 월간/연간 결제 알약 토글(44 높이, 고른 쪽 흰 면 + 600, 누를 때 축소). 카드 열은 720 이상 `repeat(auto-fit, minmax(220px, 1fr))` 같은 규격, 안쪽 여백 24(960 이상 32). 추천 플랜 하나만 `data-featured="true"`(2px 강조색 테두리 + 연한 강조 틴트 배경 + 작은 배지). 가격 32/700 `tabular-nums`, 연간 절약률(`savingsPercent`)·표시 금액은 `resolvePlanPrice`가 한 곳에서 계산한다. 끝 행동 버튼은 `margin-block-start: auto`로 같은 바닥 선에 맞춘다 |
+| 자주 묻는 질문 | `.kit-land-faq` · `-faq-inner` · `-faq-list` · `-faq-item` · `-faq-q` · `-faq-chevron` · `-faq-a` | 최대 760(`--kit-land-faq-max`) 가운데 열. 네이티브 `<details>`/`<summary>`로 키보드·스크린 리더 동작을 그대로 쓰고, 위아래 1px 선으로 나눈다. 질문 16/600(누르는 높이 44 이상) + 꺾쇠(열리면 180도 회전, 200ms, `prefers-reduced-motion`에서 끔), 답변 15 최대 65ch |
+| 마지막 행동 띠 | `.kit-land-cta-band[data-surface]` · `-cta-inner` · `-cta-copy` · `-cta-title` · `-cta-desc` · `-cta-actions` | 모서리 24(`--kit-land-cta-radius`), 720 이상 `1fr \| auto` 배치. `data-surface="soft"`(기본 — `--color-accent-soft` 바탕 + 주 글자색) 또는 `data-surface="solid"`(`--color-accent` 채움 + `--color-on-accent` 글자, 안쪽 `.kit-button`·포커스 링 색을 자동 반전) |
+| 푸터 | `.kit-land-footer` · `-footer-inner` · `-footer-top` · `-footer-brand` · `-footer-logo` · `-footer-desc` · `-footer-cols` · `-footer-heading` · `-footer-list` · `-footer-link` · `-footer-footnote` | 위 1px 선 + `--color-canvas` 바탕. 720 이상 브랜드 열(`minmax(220px, 1fr)`) \| 링크 열(`minmax(0, 2fr)`, `auto-fit` 140px 열), 링크 최소 높이 32, 맨 아래 1px 선 + 사업자·법적 안내 12px |
 
 **근거.** 앱 화면의 홈·주문 내역·대시보드·설정 꼴은 국내 서비스 19곳·해외 제품 32곳·디자인 시스템 15곳의 실측과 캡처를 본 뒤 그린 초안을 사용자가 눈으로 승인한 것이다(2026-11-30). 상세의 옵션·하단 바는 상 받은 화면 조사(공개 화면 46쪽)에서 보지 못했다 — 목록·예약에서 통한 원칙을 옮기고 사용자가 초안을 승인했다. 설정은 레퍼런스 앱 30곳 161장의 다수(폭 가득 목록)와 다르다 — 아래 "관례와 다른 곳"에 있다.
 
@@ -737,6 +754,74 @@ const reactions = useRef<HTMLDivElement>(null)
 
 React가 아니면 마크업은 `references/markup.md`의 "학습 홈·코스 상세"·"커뮤니티 목록·글 상세" 절, 숫자는 `learnProgress.ts`·`communityFeed.ts`(타입 표기만 벗긴다)다. 사진 줄은 `carouselCore.ts`의 `observeActiveSlide`·`scrollToSlide` + `photoKey`, 입력 바는 스크롤마다 `composerDock`으로 `data-docked`를 켜고 끈다.
 
+## 사용 방법 — 랜딩·서비스 소개 (React)
+
+바탕 틀(`.kit-screen`) 안에 상단 내비 → 히어로 → 기능 교차 구역 → 요금제 → FAQ → 마지막 행동 띠 → 푸터를 차례로 놓는다. 히어로와 기능 구역의 `visual`은 비상호작용 그림(`role="img"` + `visualLabel`)으로 두고, 720px 미만에서 가로가 좁으면 `mobileVisual`로 한 열 그림을 따로 준다. `LandingPricing`은 내부에서 `resolvePlanPrice`를 호출해 결제 주기에 따른 금액·절약률(`savingsLabel`)을 맞추며, 순수 JS나 별도 요금 카드를 그릴 때도 `resolvePlanPrice({ monthly, annual, billing })`를 직접 불러 쓸 수 있다.
+
+```tsx
+import { LandingCtaBand, LandingFaq, LandingFeature, LandingFooter, LandingHero, LandingNav, LandingPricing } from './ScreenKitLanding'
+
+const LandingScreen = () => (
+  <div className="kit-screen">
+    <LandingNav
+      brand="성수 면공방"
+      links={[{ label: '기능', href: '#features', current: true }, { label: '요금제', href: '#pricing' }, { label: '자주 묻는 질문', href: '#faq' }]}
+      action={<a className="kit-button kit-button-small" href="#start">무료로 시작하기</a>}
+    />
+    <main>
+      <LandingHero
+        layout="center"
+        title="동네 국수집 예약과 주문을 한 화면에서"
+        lead="전화 응대와 종이 장부 대신 손님 예약·포장 주문을 한곳에 모았어요."
+        actions={<><a className="kit-button" href="#start">14일 무료 체험</a><a className="kit-button kit-button-outline" href="#features">기능 보기</a></>}
+        note="카드 등록 없이 바로 체험 · 1분 만에 매장 열기"
+        visual={<div aria-hidden="true">…데스크톱 제품 화면 조각…</div>}
+        mobileVisual={<div aria-hidden="true">…모바일 한 열 화면 조각…</div>}
+        visualLabel="성수 면공방 오늘 예약 현황과 주문 목록 화면"
+      />
+      <LandingFeature
+        eyebrow="실시간 예약"
+        title="시간대별 좌석과 포장 주문을 한눈에"
+        description="점심 피크 시간에도 중복 예약 없이 남은 좌석만 열어 둡니다."
+        points={['30분 단위 예약 칸 자동 마감', '포장 픽업 시각 알림 자동 발송']}
+        visual={<div aria-hidden="true">…예약 시간 칸 화면 조각…</div>}
+        visualLabel="점심시간 예약 칸과 픽업 알림 미리보기"
+      />
+      <LandingPricing
+        title="매장 규모에 맞는 요금제"
+        billingLabels={{ group: '결제 주기', monthly: '월간 결제', annual: '연간 결제' }}
+        plans={[
+          { id: 'free', name: '동네 첫걸음', monthly: 0, annual: 0, formatPrice: (a) => `${(a ?? 0).toLocaleString()}원`, unit: '/ 월', features: ['월 100건 주문', '메뉴판 링크 1개'], action: <a className="kit-button kit-button-outline" href="#start">무료로 시작</a> },
+          { id: 'pro', name: '바쁜 가게', featured: true, badge: '추천', monthly: 29000, annual: 23000, formatPrice: (a) => `${(a ?? 0).toLocaleString()}원`, unit: '/ 월', savingsLabel: (p) => `${p}% 절약`, features: ['무제한 주문·예약', '카카오 알림톡 연동'], action: <a className="kit-button" href="#start">14일 무료 체험</a> },
+          { id: 'team', name: '다지점 운영', monthly: null, formatPrice: () => '별도 문의', features: ['지점별 통합 정산', '전담 온보딩 지원'], action: <a className="kit-button kit-button-outline" href="#contact">도입 문의</a> },
+        ]}
+      />
+      <LandingFaq
+        title="자주 묻는 질문"
+        items={[
+          { question: '무료 체험이 끝나면 자동으로 결제되나요?', answer: '아니요. 카드를 미리 받지 않으며, 원할 때만 유료 요금제로 전환합니다.', defaultOpen: true },
+          { question: '기존 메뉴 데이터를 옮길 수 있나요?', answer: '엑셀이나 기존 메뉴판 사진을 올리면 바로 등록해 드립니다.' },
+        ]}
+      />
+      <LandingCtaBand
+        surface="solid"
+        title="오늘 점심 장사부터 바로 써 보세요"
+        description="설치 없이 웹에서 1분 만에 매장 페이지를 열 수 있어요."
+        actions={<a className="kit-button" href="#start">무료로 시작하기</a>}
+      />
+    </main>
+    <LandingFooter
+      brand="성수 면공방"
+      description="동네 식당을 위한 주문·예약 도구"
+      columns={[{ title: '서비스', links: [{ label: '기능 소개', href: '#features' }, { label: '요금 안내', href: '#pricing' }] }]}
+      footnote="© 성수 면공방 · 서울특별시 성동구"
+    />
+  </div>
+)
+```
+
+React가 아니면 `references/markup.md`의 "랜딩·서비스 소개" 절 마크업에 `landingPricing.ts`의 타입 표기만 벗긴 `resolvePlanPrice`를 붙여 월간/연간 토글을 잇는다.
+
 ## 사용 방법 — 표·순위·스위치 행 (마크업)
 
 표는 이름 칸에 `kit-table-name`, 핵심 값(금액) 칸에 `kit-table-key`, 숫자 칸에 `kit-table-num`을 단다. 화면 틀이 600px보다 좁으면 행이 "이름 + 핵심 값 / 나머지 칸 한 줄"로 바뀐다. 앱 화면(머리·검색칸·분류 줄·칩 줄·카드·상태 칩·진행 단계)·순위 목록(`ol.kit-ranks`)·스위치 행(`label.switch.kit-row-switch`)·막대 줄의 순수 HTML은 `references/markup.md`에 있다.
@@ -855,6 +940,7 @@ React가 아니면 마크업은 `references/markup.md`의 "학습 홈·코스 �
 | 대시보드 | `--kit-answer-size`(clamp 32~40)·`--kit-answer-size-wide`(56)·`--kit-trend-up`(완료 초록)·`--kit-trend-down`(오류 빨강)·`--kit-goal-track`·`--kit-goal-fill`(`--color-accent`)·`--kit-metric-bg`·`--kit-metric-radius`(16)·`--kit-chart-height`(200)·`--kit-chart-bar`(무채색 막대)·`--kit-chart-emphasis`(강조 막대, `--color-accent`)·`--kit-attention`(손봐야 할 상태 글자색, 오류 빨강)·`--kit-board-aside`(320)·`--kit-board-gap`(72) |
 | 학습 | `--kit-learn-flame`·`--kit-learn-flame-ink`(불꽃 채움·윤곽 — 기본 동 보상 색)·`--kit-learn-ring-size`(96)·`--kit-learn-ring-track`·`--kit-learn-ring-fill`(`--color-accent`)·`--kit-learn-continue-sub`(단색 카드 윗줄·메타 글자 — 기본 92%)·`surface="soft"`(`--color-accent-soft` 연한 틴트 바탕 + 어두운 글자 + 강조색 버튼)·`--kit-learn-title-size`(24, 넓으면 32)·`--kit-learn-day-line`·`--kit-learn-bar-track`·`--kit-learn-bar-fill`(`--color-accent`)·`--kit-learn-chart-height`(168)·`--kit-learn-goal-line`·`--kit-learn-mark-line`(남은 레슨 테, #949494 — 흰 면 3:1)·`--kit-learn-side`(360)·`--kit-learn-max`(1120) |
 | 커뮤니티 | `--kit-comm-thumb`(72)·`--kit-comm-photo-size`(줄의 사진 240)·`--kit-comm-avatar-bg`·`--kit-comm-avatar-ink`·`--kit-comm-like`(누른 하트, 오류 빨강)·`--kit-comm-like-pop`(350ms)·`--kit-comm-composer-height`(64)·`--kit-comm-write-bottom`(16) |
+| 랜딩 | `--kit-land-max`(1120)·`--kit-land-inline`(16)·`--kit-land-head-max`(구역 머리 최대 폭 640)·`--kit-land-copy-max`(히어로 글 최대 폭 640)·`--kit-land-hero-size`(32, 720 이상 40)·`--kit-land-hero-gap`(32)·`--kit-land-visual-radius`(16)·`--kit-land-section-py`(48, 720 이상 64)·`--kit-land-plan-bg`·`--kit-land-plan-border`·`--kit-land-plan-radius`(16)·`--kit-land-faq-max`(760)·`--kit-land-cta-bg`(`--color-accent-soft`)·`--kit-land-cta-fg`·`--kit-land-cta-radius`(24)·`--kit-land-footer-bg`(`--color-canvas`) |
 
 색·글자 크기·간격은 프로젝트 토큰(`--color-*`·`--text-*`·`--space-*`·`--radius-*`)을 먼저 읽는다. 강조색은 `--color-accent` 하나이며, 브랜드색이 없으면 `tone-presets.css`의 4종 비주얼 톤 프리셋 중 하나를 루트에 붙여 연결한다.
 
