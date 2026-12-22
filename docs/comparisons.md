@@ -6,6 +6,41 @@
 
 아래 요청들을 Claude Code에 맡겼습니다. 한쪽은 아무것도 설치하지 않았고, 다른 쪽은 suta만 설치했습니다. 모델과 설정은 같습니다.
 
+### suta 0.29.0 ↔ 0.30.0 실사용 비교
+
+0.30.0 개편(4종 비주얼 톤 프리셋 라이트·다크, 사용성 중심 편집 후 훅, 핵심 문서 약 71.5% 경량화 및 `screen-conventions.md` 4분할, 58패턴 핵심 24·특수 34 분류, 랜딩 `screen-kit` 부품 7종 추가)이 실제 결과물과 에이전트 부담을 어떻게 바꾸는지 확인했습니다. 두 가지 방식으로 쟀습니다.
+
+- **정적·아카이브 실측(결정론적):** `v0.29.0` 태그와 `v0.30.0`의 문서 크기, 그리고 보존된 기존 벤치마크 아카이브 14개(HTML **45개**)에 대한 `post-edit-hook`(`hookCore.ts`) 발화 수를 비교했습니다.
+- **동일 요청 짝 시험(격리된 `pro` 서브 에이전트, 조건당 1회 첫 실행):** `evals/benchmark/breadth-prompts.json`의 대표 요청 3개(`language-home` 학습 홈 모바일 390px · `budget-month` 가계부 모바일 390px · `messenger-landing` 협업 메신저 '타래' 랜딩 데스크톱 1280px, 브랜드색 `#5b5bd6`)를 각각 `v0.29.0` 스킬 스냅샷만 읽은 에이전트(AS-IS)와 `v0.30.0` 스킬만 읽은 에이전트(TO-BE)에게 독립 실행시켜 첫 결과를 그대로 비교했습니다(잘 나온 실행 선별 없음).
+
+![같은 요청 3개를 v0.29.0(위 AS-IS)과 v0.30.0(아래 TO-BE)으로 만든 첫 실행 결과](assets/v029-v030-as-is-to-be.jpg)
+
+위 줄이 v0.29.0(AS-IS), 아래 줄이 v0.30.0(TO-BE)의 첫 실행 결과입니다. 왼쪽부터 학습 홈(390px), 가계부(390px), 협업 메신저 랜딩(1280px)입니다.
+
+#### 표 1. 스킬 문서 크기 및 기존 벤치마크 아카이브 45개 HTML 대상 훅 발화 비교
+
+| 지표 | v0.29.0 | v0.30.0 | 변화 |
+|---|---|---|---|
+| 핵심 진입·참조 문서(`SKILL.md` + `references/`, `catalog.md` 제외) | **131.8 KB (131,758 B)** | **37.6 KB (37,594 B)** | **-71.5%** (`SKILL.md` 30.0→14.9 KB, `defaults.md` 52.8→6.5 KB, `checklist.md` 20.5→2.7 KB, `design.md` 10.9→4.0 KB, `detail.md` 17.6→3.7 KB, `tones.md` 신규 5.8 KB) |
+| 화면 관례 문서 | 단일 `screen-conventions.md` **134.2 KB (134,172 B)** | 공통 안내 **24.2 KB** + 도메인 1개(**16.3~36.9 KB**) | 요청당 **-54%~-70%** |
+| 아카이브 HTML 45개(14개 아카이브) `error` 차단 | **2건(1파일)** | **2건(1파일)** | 100% 유지 |
+| 아카이브 HTML 45개 사용 문제 `warn` | **20건** (`tiny-text` 15 · `viewport-height` 2 · `input-zoom` 2 · `cvd-pair` 1) | **20건** | 100% 유지 |
+| 아카이브 HTML 45개 스타일·취향 `warn` 훅 출력 | **92건** (`spacing-off-scale` 18 · `nested-card` 13 · `tinted-surface` 10 · `radius-variety` 10 · `hue-count` 9 등) | **0건** | CLI `audit.mjs`에서는 유지 |
+| 아카이브 HTML 45개 전체 훅 경고 총수 · 울린 파일 수 | **114건** · **23/45** | **22건** · **11/45** | **-80.7%** · **-52.2%** |
+
+#### 표 2. 동일 3개 요청 짝 시험 (조건당 3화면 첫 실행, Chromium 실측)
+
+| 요청 | v0.29.0 (AS-IS) | v0.30.0 (TO-BE) |
+|---|---|---|
+| `language-home` (390px) | 바탕 `#f3f3f3` / 강조 `#1c1c1c`(무채색 강제, 검은 채움 이어서 하기 카드) · 가로 넘침 없음 · 최소 글자 12px · 최소 터치 44px · `audit` error 0 / `v0.29` 훅 0회(수정 후) | `editorial-calm` 자동 선택(`#f5f7f9` / `#0078c8`, `data-surface="soft"` 연한 파랑 이어서 하기 카드) · 가로 넘침 없음 · 최소 글자 12px · 최소 터치 44px · `audit` error 0 / 사용 문제 warn 0 / `v0.30` 훅 0회(`v0.29` 훅이라면 취향 경고 5건 발화) |
+| `budget-month` (390px) | 바탕 `#f3f3f3` / 강조 `#1c1c1c`(무채색 강제) · 가로 넘침 없음 · 최소 글자 12px · 최소 터치 44px · `audit` error 0 | `warm-everyday` 자동 선택(`#f6f3ee` 린넨 바탕 / `#008451` 보태니컬 그린) · 가로 넘침 없음 · 최소 글자 12px · 최소 터치 28px(하단 내비 버튼 28×60, WCAG 24px 이상) · `audit` error 0 / 사용 문제 warn 0 / `v0.30` 훅 0회(`v0.29` 훅이라면 `tinted-surface` 등 취향 경고 6건 발화) |
+| `messenger-landing` (1280px, 브랜드색 `#5b5bd6` 지정) | 수작업 랜딩(83.9 KB, 134.2 KB `screen-conventions.md` 전체 열람) · `#5b5bd6` 적용 · 가로 넘침 없음 · 최소 글자 12px · 숨김 라디오 제외 최소 터치 38.6px · `audit` 0/0 | `screen-kit-landing.css` + `ScreenKitLanding` + `landingPricing.ts` 자동 채택(75.7 KB, 분할된 `conventions-work.md`만 열람) · `#5b5bd6` 적용 · 가로 넘침 없음 · 최소 글자 12px · 최소 터치 36px · `audit` error 0 / warn 0 / `v0.30` 훅 0회 |
+
+- **관찰:** 브랜드색이 없는 두 화면(`language-home`, `budget-month`)에서 v0.30.0 에이전트가 별도 지시 없이 도메인에 맞는 톤 프리셋(`editorial-calm`, `warm-everyday`)과 `ContinueCard data-surface="soft"`를 스스로 골라, 무채색 일변도에서 벗어나면서도 가로 넘침 0·최소 글자 12px·error 0을 유지했습니다. 반대로 브랜드색(`#5b5bd6`)이 주어진 `messenger-landing`에서는 프리셋으로 덮어쓰지 않고 받은 브랜드색을 그대로 지키며 `screen-kit-landing` 부품으로 더 간결하게(83.9 KB → 75.7 KB, warn 0) 완성했습니다.
+- **주의·한계:** 이번 짝 시험은 `claude` CLI 다중 실행(`scripts/benchmark/run.mjs`) + 블라인드 심판(`judge.mjs`)이 아니라 동일 `pro` 모델의 조건당 1회 실행(총 6화면)입니다. 또한 `budget-month` v0.30.0 하단 내비 버튼의 세로 높이가 28px(WCAG 24px 이상이지만 suta 권장 44px 미만)으로 측정돼, 후속으로 모바일 하단 내비 기본 44px 점검 여지를 남겼습니다.
+
+[작업 기록](worklog/2026-12-22-v029-v030-comparison.md)
+
 ### 깊이 본측정: 요청 6개 × 3번 (suta 0.17 ↔ 0.19)
 
 아래 "깊이" 절의 측정은 조건마다 2번이라 결과가 엇갈렸습니다. 요청을 6개로, 실행을 조건마다 3번으로 늘려 다시 쟀습니다(36번). 요청은 모두 화면 유형 관례에 없는 것입니다. 지난 요청 3개(배송 조회·대기 등록·휴가 신청)에 3개를 더했습니다.
