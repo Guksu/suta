@@ -30,12 +30,14 @@
 /* 색 변수는 원(circle) 자신에서 푼다 — 바깥 .progress-ring에서 풀어 버리면 겹친 링(ActivityRings)이
  * 각 <g>에 준 --ring-color가 이미 계산된 값에 덮여 무시된다(브라우저 확인에서 세 링이 전부 같은 색으로 나온 원인) */
 .progress-ring-track {
+  /* 반투명 회색을 써서 라이트·다크의 모든 표면(canvas·surface·elevated·subtle) 위에서 같은 강도로 보이게 한다 —
+   * 고정 선 색(--color-line #2f2f2f)은 다크의 --color-surface-subtle(#292929) 위에서 거의 사라진다 */
   --_track: var(--ring-track, rgb(128 128 128 / 0.2));
   stroke: var(--_track);
 }
 
 .progress-ring-bar {
-  --_color: var(--ring-color, #1c1c1c);
+  --_color: var(--ring-color, var(--color-accent, #181818));
   stroke: var(--_color);
   stroke-linecap: round;
   stroke-dasharray: var(--ring-circumference);

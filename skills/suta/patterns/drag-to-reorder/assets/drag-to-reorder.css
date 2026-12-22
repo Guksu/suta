@@ -44,7 +44,7 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0.25rem 0.5rem;
-  color: var(--reorder-handle-color, var(--color-text-tertiary, #686868));
+  color: var(--reorder-handle-color, var(--color-icon-muted, #717171));
   font: inherit;
   line-height: 1;
   cursor: grab;
@@ -55,7 +55,7 @@
 }
 
 [data-reorder-handle]:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--reorder-focus, var(--focus-ring-color, var(--color-accent, #1c1c1c)));
+  outline: var(--focus-ring-width, 2px) solid var(--reorder-focus, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset, 2px);
   border-radius: 6px;
 }

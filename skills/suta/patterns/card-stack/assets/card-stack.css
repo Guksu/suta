@@ -1,5 +1,5 @@
 /* card-stack — 애플 지갑식 카드 묶음(겹침 → 펼침 → 선택).
- * 커스터마이즈: --stack-duration, --stack-peek, --stack-fan-gap, --stack-card-height, --stack-radius, --stack-card-bg.
+ * 커스터마이즈: --stack-duration, --stack-peek, --stack-fan-gap, --stack-card-height, --stack-radius, --stack-card-bg, --stack-card-color.
  * 기본값은 --_ 내부 변수의 폴백으로 둔다 — 요소 자신에 선언하면 조상 설정이 상속되지 못한다.
  * 위치는 JS(stackLayout.ts)가 transform으로 정하고, 이동만 여기서 transition한다.
  * --stack-peek·--stack-fan-gap은 컴포넌트가 컨테이너에 써 두는 값이다 — 카드 안 제목 줄 높이를 peek에 맞출 때 읽어라. */
@@ -22,7 +22,8 @@
   border: 0;
   border-radius: var(--stack-radius, 16px);
   background: var(--stack-card-bg, linear-gradient(135deg, #3a3f4b, #1f232b));
-  color: inherit;
+  /* 기본 배경이 라이트·다크 공통으로 어두운 그라디언트라 --color-on-accent(다크에서 #141414)나 inherit 대신 흰색으로 폴백한다 */
+  color: var(--stack-card-color, #fff);
   font: inherit;
   text-align: start;
   cursor: pointer;
@@ -37,9 +38,9 @@
 }
 
 /* overflow:hidden 컨테이너 안이라 바깥 outline은 잘린다 — 안쪽으로 그린다.
- * 카드 면이 어두운 그림이라 강조색(거의 검정) 링은 묻힌다 — 면 위 링 색(--focus-ring-color-inverse)을 쓴다 */
+ * 카드 글자색(currentColor, 기본 흰색)을 따라가야 라이트·다크 모두 어두운 카드 위에서 보이고, 밝은 카드(--stack-card-color)로 바꿔도 대비가 맞는다 */
 .card-stack-card:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--stack-focus-color, var(--focus-ring-color-inverse, var(--color-on-accent, #fff)));
+  outline: var(--focus-ring-width, 2px) solid var(--stack-focus-color, currentColor);
   outline-offset: var(--focus-ring-offset-inset, -2px);
 }
 

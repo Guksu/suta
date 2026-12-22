@@ -1,12 +1,13 @@
 /* bottom-sheet — 아래에서 올라오는 시트 + 드래그 닫기.
- * 커스터마이즈: --sheet-duration, --sheet-radius, --sheet-bg, --sheet-max-height, --sheet-head-height.
+ * 커스터마이즈: --sheet-duration, --sheet-radius, --sheet-bg, --sheet-border, --sheet-color, --sheet-backdrop,
+ *              --sheet-max-height, --sheet-head-height.
  * 기본값은 --_ 내부 변수의 폴백으로 둔다 — 요소 자신에 선언하면 조상 설정이 상속되지 못한다.
  * 시트는 언마운트하지 않고 data-open으로만 여닫는다 — 닫힘 애니메이션이 공짜가 된다. */
 
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--sheet-backdrop, var(--scrim, rgb(0 0 0 / 0.5)));
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--sheet-duration, var(--motion-duration-slow, 350ms)) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
@@ -30,7 +31,10 @@
   overscroll-behavior: contain;
   /* 홈 표시줄이 있는 기기에서 마지막 줄이 가려지지 않게 (해당 없는 기기에서는 0) */
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: var(--sheet-bg, var(--color-surface, #fff));
+  background: var(--sheet-bg, var(--color-surface-elevated, var(--color-surface, #fff)));
+  border-block-start: 1px solid var(--sheet-border, var(--color-line-elevated, transparent));
+  /* 데모 등 다크 셸이 --sheet-bg만 덮어쓰는 경우를 위해 기본은 부모 글자색을 상속한다 */
+  color: var(--sheet-color, inherit);
   border-radius: var(--sheet-radius, 20px) var(--sheet-radius, 20px) 0 0;
   transform: translateY(100%);
   /* 닫힌 시트는 화면 밖에 있을 뿐 DOM에는 남는다 — visibility로 Tab 순서와 스크린 리더에서 뺀다.

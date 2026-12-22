@@ -1,5 +1,5 @@
 /* switch — 네이티브 체크박스 위에 얹는 토글 스위치. 썸 슬라이드 + 트랙 색 전환 + 누름 스퀴시.
- * 커스터마이즈: --switch-width, --switch-height, --switch-duration, --switch-on-bg, --switch-off-bg, --switch-off-border, --switch-disabled-text.
+ * 커스터마이즈: --switch-width, --switch-height, --switch-duration, --switch-on-bg, --switch-off-bg, --switch-off-border, --switch-thumb, --switch-thumb-on, --switch-disabled-text.
  * 색 기준: 국내 앱 설정 화면 레퍼런스에서 켜진 스위치는 18곳 중 16곳이 서비스 강조색, 꺼진 트랙은 89%가 옅은 회색이었다.
  * 켜짐은 강조색 토큰(--color-accent — 받은 브랜드색 또는 고른 톤 프리셋)을 따른다. 스위치만 다른 색을 따로 두지 않는다.
  * 꺼짐은 옅은 트랙 + 1px 테두리로 흰 바탕 대비 3:1(비텍스트)을 지키고, 손잡이 위치로도 켜짐과 갈린다.
@@ -40,9 +40,9 @@
   width: var(--_w);
   height: var(--_h);
   border-radius: 999px;
-  background: var(--switch-off-bg, #e5e5e5);
-  /* 옅은 트랙만으로는 흰 바탕과 구별이 약하다 — 테두리(#8a8a8a, 3.45:1)가 스위치의 윤곽을 알린다 */
-  box-shadow: inset 0 0 0 1px var(--switch-off-border, #8a8a8a);
+  background: var(--switch-off-bg, var(--color-surface-subtle, #efefef));
+  /* 옅은 트랙만으로는 바탕과 구별이 약하다 — 테두리(#858585, 라이트 3.69:1 · 다크 #747474 3.65:1)가 스위치의 윤곽을 알린다 */
+  box-shadow: inset 0 0 0 1px var(--switch-off-border, var(--color-line-strong, #858585));
   transition: background var(--_duration) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)), box-shadow var(--_duration) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
@@ -53,17 +53,21 @@
   width: calc(var(--_h) - var(--_pad) * 2);
   height: calc(var(--_h) - var(--_pad) * 2);
   border-radius: 999px;
-  background: #fff;
+  background: var(--switch-thumb, #fff);
   box-shadow: var(--shadow-low, 0 1px 3px rgb(0 0 0 / 0.2));
-  transition: transform var(--_duration) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  transition:
+    transform var(--_duration) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background var(--_duration) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .switch-input:checked + .switch-track {
-  background: var(--switch-on-bg, var(--color-accent, #1c1c1c));
+  background: var(--switch-on-bg, var(--color-accent, #181818));
   box-shadow: inset 0 0 0 1px transparent;
 }
 
 .switch-input:checked + .switch-track .switch-thumb {
+  /* 다크 모드 밝은 액센트(#f0f0f0 등) 위에서 썸이 묻히지 않도록 켜진 상태에는 --color-on-accent를 따른다 */
+  background: var(--switch-thumb-on, var(--switch-thumb, var(--color-on-accent, #fff)));
   transform: translateX(calc((var(--_w) - var(--_h)) * var(--_dir)));
 }
 
@@ -77,14 +81,14 @@
 }
 
 .switch-input:focus-visible + .switch-track {
-  outline: var(--focus-ring-width, 2px) solid var(--switch-on-bg, var(--focus-ring-color, var(--color-accent, #1c1c1c)));
+  outline: var(--focus-ring-width, 2px) solid var(--switch-on-bg, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
 /* 잠김 — 라벨 글자는 흐리게(불투명도) 하지 않고 잠김 색으로 바꾼다. 흐리면 주 글자가 3.3:1이 된다.
  * 트랙·손잡이는 글자 없는 그림이라 불투명도로 흐린다 — 켜짐(강조색)과 꺼짐(옅은 트랙)의 차이가 그대로 남는다 */
 .switch:has(.switch-input:disabled) {
-  color: var(--switch-disabled-text, var(--disabled-text, var(--color-text-tertiary, #686868)));
+  color: var(--switch-disabled-text, var(--disabled-text, var(--color-text-tertiary, #636363)));
   cursor: not-allowed;
 }
 
