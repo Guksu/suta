@@ -441,6 +441,38 @@ describe('auditLayout — 옅은 색 면 (tinted-surface)', () => {
     const tokens = readFileSync(resolve(process.cwd(), '../skills/suta/patterns/layout-principles/assets/layout-tokens.css'), 'utf8')
     expect(audit('layout-tokens.css', tokens).filter((f) => f.rule === 'tinted-surface' || f.rule === 'hue-count')).toEqual([])
   })
+
+  it('비배경 CSS 변수(--color-line·--color-text·--color-icon-muted·--color-on-surface·--color-card-border)는 면으로 보지 않고, 배경/면 변수만 잡는다', () => {
+    const css = [
+      ':root {',
+      '  --color-line: #e6e0d6;',
+      '  --color-text: #f5efe6;',
+      '  --color-icon-muted: #f2e8d9;',
+      '  --color-on-surface: #f5efe6;',
+      '  --color-card-border: #e6e0d6;',
+      '  --card-bg: #fcf1dc;',
+      '  --panel-fill: #fff4dc;',
+      '  --sheet-surface: #ebf0fc;',
+      '}',
+    ].join('\n')
+    expect(audit('a.css', css).find((f) => f.rule === 'tinted-surface')?.lines).toEqual([7, 8, 9])
+  })
+
+  it('시맨틱 연한 안내 면 변수(-soft·-tint·-subtle)와 그 폴백 참조는 tinted-surface 예외로 허용한다', () => {
+    const css = [
+      ':root {',
+      '  --color-accent-tint: #fbece6;',
+      '  --color-info-soft: #eaf4fc;',
+      '  --color-success-soft: #e6f3ee;',
+      '  --color-warning-subtle: #fff4dc;',
+      '  --color-danger-soft: #fdecea;',
+      '  --color-warning-soft-bg: #fef2de;',
+      '}',
+      '.callout { background: var(--color-info-soft, #eaf4fc); }',
+      '.raw-badge { background: #fff4dc; }',
+    ].join('\n')
+    expect(audit('a.css', css).find((f) => f.rule === 'tinted-surface')?.lines).toEqual([10])
+  })
 })
 
 describe('auditLayout — 유채색 계열 수 (hue-count)', () => {
@@ -555,6 +587,44 @@ describe('auditLayout — 유채색 계열 수 (hue-count)', () => {
   it('Tailwind 색 이름도 계열로 센다', () => {
     const text = '<div className="text-green-600"><span className="text-amber-600">a</span><span className="border-sky-500">b</span></div>'
     expect(audit('A.tsx', text).find((f) => f.rule === 'hue-count')?.message).toContain('3')
+  })
+
+  it('표준 시맨틱 상태 변수(--color-info·success·warning·danger 및 -soft·on-*)는 강조색과 함께 써도 hue-count가 조용하고, 일반 클래스의 무지개 리터럴은 계속 잡는다', () => {
+    const tokens = [
+      ':root {',
+      '  --color-accent: #1b5fd4;',
+      '  --color-info: #0078c8;',
+      '  --color-info-soft: #eaf4fc;',
+      '  --color-on-info: #091622;',
+      '  --color-success: #008451;',
+      '  --color-success-soft: #e6f3ee;',
+      '  --color-on-success: #0d1a14;',
+      '  --color-warning: #b26a00;',
+      '  --color-warning-soft: #fff4dc;',
+      '  --color-on-warning: #2b1a00;',
+      '  --color-danger: #c8341f;',
+      '  --color-danger-soft: #fdecea;',
+      '  --color-on-danger: #ffffff;',
+      '}',
+    ].join('\n')
+    expect(audit('tokens.css', tokens).filter((f) => f.rule === 'hue-count')).toEqual([])
+
+    const rainbow = ['.a { color: #2563eb; }', '.b { color: #16a34a; }', '.c { color: #d97706; }'].join('\n')
+    expect(audit('rainbow.css', rainbow).find((f) => f.rule === 'hue-count')?.lines).toEqual([1, 2, 3])
+  })
+
+  it('따뜻한 회색(stone·linen, 색상각 40~95·채도 0.032 미만)은 hue-count에서 중립으로 보되, 옅은 면 판정(tinted-surface)은 유지한다', () => {
+    const css = [
+      ':root {',
+      '  --color-accent: #1b5fd4;',
+      '  --color-danger: #c8341f;',
+      '  --color-canvas: #f0e4d2;',
+      '  --color-line: #e6e0d6;',
+      '}',
+    ].join('\n')
+    const findings = audit('warm-gray.css', css)
+    expect(findings.filter((f) => f.rule === 'hue-count')).toEqual([])
+    expect(findings.find((f) => f.rule === 'tinted-surface')?.lines).toEqual([4])
   })
 })
 
@@ -710,9 +780,12 @@ describe('auditLayout — 색 조합 (muddy-accent·neutral-temperature)', () =>
     expect(findings[0].fix).toContain('palette.mjs')
   })
 
-  it('맑은 강조색·무채색 강조색은 조용하다', () => {
-    const css = ':root { --color-accent: #3182f6; --brand: #fe6e0c; --accent: #1c1c1c; --color-primary: #c62828; }'
-    expect(audit('tokens.css', css).filter((f) => f.rule === 'muddy-accent')).toEqual([])
+  it('맑은 강조색·무채색 강조색·극저명도 다크 잉크(L < 0.28)는 조용하고, 탁한 중간톤 갈색·올리브·청록은 계속 잡는다', () => {
+    const ok = ':root { --color-accent: #3182f6; --brand: #fe6e0c; --accent: #1c1c1c; --color-primary: #c62828; --primary: #0f172a; --main: #1e293b; }'
+    expect(audit('ok.css', ok).filter((f) => f.rule === 'muddy-accent')).toEqual([])
+
+    const muddy = [':root {', '  --color-accent: #6a3e26;', '  --primary: #4a5228;', '  --brand: #1a5452;', '}'].join('\n')
+    expect(audit('muddy.css', muddy).filter((f) => f.rule === 'muddy-accent').map((f) => f.line)).toEqual([2, 3, 4])
   })
 
   it('따뜻한 강조색 옆의 푸른 회색(slate) 글자·면 변수를 한 번 알린다', () => {
@@ -765,6 +838,81 @@ describe('auditLayout — 강조색 대비 (accent-contrast)', () => {
     const alone = ':root { --color-accent: #3182f6; }'
     expect(audit('a.css', ok).filter((f) => f.rule === 'accent-contrast')).toEqual([])
     expect(audit('b.css', alone).filter((f) => f.rule === 'accent-contrast')).toEqual([])
+  })
+
+  it('다크 모드 블록([data-theme="dark"]·prefers-color-scheme: dark)의 대비 위반도 잡는다', () => {
+    const attrDark = [
+      ':root {',
+      '  --color-accent: #1b5fd4;',
+      '  --color-on-accent: #ffffff;',
+      '  --color-accent-text: #1b5fd4;',
+      '  --color-surface: #ffffff;',
+      '}',
+      '[data-theme="dark"] {',
+      '  --color-accent: #689eff;',
+      '  --color-on-accent: #ffffff;',
+      '  --color-accent-text: #1b5fd4;',
+      '  --color-surface: #1a1d24;',
+      '}',
+    ].join('\n')
+    expect(audit('attr.css', attrDark).filter((f) => f.rule === 'accent-contrast').map((f) => f.line)).toEqual([8, 10])
+
+    const mediaDark = [
+      ':root {',
+      '  --color-accent: #1b5fd4;',
+      '  --color-on-accent: #ffffff;',
+      '  --color-surface: #ffffff;',
+      '}',
+      '@media (prefers-color-scheme: dark) {',
+      '  :root {',
+      '    --color-accent: #689eff;',
+      '    --color-on-accent: #ffffff;',
+      '  }',
+      '}',
+    ].join('\n')
+    expect(audit('media.css', mediaDark).filter((f) => f.rule === 'accent-contrast').map((f) => f.line)).toEqual([8])
+  })
+
+  it('다크 블록이 일부 변수만 재정의해 상위 기본값과 대비가 깨져도 잡고, 여러 톤 블록끼리는 서로 오염되지 않는다', () => {
+    const partialDark = [
+      ':root {',
+      '  --color-accent: #1b5fd4;',
+      '  --color-on-accent: #ffffff;',
+      '  --color-accent-text: #1b5fd4;',
+      '  --color-surface: #ffffff;',
+      '}',
+      '[data-theme="dark"] {',
+      '  --color-accent: #689eff;',
+      '  --color-surface: #1a1d24;',
+      '}',
+    ].join('\n')
+    expect(audit('partial.css', partialDark).filter((f) => f.rule === 'accent-contrast').map((f) => f.line)).toEqual([8, 9])
+
+    const multiTone = [
+      '[data-suta-tone="warm-everyday"] {',
+      '  --color-surface: #ffffff;',
+      '  --color-accent: #008451;',
+      '  --color-on-accent: #ffffff;',
+      '}',
+      '[data-suta-tone="clean-product"] {',
+      '  --color-surface: #ffffff;',
+      '  --color-accent: #1b5fd4;',
+      '  --color-on-accent: #0b1324;',
+      '}',
+      '[data-suta-tone="warm-everyday"][data-theme="dark"],',
+      '[data-theme="dark"] [data-suta-tone="warm-everyday"] {',
+      '  --color-surface: #1e1c19;',
+      '  --color-accent: #3fc68d;',
+      '  --color-on-accent: #0d1a14;',
+      '}',
+      '[data-suta-tone="clean-product"][data-theme="dark"],',
+      '[data-theme="dark"] [data-suta-tone="clean-product"] {',
+      '  --color-surface: #1a1d24;',
+      '  --color-accent: #689eff;',
+      '  --color-on-accent: #ffffff;',
+      '}',
+    ].join('\n')
+    expect(audit('tones.css', multiTone).filter((f) => f.rule === 'accent-contrast').map((f) => f.line)).toEqual([8, 20])
   })
 })
 
@@ -1457,6 +1605,28 @@ describe('auditLayout — 색각 이상에서 가까워지는 뜻 짝 (cvd-pair)
     const findings = found('tokens.css', css)
     expect(findings).toHaveLength(1)
     expect(findings[0].lines).toEqual([2, 3])
+  })
+
+  it('다크 모드의 --color-on-* 전경 잉크와 --color-*-soft 배경 면 변수는 cvd-pair에서 빼고, 일반 변수·리터럴 짝은 그대로 잡는다', () => {
+    const tokens = [
+      '[data-theme="dark"] {',
+      '  --color-success-soft: #182f23;',
+      '  --color-on-success: #07170e;',
+      '  --color-danger-soft: #3b1f1e;',
+      '  --color-on-danger: #240808;',
+      '}',
+      '.dot.is-ok { background: var(--color-success-soft); }',
+      '.dot.is-error { background: var(--color-danger-soft); }',
+      '.dot-icon.is-ok svg { fill: var(--color-on-success); }',
+      '.dot-icon.is-error svg { fill: var(--color-on-danger); }',
+    ].join('\n')
+    expect(found('dark-tokens.css', tokens)).toEqual([])
+
+    const raw = [
+      '.status-dot.is-ok { background: #182f23; }',
+      '.status-dot.is-error { background: #3b1f1e; }',
+    ].join('\n')
+    expect(found('raw-dark.css', raw).map((f) => f.line)).toEqual([2])
   })
 })
 

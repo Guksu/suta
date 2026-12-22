@@ -12,7 +12,7 @@
  * 탁한 강조색(어둡고 채도 낮음)·옅은 파스텔은 경고한다. 기준은 patterns/layout-principles/references/tone.md 3·4절.
  * 요구: Node 22.18 이상(코어 .ts를 그대로 import한다).
  */
-import { buildPalette, cvdPairCheck, formatCss } from '../patterns/layout-principles/assets/palette.ts'
+import { buildPaletteTheme, cvdPairCheck, formatThemeCss } from '../patterns/layout-principles/assets/palette.ts'
 import { COLOR } from '../patterns/layout-principles/assets/layoutTokens.ts'
 import { TONE_PRESETS, formatPresetBlock } from '../patterns/layout-principles/assets/tonePresets.ts'
 
@@ -62,13 +62,17 @@ if (args.includes('--check')) {
 }
 const accent = args.find((a) => /^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(a))
 if (!accent) {
-  console.error("사용: node palette.mjs '<강조색 hex>' [--tint] [--json]  |  node palette.mjs --preset <warm-everyday|clean-product|editorial-calm|crisp-commerce>  |  node palette.mjs --check ['<색>' '<색>']")
+  console.error("사용: node palette.mjs '<강조색 hex>' [--tint] [--dark|--both] [--json]  |  node palette.mjs --preset <warm-everyday|clean-product|editorial-calm|crisp-commerce> [--dark|--both]  |  node palette.mjs --check ['<색>' '<색>']")
   process.exit(2)
 }
-const { tokens, notes, issues } = buildPalette({ accent: accent.startsWith('#') ? accent : `#${accent}`, tint: args.includes('--tint') ? 'accent' : 'pure' })
+const theme = args.includes('--both') ? 'both' : args.includes('--dark') ? 'dark' : 'light'
+const { tokens, darkTokens, notes, issues } = buildPaletteTheme({
+  accent: accent.startsWith('#') ? accent : `#${accent}`,
+  tint: args.includes('--tint') ? 'accent' : 'pure',
+})
 if (args.includes('--json')) {
-  console.log(JSON.stringify({ tokens, notes, issues }, null, 2))
+  console.log(JSON.stringify({ tokens, darkTokens, notes, issues }, null, 2))
 } else {
   for (const note of notes) console.log(`/* ${note} */`)
-  process.stdout.write(formatCss(tokens))
+  process.stdout.write(formatThemeCss({ tokens, darkTokens, theme }))
 }

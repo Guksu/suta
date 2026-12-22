@@ -9,7 +9,7 @@
  *
  * CLI: `node <스킬 폴더>/scripts/palette.mjs <강조색 hex> [--tint]` — :root 블록을 출력한다.
  */
-import { COLOR } from './layoutTokens.ts'
+import { COLOR, COLOR_DARK } from './layoutTokens.ts'
 
 // 색각 이상 시뮬레이션과 색 짝 검사 — layout-audit의 cvd-pair 규칙과 같은 코드라 공유 코어(cvd.ts)에 두고 여기서 다시 내보낸다
 export { cvdPairCheck, CVD_MIN_DISTANCE, CVD_MIN_LIGHTNESS, NORMAL_MIN_DISTANCE, simulateCvd } from './cvd.ts'
@@ -17,6 +17,7 @@ export type { CvdType, PairDistance, PairVerdict, Vision } from './cvd.ts'
 
 export type Oklch = { l: number; c: number; h: number }
 export type Tint = 'pure' | 'accent'
+export type PaletteThemeMode = 'light' | 'dark' | 'both'
 export type AccentIssue = 'muddy' | 'neutral' | 'pastel'
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
@@ -92,12 +93,7 @@ export const hexOfOklch = (color: Oklch): string => {
   return hexOf(linear.map((v) => toGamma(clamp01(v))))
 }
 
-/**
- * 강조색 진단 — 레퍼런스 31곳의 강조색은 밝기 0.58~0.76, 채도 0.16~0.22(사분위)였다.
- * - muddy: 밝기 0.55 미만 + 채도 0.03~0.12 — 거의 검정처럼 읽혀 선택 상태·주 버튼이 묻힌다(레퍼런스 1곳, 브랜드색)
- * - neutral: 무채색 강조색 — 근거 없는 화면의 기본값이다. 받은 브랜드색·로고·사진의 색이 있을 때만 색으로 바꾼다
- * - pastel: 밝기 0.78 이상 + 채도 0.12 미만 — 비활성 버튼처럼 보인다
- */
+/** 강조색 진단 — muddy(거의 검정처럼 읽힘) · neutral(무채색) · pastel(비활성처럼 보임) */
 export const accentIssues = (hex: string): AccentIssue[] => {
   const { l, c } = oklchOf(hex)
   if (c < 0.03) return ['neutral']
@@ -121,24 +117,101 @@ const darkenUntil = ({ hex, ground, target }: { hex: string; ground: string; tar
   return hexOfOklch({ ...base, l: lo })
 }
 
-/** 흰 면에 강조색을 ratio만큼 섞는다(선택 칩·현재 탭 바탕) — CSS color-mix(in srgb, accent 10%, white)와 같은 값 */
-const mixWithWhite = ({ hex, ratio }: { hex: string; ratio: number }) => hexOf(rgbOf(hex).map((v) => v * ratio + (1 - ratio)))
+/** 같은 색상각·채도에서 밝기만 높여 어두운 바탕 위 대비가 target 이상이 되는 가장 어두운 색 */
+const lightenUntil = ({ hex, ground, target }: { hex: string; ground: string; target: number }) => {
+  if (contrastExact(hex, ground) >= target) return hex
+  const base = oklchOf(hex)
+  let lo = base.l
+  let hi = 0.99
+  for (let i = 0; i < 28; i += 1) {
+    const mid = (lo + hi) / 2
+    if (contrastExact(hexOfOklch({ ...base, l: mid }), ground) >= target) hi = mid
+    else lo = mid
+  }
+  return hexOfOklch({ ...base, l: hi })
+}
 
-/**
- * 무채색 다섯. pure는 layout-tokens.css 값 그대로, accent는 같은 밝기에서 강조색 색상각으로 채도를 아주 조금(글자 0.012, 면 0.006 — 레퍼런스의 기운 면은 0.006~0.009).
- * 기울인 뒤에도 글자 세 단계가 흰 면·옅은 바탕에서 4.5:1을 넘는지 확인하고, 모자라면 그 단계만 어둡게 한다.
- */
-const neutralsFor = ({ accent, tint }: { accent: Oklch; tint: Tint }) => {
-  const base = { text: COLOR.text, textSecondary: COLOR.textSecondary, textTertiary: COLOR.textTertiary, line: COLOR.line, canvas: COLOR.canvas }
+/** 라이트 무채색 4단 표면·선·아이콘. pure는 layoutTokens.COLOR 그대로, accent는 강조색 색상각으로 미세하게 기울인다 */
+const lightNeutralsFor = ({ accent, tint }: { accent: Oklch; tint: Tint }) => {
+  const base = {
+    text: COLOR.text,
+    textSecondary: COLOR.textSecondary,
+    textTertiary: COLOR.textTertiary,
+    line: COLOR.line,
+    lineElevated: COLOR.lineElevated,
+    lineStrong: COLOR.lineStrong,
+    iconMuted: COLOR.iconMuted,
+    surface: COLOR.surface,
+    surfaceElevated: COLOR.surfaceElevated,
+    surfaceSubtle: COLOR.surfaceSubtle,
+    surfaceHover: COLOR.surfaceHover,
+    canvas: COLOR.canvas,
+  }
   if (tint === 'pure' || accent.c < 0.03) return base
   const lean = ({ hex, chroma }: { hex: string; chroma: number }) => hexOfOklch({ l: oklchOf(hex).l, c: chroma, h: accent.h })
   const canvas = lean({ hex: base.canvas, chroma: 0.006 })
-  const safe = (hex: string) => darkenUntil({ hex: darkenUntil({ hex, ground: '#ffffff', target: TARGET }), ground: canvas, target: TARGET })
+  const surfaceSubtle = lean({ hex: base.surfaceSubtle, chroma: 0.007 })
+  const surfaceHover = lean({ hex: base.surfaceHover, chroma: 0.008 })
+  const safeText = (hex: string) =>
+    [COLOR.surface, canvas, surfaceSubtle].reduce((acc, ground) => darkenUntil({ hex: acc, ground, target: TARGET }), hex)
+  const safeUi = (hex: string) =>
+    [COLOR.surface, canvas, surfaceSubtle].reduce((acc, ground) => darkenUntil({ hex: acc, ground, target: 3.1 }), hex)
   return {
-    text: safe(lean({ hex: base.text, chroma: 0.012 })),
-    textSecondary: safe(lean({ hex: base.textSecondary, chroma: 0.014 })),
-    textTertiary: safe(lean({ hex: base.textTertiary, chroma: 0.012 })),
-    line: lean({ hex: base.line, chroma: 0.005 }),
+    text: safeText(lean({ hex: base.text, chroma: 0.012 })),
+    textSecondary: safeText(lean({ hex: base.textSecondary, chroma: 0.014 })),
+    textTertiary: safeText(lean({ hex: base.textTertiary, chroma: 0.012 })),
+    line: lean({ hex: base.line, chroma: 0.006 }),
+    lineElevated: COLOR.lineElevated,
+    lineStrong: safeUi(lean({ hex: base.lineStrong, chroma: 0.016 })),
+    iconMuted: safeUi(lean({ hex: base.iconMuted, chroma: 0.016 })),
+    surface: COLOR.surface,
+    surfaceElevated: COLOR.surfaceElevated,
+    surfaceSubtle,
+    surfaceHover,
+    canvas,
+  }
+}
+
+/** 다크 무채색 4단 표면(canvas < surface < elevated < subtle)·선·아이콘 */
+const darkNeutralsFor = ({ accent, tint }: { accent: Oklch; tint: Tint }) => {
+  if (tint === 'pure' || accent.c < 0.03) {
+    return {
+      text: COLOR_DARK.text,
+      textSecondary: COLOR_DARK.textSecondary,
+      textTertiary: COLOR_DARK.textTertiary,
+      line: COLOR_DARK.line,
+      lineElevated: COLOR_DARK.lineElevated,
+      lineStrong: COLOR_DARK.lineStrong,
+      iconMuted: COLOR_DARK.iconMuted,
+      surface: COLOR_DARK.surface,
+      surfaceElevated: COLOR_DARK.surfaceElevated,
+      surfaceSubtle: COLOR_DARK.surfaceSubtle,
+      surfaceHover: COLOR_DARK.surfaceHover,
+      canvas: COLOR_DARK.canvas,
+    }
+  }
+  const h = accent.h
+  const canvas = hexOfOklch({ l: 0.185, c: 0.008, h })
+  const surface = hexOfOklch({ l: 0.232, c: 0.011, h })
+  const surfaceElevated = hexOfOklch({ l: 0.268, c: 0.012, h })
+  const surfaceSubtle = hexOfOklch({ l: 0.290, c: 0.013, h })
+  const surfaceHover = hexOfOklch({ l: 0.260, c: 0.012, h })
+  const safeText = (hex: string) =>
+    [canvas, surface, surfaceElevated, surfaceSubtle].reduce((acc, ground) => lightenUntil({ hex: acc, ground, target: TARGET }), hex)
+  const safeUi = (hex: string) =>
+    [canvas, surface, surfaceSubtle].reduce((acc, ground) => lightenUntil({ hex: acc, ground, target: 3.1 }), hex)
+  return {
+    text: safeText(hexOfOklch({ l: 0.955, c: 0.006, h })),
+    textSecondary: safeText(hexOfOklch({ l: 0.785, c: 0.012, h })),
+    textTertiary: safeText(hexOfOklch({ l: 0.690, c: 0.014, h })),
+    line: hexOfOklch({ l: 0.310, c: 0.010, h }),
+    lineElevated: 'rgb(255 255 255 / 0.12)',
+    lineStrong: safeUi(hexOfOklch({ l: 0.560, c: 0.016, h })),
+    iconMuted: safeUi(hexOfOklch({ l: 0.650, c: 0.016, h })),
+    surface,
+    surfaceElevated,
+    surfaceSubtle,
+    surfaceHover,
     canvas,
   }
 }
@@ -146,55 +219,164 @@ const neutralsFor = ({ accent, tint }: { accent: Oklch; tint: Tint }) => {
 const fmt = (o: Oklch) => `밝기 ${o.l.toFixed(2)} · 채도 ${o.c.toFixed(2)}`
 
 /**
- * 강조색 하나 → 한 벌. 주 버튼 위 글자는 4.5:1 이상(만들 때는 여유를 둔 4.6)이 되게 한다:
- * 흰 글자가 되면 그대로, 밝은 노랑·연두처럼 짙은 글자가 되면 위 글자를 짙게, 둘 다 아니면 같은 색상각으로 조금 어둡게 한다.
+ * 강조색 하나 → 라이트 + 다크 양방향 팔레트 한 벌(v0.32.0).
+ * - 라이트 on-accent: 흰 글자가 모자라도 어두운 잉크 대비가 5.2 이상이면 원본 브랜드색을 깎지 않는다(#03c75a·#ff6f0f 등).
+ * - hover/active: 글자색 반대 방향으로 밝기를 움직여 눌림·호버에서 대비가 무너지지 않게 한다.
+ * - 다크 강조색: 동일 색상각(ΔH ≤ 0.3°)을 유지한 채 밝기 0.71~0.76으로 올리고 채도를 살짝 눌러 번짐을 막는다.
  */
-export const buildPalette = ({ accent, tint = 'pure' }: { accent: string; tint?: Tint }) => {
+export const buildPaletteTheme = ({ accent, tint = 'pure' }: { accent: string; tint?: Tint }) => {
   const source = hexOf(rgbOf(accent))
   const tone = oklchOf(source)
-  const neutrals = neutralsFor({ accent: tone, tint })
+  const isNeutral = tone.c < 0.03
+  const lightN = lightNeutralsFor({ accent: tone, tint })
+  const darkN = darkNeutralsFor({ accent: tone, tint })
   const notes: string[] = []
-
-  let fill = source
-  let onAccent: string = COLOR.surface
   const ratio = (a: string, b: string) => contrastExact(a, b).toFixed(2)
-  if (contrastExact(COLOR.surface, source) < 4.5) {
-    if (tone.l >= 0.75 && contrastExact(neutrals.text, source) >= TARGET) {
-      onAccent = neutrals.text
-      notes.push(`밝은 강조색이라 주 버튼 위 글자를 짙은 색(${neutrals.text})으로 둔다 — 흰 글자는 ${ratio(COLOR.surface, source)}:1이라 읽히지 않는다.`)
+
+  // --- 라이트 강조색 파생 ---
+  let lFill = source
+  let lOnAccent: string = COLOR.surface
+  const whiteCR = contrastExact(COLOR.surface, source)
+  const darkCR = contrastExact(lightN.text, source)
+  if (whiteCR < TARGET) {
+    if (darkCR >= 5.2 || (tone.l >= 0.75 && darkCR >= TARGET)) {
+      lOnAccent = lightN.text
+      notes.push(`밝은·선명한 강조색이라 원본을 유지하고 주 버튼 위 글자를 짙은 색(${lightN.text})으로 둔다 — 흰 글자는 ${ratio(COLOR.surface, source)}:1이다.`)
     } else {
-      fill = darkenUntil({ hex: source, ground: COLOR.surface, target: TARGET })
-      notes.push(`흰 글자가 ${ratio(COLOR.surface, source)}:1이라 주 버튼 면을 같은 색상각으로 조금 어둡게 했다(${source} → ${fill}). 로고·그림 속 브랜드색은 원래 값을 쓴다.`)
+      lFill = darkenUntil({ hex: source, ground: COLOR.surface, target: TARGET })
+      notes.push(`흰 글자가 ${ratio(COLOR.surface, source)}:1이라 주 버튼 면을 같은 색상각으로 조금 어둡게 했다(${source} → ${lFill}). 로고·그림 속 브랜드색은 원래 값을 쓴다.`)
     }
   }
-  // 강조 글자는 흰 면·옅은 바탕·선택 바탕(선택된 칩·현재 항목) 세 곳에 놓인다. 바탕이 모두 밝아 어둡게만 맞추면 앞의 조건도 지켜진다
-  const soft = mixWithWhite({ hex: fill, ratio: 0.1 })
-  const accentText = [COLOR.surface, neutrals.canvas, soft].reduce((hex, ground) => darkenUntil({ hex, ground, target: TARGET }), fill)
-  if (accentText !== fill) notes.push(`링크·선택 글자는 흰 면·옅은 바탕·선택 바탕에서 4.5:1이 되게 ${accentText}로 둔다.`)
+  const lFillO = oklchOf(lFill)
+  const lSoft = isNeutral
+    ? COLOR.accentSoft
+    : hexOfOklch({ l: 0.948, c: Math.min(0.032, Math.max(0.018, lFillO.c * 0.16)), h: lFillO.h })
+  const lAccentText = [lightN.surface, lightN.canvas, lightN.surfaceSubtle, lSoft].reduce(
+    (hex, ground) => darkenUntil({ hex, ground, target: TARGET }),
+    lFill,
+  )
+  if (lAccentText !== lFill) notes.push(`링크·선택 글자는 모든 밝은 면·선택 바탕에서 4.5:1이 되게 ${lAccentText}로 둔다.`)
+
+  // hover/active는 글자색과 반대 방향으로 이동 — 어두운 잉크 위에서 주황색이 탁한 갈색(#d45900)으로 떨어지는 문제를 막는다
+  const usesDarkInkLight = lOnAccent !== COLOR.surface
+  const lHover = isNeutral && lFillO.l < 0.35
+    ? COLOR.accentHover
+    : usesDarkInkLight
+      ? lightenUntil({ hex: hexOfOklch({ l: Math.min(0.96, lFillO.l + 0.045), c: lFillO.c, h: lFillO.h }), ground: lOnAccent, target: TARGET })
+      : darkenUntil({ hex: hexOfOklch({ l: Math.max(0, lFillO.l - 0.055), c: lFillO.c, h: lFillO.h }), ground: lOnAccent, target: TARGET })
+  const lActive = isNeutral && lFillO.l < 0.35
+    ? COLOR.accentActive
+    : usesDarkInkLight
+      ? lightenUntil({ hex: hexOfOklch({ l: Math.min(0.98, lFillO.l + 0.08), c: lFillO.c, h: lFillO.h }), ground: lOnAccent, target: TARGET })
+      : darkenUntil({ hex: hexOfOklch({ l: Math.max(0, lFillO.l - 0.095), c: lFillO.c, h: lFillO.h }), ground: lOnAccent, target: TARGET })
+
+  // --- 다크 강조색 파생 ---
+  const dAccentSeed = isNeutral
+    ? COLOR_DARK.accent
+    : hexOfOklch({
+        l: Math.min(0.76, Math.max(0.71, tone.l + (tone.l < 0.6 ? 0.14 : 0.03))),
+        c: Math.min(0.16, Math.max(0.10, tone.c * 0.80)),
+        h: tone.h,
+      })
+  const dFill = isNeutral
+    ? COLOR_DARK.accent
+    : [darkN.canvas, darkN.surface, darkN.surfaceSubtle].reduce((acc, ground) => lightenUntil({ hex: acc, ground, target: TARGET }), dAccentSeed)
+  const dFillO = oklchOf(dFill)
+  const dOnAccent = isNeutral
+    ? COLOR_DARK.onAccent
+    : hexOfOklch({ l: 0.165, c: Math.min(0.032, dFillO.c * 0.24), h: dFillO.h })
+  const dSoft = isNeutral
+    ? COLOR_DARK.accentSoft
+    : hexOfOklch({ l: 0.285, c: Math.min(0.052, Math.max(0.030, dFillO.c * 0.30)), h: dFillO.h })
+  const dAccentText = [darkN.canvas, darkN.surface, darkN.surfaceElevated, darkN.surfaceSubtle, dSoft].reduce(
+    (acc, ground) => lightenUntil({ hex: acc, ground, target: TARGET }),
+    dFill,
+  )
+  const dHover = isNeutral
+    ? COLOR_DARK.accentHover
+    : lightenUntil({ hex: hexOfOklch({ l: Math.min(0.95, dFillO.l + 0.045), c: Math.max(0, dFillO.c - 0.008), h: dFillO.h }), ground: dOnAccent, target: TARGET })
+  const dActive = isNeutral
+    ? COLOR_DARK.accentActive
+    : lightenUntil({ hex: hexOfOklch({ l: Math.max(0.55, dFillO.l - 0.045), c: dFillO.c, h: dFillO.h }), ground: dOnAccent, target: TARGET })
 
   const issues = accentIssues(source)
   if (issues.includes('muddy')) {
-    // 같은 색상각에서 레퍼런스 쪽(밝기 0.6·채도 0.15 이상)으로 옮긴 뒤, 흰 글자 4.5:1이 되게 맞춘 제안값
     const suggestion = darkenUntil({ hex: hexOfOklch({ l: Math.max(tone.l, 0.6), c: Math.max(tone.c, 0.15), h: tone.h }), ground: COLOR.surface, target: TARGET })
-    notes.push(`탁한 강조색이다(${fmt(tone)}) — 거의 검정처럼 읽혀 선택 상태·주 버튼이 묻힌다. 레퍼런스 31곳의 강조색은 밝기 0.58~0.76, 채도 0.16~0.22였다. 브랜드색이 아니면 같은 색상각에서 채도를 올린다(예: ${suggestion}).`)
+    notes.push(`탁한 강조색이다(${fmt(tone)}) — 거의 검정처럼 읽혀 선택 상태·주 버튼이 묻힌다. 브랜드색이 아니면 같은 색상각에서 채도를 올린다(예: ${suggestion}).`)
   }
   if (issues.includes('pastel')) notes.push(`옅은 파스텔이다(${fmt(tone)}) — 채운 버튼이 비활성처럼 보인다. 채도를 올리거나 더 짙은 같은 계열을 쓴다.`)
   if (issues.includes('neutral')) notes.push('무채색 강조색이다 — 받은 브랜드색·로고·사진의 색이 있을 때만 색으로 바꾼다. 업종에서 떠올린 색은 근거가 아니다(tone.md 3절).')
 
   const tokens: Record<string, string> = {
-    '--color-accent': fill,
-    '--color-on-accent': onAccent,
-    '--color-accent-text': accentText,
-    '--color-accent-soft': soft,
-    '--color-text': neutrals.text,
-    '--color-text-secondary': neutrals.textSecondary,
-    '--color-text-tertiary': neutrals.textTertiary,
-    '--color-line': neutrals.line,
-    '--color-surface': COLOR.surface,
-    '--color-canvas': neutrals.canvas,
+    '--color-accent': lFill,
+    '--color-on-accent': lOnAccent,
+    '--color-accent-text': lAccentText,
+    '--color-accent-soft': lSoft,
+    '--color-accent-hover': lHover,
+    '--color-accent-active': lActive,
+    '--color-text': lightN.text,
+    '--color-text-secondary': lightN.textSecondary,
+    '--color-text-tertiary': lightN.textTertiary,
+    '--color-line': lightN.line,
+    '--color-line-elevated': lightN.lineElevated,
+    '--color-line-strong': lightN.lineStrong,
+    '--color-icon-muted': lightN.iconMuted,
+    '--color-surface': lightN.surface,
+    '--color-surface-elevated': lightN.surfaceElevated,
+    '--color-surface-subtle': lightN.surfaceSubtle,
+    '--color-surface-hover': lightN.surfaceHover,
+    '--color-canvas': lightN.canvas,
   }
+
+  const darkTokens: Record<string, string> = {
+    '--color-accent': dFill,
+    '--color-on-accent': dOnAccent,
+    '--color-accent-text': dAccentText,
+    '--color-accent-soft': dSoft,
+    '--color-accent-hover': dHover,
+    '--color-accent-active': dActive,
+    '--color-text': darkN.text,
+    '--color-text-secondary': darkN.textSecondary,
+    '--color-text-tertiary': darkN.textTertiary,
+    '--color-line': darkN.line,
+    '--color-line-elevated': darkN.lineElevated,
+    '--color-line-strong': darkN.lineStrong,
+    '--color-icon-muted': darkN.iconMuted,
+    '--color-surface': darkN.surface,
+    '--color-surface-elevated': darkN.surfaceElevated,
+    '--color-surface-subtle': darkN.surfaceSubtle,
+    '--color-surface-hover': darkN.surfaceHover,
+    '--color-canvas': darkN.canvas,
+  }
+
+  return { tokens, darkTokens, notes, issues }
+}
+
+/** 하위 호환 API — 라이트 한 벌(tokens·notes·issues)을 돌려준다 */
+export const buildPalette = ({ accent, tint = 'pure' }: { accent: string; tint?: Tint }) => {
+  const { tokens, notes, issues } = buildPaletteTheme({ accent, tint })
   return { tokens, notes, issues }
 }
 
+const formatEntries = (tokens: Record<string, string>) =>
+  Object.entries(tokens).map(([name, value]) => `  ${name}: ${value};`).join('\n')
+
 /** :root 한 블록 — layout-tokens.css 뒤에 두면 같은 이름의 값을 덮는다 */
-export const formatCss = (tokens: Record<string, string>) => `:root {\n${Object.entries(tokens).map(([name, value]) => `  ${name}: ${value};`).join('\n')}\n}\n`
+export const formatCss = (tokens: Record<string, string>) => `:root {\n${formatEntries(tokens)}\n}\n`
+
+/** 라이트·다크·양방향(both) CSS 블록 출력 */
+export const formatThemeCss = ({
+  tokens,
+  darkTokens,
+  theme = 'both',
+}: {
+  tokens: Record<string, string>
+  darkTokens: Record<string, string>
+  theme?: PaletteThemeMode
+}) => {
+  const lightBlock = formatCss(tokens)
+  if (theme === 'light') return lightBlock
+  const darkBlock = `:root[data-theme="dark"] {\n  color-scheme: dark;\n${formatEntries(darkTokens)}\n}\n`
+  if (theme === 'dark') return darkBlock
+  return `${lightBlock}\n${darkBlock}`
+}

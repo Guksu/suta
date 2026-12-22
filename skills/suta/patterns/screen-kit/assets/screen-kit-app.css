@@ -119,7 +119,7 @@
   padding: 0 var(--kit-chip-padding, var(--space-4, 16px));
   border: 0;
   border-radius: var(--radius-full, 999px);
-  background: var(--kit-chip-bg, var(--color-canvas, #f3f3f3));
+  background: var(--kit-chip-bg, var(--color-surface-subtle, var(--color-canvas, #efefef)));
   color: var(--color-text, #1c1c1c);
   font: inherit;
   font-size: var(--text-small, 14px);
@@ -174,7 +174,7 @@
   padding: 0 var(--kit-search-padding, var(--space-4, 16px));
   border: 0;
   border-radius: var(--kit-search-radius, var(--radius-card, 12px));
-  background: var(--kit-search-bg, var(--color-canvas, #f3f3f3));
+  background: var(--kit-search-bg, var(--color-surface-subtle, var(--color-canvas, #efefef)));
   box-shadow: var(--kit-search-line, none);
   color: var(--color-text-tertiary, #686868);
   font: inherit;
@@ -329,7 +329,7 @@ a.kit-block-aside:focus-visible {
   min-block-size: 28px;
   padding: 0 var(--space-2, 8px);
   border-radius: var(--radius-tag, 6px);
-  background: var(--kit-state-bg, var(--color-canvas, #f3f3f3));
+  background: var(--kit-state-bg, var(--color-surface-subtle, var(--color-canvas, #efefef)));
   color: var(--color-text, #1c1c1c);
   font-size: var(--text-small, 14px);
   font-weight: var(--weight-bold, 700);
@@ -467,7 +467,11 @@ a.kit-block-aside:focus-visible {
 
 @media (hover: hover) and (pointer: fine) {
   .kit-chip:not([aria-pressed='true'], [aria-selected='true'], [aria-current='page'], [aria-current='true']):hover {
-    background: color-mix(in srgb, var(--kit-chip-bg, var(--color-canvas, #f3f3f3)), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
+    background: color-mix(in srgb, var(--kit-chip-bg, var(--color-surface-subtle, var(--color-canvas, #efefef))), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
+  }
+
+  .kit-canvas .kit-chip:not([aria-pressed='true'], [aria-selected='true'], [aria-current='page'], [aria-current='true']):hover {
+    background: color-mix(in srgb, var(--kit-chip-bg, var(--color-surface, #fff)), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
   }
 
   .kit-card-link:hover,

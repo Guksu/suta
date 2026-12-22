@@ -160,11 +160,17 @@
   padding: 0 var(--space-4);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-full);
-  background: var(--color-surface);
+  background: var(--color-surface-subtle);
   color: var(--color-text);
   font-size: var(--text-small);
   font-weight: var(--weight-semibold);
   cursor: pointer;
+  transition: background var(--motion-duration-fast, 160ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--motion-duration-fast, 160ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.tp-chip:hover {
+  background: var(--color-surface-hover);
 }
 
 .tp-chip[aria-pressed='true'] {
@@ -184,12 +190,17 @@
   min-height: 44px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--color-canvas);
+  background: var(--color-surface-subtle);
   color: var(--color-text);
   font-size: var(--text-small);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+  transition: background var(--motion-duration-fast, 160ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.tp-slot:hover {
+  background: var(--color-surface-hover);
 }
 
 .tp-slot[aria-pressed='true'] {
@@ -198,8 +209,56 @@
   font-weight: var(--weight-bold);
 }
 
+.tp-slot[aria-pressed='true']:hover {
+  background: var(--color-accent-hover);
+}
+
+.tp-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tp-sem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-tag);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.tp-sem[data-state='info'] {
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}
+
+.tp-sem[data-state='success'] {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.tp-sem[data-state='warning'] {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.tp-sem[data-state='danger'] {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.tp-sem-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
 .tp-chip:focus-visible,
 .tp-slot:focus-visible,
+.tp-outline-btn:focus-visible,
 .tp-cta:focus-visible {
   outline: var(--focus-ring-width, 2px) solid var(--color-accent);
   outline-offset: var(--focus-ring-offset, 2px);
@@ -209,14 +268,46 @@
   margin: 0;
   padding: var(--space-3);
   border-radius: var(--radius-card);
-  background: var(--color-canvas);
+  background: var(--color-surface-subtle);
   color: var(--color-text-secondary);
   font-size: var(--text-small);
+}
+
+.tp-actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.tp-outline-btn {
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-name);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--motion-duration-fast, 160ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--motion-duration-fast, 160ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.tp-outline-btn:hover {
+  background: var(--color-surface-hover);
+}
+
+.tp-outline-btn[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
 }
 
 .tp-cta {
   width: 100%;
   min-height: 48px;
+  padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-card);
   background: var(--color-accent);
@@ -224,15 +315,24 @@
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
   cursor: pointer;
-  transition: transform var(--motion-duration-press, 60ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: background var(--motion-duration-fast, 160ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform var(--motion-duration-press, 60ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.tp-cta:hover {
+  background: var(--color-accent-hover);
 }
 
 .tp-cta:active {
+  background: var(--color-accent-active);
   transform: scale(var(--motion-press-scale, 0.97));
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tp-preset-btn,
+  .tp-chip,
+  .tp-slot,
+  .tp-outline-btn,
   .tp-cta {
     transition: none;
   }

@@ -157,6 +157,7 @@
   --_todo: color-mix(in srgb, var(--color-on-accent, #fff) 28%, transparent);
   --kit-button-height: 52px;
   --kit-button-hover: color-mix(in srgb, var(--color-on-accent, #fff), var(--color-accent, #1c1c1c) var(--hover-mix, 5%));
+  --kit-button-active: color-mix(in srgb, var(--color-on-accent, #fff), var(--color-accent, #1c1c1c) 10%);
   /* 강조색 면 위에서는 포커스 링이 강조색이면 보이지 않는다 — 면 위 글자색으로 뒤집는다 */
   --focus-ring-color: var(--focus-ring-color-inverse, var(--color-on-accent, #fff));
 
@@ -269,6 +270,7 @@
   --_sub: var(--color-text-secondary, #525252);
   --_todo: color-mix(in srgb, var(--color-accent, #1c1c1c) 16%, transparent);
   --kit-button-hover: color-mix(in srgb, var(--color-accent, #1c1c1c), var(--color-on-accent, #fff) 10%);
+  --kit-button-active: var(--color-accent-active, var(--color-accent, #181818));
   --focus-ring-color: var(--color-accent, #1c1c1c);
 
   background: var(--color-accent-soft, var(--color-canvas, #f3f3f3));
@@ -317,7 +319,7 @@
   inline-size: 32px;
   block-size: 32px;
   border-radius: var(--radius-full, 999px);
-  box-shadow: inset 0 0 0 1px var(--kit-learn-day-line, #dcdcdc);
+  box-shadow: inset 0 0 0 1px var(--kit-learn-day-line, var(--color-line, #e6e6e6));
 }
 
 .kit-learn-day[data-state='done'] .kit-learn-day-mark {
@@ -327,7 +329,7 @@
 }
 
 .kit-learn-day[data-state='missed'] .kit-learn-day-mark {
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
   box-shadow: none;
 }
 
@@ -392,7 +394,7 @@
   aspect-ratio: 16 / 9;
   border-radius: var(--radius-control, 8px);
   object-fit: cover;
-  background-color: var(--color-canvas, #f3f3f3);
+  background-color: var(--color-surface-subtle, var(--color-canvas, #efefef));
 }
 
 .kit-learn-course-text {
@@ -480,7 +482,7 @@
   min-block-size: 32px;
   padding: 0 var(--space-3, 12px);
   border-radius: var(--radius-control, 8px);
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
   font-size: var(--text-small, 14px);
   font-weight: var(--weight-bold, 700);
   white-space: nowrap;
@@ -519,7 +521,7 @@
   position: absolute;
   inset-inline: 0;
   inset-block-end: calc(26px + var(--kit-learn-goal, 0) * (var(--kit-chart-height) - 52px));
-  border-block-start: 1.5px dashed var(--kit-learn-goal-line, #9a9a9a);
+  border-block-start: 1.5px dashed var(--kit-learn-goal-line, var(--color-icon-muted, #717171));
   pointer-events: none;
 }
 
@@ -535,7 +537,7 @@
 
 .kit-learn-legend::before {
   inline-size: 16px;
-  border-block-start: 1.5px dashed var(--kit-learn-goal-line, #9a9a9a);
+  border-block-start: 1.5px dashed var(--kit-learn-goal-line, var(--color-icon-muted, #717171));
   content: '';
 }
 
@@ -599,7 +601,7 @@
   inline-size: 24px;
   block-size: 24px;
   border-radius: var(--radius-tag, 6px);
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
   font-size: 13px;
   font-weight: var(--weight-extrabold, 800);
   font-variant-numeric: tabular-nums;
@@ -674,7 +676,7 @@ a.kit-learn-lesson:focus-visible {
 }
 
 /* 상태 원 20 — 24 칸 가운데. 남은 레슨의 테는 꾸밈이 아니라 자리 표시다(상태 이름은 낭독 글자로도 쓴다).
-   테 #949494는 흰 면 3.03:1 — 글자가 아닌 그래픽의 기준 3:1을 넘긴다 */
+   강한 선 토큰(--color-line-strong)은 라이트·다크 표면 모두 3:1 이상 — 글자가 아닌 그래픽의 기준을 넘긴다 */
 .kit-learn-state {
   display: grid;
   flex: none;
@@ -689,7 +691,7 @@ a.kit-learn-lesson:focus-visible {
   inline-size: 20px;
   block-size: 20px;
   border-radius: var(--radius-full, 999px);
-  box-shadow: inset 0 0 0 1.5px var(--kit-learn-mark-line, #949494);
+  box-shadow: inset 0 0 0 1.5px var(--kit-learn-mark-line, var(--color-line-strong, #858585));
   content: '';
 }
 
@@ -804,7 +806,7 @@ a.kit-learn-lesson:focus-visible {
   .kit-learn-streak:hover,
   .kit-learn-unit-head:hover,
   a.kit-learn-lesson:hover {
-    background: color-mix(in srgb, var(--color-surface, #fff), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
+    background: var(--color-surface-hover, #ebebeb);
   }
 
   .kit-learn-course:hover .kit-learn-course-name {

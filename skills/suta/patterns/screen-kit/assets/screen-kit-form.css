@@ -256,7 +256,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-control, 8px);
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
   color: var(--color-text, #1c1c1c);
   font: inherit;
   font-size: var(--text-body, 16px);
@@ -267,7 +267,7 @@
 /* 마우스를 올린 칸 — 고른 칸·잠긴 칸 규칙보다 앞에 두어 그 둘이 이긴다 */
 @media (hover: hover) and (pointer: fine) {
   .kit-slot:hover {
-    background: var(--kit-slot-hover, #e8e8e8);
+    background: var(--kit-slot-hover, var(--color-surface-hover, #ebebeb));
   }
 
   .kit-day:hover {
@@ -275,7 +275,7 @@
   }
 
   .kit-day:not(:disabled, [aria-pressed='true'], [aria-checked='true']):hover .kit-day-date {
-    background: var(--color-canvas, #f3f3f3);
+    background: var(--color-surface-hover, #ebebeb);
   }
 }
 
@@ -381,7 +381,7 @@
   --_pad: var(--kit-summary-padding, var(--space-6, 24px));
   padding: var(--_pad);
   border-radius: var(--kit-summary-radius, var(--radius-card, 12px));
-  background: var(--color-canvas, #f3f3f3);
+  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
 }
 
 .kit-summary-title {
@@ -421,7 +421,7 @@
   gap: var(--space-2, 8px) var(--space-4, 16px);
   margin: var(--space-6, 24px) 0 0;
   padding-block-start: var(--space-4, 16px);
-  border-block-start: 1px solid var(--kit-summary-line, #dcdcdc);
+  border-block-start: 1px solid var(--kit-summary-line, var(--color-line, #e6e6e6));
   font-size: var(--text-small, 14px);
 }
 

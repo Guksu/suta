@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { COLOR, FONT, GAP, LAYER, LEADING, LIMITS, RADIUS, RATIO, SCRIM, SHADOW, SPACE, STATE, TEXT, WEIGHT, contrastRatio, groupGapOk, isOnGrid, nearestSpace, toPx } from '@skills/layout-principles/assets/layoutTokens'
-import { oklchOf } from '@skills/layout-principles/assets/palette'
+import { COLOR, COLOR_DARK, FONT, GAP, LAYER, LEADING, LIMITS, RADIUS, RATIO, SCRIM, SHADOW, SPACE, STATE, TEXT, WEIGHT, contrastRatio, groupGapOk, isOnGrid, nearestSpace, toPx } from '@skills/layout-principles/assets/layoutTokens'
+import { contrastExact, oklchOf } from '@skills/layout-principles/assets/palette'
 
 // vitest는 demo/에서 돈다 — 정본 CSS를 파일로 읽어 TS 상수와 비교한다(두 벌이 어긋나면 검사기와 화면이 다른 척도를 쓴다)
 const css = readFileSync(resolve(process.cwd(), '../skills/suta/patterns/layout-principles/assets/layout-tokens.css'), 'utf8')
-const cssVar = (name: string) => css.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1].trim()
+const rootBlock = css.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
+const darkBlock = css.match(/\[data-theme="dark"\]\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
+const cssVarFrom = ({ block, name }: { block: string; name: string }) => block.match(new RegExp(`(?:^|\\n)\\s*${name}:\\s*([^;]+);`))?.[1].trim()
+const cssVar = (name: string) => cssVarFrom({ block: rootBlock, name })
+const darkCssVar = (name: string) => cssVarFrom({ block: darkBlock, name })
+const tokenName = (key: string) => `--color-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
 
 describe('layoutTokens — CSS 토큰과 TS 상수가 같은 값이다', () => {
   it('간격 척도 8단계가 CSS와 일치하고, 이름의 숫자 × 4 = px다', () => {
@@ -59,8 +64,10 @@ describe('layoutTokens — 글꼴과 무채색의 온도', () => {
     expect(mono.at(-1)).toBe('monospace')
   })
 
-  it('글자·선·면의 무채색은 순수 회색이다 — 잘 만든 앱 29곳 중 24곳(푸른 회색은 따뜻한 강조색 옆에서 차갑다)', () => {
-    for (const tone of [COLOR.text, COLOR.textSecondary, COLOR.textTertiary, COLOR.line, COLOR.canvas]) expect(oklchOf(tone).c).toBeLessThan(0.002)
+  it('글자·선·면의 무채색 기본값은 순수 회색이다 — 잘 만든 앱 29곳 중 24곳(푸른 회색은 따뜻한 강조색 옆에서 차갑다)', () => {
+    for (const tone of [COLOR.text, COLOR.textSecondary, COLOR.textTertiary, COLOR.line, COLOR.lineStrong, COLOR.iconMuted, COLOR.canvas, COLOR.surfaceSubtle, COLOR.surfaceHover]) {
+      expect(oklchOf(tone).c).toBeLessThan(0.002)
+    }
   })
 })
 
@@ -134,32 +141,96 @@ describe('layoutTokens — 판정 함수', () => {
   })
 })
 
-describe('layoutTokens — 색 역할 (P2 농도·P3 강조·P5 면)', () => {
-  it('색 역할이 CSS와 일치한다', () => {
-    const name = (key: string) => `--color-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
-    for (const [key, value] of Object.entries(COLOR)) expect(cssVar(name(key))).toBe(value)
+describe('layoutTokens — 색 역할 (v0.32.0 3-Layer · 4단 표면 · 4종 시맨틱 · 다크 기본)', () => {
+  it('라이트 색 역할과 다크 기본 색 역할이 CSS와 100% 일치한다', () => {
+    for (const [key, value] of Object.entries(COLOR)) {
+      expect(cssVar(tokenName(key)), `light ${key}`).toBe(value)
+    }
+    expect(darkBlock).toContain('color-scheme: dark;')
+    for (const [key, value] of Object.entries(COLOR_DARK)) {
+      expect(darkCssVar(tokenName(key)), `dark ${key}`).toBe(value)
+    }
   })
 
-  it('글자 색 3단계는 흰 면과 옅은 바탕 모두에서 4.5:1 이상이고, 단계가 눈에 띄게 다르다', () => {
-    for (const ground of [COLOR.surface, COLOR.canvas]) {
-      for (const text of [COLOR.text, COLOR.textSecondary, COLOR.textTertiary]) expect(contrastRatio(text, ground)).toBeGreaterThanOrEqual(4.5)
+  it('다크 표면 4단계는 canvas < surface < elevated < subtle 순서로 단조 증가한다', () => {
+    const levels = [COLOR_DARK.canvas, COLOR_DARK.surface, COLOR_DARK.surfaceElevated, COLOR_DARK.surfaceSubtle].map((hex) => oklchOf(hex).l)
+    for (let i = 1; i < levels.length; i += 1) {
+      expect(levels[i]).toBeGreaterThan(levels[i - 1])
+    }
+    // 라이트에서는 카드 안 서브틀 칸이 흰 면보다 살짝 가라앉는다
+    expect(oklchOf(COLOR.surfaceSubtle).l).toBeLessThan(oklchOf(COLOR.surface).l)
+  })
+
+  it('글자 색 3단계는 라이트·다크의 모든 표면에서 4.5:1 이상이고, 단계가 눈에 띄게 다르다', () => {
+    for (const ground of [COLOR.surface, COLOR.canvas, COLOR.surfaceSubtle, COLOR.surfaceElevated]) {
+      for (const text of [COLOR.text, COLOR.textSecondary, COLOR.textTertiary]) {
+        expect(contrastExact(text, ground), `light ${text} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+    for (const ground of [COLOR_DARK.surface, COLOR_DARK.canvas, COLOR_DARK.surfaceSubtle, COLOR_DARK.surfaceElevated]) {
+      for (const text of [COLOR_DARK.text, COLOR_DARK.textSecondary, COLOR_DARK.textTertiary]) {
+        expect(contrastExact(text, ground), `dark ${text} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+      }
     }
     expect(contrastRatio(COLOR.text, COLOR.surface)).toBeGreaterThan(contrastRatio(COLOR.textSecondary, COLOR.surface) * 1.5)
     expect(contrastRatio(COLOR.textSecondary, COLOR.surface)).toBeGreaterThan(contrastRatio(COLOR.textTertiary, COLOR.surface) * 1.2)
   })
 
-  it('상태 색은 글자로 써도 흰 면에서 4.5:1 이상이다', () => {
-    for (const state of [COLOR.danger, COLOR.success]) expect(contrastRatio(state, COLOR.surface)).toBeGreaterThanOrEqual(4.5)
-    expect(contrastRatio(COLOR.onAccent, COLOR.accent)).toBeGreaterThanOrEqual(4.5)
+  it('시맨틱 4종(info·success·warning·danger)은 OKLCH 명도가 균일하고 라이트·다크 모두 표면·soft·on-*에서 4.5:1 이상이다', () => {
+    const lightInks = [COLOR.info, COLOR.success, COLOR.warning, COLOR.danger]
+    const darkInks = [COLOR_DARK.info, COLOR_DARK.success, COLOR_DARK.warning, COLOR_DARK.danger]
+    // TDS 2025 균일 명도: 같은 역할이면 색상이 달라도 시각 무게(L) 편차가 0.02 안쪽
+    const lightL = lightInks.map((hex) => oklchOf(hex).l)
+    const darkL = darkInks.map((hex) => oklchOf(hex).l)
+    expect(Math.max(...lightL) - Math.min(...lightL)).toBeLessThan(0.02)
+    expect(Math.max(...darkL) - Math.min(...darkL)).toBeLessThan(0.02)
+
+    const lightSets = [
+      [COLOR.info, COLOR.infoSoft, COLOR.onInfo],
+      [COLOR.success, COLOR.successSoft, COLOR.onSuccess],
+      [COLOR.warning, COLOR.warningSoft, COLOR.onWarning],
+      [COLOR.danger, COLOR.dangerSoft, COLOR.onDanger],
+    ] as const
+    for (const [ink, soft, on] of lightSets) {
+      for (const g of [COLOR.surface, COLOR.canvas, COLOR.surfaceSubtle, soft]) expect(contrastExact(ink, g)).toBeGreaterThanOrEqual(4.5)
+      expect(contrastExact(on, ink)).toBeGreaterThanOrEqual(4.5)
+    }
+
+    const darkSets = [
+      [COLOR_DARK.info, COLOR_DARK.infoSoft, COLOR_DARK.onInfo],
+      [COLOR_DARK.success, COLOR_DARK.successSoft, COLOR_DARK.onSuccess],
+      [COLOR_DARK.warning, COLOR_DARK.warningSoft, COLOR_DARK.onWarning],
+      [COLOR_DARK.danger, COLOR_DARK.dangerSoft, COLOR_DARK.onDanger],
+    ] as const
+    for (const [ink, soft, on] of darkSets) {
+      for (const g of [COLOR_DARK.surface, COLOR_DARK.canvas, COLOR_DARK.surfaceSubtle, soft]) expect(contrastExact(ink, g)).toBeGreaterThanOrEqual(4.5)
+      expect(contrastExact(on, ink)).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(contrastExact(COLOR.onAccent, COLOR.accent)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastExact(COLOR_DARK.onAccent, COLOR_DARK.accent)).toBeGreaterThanOrEqual(4.5)
   })
 
-  it('등락 색(상승·하락)은 흰 면과 옅은 바탕에서 4.5:1 이상이고, 흰 글자를 얹어도(매수·매도 버튼) 4.5:1 이상이다', () => {
-    for (const tone of [COLOR.rise, COLOR.fall]) {
-      for (const ground of [COLOR.surface, COLOR.canvas]) expect(contrastRatio(tone, ground)).toBeGreaterThanOrEqual(4.5)
-      expect(contrastRatio(COLOR.onAccent, tone)).toBeGreaterThanOrEqual(4.5)
+  it('강한 선(--color-line-strong)과 보조 아이콘(--color-icon-muted)은 라이트·다크 모든 표면에서 3:1 이상이다 (WCAG 1.4.11)', () => {
+    for (const ground of [COLOR.surface, COLOR.canvas, COLOR.surfaceSubtle]) {
+      expect(contrastExact(COLOR.lineStrong, ground)).toBeGreaterThanOrEqual(3)
+      expect(contrastExact(COLOR.iconMuted, ground)).toBeGreaterThanOrEqual(3)
     }
-    // 오류 빨강과 다른 값이다 — 시세가 오른 것을 오류처럼 보이게 하지 않는다
+    for (const ground of [COLOR_DARK.surface, COLOR_DARK.canvas, COLOR_DARK.surfaceSubtle]) {
+      expect(contrastExact(COLOR_DARK.lineStrong, ground)).toBeGreaterThanOrEqual(3)
+      expect(contrastExact(COLOR_DARK.iconMuted, ground)).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('등락 색(상승·하락)은 라이트·다크 모든 표면에서 4.5:1 이상이고 오류 빨강과 다른 값이다', () => {
+    for (const tone of [COLOR.rise, COLOR.fall]) {
+      for (const ground of [COLOR.surface, COLOR.canvas, COLOR.surfaceSubtle]) expect(contrastExact(tone, ground)).toBeGreaterThanOrEqual(4.5)
+      expect(contrastExact(COLOR.onAccent, tone)).toBeGreaterThanOrEqual(4.5)
+    }
+    for (const tone of [COLOR_DARK.rise, COLOR_DARK.fall]) {
+      for (const ground of [COLOR_DARK.surface, COLOR_DARK.canvas, COLOR_DARK.surfaceSubtle]) expect(contrastExact(tone, ground)).toBeGreaterThanOrEqual(4.5)
+    }
     expect(COLOR.rise).not.toBe(COLOR.danger)
+    expect(COLOR_DARK.rise).not.toBe(COLOR_DARK.danger)
   })
 
   it('보상 색(금·은·동)은 두 톤이다 — 원판 위 같은 계열 잉크가 4.5:1 이상이고, 원판 없는 선 아이콘에 쓰는 잉크는 흰 면·옅은 바탕에서 4.5:1 이상이다', () => {
@@ -242,7 +313,7 @@ describe('layoutTokens — 상호작용 상태 한 벌', () => {
     expect(cssVar('--focus-ring-color')).toBe('var(--color-accent)')
     expect(cssVar('--focus-ring-color-inverse')).toBe('var(--color-on-accent)')
     expect(cssVar('--hover-mix')).toBe(`${STATE.hoverMixPercent}%`)
-    expect(cssVar('--disabled-surface')).toBe('var(--color-canvas)')
+    expect(cssVar('--disabled-surface')).toBe('var(--color-surface-subtle)')
     expect(cssVar('--disabled-text')).toBe('var(--color-text-tertiary)')
   })
 
@@ -252,11 +323,14 @@ describe('layoutTokens — 상호작용 상태 한 벌', () => {
   })
 
   it('잠긴 글자는 잠긴 면 위에서 4.5:1 이상이다 — 흐리게(불투명도) 하지 않고 색을 바꾸는 이유', () => {
-    expect(contrastRatio(COLOR.textTertiary, COLOR.canvas)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastExact(COLOR.textTertiary, COLOR.surfaceSubtle)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastExact(COLOR_DARK.textTertiary, COLOR_DARK.surfaceSubtle)).toBeGreaterThanOrEqual(4.5)
   })
 
-  it('기본 링 색(강조색 = 거의 검정)은 흰 면·옅은 바탕에서 3:1 이상이다(WCAG 1.4.11)', () => {
+  it('기본 링 색(강조색)은 라이트·다크의 표면과 바탕에서 3:1 이상이다(WCAG 1.4.11)', () => {
     expect(contrastRatio(COLOR.accent, COLOR.surface)).toBeGreaterThanOrEqual(3)
     expect(contrastRatio(COLOR.accent, COLOR.canvas)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(COLOR_DARK.accent, COLOR_DARK.surface)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(COLOR_DARK.accent, COLOR_DARK.canvas)).toBeGreaterThanOrEqual(3)
   })
 })
