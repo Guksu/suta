@@ -53,6 +53,9 @@ const COPY = defineCopy({
     controlsLabel: '보기 옵션',
     toneLabel: '비주얼 톤',
     toneRecommended: '화면별 추천 톤',
+    themeLabel: '화면 밝기',
+    themeLight: '라이트',
+    themeDark: '다크',
     homeWidth: '홈·메뉴 목록 틀',
     ordersWidth: '주문 내역 틀',
     formWidth: '예약 폼 틀',
@@ -123,6 +126,9 @@ const COPY = defineCopy({
     controlsLabel: 'View options',
     toneLabel: 'Visual tone',
     toneRecommended: 'Recommended per screen',
+    themeLabel: 'Appearance',
+    themeLight: 'Light',
+    themeDark: 'Dark',
     homeWidth: 'Home and menu frame',
     ordersWidth: 'Orders frame',
     formWidth: 'Booking form frame',
@@ -413,6 +419,7 @@ export const ScreenKitDemo = () => {
   const lang = useDemoLang()
   const t = COPY[lang]
   const [toneMode, setToneMode] = useState<ToneMode>('recommended')
+  const [surfaceTheme, setSurfaceTheme] = useState<'light' | 'dark'>('light')
   const [homeWidth, setHomeWidth] = useState<FrameWidth>('phone')
   const [ordersWidth, setOrdersWidth] = useState<FrameWidth>('phone')
   const [formWidth, setFormWidth] = useState<FrameWidth>('wide')
@@ -460,18 +467,29 @@ export const ScreenKitDemo = () => {
           >
             {t.toneRecommended}
           </button>
-          {PRESET_IDS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              className="skd-tone-btn"
-              aria-pressed={toneMode === id}
-              onClick={() => setToneMode(id)}
-            >
-              <span className="skd-tone-dot" style={{ background: TONE_PRESETS[id].tokens['--color-accent'] }} aria-hidden="true" />
-              {TONE_PRESETS[id].label[lang]}
-            </button>
-          ))}
+          {PRESET_IDS.map((id) => {
+            const swatch = surfaceTheme === 'dark' ? TONE_PRESETS[id].darkTokens['--color-accent'] : TONE_PRESETS[id].tokens['--color-accent']
+            return (
+              <button
+                key={id}
+                type="button"
+                className="skd-tone-btn"
+                aria-pressed={toneMode === id}
+                onClick={() => setToneMode(id)}
+              >
+                <span className="skd-tone-dot" style={{ background: swatch }} aria-hidden="true" />
+                {TONE_PRESETS[id].label[lang]}
+              </button>
+            )
+          })}
+          <span className="skd-tone-divider" aria-hidden="true" />
+          <span className="skd-tone-label">{t.themeLabel}</span>
+          <button type="button" className="skd-tone-btn" aria-pressed={surfaceTheme === 'light'} onClick={() => setSurfaceTheme('light')}>
+            {t.themeLight}
+          </button>
+          <button type="button" className="skd-tone-btn" aria-pressed={surfaceTheme === 'dark'} onClick={() => setSurfaceTheme('dark')}>
+            {t.themeDark}
+          </button>
         </div>
 
         {widthControl({ legend: t.homeWidth, name: 'skd-home-width', value: homeWidth, onChange: setHomeWidth })}
@@ -490,6 +508,7 @@ export const ScreenKitDemo = () => {
         <p className="controls-note">{t.note}</p>
       </section>
 
+      <div className="skd-frames" data-theme={surfaceTheme === 'dark' ? 'dark' : undefined}>
       <figure className="skd-figure">
         <figcaption>
           {t.homeCaption}
@@ -619,6 +638,7 @@ export const ScreenKitDemo = () => {
           <PostScreen />
         </div>
       </figure>
+      </div>
     </div>
   )
 }

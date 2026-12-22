@@ -10,6 +10,7 @@
 
 export type TonePresetId = 'warm-everyday' | 'clean-product' | 'editorial-calm' | 'crisp-commerce'
 export type ScreenDomainKind = 'everyday' | 'product' | 'editorial' | 'commerce'
+export type ToneTheme = 'light' | 'dark' | 'both'
 
 export type TonePresetTokens = {
   '--color-surface': string
@@ -24,11 +25,20 @@ export type TonePresetTokens = {
   '--color-accent-soft': string
 }
 
+/** 다크 모드에서는 올라온 면(surface)이 바탕(canvas)보다 밝고, 오류·완료·잠김 색도 어두운 면 위 4.5:1 이상으로 다시 맞춘다 */
+export type ToneDarkTokens = TonePresetTokens & {
+  '--color-danger': string
+  '--color-success': string
+  '--disabled-surface': string
+  '--disabled-text': string
+}
+
 export type TonePreset = {
   id: TonePresetId
   label: { ko: string; en: string }
   fit: { ko: string; en: string }
   tokens: TonePresetTokens
+  darkTokens: ToneDarkTokens
 }
 
 export const TONE_PRESETS: Record<TonePresetId, TonePreset> = {
@@ -51,6 +61,22 @@ export const TONE_PRESETS: Record<TonePresetId, TonePreset> = {
       '--color-accent-text': '#007045',
       '--color-accent-soft': '#e6f3ee',
     },
+    darkTokens: {
+      '--color-surface': '#1e1c19',
+      '--color-canvas': '#141311',
+      '--color-line': '#302c26',
+      '--color-text': '#f2efe9',
+      '--color-text-secondary': '#bab3a7',
+      '--color-text-tertiary': '#979084',
+      '--color-accent': '#3fc68d',
+      '--color-on-accent': '#0d1a14',
+      '--color-accent-text': '#4fd49b',
+      '--color-accent-soft': '#162921',
+      '--color-danger': '#f27474',
+      '--color-success': '#4fd49b',
+      '--disabled-surface': '#26231f',
+      '--disabled-text': '#968f83',
+    },
   },
   'clean-product': {
     id: 'clean-product',
@@ -70,6 +96,22 @@ export const TONE_PRESETS: Record<TonePresetId, TonePreset> = {
       '--color-on-accent': '#ffffff',
       '--color-accent-text': '#1b5fd4',
       '--color-accent-soft': '#e8effb',
+    },
+    darkTokens: {
+      '--color-surface': '#1a1d24',
+      '--color-canvas': '#111317',
+      '--color-line': '#2b303b',
+      '--color-text': '#eef1f6',
+      '--color-text-secondary': '#b0b8c5',
+      '--color-text-tertiary': '#8f98a8',
+      '--color-accent': '#689eff',
+      '--color-on-accent': '#0b1324',
+      '--color-accent-text': '#7eadff',
+      '--color-accent-soft': '#17233a',
+      '--color-danger': '#f27474',
+      '--color-success': '#4cc88e',
+      '--disabled-surface': '#232730',
+      '--disabled-text': '#929bab',
     },
   },
   'editorial-calm': {
@@ -91,6 +133,22 @@ export const TONE_PRESETS: Record<TonePresetId, TonePreset> = {
       '--color-accent-text': '#006fbc',
       '--color-accent-soft': '#eaf4fc',
     },
+    darkTokens: {
+      '--color-surface': '#191e24',
+      '--color-canvas': '#111418',
+      '--color-line': '#2a313c',
+      '--color-text': '#eef2f6',
+      '--color-text-secondary': '#aeb8c4',
+      '--color-text-tertiary': '#8d98a6',
+      '--color-accent': '#54b2f5',
+      '--color-on-accent': '#091622',
+      '--color-accent-text': '#6ec0fa',
+      '--color-accent-soft': '#152736',
+      '--color-danger': '#f27474',
+      '--color-success': '#4cc88e',
+      '--disabled-surface': '#222830',
+      '--disabled-text': '#909ba9',
+    },
   },
   'crisp-commerce': {
     id: 'crisp-commerce',
@@ -111,6 +169,22 @@ export const TONE_PRESETS: Record<TonePresetId, TonePreset> = {
       '--color-accent-text': '#1c1c1c',
       '--color-accent-soft': '#ebebeb',
     },
+    darkTokens: {
+      '--color-surface': '#1c1c1c',
+      '--color-canvas': '#121212',
+      '--color-line': '#2e2e2e',
+      '--color-text': '#f2f2f2',
+      '--color-text-secondary': '#b5b5b5',
+      '--color-text-tertiary': '#949494',
+      '--color-accent': '#f0f0f0',
+      '--color-on-accent': '#141414',
+      '--color-accent-text': '#f0f0f0',
+      '--color-accent-soft': '#292929',
+      '--color-danger': '#f27474',
+      '--color-success': '#4cc88e',
+      '--disabled-surface': '#242424',
+      '--disabled-text': '#949494',
+    },
   },
 }
 
@@ -122,9 +196,22 @@ export const pickTonePreset = ({ kind, hasPhotos = false }: { kind: ScreenDomain
   return TONE_PRESETS['warm-everyday']
 }
 
-/** 프리셋 하나를 복사해 바로 쓸 수 있는 :root CSS 블록으로 낸다 */
+const renderRows = (tokens: Record<string, string>) =>
+  Object.entries(tokens)
+    .map(([key, value]) => `  ${key}: ${value};`)
+    .join('\n')
+
+/** 프리셋 하나를 복사해 바로 쓸 수 있는 :root CSS 블록으로 낸다(라이트 기본) */
 export const formatPresetCss = (id: TonePresetId) => {
   const preset = TONE_PRESETS[id]
-  const rows = Object.entries(preset.tokens).map(([key, value]) => `  ${key}: ${value};`)
-  return `/* suta 톤 프리셋: ${preset.label.ko} (${preset.id}) */\n:root {\n${rows.join('\n')}\n}\n`
+  return `/* suta 톤 프리셋: ${preset.label.ko} (${preset.id}) */\n:root {\n${renderRows(preset.tokens)}\n}\n`
+}
+
+/** 프리셋 하나를 light · dark · both(라이트+다크) CSS 블록으로 낸다 */
+export const formatPresetBlock = ({ id, theme = 'light' }: { id: TonePresetId; theme?: ToneTheme }) => {
+  if (theme === 'light') return formatPresetCss(id)
+  const preset = TONE_PRESETS[id]
+  const darkBlock = `/* suta 톤 프리셋(다크): ${preset.label.ko} (${preset.id}) */\n:root[data-theme="dark"] {\n  color-scheme: dark;\n${renderRows(preset.darkTokens)}\n}\n`
+  if (theme === 'dark') return darkBlock
+  return `${formatPresetCss(id)}\n${darkBlock}`
 }

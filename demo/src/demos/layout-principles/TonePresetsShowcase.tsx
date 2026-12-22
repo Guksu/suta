@@ -10,8 +10,11 @@ const TIME_SLOTS = ['12:00', '12:30', '13:00', '13:30'] as const
 const COPY = defineCopy({
   ko: {
     title: '편안한 비주얼 톤 프리셋 4종',
-    subtitle: '브랜드색이 없을 때 무조건 흑백에 갇히지 않고, 사진 유무와 화면 성격에 맞는 검증된 톤으로 온기와 위계를 잡습니다.',
+    subtitle: '브랜드색이 없을 때 무조건 흑백에 갇히지 않고, 사진 유무와 화면 성격에 맞는 검증된 톤으로 라이트·다크 온기와 위계를 잡습니다.',
     pickerLabel: '톤 프리셋 선택',
+    themeLabel: '화면 밝기',
+    light: '라이트',
+    dark: '다크',
     asIsLabel: 'AS-IS · 사진 없는 화면에 흑백 강제 (crisp-commerce)',
     toBeLabel: (label: string) => `TO-BE · 편안한 톤 프리셋 (${label})`,
     shopName: '성수동 골목 국수집',
@@ -28,8 +31,11 @@ const COPY = defineCopy({
   },
   en: {
     title: 'Four comfort-first visual tone presets',
-    subtitle: 'When no brand color is given, pick a verified tone matched to the screen domain instead of forcing sterile monochrome.',
+    subtitle: 'When no brand color is given, pick a verified tone matched to the screen domain in both light and dark themes instead of forcing sterile monochrome.',
     pickerLabel: 'Choose tone preset',
+    themeLabel: 'Appearance',
+    light: 'Light',
+    dark: 'Dark',
     asIsLabel: 'AS-IS · Monochrome forced on photo-free screen (crisp-commerce)',
     toBeLabel: (label: string) => `TO-BE · Comfort tone preset (${label})`,
     shopName: 'Seongsu Alley Noodles',
@@ -48,12 +54,14 @@ const COPY = defineCopy({
 
 const BookingPreview = ({
   tone,
+  theme,
   seatIndex,
   timeIndex,
   onSelectSeat,
   onSelectTime,
 }: {
   tone: TonePresetId
+  theme: 'light' | 'dark'
   seatIndex: number
   timeIndex: number
   onSelectSeat: (index: number) => void
@@ -63,7 +71,7 @@ const BookingPreview = ({
   const t = COPY[lang]
 
   return (
-    <div className="tp-card-stage" data-suta-tone={tone}>
+    <div className="tp-card-stage" data-suta-tone={tone} data-theme={theme === 'dark' ? 'dark' : undefined}>
       <div className="tp-surface">
         <div className="tp-header">
           <div>
@@ -121,6 +129,7 @@ export const TonePresetsShowcase = () => {
   const lang = useDemoLang()
   const t = COPY[lang]
   const [selected, setSelected] = useState<TonePresetId>('warm-everyday')
+  const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [seatIndex, setSeatIndex] = useState(0)
   const [timeIndex, setTimeIndex] = useState(1)
   const activePreset = TONE_PRESETS[selected]
@@ -132,30 +141,41 @@ export const TonePresetsShowcase = () => {
         <p>{t.subtitle}</p>
       </div>
 
-      <div className="tp-preset-bar" role="group" aria-label={t.pickerLabel}>
-        {PRESET_IDS.map((id) => {
-          const preset = TONE_PRESETS[id]
-          return (
-            <button
-              key={id}
-              type="button"
-              className="tp-preset-btn"
-              aria-pressed={selected === id}
-              onClick={() => setSelected(id)}
-            >
-              <span
-                className="tp-swatch"
-                style={{ background: preset.tokens['--color-accent'] }}
-                aria-hidden="true"
-              />
-              <span>{preset.label[lang]}</span>
-            </button>
-          )
-        })}
+      <div className="tp-controls-row">
+        <div className="tp-preset-bar" role="group" aria-label={t.pickerLabel}>
+          {PRESET_IDS.map((id) => {
+            const preset = TONE_PRESETS[id]
+            const swatch = theme === 'dark' ? preset.darkTokens['--color-accent'] : preset.tokens['--color-accent']
+            return (
+              <button
+                key={id}
+                type="button"
+                className="tp-preset-btn"
+                aria-pressed={selected === id}
+                onClick={() => setSelected(id)}
+              >
+                <span className="tp-swatch" style={{ background: swatch }} aria-hidden="true" />
+                <span>{preset.label[lang]}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="tp-theme-bar" role="group" aria-label={t.themeLabel}>
+          <button type="button" className="tp-preset-btn" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>
+            {t.light}
+          </button>
+          <button type="button" className="tp-preset-btn" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>
+            {t.dark}
+          </button>
+        </div>
       </div>
 
       <p className="tp-fit-note">
-        <code>data-suta-tone="{activePreset.id}"</code> — {activePreset.fit[lang]}
+        <code>
+          data-suta-tone="{activePreset.id}"{theme === 'dark' ? ' data-theme="dark"' : ''}
+        </code>{' '}
+        — {activePreset.fit[lang]}
       </p>
 
       <div className="tp-compare-grid">
@@ -163,6 +183,7 @@ export const TonePresetsShowcase = () => {
           <p className="tp-col-label">{t.asIsLabel}</p>
           <BookingPreview
             tone="crisp-commerce"
+            theme={theme}
             seatIndex={seatIndex}
             timeIndex={timeIndex}
             onSelectSeat={setSeatIndex}
@@ -175,6 +196,7 @@ export const TonePresetsShowcase = () => {
           </p>
           <BookingPreview
             tone={selected}
+            theme={theme}
             seatIndex={seatIndex}
             timeIndex={timeIndex}
             onSelectSeat={setSeatIndex}

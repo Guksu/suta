@@ -14,11 +14,11 @@
  */
 import { buildPalette, cvdPairCheck, formatCss } from '../patterns/layout-principles/assets/palette.ts'
 import { COLOR } from '../patterns/layout-principles/assets/layoutTokens.ts'
-import { TONE_PRESETS, formatPresetCss } from '../patterns/layout-principles/assets/tonePresets.ts'
+import { TONE_PRESETS, formatPresetBlock } from '../patterns/layout-principles/assets/tonePresets.ts'
 
 const args = process.argv.slice(2)
 
-// --preset <이름>: 편안한 디자인 비주얼 톤 프리셋 4종 중 하나의 :root 블록을 출력한다
+// --preset <이름> [--dark|--both]: 편안한 디자인 비주얼 톤 프리셋 4종 중 하나의 CSS 블록을 출력한다
 if (args.includes('--presets')) {
   for (const preset of Object.values(TONE_PRESETS)) {
     console.log(`${preset.id} — ${preset.label.ko}: ${preset.fit.ko}`)
@@ -32,8 +32,9 @@ if (presetIdx >= 0) {
     console.error(`사용 가능한 프리셋: ${Object.keys(TONE_PRESETS).join(', ')}`)
     process.exit(2)
   }
+  const theme = args.includes('--both') ? 'both' : args.includes('--dark') ? 'dark' : 'light'
   if (args.includes('--json')) console.log(JSON.stringify(TONE_PRESETS[id], null, 2))
-  else process.stdout.write(formatPresetCss(id))
+  else process.stdout.write(formatPresetBlock({ id, theme }))
   process.exit(0)
 }
 

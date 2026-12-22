@@ -42,7 +42,7 @@
   --kit-search-height: 36px;
   --kit-search-radius: var(--radius-control, 8px);
   --kit-search-bg: var(--color-surface, #fff);
-  --kit-search-line: inset 0 0 0 1px var(--kit-desk-line-strong, #d4d4d4);
+  --kit-search-line: inset 0 0 0 1px var(--kit-desk-line-strong, var(--color-line, #d4d4d4));
   --kit-search-padding: var(--space-3, 12px);
   position: relative;
   font-size: var(--text-small, 14px);
@@ -82,7 +82,7 @@
   gap: 2px;
   padding: var(--space-4, 16px) var(--space-3, 12px);
   border-inline-end: 1px solid var(--color-line, #e6e6e6);
-  background: var(--kit-desk-nav-bg, #fafafa);
+  background: var(--kit-desk-nav-bg, var(--color-canvas, #fafafa));
 }
 
 /* 작업 공간 이름 — 지어낸 로고 칸 없이 이름만(15/800) */
@@ -129,7 +129,7 @@
 }
 
 .kit-desk-nav-item[aria-current='page'] {
-  background: var(--kit-desk-nav-current, #ececec);
+  background: var(--kit-desk-nav-current, color-mix(in srgb, var(--color-text, #1c1c1c) 8%, var(--color-canvas, #fafafa)));
   color: var(--color-text, #1c1c1c);
   font-weight: var(--weight-bold, 700);
 }
@@ -590,7 +590,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   min-inline-size: 88px;
   min-block-size: 28px;
   padding: 0 var(--space-1, 4px) 0 var(--space-3, 12px);
-  border: 1px solid var(--kit-desk-line-strong, #d4d4d4);
+  border: 1px solid var(--kit-desk-line-strong, var(--color-line, #d4d4d4));
   border-radius: var(--radius-control, 8px);
   background: var(--color-surface, #fff);
   color: var(--color-text, #1c1c1c);
@@ -822,7 +822,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   align-items: center;
   gap: var(--space-1, 4px);
   min-block-size: 40px;
-  border-block-end: 1px solid var(--kit-desk-line-strong, #d4d4d4);
+  border-block-end: 1px solid var(--kit-desk-line-strong, var(--color-line, #d4d4d4));
 }
 
 .kit-desk-group-title {
@@ -1404,7 +1404,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
 @media (hover: hover) and (pointer: fine) {
   .kit-desk-table tbody tr:hover > td,
   .kit-desk-task:hover {
-    background: var(--kit-desk-row-hover, #f7f7f7);
+    background: var(--kit-desk-row-hover, color-mix(in srgb, var(--color-surface, #fff), var(--color-text, #1c1c1c) 4%));
   }
 
   :is(.kit-desk-nav-item, .kit-desk-text-button, .kit-desk-icon, .kit-desk-page, .kit-desk-toggle, .kit-desk-sorts button):hover:not([aria-current='page'], :disabled) {

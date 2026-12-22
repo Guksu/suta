@@ -44,6 +44,18 @@
   margin-inline-end: var(--space-1);
 }
 
+.skd-tone-divider {
+  inline-size: 1px;
+  block-size: 24px;
+  background: var(--border);
+  margin-inline: var(--space-1);
+}
+
+.skd-frames {
+  display: grid;
+  gap: var(--space-8);
+}
+
 .skd-tone-btn {
   display: inline-flex;
   align-items: center;

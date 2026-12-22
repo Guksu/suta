@@ -21,7 +21,18 @@
 | `editorial-calm` (차분한 읽기 · 학습) | 기사 · 리뷰 · 문서 · 어학 학습 · 코스처럼 오래 읽고 집중하는 화면 | `#f5f7f9` · `#ffffff` · `#191d23` | `#0078c8` (맑은 앱 블루) · `#eaf4fc` | AI 티 없는 산뜻한 블루와 연한 선택 면(`#eaf4fc`)으로 가볍고 집중하기 좋다 |
 | `crisp-commerce` (사진이 주인공) | 음식 주문 · 커머스 · 숙소 · 갤러리처럼 **실제 사진이 화면의 색을 채우는** 화면 | `#f3f3f3` · `#ffffff` · `#1c1c1c` | `#1c1c1c` (거의 검정) · `#ebebeb` | UI가 한 발 물러나 사진과 할인 색을 주인공으로 세운다 |
 
-> 모든 프리셋은 글자 3단계(`text`·`secondary`·`tertiary`)가 `surface`·`canvas` 모두에서 명암비 4.5:1 이상이며, 강조색 위 흰 글자와 선택 바탕 위 강조 글자도 4.5:1 이상을 통과한다.
+> 모든 프리셋은 라이트·다크 모두 글자 3단계(`text`·`secondary`·`tertiary`)가 `surface`·`canvas`에서 명암비 4.5:1 이상이며, 강조색 짝·선택 바탕·오류/완료·잠김 색까지 4.5:1 이상을 통과한다.
+
+### 다크 모드 (`data-theme="dark"`)
+
+다크 모드가 필요할 때 순수 검정(`#000000`) + 형광 보라 글로우로 가지 않는다. 올라온 면(`--color-surface`)이 바탕(`--color-canvas`)보다 살짝 밝고, 강조색은 어두운 면 위에서 맑게 읽히는 밝은 톤 + 어두운 글자(`--color-on-accent`) 짝을 쓴다. CLI: `node <스킬 폴더>/scripts/palette.mjs --preset <이름> --dark` (라이트+다크 한꺼번에는 `--both`).
+
+| 프리셋 (`data-theme="dark"`) | 바탕 · 면 · 글자 | 강조색 · 선택 바탕 |
+|---|---|---|
+| `warm-everyday` | `#141311` · `#1e1c19` · `#f2efe9` | `#3fc68d` (맑은 보태니컬 민트) · `#162921` |
+| `clean-product` | `#111317` · `#1a1d24` · `#eef1f6` | `#689eff` (맑은 코발트 스카이) · `#17233a` |
+| `editorial-calm` | `#111418` · `#191e24` · `#eef2f6` | `#54b2f5` (맑은 앱 블루) · `#152736` |
+| `crisp-commerce` | `#121212` · `#1c1c1c` · `#f2f2f2` | `#f0f0f0` (오프화이트) · `#292929` |
 
 ## 3. 적용 방법
 
@@ -30,10 +41,13 @@
 @import './tone-presets.css';
 ```
 
-루트나 화면 틀에 속성 하나만 붙인다.
+루트나 화면 틀에 `data-suta-tone`을 붙인다. 다크 모드는 같은 요소나 조상(`html`)에 `data-theme="dark"`를 붙이면 자동으로 전환된다(`theme-toggle` 패턴과 그대로 맞물린다).
 
 ```html
+<!-- 라이트 -->
 <main class="kit-screen" data-suta-tone="warm-everyday">…</main>
+<!-- 다크 -->
+<main class="kit-screen" data-suta-tone="editorial-calm" data-theme="dark">…</main>
 ```
 
 ## 4. 편안한 인상을 지키는 5가지 감각
