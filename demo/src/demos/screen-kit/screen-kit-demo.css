@@ -243,8 +243,9 @@
   --skd-wide: min(1280px, calc(100vw - 256px - var(--space-8)));
 }
 
-/* 학습 홈의 넓은 틀 — 본문 | 360 두 열이 실제 데스크톱 폭(1280)에서 보이게 */
-.skd-frame[data-width='wide'][data-learn] {
+/* 학습 홈·랜딩의 넓은 틀 — 실제 데스크톱 폭(1280)에서 보이게 */
+.skd-frame[data-width='wide'][data-learn],
+.skd-frame[data-width='wide'][data-landing] {
   --skd-wide: min(1280px, calc(100vw - 256px - var(--space-8)));
 }
 
@@ -351,6 +352,300 @@
   .skd-jobs-body {
     padding-block-start: var(--space-8);
   }
+}
+
+/* ---------------- 랜딩(성수면옥 정기배송·단체 주문) 데모 전용 시각물 ----------------
+ * 안쪽은 비상호작용 그림(role="img")이고, 색은 모두 --color-* 토큰만 써서 4종 톤·다크 모드와 함께 바뀐다 */
+.skd-land-win {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+  overflow: hidden;
+  text-align: start;
+}
+
+.skd-land-win-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-line);
+  background: var(--color-canvas);
+}
+
+.skd-land-win-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.skd-land-win-dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-text) 20%, transparent);
+}
+
+.skd-land-win-title {
+  margin-inline-end: auto;
+  color: var(--color-text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+}
+
+.skd-land-win-body {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+}
+
+.skd-land-win-side {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  padding: var(--space-3);
+  border-inline-end: 1px solid var(--color-line);
+  background: var(--color-canvas);
+}
+
+.skd-land-win-nav {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--color-text-secondary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+
+.skd-land-win-nav[data-active='true'] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  font-weight: var(--weight-semibold);
+}
+
+.skd-land-win-main {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  padding: var(--space-4);
+}
+
+.skd-land-win-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block: var(--space-2);
+  border-block: 1px solid var(--color-line);
+}
+
+.skd-land-win-stat {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline: var(--space-3);
+}
+
+.skd-land-win-stat:first-child {
+  padding-inline-start: 0;
+}
+
+.skd-land-win-stat + .skd-land-win-stat {
+  border-inline-start: 1px solid var(--color-line);
+}
+
+.skd-land-win-stat-label {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+
+.skd-land-win-stat-value {
+  color: var(--color-text);
+  font-size: var(--text-name);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.skd-land-win-table {
+  display: grid;
+  border-block-start: 1px solid var(--color-line);
+}
+
+.skd-land-win-thead,
+.skd-land-win-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.45fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--color-line);
+}
+
+.skd-land-win-thead {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.skd-land-win-row {
+  font-size: var(--text-caption);
+  line-height: var(--leading-body);
+}
+
+.skd-land-win-row[data-selected='true'] {
+  background: var(--color-accent-soft);
+}
+
+.skd-land-win-who {
+  min-inline-size: 0;
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
+.skd-land-win-menu {
+  min-inline-size: 0;
+  color: var(--color-text-secondary);
+}
+
+.skd-land-win-slot {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.skd-land-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-tag);
+  background: var(--color-canvas);
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.skd-land-badge[data-tone='accent'] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.skd-land-badge[data-tone='success'] {
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  color: var(--color-success);
+}
+
+.skd-land-badge[data-tone='muted'] {
+  background: var(--color-canvas);
+  color: var(--color-text-tertiary);
+}
+
+/* 720px 미만 모바일 전용 한 열 요약 */
+.skd-land-mobile {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+  text-align: start;
+}
+
+.skd-land-mobile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.skd-land-mobile-list {
+  display: grid;
+  border-block-start: 1px solid var(--color-line);
+}
+
+.skd-land-mobile-row {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border-block-end: 1px solid var(--color-line);
+}
+
+.skd-land-mobile-row[data-selected='true'] {
+  background: var(--color-accent-soft);
+}
+
+.skd-land-mobile-top,
+.skd-land-mobile-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-caption);
+}
+
+.skd-land-mobile-sub {
+  color: var(--color-text-secondary);
+}
+
+/* 기능 교차 구역의 미니 프리뷰 */
+.skd-land-mini {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+  text-align: start;
+}
+
+.skd-land-mini-head,
+.skd-land-mini-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.skd-land-mini-title {
+  color: var(--color-text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+}
+
+.skd-land-mini-sub {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-caption);
+}
+
+.skd-land-mini-rows {
+  display: grid;
+  border-block-start: 1px solid var(--color-line);
+}
+
+.skd-land-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--color-line);
+}
+
+.skd-land-mini-copy {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.skd-land-mini-day {
+  color: var(--color-text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+}
+
+.skd-land-mini-dish {
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption);
 }
 
 @media (prefers-reduced-motion: reduce) {

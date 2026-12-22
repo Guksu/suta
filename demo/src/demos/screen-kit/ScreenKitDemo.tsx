@@ -17,6 +17,7 @@ import { LearnScreen } from './LearnScreen'
 import { CourseScreen } from './CourseScreen'
 import { CommunityScreen } from './CommunityScreen'
 import { PostScreen } from './PostScreen'
+import { LandingScreen } from './LandingScreen'
 import './screen-kit-demo.css'
 
 /* ---------------- 데이터 — 언어와 무관한 값(사진·가격·분류·칸 번호)은 밖에, 보이는 문구는 COPY 두 벌에 ---------------- */
@@ -69,8 +70,9 @@ const COPY = defineCopy({
     courseWidth: '코스 상세 틀',
     communityWidth: '커뮤니티 목록 틀',
     postWidth: '글 상세 틀',
+    landingWidth: '랜딩(서비스 소개) 틀',
     widths: { phone: '휴대폰 390', wide: '넓게' },
-    note: '여섯 화면 모두 이 패턴의 CSS만으로 그렸습니다(스위치는 switch, 수량은 quantity-stepper, 하단 탭 바는 bottom-nav 패턴). 앱 화면(홈·주문 내역·상세·설정·대시보드)은 승인된 꼴입니다 — 굵은 글자 단계, 채운 칩, 둥근 사진, 회색 바탕 위 흰 카드, 상태는 점이 아니라 채운 칩과 큰 글자. 분류 줄의 칸은 그 분류에서 가장 많이 팔린 메뉴의 사진이고, 사진이 없는 음료 칸만 회색 원 + 선 아이콘입니다. 목록에서 사진이 없는 메뉴(김치만두·유자차)는 회색 칸 + 선 아이콘입니다 — 격자인지 행 목록인지는 가게 전체 메뉴로 한 번 정해, 만두·음료를 골라도 격자 그대로입니다. 아래 세 화면(고객 관리·내 작업·채용 공고)은 데스크톱 업무 도구 부품입니다 — 강조색은 거의 검정 그대로, 색 대신 밀도·정렬·글자 위계로 가르고, 빨강은 화면마다 한 자리(탈퇴 요청·N일 지남·D-3 이하)에만 씁니다. 틀 폭을 바꾸면 격자 열·입력칸·표가 창이 아니라 틀의 폭을 따라 바뀝니다(컨테이너 쿼리). 대시보드를 넓게 두면 사이트 머리와 두 열 판, 휴대폰 틀이면 표가 행마다 "메뉴 + 금액 / 나머지 한 줄" 목록이 됩니다. 마지막 네 화면(학습 홈·코스 상세·커뮤니티 목록·글 상세)은 학습·커뮤니티 부품입니다 — 강조색으로 채우는 덩어리는 이어서 하기 카드 하나, 연속 기록 불꽃은 동 보상 색, 아바타는 받은 사진이 없어 회색 원 + 사람 선 아이콘, 빨강은 내가 누른 공감에만 씁니다. 강의 표지와 글 사진은 받은 것만 두고, 없으면 자리를 두지 않습니다.',
+    note: '열네 화면 모두 이 패턴의 CSS만으로 그렸습니다(스위치는 switch, 수량은 quantity-stepper, 하단 탭 바는 bottom-nav 패턴). 앱 화면(홈·주문 내역·상세·설정·대시보드)은 승인된 꼴입니다 — 굵은 글자 단계, 채운 칩, 둥근 사진, 회색 바탕 위 흰 카드, 상태는 점이 아니라 채운 칩과 큰 글자. 분류 줄의 칸은 그 분류에서 가장 많이 팔린 메뉴의 사진이고, 사진이 없는 음료 칸만 회색 원 + 선 아이콘입니다. 목록에서 사진이 없는 메뉴(김치만두·유자차)는 회색 칸 + 선 아이콘입니다 — 격자인지 행 목록인지는 가게 전체 메뉴로 한 번 정해, 만두·음료를 골라도 격자 그대로입니다. 아래 세 화면(고객 관리·내 작업·채용 공고)은 데스크톱 업무 도구 부품입니다 — 강조색은 거의 검정 그대로, 색 대신 밀도·정렬·글자 위계로 가르고, 빨강은 화면마다 한 자리(탈퇴 요청·N일 지남·D-3 이하)에만 씁니다. 틀 폭을 바꾸면 격자 열·입력칸·표가 창이 아니라 틀의 폭을 따라 바뀝니다(컨테이너 쿼리). 대시보드를 넓게 두면 사이트 머리와 두 열 판, 휴대폰 틀이면 표가 행마다 "메뉴 + 금액 / 나머지 한 줄" 목록이 됩니다. 네 화면(학습 홈·코스 상세·커뮤니티 목록·글 상세)은 학습·커뮤니티 부품입니다 — 강조색으로 채우는 덩어리는 이어서 하기 카드 하나, 연속 기록 불꽃은 동 보상 색, 아바타는 받은 사진이 없어 회색 원 + 사람 선 아이콘, 빨강은 내가 누른 공감에만 씁니다. 강의 표지와 글 사진은 받은 것만 두고, 없으면 자리를 두지 않습니다. 마지막 화면(랜딩)은 서비스 소개 페이지 부품입니다 — 상단 내비 · 히어로 제품 화면 그림(안쪽은 비상호작용, 좁은 틀에서는 한 열 요약) · 기능 교차 구역 · 월간/연간 요금제(추천 1개 테두리) · 자주 묻는 질문 · 마지막 행동 띠 · 푸터(예시 안내).',
     homeCaption: '홈·메뉴 목록 — 앱 머리 · 검색칸 · 사진 분류 줄 · 채운 칩 줄 · 구역 머리 · 둥근 사진 상품 칸(순위·품절 칩, 꼬리표) · 주문 바 · 하단 탭 바',
     ordersCaption: '주문 내역 — 회색 바탕 · 칩 줄 · 흰 둥근 카드 · 큰 상태 글자 · 진행 단계 막대 · 사진 줄 · 상태 칩 · 작은 윤곽선 버튼',
     formCaption: '예약 폼 — 사진 카드 · 날짜 띠 · 시간 칸 · 입력칸 묶음 · 요약 패널',
@@ -84,6 +86,7 @@ const COPY = defineCopy({
     courseCaption: '코스 상세 — 진도 줄 · 단원 묶음(번호 칸, 접고 펴기) · 레슨 행(완료·지금·남음·잠김) · 하단 고정 "레슨 3 이어서 하기"',
     communityCaption: '커뮤니티 목록(망원동 이웃) — 분류 칩 · 상자 없는 인기 글 순위 · 글 행(분류 글자, 사진이 있는 글만 72 썸네일 + "+2", 회색 반응 수) · 떠 있는 글쓰기',
     postCaption: '글 상세 — 작성자 줄(사진이 없어 회색 원 + 사람 선 아이콘) · 사진 줄("1/3", 화살표 키) · 반응 막대(내가 누른 공감만 빨강) · 댓글과 답글(글쓴이 칩) · 댓글 입력 바(끝에서 제자리 — 반응 막대를 가리지 않는다)',
+    landingCaption: '랜딩(서비스 소개 · 성수면옥 정기배송·단체 주문) — 상단 내비 · 히어로(제품 화면 프리뷰 + 모바일 한 열 요약) · 기능 교차 구역 · 요금제(월간/연간 토글 · 절약률 · 추천 1개 테두리) · 자주 묻는 질문 · 마지막 행동 띠 · 푸터(예시 안내)',
     shop: '성수 국수집',
     price: (n: number) => `${n.toLocaleString('ko-KR')}원`,
     site: { home: '메뉴', booking: '단체 예약', map: '오시는 길' },
@@ -142,8 +145,9 @@ const COPY = defineCopy({
     courseWidth: 'Course detail frame',
     communityWidth: 'Community list frame',
     postWidth: 'Post detail frame',
+    landingWidth: 'Landing page frame',
     widths: { phone: 'Phone 390', wide: 'Wide' },
-    note: 'All six screens are drawn with this pattern’s CSS alone (the switch, the stepper and the tab bar come from the switch, quantity-stepper and bottom-nav patterns). The app screens (home, orders, detail, settings, dashboard) use the approved shape: bold type steps, filled chips, rounded photos, white cards on a gray canvas, and status as filled chips and big text instead of dots. Each category cell shows the photo of that category’s best-selling dish; only the drinks cell, which has no photo, is a gray circle with a line icon. In the grid, dishes without a photo (kimchi dumplings, yuja tea) get a gray box with a line icon; grid or row list is decided once from the whole menu, so picking dumplings or drinks keeps the grid. The last three screens (customers, my tasks, jobs) use the desktop work-tool parts: the accent stays near-black, density, alignment and type weight do the separating, and red appears in one place per screen (leaving, days overdue, closing in three days or less). Change the frame width and the grid columns, fields and table follow the frame, not the window (container queries). Put the dashboard in the wide frame for a site header and two-column board; in the phone frame the table turns into a list: items and amount, then the rest on one line. The last four screens (learning home, course detail, community list, post detail) use the learning and community parts: the continue card is the only block filled with the accent, the streak flame uses the bronze reward color, avatars without a photo are a gray circle with a person icon, and red is only for your own like. Course covers and post photos appear only where supplied; without them there is no empty slot.',
+    note: 'All fourteen screens are drawn with this pattern’s CSS alone (the switch, the stepper and the tab bar come from the switch, quantity-stepper and bottom-nav patterns). The app screens (home, orders, detail, settings, dashboard) use the approved shape: bold type steps, filled chips, rounded photos, white cards on a gray canvas, and status as filled chips and big text instead of dots. Each category cell shows the photo of that category’s best-selling dish; only the drinks cell, which has no photo, is a gray circle with a line icon. In the grid, dishes without a photo (kimchi dumplings, yuja tea) get a gray box with a line icon; grid or row list is decided once from the whole menu, so picking dumplings or drinks keeps the grid. Three screens (customers, my tasks, jobs) use the desktop work-tool parts: the accent stays near-black, density, alignment and type weight do the separating, and red appears in one place per screen (leaving, days overdue, closing in three days or less). Change the frame width and the grid columns, fields and table follow the frame, not the window (container queries). Put the dashboard in the wide frame for a site header and two-column board; in the phone frame the table turns into a list: items and amount, then the rest on one line. Four screens (learning home, course detail, community list, post detail) use the learning and community parts: the continue card is the only block filled with the accent, the streak flame uses the bronze reward color, avatars without a photo are a gray circle with a person icon, and red is only for your own like. Course covers and post photos appear only where supplied; without them there is no empty slot. The final screen (landing) uses the landing-page parts: top nav, hero product preview (non-interactive picture, single-column summary on narrow frames), alternating feature sections, monthly/annual pricing (one featured border), FAQ, CTA band, and footer with sample notice.',
     homeCaption: 'Home and menu: app bar, search field, photo category row, filled chips, section head, rounded-photo product cells (rank and sold-out chips, tags), order bar, tab bar',
     ordersCaption: 'Orders: gray canvas, chip row, white rounded cards, big status text, progress steps, photo row, status chips, small outline buttons',
     formCaption: 'Booking form: photo cards, date strip, time slots, field group, summary panel',
@@ -157,6 +161,7 @@ const COPY = defineCopy({
     courseCaption: 'Course detail: progress line, unit groups (number tile, collapsible), lesson rows (done, current, not started, locked), sticky “Continue lesson 3” bar',
     communityCaption: 'Community list (Mangwon Neighbors): category chips, boxless popular ranking, post rows (category as text, 72 thumbnail with “+2” only on posts with photos, gray reaction counts), floating write button',
     postCaption: 'Post detail: author line (no photo, so a gray circle with a person icon), photo strip (“1/3”, arrow keys), reaction bar (only your own like is red), comments and replies (author chip), comment bar (settles at the end, never covers the reaction bar)',
+    landingCaption: 'Landing page (Seongsu Noodle House Subscriptions & Catering): top nav, hero (product preview with mobile summary), alternating features, pricing (monthly/annual toggle, savings badge, one featured border), FAQ, CTA band, footer (sample notice)',
     shop: 'Seongsu Noodle House',
     price: (n: number) => `₩${n.toLocaleString('en-US')}`,
     site: { home: 'Menu', booking: 'Group booking', map: 'Directions' },
@@ -413,6 +418,7 @@ const RECOMMENDED_TONE = {
   course: 'editorial-calm',
   community: 'warm-everyday',
   post: 'warm-everyday',
+  landing: 'clean-product',
 } as const satisfies Record<string, TonePresetId>
 
 export const ScreenKitDemo = () => {
@@ -433,6 +439,7 @@ export const ScreenKitDemo = () => {
   const [courseWidth, setCourseWidth] = useState<FrameWidth>('phone')
   const [communityWidth, setCommunityWidth] = useState<FrameWidth>('phone')
   const [postWidth, setPostWidth] = useState<FrameWidth>('phone')
+  const [landingWidth, setLandingWidth] = useState<FrameWidth>('wide')
 
   const toneFor = (screen: keyof typeof RECOMMENDED_TONE): TonePresetId =>
     toneMode === 'recommended' ? RECOMMENDED_TONE[screen] : toneMode
@@ -505,6 +512,7 @@ export const ScreenKitDemo = () => {
         {widthControl({ legend: t.courseWidth, name: 'skd-course-width', value: courseWidth, onChange: setCourseWidth })}
         {widthControl({ legend: t.communityWidth, name: 'skd-community-width', value: communityWidth, onChange: setCommunityWidth })}
         {widthControl({ legend: t.postWidth, name: 'skd-post-width', value: postWidth, onChange: setPostWidth })}
+        {widthControl({ legend: t.landingWidth, name: 'skd-landing-width', value: landingWidth, onChange: setLandingWidth })}
         <p className="controls-note">{t.note}</p>
       </section>
 
@@ -636,6 +644,16 @@ export const ScreenKitDemo = () => {
         </figcaption>
         <div className="skd-frame" data-width={postWidth} data-screen="post" data-suta-tone={toneFor('post')}>
           <PostScreen />
+        </div>
+      </figure>
+
+      <figure className="skd-figure">
+        <figcaption>
+          {t.landingCaption}
+          {toneTag('landing')}
+        </figcaption>
+        <div className="skd-frame" data-width={landingWidth} data-landing="" data-screen="landing" data-suta-tone={toneFor('landing')}>
+          <LandingScreen />
         </div>
       </figure>
       </div>
