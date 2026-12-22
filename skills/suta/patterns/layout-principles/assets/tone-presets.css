@@ -61,3 +61,83 @@
   --color-accent-text: #1c1c1c;
   --color-accent-soft: #ebebeb;
 }
+
+/* ---------------- 다크 모드 (data-theme="dark") ----------------
+ * 루트(html)나 화면 틀에 data-theme="dark"를 붙이면 각 톤 프리셋의 눈이 편한 다크 팔레트로 전환된다.
+ * 순수 검정(#000)·네온 글로우를 피하고, 올라온 면(surface)이 바탕(canvas)보다 살짝 밝으며 모든 글자·강조·상태 짝이 4.5:1 이상이다. */
+
+[data-suta-tone="warm-everyday"][data-theme="dark"],
+[data-theme="dark"] [data-suta-tone="warm-everyday"] {
+  color-scheme: dark;
+  --color-surface: #1e1c19;
+  --color-canvas: #141311;
+  --color-line: #302c26;
+  --color-text: #f2efe9;
+  --color-text-secondary: #bab3a7;
+  --color-text-tertiary: #979084;
+  --color-accent: #3fc68d;
+  --color-on-accent: #0d1a14;
+  --color-accent-text: #4fd49b;
+  --color-accent-soft: #162921;
+  --color-danger: #f27474;
+  --color-success: #4fd49b;
+  --disabled-surface: #26231f;
+  --disabled-text: #968f83;
+}
+
+[data-suta-tone="clean-product"][data-theme="dark"],
+[data-theme="dark"] [data-suta-tone="clean-product"] {
+  color-scheme: dark;
+  --color-surface: #1a1d24;
+  --color-canvas: #111317;
+  --color-line: #2b303b;
+  --color-text: #eef1f6;
+  --color-text-secondary: #b0b8c5;
+  --color-text-tertiary: #8f98a8;
+  --color-accent: #689eff;
+  --color-on-accent: #0b1324;
+  --color-accent-text: #7eadff;
+  --color-accent-soft: #17233a;
+  --color-danger: #f27474;
+  --color-success: #4cc88e;
+  --disabled-surface: #232730;
+  --disabled-text: #929bab;
+}
+
+[data-suta-tone="editorial-calm"][data-theme="dark"],
+[data-theme="dark"] [data-suta-tone="editorial-calm"] {
+  color-scheme: dark;
+  --color-surface: #191e24;
+  --color-canvas: #111418;
+  --color-line: #2a313c;
+  --color-text: #eef2f6;
+  --color-text-secondary: #aeb8c4;
+  --color-text-tertiary: #8d98a6;
+  --color-accent: #54b2f5;
+  --color-on-accent: #091622;
+  --color-accent-text: #6ec0fa;
+  --color-accent-soft: #152736;
+  --color-danger: #f27474;
+  --color-success: #4cc88e;
+  --disabled-surface: #222830;
+  --disabled-text: #909ba9;
+}
+
+[data-suta-tone="crisp-commerce"][data-theme="dark"],
+[data-theme="dark"] [data-suta-tone="crisp-commerce"] {
+  color-scheme: dark;
+  --color-surface: #1c1c1c;
+  --color-canvas: #121212;
+  --color-line: #2e2e2e;
+  --color-text: #f2f2f2;
+  --color-text-secondary: #b5b5b5;
+  --color-text-tertiary: #949494;
+  --color-accent: #f0f0f0;
+  --color-on-accent: #141414;
+  --color-accent-text: #f0f0f0;
+  --color-accent-soft: #292929;
+  --color-danger: #f27474;
+  --color-success: #4cc88e;
+  --disabled-surface: #242424;
+  --disabled-text: #949494;
+}

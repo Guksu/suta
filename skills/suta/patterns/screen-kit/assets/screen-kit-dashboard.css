@@ -219,7 +219,7 @@
   inline-size: min(48px, 100%);
   block-size: calc(var(--kit-chart-value, 0) * (100% - 52px));
   border-radius: var(--radius-tag, 6px) var(--radius-tag, 6px) 0 0;
-  background: var(--kit-chart-bar, #dcdcdc);
+  background: var(--kit-chart-bar, var(--color-line, #dcdcdc));
 }
 
 .kit-chart-value,

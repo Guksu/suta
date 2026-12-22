@@ -1,6 +1,15 @@
 /* 편안한 비주얼 톤 프리셋 비교 데모 — layout-tokens.css와 tone-presets.css 토큰만 사용한다 */
 
-.tp-preset-bar {
+.tp-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.tp-preset-bar,
+.tp-theme-bar {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -38,6 +47,7 @@
   width: 12px;
   height: 12px;
   border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
   flex-shrink: 0;
 }
 

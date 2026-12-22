@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { auditLayout } from '../../../skills/suta/patterns/layout-audit/assets/auditLayout'
 import { accentIssues, contrastExact } from '../../../skills/suta/patterns/layout-principles/assets/palette'
-import { TONE_PRESETS, formatPresetCss, pickTonePreset } from '../../../skills/suta/patterns/layout-principles/assets/tonePresets'
+import { TONE_PRESETS, formatPresetBlock, formatPresetCss, pickTonePreset } from '../../../skills/suta/patterns/layout-principles/assets/tonePresets'
 import type { TonePresetId } from '../../../skills/suta/patterns/layout-principles/assets/tonePresets'
 
 const presetsCss = readFileSync(
@@ -125,5 +125,62 @@ describe('tonePresets — 편안한 디자인 비주얼 톤 프리셋 4종', () 
       expect(Buffer.byteLength(content, 'utf8'), file).toBeLessThanOrEqual(40_000)
     }
   })
+
+  it('4개 프리셋 모두 다크 모드 팔레트(darkTokens)를 갖추고 모든 글자·강조·상태 짝이 4.5:1 이상이다', () => {
+    for (const id of ids) {
+      const dark = TONE_PRESETS[id].darkTokens
+      const surface = dark['--color-surface']
+      const canvas = dark['--color-canvas']
+      const soft = dark['--color-accent-soft']
+      const accent = dark['--color-accent']
+
+      // 다크 모드에서는 올라온 면(surface)이 바탕(canvas)보다 밝아야 한다(tone.md 1절)
+      expect(contrastExact(surface, '#000000'), `${id} dark surface > canvas`).toBeGreaterThan(contrastExact(canvas, '#000000'))
+
+      // 글자 3단계: surface·canvas 모두 4.5:1 이상
+      for (const textKey of ['--color-text', '--color-text-secondary', '--color-text-tertiary'] as const) {
+        expect(contrastExact(dark[textKey], surface), `${id} dark ${textKey} on surface`).toBeGreaterThanOrEqual(4.5)
+        expect(contrastExact(dark[textKey], canvas), `${id} dark ${textKey} on canvas`).toBeGreaterThanOrEqual(4.5)
+      }
+
+      // 강조색 짝 + 상태 색 + 잠김 색: 모두 4.5:1 이상
+      expect(contrastExact(dark['--color-on-accent'], accent), `${id} dark on-accent on accent`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastExact(accent, surface), `${id} dark accent on surface`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastExact(dark['--color-accent-text'], surface), `${id} dark accent-text on surface`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastExact(dark['--color-accent-text'], soft), `${id} dark accent-text on soft`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastExact(dark['--color-text'], soft), `${id} dark text on soft`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastExact(dark['--color-danger'], surface), `${id} dark danger on surface`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastExact(dark['--color-success'], surface), `${id} dark success on surface`).toBeGreaterThanOrEqual(4.5)
+      expect(contrastExact(dark['--disabled-text'], dark['--disabled-surface']), `${id} dark disabled`).toBeGreaterThanOrEqual(4.5)
+
+      if (id !== 'crisp-commerce') {
+        expect(accentIssues(accent), `${id} dark accent issues`).toEqual([])
+      }
+    }
+  })
+
+  it('tone-presets.css가 4개 프리셋의 다크 모드 선택자(같은 요소·조상 요소)와 값을 모두 동기화한다', () => {
+    for (const preset of Object.values(TONE_PRESETS)) {
+      expect(presetsCss).toContain(`[data-suta-tone="${preset.id}"][data-theme="dark"]`)
+      expect(presetsCss).toContain(`[data-theme="dark"] [data-suta-tone="${preset.id}"]`)
+      for (const [key, value] of Object.entries(preset.darkTokens)) {
+        expect(presetsCss, `${preset.id} dark ${key}`).toContain(`${key}: ${value};`)
+      }
+    }
+    expect(presetsCss).toContain('color-scheme: dark;')
+  })
+
+  it('formatPresetBlock은 light·dark·both 형식의 복사 가능한 CSS 블록을 돌려준다', () => {
+    const darkCss = formatPresetBlock({ id: 'editorial-calm', theme: 'dark' })
+    expect(darkCss).toContain(':root[data-theme="dark"] {')
+    expect(darkCss).toContain('color-scheme: dark;')
+    expect(darkCss).toContain('--color-accent: #54b2f5;')
+    expect(darkCss).toContain('--color-accent-soft: #152736;')
+
+    const bothCss = formatPresetBlock({ id: 'warm-everyday', theme: 'both' })
+    expect(bothCss).toContain(':root {')
+    expect(bothCss).toContain(':root[data-theme="dark"] {')
+  })
 })
+
 
