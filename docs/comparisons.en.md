@@ -6,6 +6,41 @@
 
 We gave Claude Code the requests below. One side had nothing installed. The other side had only suta installed. Model and settings were the same.
 
+### suta 0.29.0 vs 0.30.0 real-use comparison
+
+We checked how the 0.30.0 overhaul (4 visual tone presets in light and dark, usability-focused post-edit hook, ~71.5% reduction in core docs plus splitting `screen-conventions.md` into 4 files, classifying 58 patterns into 24 core and 34 specialized, and adding 7 landing `screen-kit` parts) changes generated outputs and agent overhead. We measured this in two ways:
+
+- **Static & archive measurement (deterministic):** compared document sizes between the `v0.29.0` tag and `v0.30.0`, and counted `post-edit-hook` (`hookCore.ts`) triggers across 14 preserved benchmark archives (**45** HTML files).
+- **Paired identical-prompt test (isolated `pro` subagents, 1 first run per condition):** ran 3 representative prompts from `evals/benchmark/breadth-prompts.json` (`language-home` mobile 390px, `budget-month` mobile 390px, and `messenger-landing` team messenger 'Tarae' landing desktop 1280px with brand color `#5b5bd6`) independently on an agent reading only the `v0.29.0` skill snapshot (AS-IS) and an agent reading only `v0.30.0` (TO-BE), comparing first runs directly without cherry-picking.
+
+![First-run results for the same 3 requests with v0.29.0 (AS-IS on top) and v0.30.0 (TO-BE below)](assets/v029-v030-as-is-to-be.jpg)
+
+The top row shows v0.29.0 (AS-IS) and the bottom row shows v0.30.0 (TO-BE), each from the first run. From left: language learning home (390px), monthly budget (390px), and team messenger landing (1280px).
+
+#### Table 1. Skill document sizes & hook triggers across 45 archived benchmark HTML files
+
+| Metric | v0.29.0 | v0.30.0 | Change |
+|---|---|---|---|
+| Core entry & reference docs (`SKILL.md` + `references/`, excluding `catalog.md`) | **131.8 KB (131,758 B)** | **37.6 KB (37,594 B)** | **-71.5%** (`SKILL.md` 30.0→14.9 KB, `defaults.md` 52.8→6.5 KB, `checklist.md` 20.5→2.7 KB, `design.md` 10.9→4.0 KB, `detail.md` 17.6→3.7 KB, new `tones.md` 5.8 KB) |
+| Screen convention docs | Single `screen-conventions.md` **134.2 KB (134,172 B)** | Common guide **24.2 KB** + 1 domain (**16.3–36.9 KB**) | **-54% to -70%** per request |
+| `error` blocks across 45 archived HTML files (14 archives) | **2 (1 file)** | **2 (1 file)** | 100% retained |
+| Usability `warn` across 45 archived HTML files | **20** (`tiny-text` 15 · `viewport-height` 2 · `input-zoom` 2 · `cvd-pair` 1) | **20** | 100% retained |
+| Style & taste `warn` hook output across 45 archived HTML files | **92** (`spacing-off-scale` 18 · `nested-card` 13 · `tinted-surface` 10 · `radius-variety` 10 · `hue-count` 9, etc.) | **0** | Retained in CLI `audit.mjs` |
+| Total hook warnings · files with warnings | **114** · **23/45** | **22** · **11/45** | **-80.7%** · **-52.2%** |
+
+#### Table 2. Paired test on 3 identical prompts (3 first-run screens per condition, measured in Chromium)
+
+| Request | v0.29.0 (AS-IS) | v0.30.0 (TO-BE) |
+|---|---|---|
+| `language-home` (390px) | Background `#f3f3f3` / accent `#1c1c1c` (forced monochrome, black-filled continue card) · 0 horizontal overflow · min text 12px · min touch 44px · `audit` 0 errors / 0 `v0.29` hook triggers (after edits) | Auto-selected `editorial-calm` (`#f5f7f9` / `#0078c8`, `data-surface="soft"` pale-blue continue card) · 0 horizontal overflow · min text 12px · min touch 44px · `audit` 0 errors / 0 usability warns / 0 `v0.30` hook triggers (would trigger 5 taste warns under `v0.29` hook) |
+| `budget-month` (390px) | Background `#f3f3f3` / accent `#1c1c1c` (forced monochrome) · 0 horizontal overflow · min text 12px · min touch 44px · `audit` 0 errors | Auto-selected `warm-everyday` (`#f6f3ee` linen background / `#008451` botanical green) · 0 horizontal overflow · min text 12px · min touch 28px (bottom nav buttons 28×60, ≥ WCAG 24px) · `audit` 0 errors / 0 usability warns / 0 `v0.30` hook triggers (would trigger 6 taste warns including `tinted-surface` under `v0.29` hook) |
+| `messenger-landing` (1280px, brand color `#5b5bd6` specified) | Hand-written landing (83.9 KB, read full 134.2 KB `screen-conventions.md`) · `#5b5bd6` applied · 0 horizontal overflow · min text 12px · min touch 38.6px excluding hidden radios · `audit` 0/0 | Auto-adopted `screen-kit-landing.css` + `ScreenKitLanding` + `landingPricing.ts` (75.7 KB, read only split `conventions-work.md`) · `#5b5bd6` applied · 0 horizontal overflow · min text 12px · min touch 36px · `audit` 0 errors / 0 warns / 0 `v0.30` hook triggers |
+
+- **Observations:** On the two screens without a brand color (`language-home`, `budget-month`), the v0.30.0 agent chose domain-fitting tone presets (`editorial-calm`, `warm-everyday`) and `ContinueCard data-surface="soft"` without extra prompting, breaking out of uniform monochrome while keeping 0 horizontal overflow, 12px min text, and 0 errors. Conversely, on `messenger-landing` where a brand color (`#5b5bd6`) was given, it preserved the given brand color instead of overriding it with a preset and completed the page more concisely (83.9 KB → 75.7 KB, 0 warns) using `screen-kit-landing` parts.
+- **Caveats & limits:** This paired test used 1 run per condition on the same `pro` model (6 screens total) rather than multi-run `claude` CLI benchmarks (`scripts/benchmark/run.mjs`) with blind judging (`judge.mjs`). Also, the vertical height of the bottom nav buttons in `budget-month` v0.30.0 measured 28px (above WCAG 24px, but below suta's recommended 44px), leaving a follow-up check for the mobile bottom nav default 44px height.
+
+[Worklog](worklog/2026-12-22-v029-v030-comparison.md) (Korean)
+
 ### Depth, main measurement: 6 requests × 3 runs (suta 0.17 vs 0.19)
 
 The "Depth" section below used two runs per condition and its results disagreed with each other. This measurement uses six requests and three runs per condition (36 runs). None of the requests matches a screen convention. Three are from the earlier measurement (parcel tracking, waitlist sign-up, leave request) and three are new: a gym class schedule (app), a group bill split status (app) and a small café's stock management page (web).
