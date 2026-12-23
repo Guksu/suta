@@ -24,7 +24,11 @@
     "Expo 앱에 에러 토스트랑 로딩 막대 좀 만들어줘",
     "add a loading skeleton and empty state to my React Native screen",
     "버튼 문구랑 에러 메시지 좀 자연스럽게 다듬어줘",
-    "polish the colors, fonts and button copy on this screen"
+    "polish the colors, fonts and button copy on this screen",
+    "기존 대시보드 화면에서 AI 티 좀 빼고 레이아웃 정리해줘, 원래 버튼 기능은 그대로 두고",
+    "이미 만든 주문 목록 페이지 리디자인해줘, 링크랑 폼 안 깨지게",
+    "refactor this vibecoded dashboard UI without breaking existing form handlers",
+    "프로젝트 디자인 기준을 DESIGN.md로 정리하고 기존 설정 화면 다듬어줘"
   ],
   "shouldNot": [
     "주문 API 엔드포인트 추가해줘",
