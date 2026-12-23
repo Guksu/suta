@@ -47,8 +47,8 @@
 
 | Phase | 주제 | 목표 범위(예시 버전) | 브랜치 규칙 | 상태 | PR / 커밋 | 비고 |
 |---|---|---|---|---|---|---|
-| Phase 0 | 경쟁 조사 및 `v0.33+` 로드맵 문서 확정 | `v0.32.0` 기준선 | `docs/v033-competitive-roadmap` | 진행 중 | (이 PR) | 근거 조사(`docs/research/2026-12-23-competitor-landscape.md`) + 이 설계 문서 |
-| Phase 1 | 기존 화면 리모델링(Brownfield) 워크플로 + `DESIGN.md` 디자인 메모리 | `v0.33.0` | `feat/brownfield-design-memory` | 대기 | - | `references/brownfield.md` + `scripts/preserve.mjs` + `evals/trigger.json` |
+| Phase 0 | 경쟁 조사 및 `v0.33+` 로드맵 문서 확정 | `v0.32.0` 기준선 | `docs/v033-competitive-roadmap` | 완료 | PR #114 (`1d781cc`) | 근거 조사(`docs/research/2026-12-23-competitor-landscape.md`) + 이 설계 문서 |
+| Phase 1 | 기존 화면 리모델링(Brownfield) 워크플로 + `DESIGN.md` 디자인 메모리 | `v0.33.0` | `feat/brownfield-design-memory` | 진행 중 | (진행 중) | `references/brownfield.md` + `scripts/preserve.mjs` + `evals/trigger.json` |
 | Phase 2 | 배포용 브라우저 실측 CLI + `v0.32` 후속 결함 수정 | `v0.34.0` | `feat/render-audit-cli-and-desk-fix` | 대기 | - | `scripts/audit-render.mjs` + `audit.mjs --url` + `screen-kit-desk.css` 2건 수정 |
 | Phase 3 | README 전면 리뉴얼 + 포지셔닝 명확화 (+ 영문 진입 전략 결정) | `v0.34.x` | `docs/readme-repositioning` | 대기 | - | **착수 전 사용자 확인 필수:** 영문 `SKILL.md` 병행 배포 여부 |
 | Phase 4 | 실무 에지 케이스 스트레스 검증 체계 (`stress-check`) | `v0.35.0` | `feat/stress-check-edge-cases` | 대기 | - | `references/stress-check.md` + 핵심 패턴 인터럽트·경계값 회귀 보강 |

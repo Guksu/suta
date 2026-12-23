@@ -18,7 +18,7 @@ suta는 **10명이 봤을 때 5명 이상이 편안하게 느끼는 자연스러
 판단이 부딪히면 위에 있는 것을 따른다.
 
 1. **사용자가 명시한 요구.** 요청한 화면·기능·상태(오류·빈 상태·로딩·비활성 등)를 빠짐없이 구현한다. 요청하지 않은 기능·구역은 임의로 늘리지 않고 보고에 제안한다.
-2. **프로젝트의 기존 디자인 체계.** 이미 있는 토큰(색·간격·글자·반경)·컴포넌트·브랜드색·글꼴·화면 구조를 그대로 따른다. 기존 체계를 suta 기본값으로 덮어쓰지 않는다.
+2. **프로젝트의 기존 디자인 체계.** 이미 있는 `DESIGN.md`·토큰(색·간격·글자·반경)·컴포넌트·브랜드색·글꼴·화면 구조를 그대로 따른다. 기존 체계를 suta 기본값으로 덮어쓰지 않는다.
 3. **실제 사용 문제.** 아래 "사용 문제" 표에 해당하면 기존 스타일이라도 그 값만 고치고, 고친 이유와 범위를 보고한다.
 4. **suta 편안한 톤과 기본값.** 디자인 기준이 없는 새 화면에서만 `references/tones.md`의 톤 프리셋과 `references/defaults.md`의 기본값을 쓴다.
 
@@ -42,7 +42,8 @@ suta는 **10명이 봤을 때 5명 이상이 편안하게 느끼는 자연스러
 
 ## 작업 절차
 
-1. **프로젝트와 요청을 읽는다.** 프레임워크, 스타일 방식, 기존 디자인 체계 유무를 확인하고 요청의 화면·기능·상태 목록을 적는다.
+1. **프로젝트와 요청을 읽는다.** 프레임워크, 스타일 방식, 프로젝트 루트의 `DESIGN.md`와 기존 디자인 체계(토큰·컴포넌트) 유무를 확인하고 요청의 화면·기능·상태 목록을 적는다.
+   - **기존 화면 리모델링일 때:** `references/brownfield.md` 절차를 따른다. 코드를 고치기 전에 `node <스킬 폴더>/scripts/preserve.mjs --snapshot <대상 경로> --out .suta-snapshot.json`으로 기존 링크·폼·핸들러·`id` 기준을 저장하고, 완료 후 `--verify`로 누락 0건을 확인한다.
 2. **비주얼 톤을 고른다 (디자인 기준이 없을 때).**
    - 브랜드색을 받았으면 `node scripts/palette.mjs '<색>' --both`로 라이트·다크 대비 4.5:1 팔레트를 함께 뽑는다.
    - 브랜드색이 없으면 흑백에 갇히지 말고 `references/tones.md`의 4가지 프리셋 중 하나를 고른다:
@@ -55,7 +56,7 @@ suta는 **10명이 봤을 때 5명 이상이 편안하게 느끼는 자연스러
 3. **뼈대와 위계를 잡는다.** 화면의 목적을 한 문장("누가 무엇을 하러 와서 무엇을 하고 나가는가")으로 적고, **1순위 정보 하나 + 주 행동 버튼 하나**가 첫 화면 안에 들어오게 배치한다(`references/design.md`). 새 화면의 바탕 부품이 필요하면 `patterns/screen-kit/assets/`와 `patterns/layout-principles/assets/layout-tokens.css`·`tone-presets.css`·`patterns/motion-principles/assets/motion-tokens.css`를 복사해 쓴다.
 4. **필요한 패턴을 고른다.** 아래 색인과 `references/catalog.md`에서 요청의 컴포넌트·제스처에 맞는 패턴만 골라 `PATTERN.md`의 주의사항까지 읽고 복사한다. React가 아니면 바닐라 코어(`.ts`, 의존성 0)와 CSS만 쓴다. `@shared-core` 헤더는 유지한다.
 5. **끝까지 마감한다.** 실제 같은 견본 데이터, 값의 종류에 맞는 조작(스테퍼·칩·세그먼트·시트), 인터랙션 상태(호버·눌림·포커스·선택·잠김·오류), 숫자 단위와 `tabular-nums`, 한국어 `word-break: keep-all`을 갖춘다(`references/detail.md`).
-6. **검사하고 확인한다.** `node <스킬 폴더>/scripts/audit.mjs <경로>`로 error 0을 확인하고, 브라우저를 쓸 수 있으면 키보드 탐색·포커스 복귀·320/390px 폭·동작 줄이기를 직접 본다. 확인한 것과 확인하지 못한 것을 나눠 보고한다.
+6. **검사하고 확인한다.** `node <스킬 폴더>/scripts/audit.mjs <경로>`로 error 0을 확인한다. 기존 화면을 리모델링했다면 `node <스킬 폴더>/scripts/preserve.mjs --verify .suta-snapshot.json <대상 경로>`로 누락 error 0건도 확인한 뒤 임시 스냅샷을 지운다. 브라우저를 쓸 수 있으면 키보드 탐색·포커스 복귀·320/390px 폭·동작 줄이기를 직접 보고, 확인한 것과 확인하지 못한 것을 나눠 보고한다.
 
 ## 읽을 문서
 
@@ -64,7 +65,8 @@ suta는 **10명이 봤을 때 5명 이상이 편안하게 느끼는 자연스러
 | 이럴 때 | 읽는다 |
 |---|---|
 | 디자인 기준 없는 새 화면의 색·온도·분위기 정하기 | `references/tones.md` — 4가지 편안한 비주얼 톤 프리셋과 적용법 |
-| 여백·글자 크기·문구·모션의 기본값, 기존 화면 덜어내기 | `references/defaults.md` — 편안한 레이아웃·문구·모션 핵심 기준 |
+| 기존 화면 리모델링 · 기능 보존 검증 · 프로젝트 DESIGN.md 고정 | `references/brownfield.md` — 기존 화면 진단·3단계 정리·보존 확인·DESIGN.md 규격 |
+| 여백·글자 크기·문구·모션의 기본값 | `references/defaults.md` — 편안한 레이아웃·문구·모션 핵심 기준 |
 | 화면 뼈대 잡기 · 요청한 요소 끝까지 마감하기 | `references/design.md` (구조) · `references/detail.md` (조작·상태·마감) |
 | 특정 화면 유형의 세부 관례가 필요할 때 | `patterns/layout-principles/references/screen-conventions.md`(공통·안내) → 화면군 파일 1개(`conventions-commerce.md` · `conventions-app.md` · `conventions-work.md` · `conventions-learn.md`) |
 | 색 과학 · 그림자/층 · 문구 상세 · React Native | `patterns/layout-principles/references/tone.md` · `elevation.md` · `copy.md` · `react-native.md` |
@@ -83,10 +85,10 @@ suta는 **10명이 봤을 때 5명 이상이 편안하게 느끼는 자연스러
 ## 끝내기 전에
 
 - [ ] **첫인상이 편안한가:** 과장된 AI 장식도, 생기가 죽은 흑백 와이어프레임도 아니며, 1순위 정보와 주 행동 버튼 하나가 첫 화면에 선명하다.
-- [ ] **요청과 체계:** 요청한 화면·기능·상태를 빠짐없이 구현했고, 기존 디자인 체계가 있으면 그대로 따랐으며, 지어낸 실적·개발용 문구가 없다.
+- [ ] **요청과 체계:** 요청한 화면·기능·상태를 빠짐없이 구현했고, `DESIGN.md`와 기존 디자인 체계를 따랐으며, 지어낸 실적·개발용 문구가 없다.
 - [ ] **접근성·조작:** 모든 컨트롤이 키보드로 닿고 포커스가 보이며, 모달·시트·메뉴의 포커스 이동·Esc·복귀가 동작한다.
 - [ ] **가독성·넘침:** 글자 12px 이상·대비 4.5:1 이상·터치 44px(최소 24px)이고, 320·390px 폭에서 넘치거나 잘리지 않는다.
-- [ ] **검사와 보고:** `scripts/audit.mjs` error가 0이고, `references/checklist.md`를 확인했으며, 브라우저 확인 여부를 나눠 보고했다.
+- [ ] **검사와 보고:** `scripts/audit.mjs` error가 0이고(기존 화면 리모델링 시 `scripts/preserve.mjs` `--verify` error 0 포함), `references/checklist.md`를 확인했으며, 브라우저 확인 여부를 나눠 보고했다.
 
 ## 패턴 색인
 
