@@ -1,63 +1,80 @@
 # suta
 
-A skill for Claude Code and Codex that helps them build React UI that works with a keyboard, returns focus where it should, doesn't overflow on small screens and respects reduced motion. It comes with 58 UI patterns you copy into your project and a check that runs after each edit.
+A UI engineering kit for coding agents such as Claude Code and Codex. It is for product screens that people use every day: apps, dashboards, admin tables, commerce and forms. suta gives the agent tested component code, color tokens with checked contrast, a way to clean up an existing screen without losing what it does, and checks that run on source files and in a real browser.
 
-[한국어](README.ko.md) · [Live demo](https://guksu.github.io/suta/) · [Install](#installation) · [Full guide](docs/guide.en.md)
+The goal is a screen without AI slop (gradients everywhere, cards inside cards, neon badges) that also avoids the opposite failure, a colorless wireframe.
+
+[한국어](README.ko.md) · [Live demo](https://guksu.github.io/suta/) · [Install](#installation) · [Full guide](docs/guide.en.md) · [Screen comparisons](docs/comparisons.en.md)
+
+![An order admin screen before (AS-IS, top) and after (TO-BE, bottom) a remodel with suta](docs/worklog/assets/2026-12-23-brownfield-design-memory.jpg)
+
+An order admin screen for a noodle shop, before and after a remodel that followed suta's workflow for existing screens. The screen kept its 4 links, 3 form fields, 10 actions and 5 referenced ids: `preserve.mjs --verify` reported 0 errors. The static check went from 4 errors and 48 warnings to 0 and 0. Sideways overflow at 390px went from 473px to 0. The "before" screen is a sample prepared for this test in the style of a vibe-coded admin page. It is one example, not a measurement across projects. [Work log, in Korean](docs/worklog/2026-12-23-brownfield-design-memory.md)
 
 ## What you get
 
-- **Comfort-first design guidance and 4 visual tone presets.** Keyboard access, focus moving into and back out of dialogs, overflow at 320–390px, text contrast and reduced motion apply even when the project has its own design system. For new screens without a design standard, suta offers 4 contrast-verified visual tone presets (`warm-everyday`, `clean-product`, `editorial-calm`, `crisp-commerce`) matched to screen domain and photography instead of forcing sterile monochrome.
-- **58 patterns.** Modal, bottom sheet, toast, dropdown, select, form inputs, gestures and more. Each is a dependency-free TypeScript core, a React wrapper and CSS, with keyboard and screen-reader handling. The manuals of the 53 component patterns include a table of what happens after you add the pattern (fast responses, failures, long text, disabled state, forced colors) and who handles it. Three shadow steps and five stacking steps are shared as tokens. [Try them in the demo](https://guksu.github.io/suta/).
-- **A usability-focused post-edit check.** As a Claude Code or Codex plugin, suta checks each edited file. Errors such as text under 11px, a button inside a decorative picture, a grid shell wider than the screen, layout-property animation or a missing reduced-motion block go back to the agent with file:line, alongside usability warnings only. Style/taste warnings stay silent during editing so they do not make designs rigid, and remain available via the `audit.mjs` CLI.
+- **Guidelines that follow your project first.** The order is fixed: what you asked for, then the project's existing design system, then real usability problems, then suta's defaults. Keyboard access, focus moving into and back out of dialogs, overflow at 320–390px, text contrast and reduced motion apply even when the project has its own design. Defaults apply only where the project has no standard.
+- **Color that is checked, in light and dark.** For a new screen without a design standard, suta offers 4 tone presets (`warm-everyday`, `clean-product`, `editorial-calm`, `crisp-commerce`). They are built on three layers of color tokens: raw colors, semantic tokens (four surface steps, three text steps, four status colors) and component tokens. Tests check the presets' text, accent and status colors against their surfaces in light and dark, 440 pairs in all. `palette.mjs '<your brand color>' --both` derives a light and a dark palette that keep 4.5:1 text contrast.
+- **58 patterns as code, not as advice.** Modal, bottom sheet, toast, dropdown, select, form inputs, gestures and more. Each pattern is a dependency-free TypeScript core, a React wrapper and CSS, with keyboard and screen-reader handling. 1,821 unit tests cover the patterns and the checkers. `screen-kit` adds base parts for whole screens: lists, detail, settings, dashboards, admin tables, learning, community and landing. [Try them in the demo](https://guksu.github.io/suta/).
+- **A workflow for existing screens.** Before the agent restyles a screen that already works, `preserve.mjs` records its links, form field names, event handlers and referenced ids. After the change it reports anything that went missing. A `DESIGN.md` in the project root keeps the chosen tone, tokens and exceptions, so the next session continues with the same decisions. [Existing screens](docs/guide.en.md#existing-screens)
+- **Three levels of checking.** As a Claude Code or Codex plugin, suta checks each edited file and sends errors and usability warnings back to the agent with file:line. Style warnings stay silent during editing and are available from the `audit.mjs` command. `audit.mjs --url` opens the page in Chromium at 320, 390 and 1280px and measures sideways overflow, text under 12px, touch targets under 24px, clipped text, content covered by a fixed bar or side panel, and low text contrast (under 4.5:1, or 3:1 for large text). [Browser check](docs/guide.en.md#browser-check)
+- **Plain files under MIT.** Markdown, CSS, TypeScript and Node scripts that you can read. There is no compiled binary, no paid tier and no telemetry. Nothing in the installed skill sends data anywhere.
 
-## Measured on the same requests
+## When suta fits, and when another tool fits better
 
-![The same four requests: without suta on the left, with suta 0.14 on the right](docs/assets/benchmark-as-is-to-be.jpg)
+| What you need | Fit |
+|---|---|
+| Product screens (apps, dashboards, admin tables, commerce, forms) that hold up with a keyboard, on a 320px screen and in dark mode | suta |
+| Interaction components as code for React or plain TypeScript: sheets, focus handling, gestures, pickers | suta |
+| Cleaning up an existing or vibe-coded screen while its links, forms and handlers keep working | suta |
+| Korean product conventions: mobile app screens, Korean line breaking, Korean UI copy | suta |
+| Art direction for a marketing site, a portfolio or a one-off landing page, with many visual themes to explore | A design-direction skill fits better, such as Anthropic's `frontend-design`, `taste-skill` or `hallmark`. suta has 4 tone presets and 7 landing parts, and does not plan dozens of themes. |
+| Switching design variants live in the browser, or polishing through a set of slash commands | `impeccable` offers these. suta is one skill without a command set. |
+| Components for Vue, Svelte or native iOS and Android | suta's wrappers are React only. The TypeScript cores have no dependencies and can be wired up by hand. React Native has a mapping document, not components. |
+| Skill text your team can read and review in English | suta's skill and pattern documents are written in Korean. The agent replies and writes UI copy in your language, but the source text is Korean. |
 
-Same requests, model and settings in Claude Code: a scheduling SaaS landing page, a seller dashboard, a login screen and a settings screen. Left: without suta. Right: suta 0.14. Each is the first of two runs per condition.
+The comparison is based on a survey of nine design skills made in December 2026 ([research notes, in Korean](docs/research/2026-12-23-competitor-landscape.md)). Those projects change quickly, so check their current state.
 
-| 8 runs per condition | Without suta | suta 0.14 |
+## Measured
+
+### Product screens with the current model (December 2026)
+
+![The same three requests: without suta on top, with suta below](docs/assets/product-as-is-to-be.jpg)
+
+Three requests taken from this repository's benchmark sets: a monthly budget summary, an order app home with supplied photos, and a seller dashboard. Top: Claude Code without suta. Bottom: with suta (main at `9a35aa4`, which is 0.32.0 plus the workflow for existing screens and the browser check). Same model (Claude Opus 5.6) and settings. Each condition ran once and the image shows those first results.
+
+| 3 screens per condition | Without suta | With suta |
 |---|---|---|
-| Accessibility violations (axe, 390px) | 16 | 1 |
-| Text under 12px | 24 | 0 |
-| Touch targets under 24px | 25 | 7 |
-| Pages that scroll sideways at 320px | 1 | 1 |
-| Picked in blind comparison (two judge models, 16 each) | 7 and 9 | 9 and 7 |
-| Median generation time and cost | 65 s, $0.18 | 185 s, $0.60 |
+| Accessibility violations (axe, 390px) | 0 | 0 |
+| Pages that scroll sideways at 320px | 0 | 0 |
+| Touch targets under 24px | 0 | 0 |
+| Pages with text under 12px | 1 | 0 |
+| Card-like boxes per page | 6.3 | 0.7 |
+| Share of text in an accent color (median) | 13.1% | 6.4% |
+| Median generation time and cost | 142 s, $0.83 | 139 s, $1.18 |
 
-Accessibility results and design preference are separate. The measured violations went down, but the judges' preference was split: the version without suta won settings in 8 of 8 comparisons and login in 6 of 8. One judge model was also the generating model. These four requests were measured with suta 0.14 and have not been re-measured with later versions. A judge also noted that a 0.14 landing page added customer logos and statistics that were not requested; current suta leaves such sections out unless you provide the material. [Method, all results and limitations](docs/comparisons.en.md)
+- **With this model, the screens made without suta had almost no measured defects.** In the 0.14 measurement below, made with an earlier model, the side without suta had 16 accessibility violations. Here it had none.
+- **What differed was design choice.** The suta screens used fewer boxes and less accent color. Whether that looks better is a matter of taste. No blind judgment was run for this set.
+- **This set did not test what a screenshot cannot show.** The three requests have few interactions. Sheets, gestures and focus handling, where the pattern code is meant to help, were not exercised.
+- **Limits:** one run per condition. The runs used a cloud environment that bundles other skills, and on the dashboard request both conditions also called one of them (`dataviz`).
 
-### Measured again across versions
+[Requests, per-screen numbers and method](docs/comparisons.en.md)
+
+### Earlier measurements
+
+Each row is a separate measurement on the same requests, model and settings, made with Claude Code's default model at the time. Blind judgments are by two judge models, one of which is also the generating model. Scores are suta first.
 
 | Measurement | Runs | Blind judgments (default model, other model) | Accessibility violations (axe) |
 |---|---|---|---|
+| suta 0.14 vs. no suta: landing, seller dashboard, login, settings | 16 | 9 : 7, 7 : 9 | 1 with suta, 16 without |
 | suta 0.17 vs. no suta: 21 requests for screen types that had no convention | 117 | 63 : 63, 53 : 73 | 0 on the 0.17 side in six of seven sets |
 | suta 0.19 vs. suta 0.17: 6 requests that match no screen convention | 36 | 19 : 17, 20 : 16 | 0 for 0.19; for 0.17, 0.17 per app page and 1.67 per web page |
 
-- **Newer versions did not win more judgments.** Versions 0.18 and 0.19 added a screen design order and a detail standard, yet blind comparisons against 0.17 were effectively tied. Results split by request: both judges preferred 0.19 for parcel tracking and a leave request, and 0.17 for a class schedule and stock management.
-- **The reason judges cited most was an element nobody asked for.** On the class schedule that 0.19 lost, judges pointed to the bottom tab bar in the 0.17 screens and called them more complete. suta does not add features or sections that were not requested; it lists them as suggestions in its report. While that rule stands, this kind of judgment will not move much.
-- **In the 0.19 vs. 0.17 measurement, overflow, clipped text, text under 12px and touch targets under 24px were zero on both sides.**
-- **One fix based on the judges' reasons worked and one was reverted.** Adding a check mark to the selected choice moved the targeted request from 1 : 3 and 0 : 4 to 3 : 1 and 3 : 1 (two runs per condition). Three rules written from the main measurement's losing reasons did not help when measured again, so they were removed.
-- **Limits:** two or three runs per condition, and one judge model is also the generating model. Generation takes longer and costs more than without suta (in the 0.17 measurement, 0.95–2.2 times the median time and 1.2–3.3 times the median cost per request).
+- **Measured defects went down. Preference did not follow.** In the 0.14 measurement the version without suta won settings in 8 of 8 comparisons and login in 6 of 8. In the 0.17 measurement the second judge model picked the version without suta more often.
+- **The reason judges cited most was an element nobody asked for,** such as a bottom tab bar. suta does not add features or sections that were not requested. It lists them as suggestions in its report, so this kind of judgment will not move much.
+- **Generation takes longer and costs more than without suta.** In the 0.17 measurement the median per request was 0.95–2.2 times the time and 1.2–3.3 times the cost.
+- **Limits:** two or three runs per condition. No human designer judged the screens.
 
-[Requests, screens and per-set judgments](docs/comparisons.en.md)
-
-### What was fixed in the pattern code (suta 0.18–0.20)
-
-Apart from the judgments, the 53 component patterns were read against their code and defects were fixed. Tests went from 754 to 1,322.
-
-- Pull-to-refresh did not work on touch: the browser cancelled the gesture after about 22px.
-- The bottom tab bar was drawn above an open sheet and its scrim.
-- Swipe-to-delete and drag-to-reorder treated a cancelled gesture as a release, deleting the row or committing the order.
-- The quantity stepper's + and − buttons did not respond to the keyboard, and the long-press menu did not open with Enter or Space.
-- The drawer and the zoom lightbox did not move, trap or restore focus.
-- The floating label and the select placeholder had 3.2:1 contrast.
-- With dark color tokens, menus, sheets and modals kept a white surface and their text disappeared (0.20; 1.09:1 on the dropdown menu).
-- In right-to-left screens (`dir="rtl"`) swipe-to-delete did not open (0.20).
-
-These were checked in headless Chromium and jsdom tests, not with real screen readers, iOS, Android or Safari. The [0.19.0](https://github.com/Guksu/suta/releases/tag/v0.19.0) and [0.20.0](https://github.com/Guksu/suta/releases/tag/v0.20.0) release notes list the patterns whose behavior changed.
-
-For a keyboard example, the [demo home page](https://guksu.github.io/suta/) shows a walking-rewards app built with and without suta 0.11.0: with suta, the goal-celebration dialog moved focus to its button instead of leaving it at the top of the page, in both runs.
+Apart from the judgments, the 53 component patterns were read against their code and defects were fixed in 0.18–0.20. Pull-to-refresh did not work on touch, a cancelled swipe deleted the row, and the drawer did not trap or restore focus. [The list of fixes and every measurement, including the requests suta lost](docs/comparisons.en.md)
 
 ## Installation
 
@@ -85,13 +102,29 @@ npx skills add Guksu/suta --skill suta
 
 ## Try it
 
-After installing, ask your agent:
+After installing, ask your agent as usual. Naming suta in the request makes sure the skill is used.
+
+A new screen:
 
 > Use suta to build a login screen with email, password, a sign-in button and a password reset link. Keep it simple and make it usable with a keyboard.
 
-The agent reads the guidelines and adapts the pattern code to your project. If the project already has design tokens or a component library, suta uses them and changes them only for usability problems such as low contrast or a missing focus state, and it says what it changed. The plugin also checks layout and motion after edits. Skill and pattern documentation is in Korean; [English usage notes](docs/guide.en.md#how-it-works) are in the full guide.
+An existing screen:
 
-Try the patterns in the [live demo](https://guksu.github.io/suta/). Browser checks are still needed; static checks cannot catch every UI problem.
+> Use suta to clean up the orders page. Keep every link, form field and handler working, and record the design decisions in DESIGN.md.
+
+A check in the browser, while your dev server is running:
+
+> Run suta's browser check on http://localhost:5173 and fix what it reports.
+
+The agent reads the guidelines and adapts the pattern code to your project. If the project already has design tokens or a component library, suta uses them and changes them only for usability problems such as low contrast or a missing focus state, and it says what it changed. [How it works](docs/guide.en.md#how-it-works)
+
+## Limits
+
+- The skill and pattern documents are written in Korean. The skill tells the agent to reply and to write UI copy in the language of your request. This has not been measured across languages.
+- Patterns were checked in headless Chromium and in jsdom tests. They were not checked with real screen readers, on iOS or Android devices, or in Safari.
+- The browser check measures six things. It does not check keyboard order, what a screen reader announces, or how motion feels.
+- `preserve.mjs` reads source text. It cannot see routes or handlers that are created at run time or injected from configuration, so click through the main flows after a remodel.
+- Static checks read source files only. A screen can pass them and still have a problem in the browser.
 
 ## Follow development
 
@@ -106,4 +139,4 @@ I use suta in my own work and will keep fixing issues and updating the guideline
 
 ## License
 
-The code is [MIT](LICENSE) (© 2026 Guksu). Licenses for the photos in the comparison image are in [Image credits](docs/assets/CREDITS.md).
+The code is [MIT](LICENSE) (© 2026 Guksu). Licenses for the photos in the comparison images are in [Image credits](docs/assets/CREDITS.md).

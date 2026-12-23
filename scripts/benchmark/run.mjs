@@ -12,6 +12,9 @@
  * 사용: node scripts/benchmark/run.mjs --out <폴더> [--repeats 2] [--concurrency 3] [--only id,id]
  *                                     [--conditions baseline,suta] [--model 이름] [--effort 수준] [--budget 4]
  *                                     [--prompts evals/benchmark/app-prompts.json] [--plugin-root <폴더>]
+ *                                     [--allow-tools Bash,Read]
+ * --allow-tools: 승인 없이 쓸 도구(기본 Bash — 지난 측정과 같다). 모델이 화면을 찍어 작업 폴더 밖(/tmp 등)에 둔 캡처를 읽으려다
+ *   거절되면 제 화면을 확인하지 못하고 끝난다. Bash,Read를 주면 두 조건 모두 읽기가 승인된다(권한 거절 0이 되게).
  * --plugin-root: suta 조건이 실을 플러그인의 뿌리(기본은 이 저장소). 지난 버전과 견줄 때 그 버전을 풀어 둔 폴더를 준다.
  * 요청 세트의 seed: [{ "from": "demo/public/photos", "to": "photos" }] — 실행마다 작업 폴더에 미리 넣어 둘 파일(받은 사진처럼).
  *   두 조건이 같은 파일을 받는다. from은 이 저장소 기준 경로다.
@@ -40,6 +43,7 @@ const only = option('only', '')
 const model = option('model', '')
 const effort = option('effort', '')
 const budget = option('budget', '4')
+const allowTools = option('allow-tools', 'Bash')
 const pluginRoot = resolve(option('plugin-root', root))
 const TIMEOUT_MS = 20 * 60 * 1000
 
@@ -152,7 +156,7 @@ const runOne = ({ prompt, condition, rep }) =>
       // 파일 쓰기는 작업 폴더 안에서 자동 승인, 셸 명령은 모두 허용 — 사람이 옆에서 승인해 주는 것과 같다.
       // 비대화형에는 승인할 사람이 없어, 허용하지 않은 호출은 그냥 거절된다(검사·확인을 못 하고 끝난다)
       '--permission-mode', 'acceptEdits',
-      '--allowedTools', 'Bash',
+      '--allowedTools', allowTools,
       '--max-budget-usd', budget,
     ]
     if (condition === 'suta') {

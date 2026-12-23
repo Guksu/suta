@@ -6,6 +6,61 @@
 
 We gave Claude Code the requests below. One side had nothing installed. The other side had only suta installed. Model and settings were the same.
 
+### Three product screens: no suta vs current suta (Claude Opus 5.6, December 2026)
+
+This measurement was made to replace the 0.14 comparison in the README with a current one. It uses three requests that were already in the repository, word for word.
+
+- `budget-month` (`evals/benchmark/breadth-prompts.json`): the "this month" summary of a budgeting app, mobile. Income, spending and remaining budget, spending in 8 categories with the ones over budget, recent entries and a bottom menu.
+- `noodle-home-full` (`evals/benchmark/app-pilot2-prompts.json`): the home screen of a noodle shop's pickup ordering app, mobile. Rating and reviews, search, categories, sorting, the top 3 by orders, discounts and sold-out items, add-to-cart with an order bar, and a bottom menu. Both conditions received food photos in the working folder, and the request gives the file names for the 9 menu items.
+- `dashboard` (`evals/benchmark/prompts.json`): the first screen of a seller dashboard for an online shop, desktop and mobile. Key figures, recent orders and a bar chart of this week's sales.
+
+There are two conditions. One is Claude Code without suta. The other is Claude Code with the suta plugin loaded. suta is main at `9a35aa4` (0.32.0 plus the workflow for existing screens and the browser check). The model is `claude-opus-5-6` in both conditions, and each condition ran once (6 runs).
+
+![First-run results for the same 3 requests. Top: without suta (AS-IS). Bottom: with suta (TO-BE)](assets/product-as-is-to-be.jpg)
+
+The top row is without suta (AS-IS) and the bottom row is with suta (TO-BE). From left: budget summary (first screen at 390px), order app home (first screen at 390px), seller dashboard (first screen at 1280px). Credits for the food photos are in [Image credits](assets/CREDITS.md).
+
+| 3 screens per condition | Without suta | With suta |
+|---|---|---|
+| Accessibility violations (axe, per page) | 0 | 0 |
+| Pages that scroll sideways at 320px | 0/3 | 0/3 |
+| Pages with text cut off or spilling out of its box (390, 1280) | 0/3 | 0/3 |
+| Pages where a fixed bottom bar still covers content at the end | 0/3 | 0/3 |
+| Touch targets under 24px (per page) | 0 | 0 |
+| Pages with text under 12px | 1/3 | 0/3 |
+| Gradients, blurs, large shadows (per page) | 0 | 0 |
+| Card-like boxes (per page) † | 6.33 | 0.67 |
+| Share of text in an accent color (%, median) | 13.1 | 6.4 |
+| Distinct font sizes (per page) | 9 | 8 |
+| suta audit warnings (per page) ※ | 12.33 | 2 |
+| Generation time (median) | 142 s | 139 s |
+| Generation cost (median, total) | $0.83, $2.42 | $1.18, $3.61 |
+
+† More or fewer is not better or worse. ※ suta's own standard, shown for reference only.
+
+| Request | Without suta | With suta |
+|---|---|---|
+| `budget-month` | Fills the top summary with solid yellow. 5 pieces of text under 12px. 0 card-like boxes, 17.5% accent-colored text. 104 s, $0.67 | `warm-everyday` preset (warm background, green progress bars). No text under 12px. 1 card-like box, 11.8% accent-colored text. 124 s, $1.02 |
+| `noodle-home-full` | Dark green header, text tabs, a one-column row list and a sort dropdown. 15 card-like boxes, 8.4% accent-colored text. 167 s, $0.83 | Photo category row, filled sort chips, a two-column grid, rank chips and a black order bar (`screen-kit` and `bottom-nav` parts). 1 card-like box, 4.8% accent-colored text. 185 s, $1.41 |
+| `dashboard` | Dark green side menu, a row of figure cards, a grouped bar chart, a "to do" panel and status chip filters. 4 card-like boxes, 13.1% accent-colored text. 142 s, $0.91 | Top menu, figures and the bar chart on one surface, and a table. `clean-product` preset (blue). 0 card-like boxes, 6.4% accent-colored text. 139 s, $1.18 |
+
+- **With this model, the screens made without suta had almost no measured defects.** Accessibility violations, sideways overflow, clipped text and touch targets under 24px were 0 in both conditions. The remaining difference is one page with text under 12px (the budget summary, without suta). In the 0.14 measurement, made with an earlier model, the side without suta had 16 accessibility violations across 8 pages.
+- **A keyboard probe also found the two conditions alike.** Elements that only a mouse can press (`cursor: pointer` without a native control, role or tabindex) numbered 0 on all six pages. Among the controls reached with Tab, the probe did not detect a focus indicator on one control, in the suta order app home. We did not confirm that one by eye.
+- **What differed was design choice.** The suta screens use fewer boxes and less accent color, and the order app home follows the shapes of the screen base parts (photo category row, two-column grid). The screens without suta use large colored surfaces (yellow summary, green header and side menu), and the dashboard adds a "to do" panel and status filters that the request did not mention. Which side looks better is a matter of taste, and no blind judgment was run for this set.
+- **The suta runs read the files the entry document points to.** All three read `SKILL.md`, `references/tones.md`, one screen-family convention document (`conventions-app.md`, `conventions-commerce.md` or `conventions-work.md`) and `tone-presets.css`. The order app home and the dashboard read `screen-kit` CSS parts. The post-edit check blocked or warned 0 times.
+- **Time is about the same and cost is about 1.4 times with suta.** Medians are 142 s and 139 s, and $0.83 and $1.18.
+
+Conditions and limits of this measurement:
+
+- Each condition ran once. One run is too few to generalize.
+- The three requests have few interactions. Behavior that the pattern code is meant to help with, such as sheets, gestures and moving and restoring focus, was not covered.
+- The runs used a Claude Code cloud environment. It loads 34 skills unrelated to suta in both conditions, and on the dashboard request both conditions called one of them (`dataviz`). Results on a local machine with nothing installed may differ.
+- The model was set with `--model claude-opus-5-6` instead of the environment's default, because the earlier measurements ran on the default model of their time (the Opus family).
+- In the first attempt all six runs were cut off by a usage limit. Those unfinished outputs were discarded and all six runs were started again. The results shown are the first runs that finished, not a selection.
+- In the cut-off attempt the side without suta tried to read screenshots it had taken of its own page and was refused for lack of permission (2 to 4 times). The rerun allowed reading in both conditions (`run.mjs --allow-tools Bash,Read`). Permission refusals were 0 in all six runs.
+
+The summary is `evals/benchmark/product-hero-results.json` and the archived outputs are `evals/benchmark/artifacts/product-hero.json.gz`. [Work log](worklog/2026-12-23-readme-repositioning.md) (Korean)
+
 ### suta 0.31.0 vs 0.32.0 color system real-use comparison
 
 We verified the real-world impact of the 0.32.0 color system overhaul (PR #111: 3-Layer color tokens aligned with Google M3 · Apple HIG · Toss TDS, 4-step monotonically increasing surfaces, 3-step borders/icons, 4 OKLCH uniform-lightness semantic colors, bidirectional custom brand palette via `palette.mjs --both`, and refined `auditLayout.ts` + PR #112: Layer 3 CSS migration for the remaining 26 patterns and floating dark panel hover fixes). We measured this in two ways:
@@ -727,6 +782,23 @@ Two models compared pairs of screens with the version hidden, showing each pair 
 - 2 of the 3 accessibility violations in landing round 3 are light gray (#8a8a8a) text inside the picture. After measuring we added "no lighter than the tertiary text color" to the conventions, but did not rerun with that change.
 
 There were only three runs per condition. One judge was also the screen generation model. For settings, the judges' taste leaned toward the template AI tends to produce. See the [settings and landing study](research/2026-10-14-settings-landing.md) (Korean) for the reference analysis and per-round results.
+
+## Fixes in the pattern code (suta 0.18–0.20)
+
+Apart from the judgments, the 53 component patterns were read against their code and defects were fixed. Tests went from 754 to 1,322.
+
+- Pull-to-refresh did not work on touch: the browser cancelled the gesture after about 22px.
+- The bottom tab bar was drawn above an open sheet and its scrim.
+- Swipe-to-delete and drag-to-reorder treated a cancelled gesture as a release, deleting the row or committing the order.
+- The quantity stepper's + and − buttons did not respond to the keyboard, and the long-press menu did not open with Enter or Space.
+- The drawer and the zoom lightbox did not move, trap or restore focus.
+- The floating label and the select placeholder had 3.2:1 contrast.
+- With dark color tokens, menus, sheets and modals kept a white surface and their text disappeared (0.20; 1.09:1 on the dropdown menu).
+- In right-to-left screens (`dir="rtl"`) swipe-to-delete did not open (0.20).
+
+These were checked in headless Chromium and jsdom tests, not with real screen readers, iOS, Android or Safari. The [0.19.0](https://github.com/Guksu/suta/releases/tag/v0.19.0) and [0.20.0](https://github.com/Guksu/suta/releases/tag/v0.20.0) release notes list the patterns whose behavior changed.
+
+For a keyboard example, the [demo home page](https://guksu.github.io/suta/) shows a walking-rewards app built with and without suta 0.11.0: with suta, the goal-celebration dialog moved focus to its button instead of leaving it at the top of the page, in both runs.
 
 ## Benchmark
 

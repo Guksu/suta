@@ -308,6 +308,7 @@ node scripts/benchmark/fidelity.mjs --out ../suta-bench                         
 
 - 요청 세트에 `seed`(`[{ "from": "demo/public/photos", "to": "photos" }]`)를 두면 실행마다 작업 폴더에 그 파일을 미리 넣습니다. 실제 프로젝트처럼 사진이 있는 상황을 만들려는 것입니다. 두 조건이 같은 파일을 받습니다.
 - `run.mjs --plugin-root <폴더>`는 suta 조건에 그 폴더의 플러그인을 싣습니다. 지난 버전과 견줄 때 `git archive <커밋> skills .claude-plugin`으로 푼 폴더를 줍니다.
+- `run.mjs --allow-tools Bash,Read`는 승인 없이 쓸 도구를 정합니다. 기본값은 `Bash`이고 지난 측정은 모두 기본값으로 돌았습니다. 모델이 자기 화면을 찍어 작업 폴더 밖에 둔 캡처를 읽으려다 거절되면 화면을 확인하지 못하고 끝납니다. 두 조건에 같은 값을 주고, 결과의 권한 거절 횟수(`meta.json`의 `permissionDenials`)가 0인지 확인합니다.
 
 ### 생성물 보존(2026-11부터)
 
