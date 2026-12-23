@@ -61,7 +61,7 @@ node scripts/benchmark/run.mjs --out <폴더>   # 퍼블리싱 벤치마크(일�
 
 ## 작업 규칙 (요약 — 전문은 `docs/harness-rules.md`)
 
-작업 전에 `docs/harness-rules.md`를 읽는다. 설계 단일 출처는 `docs/design/2026-08-19-fe-skills.md`다.
+작업 전에 `docs/harness-rules.md`를 읽는다. 기본 설계 정본은 `docs/design/2026-08-19-fe-skills.md`, 현재 순차 진행 중인 `v0.33+` 경쟁 대응 로드맵과 에이전트 인수인계 계획은 `docs/design/2026-12-23-v033-competitive-roadmap.md`다.
 
 1. **git은 사용자 전담.** commit·push·merge·rebase·branch 삭제를 에이전트가 먼저 하지 않는다. 작업이 끝나면 검증 결과와 확인 방법(`npm run dev`)을 보고하고 멈춘다. 사용자가 "커밋해줘/PR 올려줘"라고 명시했을 때만 commit·push·PR을 한다. 그때도 merge·rebase·force push는 하지 않는다. 커밋 메시지·PR 본문에 AI 작성 표기(Co-Authored-By 등)를 넣지 않는다.
 2. **보호 브랜치 `main`에서는 파일을 편집하지 않는다.** 작업 브랜치(`feat/{패턴명}` 등)에서 한다.
