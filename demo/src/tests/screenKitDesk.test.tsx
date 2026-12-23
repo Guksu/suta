@@ -419,6 +419,32 @@ describe('screen-kit-desk.css — 기존 부품은 변수만 바꿔 쓴다', () 
     expect(narrow).toMatch(/td:has\(> \.kit-status:not\(\[data-attention\]\)\)/)
     expect(desk).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?transition: none/)
   })
+
+  it('표 이름 버튼(.kit-desk-open)은 말줄임과 행 전체 클릭(::after)을 유지하면서 WCAG 2.5.8 최소 높이 24px을 보장한다', () => {
+    const open = desk.match(/\.kit-desk-open \{[^}]*\}/)?.[0] ?? ''
+    const after = desk.match(/\.kit-desk-open::after \{[^}]*\}/)?.[0] ?? ''
+    expect(open).toMatch(/min-block-size:\s*24px/)
+    expect(open).toMatch(/display:\s*block/)
+    expect(open).toMatch(/text-overflow:\s*ellipsis/)
+    expect(after).toMatch(/position:\s*absolute/)
+    expect(after).toMatch(/inset:\s*0/)
+  })
+
+  it('데스크톱 폭(1024px 이상)에서 비고정 옆 패널이 열리면 3열 분할과 static 배치로 표 열을 가리지 않는다', () => {
+    const wideStart = desk.indexOf('@container kit (min-width: 1024px)')
+    const wideEnd = desk.indexOf('@container kit (min-width: 1440px)', wideStart)
+    const desktop = desk.slice(wideStart, wideEnd)
+    expect(desktop).toMatch(
+      /\.kit-desk-shell:has\(> \.kit-desk-panel:not\(\[data-fixed\]\)\)\s*\{[^}]*grid-template-columns:[^;]*minmax\(0,\s*1fr\)[^;]+;/,
+    )
+    expect(desktop).toMatch(
+      /\.kit-desk-shell:has\(> \.kit-desk-panel:not\(\[data-fixed\]\)\)\s*>\s*\.kit-desk-panel:not\(\[data-fixed\]\)\s*\{[^}]*position:\s*static;[^}]*box-shadow:\s*none;/,
+    )
+    const ultraWide = desk.slice(wideEnd, desk.indexOf('@container kit (min-width: 600px) and (width < 1024px)', wideEnd))
+    expect(ultraWide).toMatch(
+      /\.kit-desk-shell:has\(> \.kit-desk-panel:not\(\[data-fixed\]\)\)\s*\{[^}]*grid-template-columns:\s*var\(--kit-desk-nav-width,\s*240px\)\s+minmax\(0,\s*1fr\)\s+var\(--kit-desk-panel,\s*400px\);/,
+    )
+  })
 })
 
 /* ---------------- 옮겨 쓴 대로 — 부품을 한 파일에 합친 페이지(시험 실행 2026-12-01의 모델이 한 그대로) ---------------- */

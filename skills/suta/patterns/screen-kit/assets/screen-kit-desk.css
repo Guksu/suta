@@ -389,9 +389,11 @@
   position: relative;
 }
 
-/* 이름 칸 — 이름(14/600) + 둘째 줄(12/500 옅은 글자). 이름 버튼이 행 전체를 덮어 행 어디를 눌러도 옆 패널이 열린다 */
+/* 이름 칸 — 이름(14/600) + 둘째 줄(12/500 옅은 글자). 이름 버튼이 행 전체를 덮어 행 어디를 눌러도 옆 패널이 열린다.
+ * ::after가 행 전체로 클릭 영역을 넓히지만, 버튼 요소 자체 높이도 WCAG 2.5.8(최소 24px)을 넘겨야 자동·보조 도구 측정에서 통과한다 */
 .kit-desk-open {
   display: block;
+  min-block-size: 24px;
   max-inline-size: 100%;
   padding: 0;
   border: 0;
@@ -399,7 +401,7 @@
   color: var(--color-text, #1c1c1c);
   font: inherit;
   font-weight: var(--weight-semibold, 600);
-  line-height: 1.35;
+  line-height: 1.72;
   text-align: start;
   text-decoration: none;
   overflow: hidden;
@@ -616,11 +618,11 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   outline-offset: 0;
 }
 
-/* ---------------- 옆 패널 — 표 위를 덮는 400, 스크림 없음(표는 계속 눌린다) ----------------
- * 바깥 틀(.kit-desk)의 오른쪽 끝에 놓이고, 안쪽(.kit-desk-panel-inner)이 화면 위에 붙어 따라온다(sticky) —
- * 창에 고정하려면 data-fixed. 왼쪽 1px 선 + 뜬 것의 그림자(--shadow-raised). 열린 동안 뒤 표를 쓸 수 있으니 층은 "뜬 것"이다
- * (elevation.md 1절). 왼쪽으로만 떨어지는 따로 만든 그림자는 부품을 한 파일로 합쳤을 때 그림자 4종이 되었다(검사 shadow-variety).
- * 열린 행은 고른 행과 같은 옅은 회색 */
+/* ---------------- 옆 패널 — 좁은 폭·data-fixed는 표 위를 덮는 400, 1024 이상 비고정은 본문 옆 3열 분할 ----------------
+ * 1024 미만과 창 고정(data-fixed)은 바깥 틀(.kit-desk) 오른쪽 끝에 떠서 놓이고(왼쪽 1px 선 + --shadow-raised, 스크림 없음),
+ * 1024 이상 비고정은 .kit-desk-shell의 셋째 열로 나란히 붙어 표 오른쪽 열(상태·메뉴·금액)을 가리지 않는다.
+ * 안쪽(.kit-desk-panel-inner)이 화면 위에 붙어 따라온다(sticky). 왼쪽으로만 떨어지는 따로 만든 그림자는 부품을 한 파일로 합쳤을 때
+ * 그림자 4종이 되었다(검사 shadow-variety). 열린 행은 고른 행과 같은 옅은 회색 */
 .kit-desk-panel {
   position: absolute;
   z-index: var(--z-overlay, 40);
@@ -1853,6 +1855,71 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
 
   .kit-desk-browse .kit-desk-filter-toggle {
     display: none;
+  }
+
+  /* 열린 옆 패널(고정 아닌 경우) — 데스크톱에서는 표 위를 덮지 않고 본문 오른쪽에 나란히 붙는다(3열 분할).
+   * 1024~1439(특히 1280)에서는 옆 메뉴(200)·패널(320)·본문 여백(16)·고정 열(0.85배)·칸 여백(8)을 다듬어
+   * 표의 모든 열과 이름 열이 잘리거나 가려지지 않게 확보한다 */
+  .kit-desk-shell:has(> .kit-desk-panel:not([data-fixed])) {
+    grid-template-columns: min(var(--kit-desk-nav-width, 240px), 200px) minmax(0, 1fr) min(var(--kit-desk-panel, 400px), 320px);
+  }
+
+  .kit-desk-shell:has(> .kit-desk-panel:not([data-fixed])) > .kit-desk-main {
+    padding-inline: var(--space-4, 16px);
+  }
+
+  .kit-desk-shell:has(> .kit-desk-panel:not([data-fixed])) .kit-desk-table col {
+    inline-size: calc(var(--kit-desk-col) * 0.85);
+  }
+
+  .kit-desk-shell:has(> .kit-desk-panel:not([data-fixed])) .kit-desk-table :is(th, td):not(.kit-desk-checkcell, .kit-desk-menucell) {
+    padding-inline: var(--space-2, 8px);
+  }
+
+  .kit-desk-shell:has(> .kit-desk-panel:not([data-fixed])) .kit-desk-table :is(th, td).kit-desk-menucell {
+    inline-size: 48px;
+  }
+
+  .kit-desk-shell:has(> .kit-desk-panel:not([data-fixed])) > .kit-desk-panel:not([data-fixed]) {
+    position: static;
+    z-index: auto;
+    inset: auto;
+    inline-size: auto;
+    min-inline-size: 0;
+    box-shadow: none;
+  }
+
+  .kit-desk-shell:has(> .kit-desk-panel:not([data-fixed])) > .kit-desk-panel:not([data-fixed]) .kit-desk-panel-body {
+    --kit-metric-padding: var(--space-2, 8px);
+    --kit-metric-value-size: var(--text-name, 15px);
+  }
+}
+
+/* 1440 이상 — 옆 패널이 열려도 기본 옆 메뉴(240)·패널(400)·본문 여백(32)·원래 표 열 폭을 그대로 쓴다 */
+@container kit (min-width: 1440px) {
+  .kit-desk-shell:has(> .kit-desk-panel:not([data-fixed])) {
+    grid-template-columns: var(--kit-desk-nav-width, 240px) minmax(0, 1fr) var(--kit-desk-panel, 400px);
+  }
+
+  .kit-desk-shell:has(> .kit-desk-panel:not([data-fixed])) > .kit-desk-main {
+    padding-inline: var(--space-8, 32px);
+  }
+
+  .kit-desk-shell:has(> .kit-desk-panel:not([data-fixed])) .kit-desk-table col {
+    inline-size: var(--kit-desk-col, auto);
+  }
+
+  .kit-desk-shell:has(> .kit-desk-panel:not([data-fixed])) .kit-desk-table :is(th, td):not(.kit-desk-checkcell, .kit-desk-menucell) {
+    padding-inline: var(--space-3, 12px);
+  }
+
+  .kit-desk-shell:has(> .kit-desk-panel:not([data-fixed])) .kit-desk-table :is(th, td).kit-desk-menucell {
+    inline-size: 56px;
+  }
+
+  .kit-desk-shell:has(> .kit-desk-panel:not([data-fixed])) > .kit-desk-panel:not([data-fixed]) .kit-desk-panel-body {
+    --kit-metric-padding: var(--space-3, 12px);
+    --kit-metric-value-size: var(--text-price, 17px);
   }
 }
 
