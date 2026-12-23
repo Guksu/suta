@@ -7,22 +7,66 @@
  *   node audit.mjs src/ --json           # 기계가 읽을 JSON
  *   node audit.mjs src/ --warn-only      # warn만 — 기존 코드에 단계적으로 적용할 때(종료 코드 0)
  *   node audit.mjs src/ --errors-only    # error만 출력 — CI 로그를 짧게(요약 줄에는 warn 수도 나온다)
+ *   node audit.mjs --url <URL|HTML파일>  # 브라우저 렌더 검사(audit-render.mjs로 위임, --widths·--click·--json 전달)
  *
- * 종료 코드: error가 하나라도 있으면 1, 사용법 오류 2, 아니면 0.
+ * 종료 코드: error가 하나라도 있으면 1, 사용법 오류(또는 렌더 브라우저 미설치) 2, 아니면 0.
  * 요구: Node 22.18 이상(코어 .ts를 그대로 import한다). 그 이하는 `node --experimental-strip-types audit.mjs …`.
  * 의존성·빌드 폴더(node_modules·dist·build 등)와 테스트·타입 선언·압축 파일은 건너뛴다.
  */
+import { spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { auditAll, formatFindings, isAuditTarget, summarize } from './auditAll.ts'
 
 const args = process.argv.slice(2)
+
+// --url 옵션이 있으면 브라우저 렌더 검사 CLI(audit-render.mjs)에 나머지 인자를 그대로 위임한다
+const extractUrlDelegate = (argv) => {
+  let url = null
+  const passthrough = []
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i]
+    if (arg === '--url') {
+      const next = argv[i + 1]
+      if (!next || next.startsWith('--')) {
+        console.error('--url 뒤에 검사할 URL 또는 HTML 파일 경로가 필요하다.')
+        console.error('사용: node audit.mjs --url <URL|HTML파일> [--widths 320,390,1280] [--locale ko-KR] [--wait 250] [--click <선택자>] [--json]')
+        process.exit(2)
+      }
+      url = next
+      i += 1
+    } else if (arg.startsWith('--url=')) {
+      const inline = arg.slice('--url='.length)
+      if (!inline) {
+        console.error('--url 값이 비어 있다.')
+        console.error('사용: node audit.mjs --url <URL|HTML파일> [--widths 320,390,1280] [--locale ko-KR] [--wait 250] [--click <선택자>] [--json]')
+        process.exit(2)
+      }
+      url = inline
+    } else {
+      passthrough.push(arg)
+    }
+  }
+  return url !== null ? { url, passthrough } : null
+}
+
+const renderDelegate = extractUrlDelegate(args)
+if (renderDelegate) {
+  const renderScript = fileURLToPath(new URL('./audit-render.mjs', import.meta.url))
+  const child = spawnSync(process.execPath, [renderScript, renderDelegate.url, ...renderDelegate.passthrough], {
+    stdio: 'inherit',
+  })
+  process.exit(child.status ?? 2)
+}
+
 const json = args.includes('--json')
 const warnOnly = args.includes('--warn-only')
 const errorsOnly = args.includes('--errors-only')
 const targets = args.filter((a) => !a.startsWith('--'))
 if (targets.length === 0) {
   console.error('사용: node audit.mjs <폴더|파일> … [--json] [--warn-only] [--errors-only]')
+  console.error('      node audit.mjs --url <URL|HTML파일> [--widths 320,390,1280] [--locale ko-KR] [--wait 250] [--click <선택자>] [--json]')
   process.exit(2)
 }
 

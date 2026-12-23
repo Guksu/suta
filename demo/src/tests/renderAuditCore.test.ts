@@ -1,0 +1,364 @@
+import {
+  blendRgba,
+  contrastRatio,
+  evaluateRenderReport,
+  evaluateViewport,
+  formatRenderReport,
+  normalizeTargetUrl,
+  parseRgba,
+  parseWidths,
+  type Box,
+  type TextProbe,
+  type ViewportProbe,
+} from '../../../skills/suta/scripts/renderAuditCore'
+
+const box = ({ left, top, width, height }: { left: number; top: number; width: number; height: number }): Box => ({
+  left,
+  top,
+  right: left + width,
+  bottom: top + height,
+})
+
+const makeText = (overrides: Partial<TextProbe> = {}): TextProbe => ({
+  selector: 'p.menu-desc',
+  text: '성수동 잔치국수',
+  fontSize: 15,
+  fontWeight: 400,
+  color: 'rgb(25, 31, 40)',
+  background: 'rgb(255, 255, 255)',
+  box: box({ left: 16, top: 80, width: 140, height: 22 }),
+  clip: null,
+  frame: null,
+  ellipsis: false,
+  ...overrides,
+})
+
+describe('parseRgba & contrastRatio — 색상 파싱·알파 합성·WCAG 2.1 명도 대비', () => {
+  it('rgb(), rgba(), 공백·슬래시 문법(CSS Color 4), hex, transparent를 정확히 파싱한다', () => {
+    expect(parseRgba('rgb(25, 31, 40)')).toEqual({ r: 25, g: 31, b: 40, a: 1 })
+    expect(parseRgba('rgba(25, 31, 40, 0.5)')).toEqual({ r: 25, g: 31, b: 40, a: 0.5 })
+    expect(parseRgba('rgb(25 31 40 / 0.5)')).toEqual({ r: 25, g: 31, b: 40, a: 0.5 })
+    expect(parseRgba('rgb(25 31 40 / 50%)')).toEqual({ r: 25, g: 31, b: 40, a: 0.5 })
+    expect(parseRgba('transparent')).toEqual({ r: 0, g: 0, b: 0, a: 0 })
+    expect(parseRgba('#000')).toEqual({ r: 0, g: 0, b: 0, a: 1 })
+    expect(parseRgba('#f2f4f8')).toEqual({ r: 242, g: 244, b: 248, a: 1 })
+    expect(parseRgba('not-a-color')).toBeNull()
+  })
+
+  it('반투명 전경색을 불투명 배경색 위에 합성(Porter-Duff)한다', () => {
+    const blended = blendRgba({
+      fg: { r: 0, g: 0, b: 0, a: 0.5 },
+      bg: { r: 255, g: 255, b: 255, a: 1 },
+    })
+    expect(blended.r).toBeCloseTo(127.5, 1)
+    expect(blended.g).toBeCloseTo(127.5, 1)
+    expect(blended.b).toBeCloseTo(127.5, 1)
+    expect(blended.a).toBe(1)
+
+    const ratio = contrastRatio({ foreground: 'rgb(0 0 0 / 0.5)', background: 'rgb(255, 255, 255)' })
+    expect(ratio).not.toBeNull()
+    expect(ratio as number).toBeGreaterThan(3.9)
+    expect(ratio as number).toBeLessThan(4.0)
+  })
+
+  it('WCAG 2.1 명도 대비를 라이트·다크 토큰 기준으로 정확히 계산한다', () => {
+    expect(contrastRatio({ foreground: '#000', background: '#fff' })).toBeCloseTo(21, 2)
+    expect(contrastRatio({ foreground: '#767676', background: '#fff' }) as number).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio({ foreground: '#999', background: '#fff' }) as number).toBeLessThan(4.5)
+    expect(contrastRatio({ foreground: '#f2f4f8', background: '#1b1f27' }) as number).toBeGreaterThanOrEqual(14)
+    expect(contrastRatio({ foreground: 'invalid', background: '#fff' })).toBeNull()
+  })
+
+  it('퍼센트 채널·4/8자리 hex와 반투명 배경의 흰 캔버스 합성을 처리한다', () => {
+    expect(parseRgba('rgb(100% 0% 50% / 25%)')).toEqual({ r: 255, g: 0, b: 127.5, a: 0.25 })
+    expect(parseRgba('#191f2880')?.a).toBeCloseTo(128 / 255, 3)
+    expect(parseRgba('#0008')?.a).toBeCloseTo(136 / 255, 3)
+    // 반투명 검정 배경(rgba(0,0,0,0.5))은 흰 캔버스와 합성돼 중간 회색(127.5, L≈0.214)이 된다
+    const onWhite = contrastRatio({ foreground: '#ffffff', background: 'rgba(0, 0, 0, 0.5)' })
+    const onBlack = contrastRatio({ foreground: '#000000', background: 'rgba(0, 0, 0, 0.5)' })
+    expect(onWhite as number).toBeCloseTo(3.98, 1)
+    expect(onBlack as number).toBeCloseTo(5.28, 1)
+  })
+})
+
+describe('normalizeTargetUrl — URL 및 로컬 HTML 경로 정규화', () => {
+  it('http·https·file 스킴이 있는 URL은 그대로 보존한다', () => {
+    expect(normalizeTargetUrl({ target: 'http://localhost:5173/suta/' })).toBe('http://localhost:5173/suta/')
+    expect(normalizeTargetUrl({ target: 'https://example.com/noodles' })).toBe('https://example.com/noodles')
+    expect(normalizeTargetUrl({ target: 'file:///tmp/menu.html' })).toBe('file:///tmp/menu.html')
+  })
+
+  it('상대·절대 로컬 HTML 파일 경로를 file:// URL로 변환한다', () => {
+    expect(normalizeTargetUrl({ target: 'dist/index.html', cwd: '/workspace/suta' })).toBe(
+      'file:///workspace/suta/dist/index.html',
+    )
+    expect(normalizeTargetUrl({ target: '/tmp/noodle-desk.html', cwd: '/workspace/suta' })).toBe(
+      'file:///tmp/noodle-desk.html',
+    )
+  })
+
+  it('빈 문자열을 넘기면 오류를 던진다', () => {
+    expect(() => normalizeTargetUrl({ target: '   ' })).toThrow()
+  })
+
+  it('parseWidths: 쉼표 목록을 중복 없이 파싱하고 잘못된 폭은 거부한다', () => {
+    expect(parseWidths('320, 390, 1280, 390')).toEqual([320, 390, 1280])
+    expect(() => parseWidths('')).toThrow()
+    expect(() => parseWidths('320,wide')).toThrow()
+    expect(() => parseWidths('120')).toThrow()
+  })
+})
+
+describe('evaluateViewport — 6가지 렌더 검사 규칙', () => {
+  it('horizontal-overflow: scrollWidth가 뷰포트 폭 + 1px을 넘으면 error, 1px 오차 이내는 통과한다', () => {
+    const ok = evaluateViewport({
+      viewport: { width: 320, height: 800 },
+      scrollWidth: 321,
+    })
+    expect(ok.findings).toHaveLength(0)
+
+    const overflow = evaluateViewport({
+      viewport: { width: 320, height: 800 },
+      scrollWidth: 342,
+    })
+    expect(overflow.findings).toHaveLength(1)
+    expect(overflow.findings[0]).toMatchObject({
+      viewport: 320,
+      rule: 'horizontal-overflow',
+      severity: 'error',
+    })
+  })
+
+  it('tiny-text: 보이는 글자가 12px 미만이면 error, 12px 이상이면 통과한다', () => {
+    const result = evaluateViewport({
+      viewport: { width: 390, height: 844 },
+      scrollWidth: 390,
+      texts: [
+        makeText({ selector: 'span.brand-badge', text: '신메뉴', fontSize: 10 }),
+        makeText({ selector: 'span.caption', text: '성수동 본점', fontSize: 12 }),
+      ],
+    })
+    const tiny = result.findings.filter((f) => f.rule === 'tiny-text')
+    expect(tiny).toHaveLength(1)
+    expect(tiny[0]).toMatchObject({
+      viewport: 390,
+      rule: 'tiny-text',
+      severity: 'error',
+      selector: 'span.brand-badge',
+    })
+  })
+
+  it('small-touch-target: 24px 미만 조작 요소는 error, 문장 안 인라인 링크(WCAG 2.5.8 예외)와 24px 이상은 통과한다', () => {
+    const result = evaluateViewport({
+      viewport: { width: 1280, height: 800 },
+      scrollWidth: 1280,
+      targets: [
+        { selector: 'button.kit-desk-open', label: '상세', width: 21, height: 21 },
+        { selector: 'button.ok-btn', label: '주문 확인', width: 88, height: 36 },
+        { selector: 'p > a.inline-terms', label: '이용약관', width: 48, height: 18, inlineLink: true },
+        { selector: 'button.min-ok', label: '닫기', width: 24, height: 24 },
+      ],
+    })
+    const small = result.findings.filter((f) => f.rule === 'small-touch-target')
+    expect(small).toHaveLength(1)
+    expect(small[0]).toMatchObject({
+      viewport: 1280,
+      rule: 'small-touch-target',
+      severity: 'error',
+      selector: 'button.kit-desk-open',
+    })
+  })
+
+  it('clipped-text: clip·frame 밖으로 1px 넘게 잘린 글자를 잡고, ellipsis·sr-only·영역 밖 요소는 건너뛴다', () => {
+    const result = evaluateViewport({
+      viewport: { width: 390, height: 844 },
+      scrollWidth: 390,
+      texts: [
+        // overflow-x: hidden 조상 밖으로 오른쪽 18px 잘림 → 검출
+        makeText({
+          selector: 'strong.kpi-amount',
+          text: '12,480,000원',
+          box: box({ left: 16, top: 100, width: 158, height: 24 }),
+          clip: box({ left: 16, top: 90, width: 140, height: 44 }),
+        }),
+        // 테두리 칸(frame) 밖으로 10px 삐져나옴 → 검출
+        makeText({
+          selector: 'span.pill-label',
+          text: '성수동 칼국수 포장',
+          box: box({ left: 20, top: 160, width: 130, height: 20 }),
+          frame: box({ left: 20, top: 156, width: 120, height: 28 }),
+        }),
+        // 1px 하위 픽셀 오차 이내 → 통과
+        makeText({
+          selector: 'span.subpixel-ok',
+          text: '잔치국수',
+          box: box({ left: 20, top: 200, width: 101, height: 20 }),
+          clip: box({ left: 20, top: 196, width: 100, height: 28 }),
+        }),
+        // text-overflow: ellipsis 의도적 생략 → 통과
+        makeText({
+          selector: 'p.ellipsis-ok',
+          text: '매우 긴 메뉴 설명입니다',
+          box: box({ left: 20, top: 240, width: 220, height: 20 }),
+          clip: box({ left: 20, top: 236, width: 120, height: 28 }),
+          ellipsis: true,
+        }),
+        // sr-only 1×1 숨김 상자 → clipped-text·tiny-text·low-contrast 모두 건너뛴다
+        makeText({
+          selector: 'span.sr-only',
+          text: '주문 상태',
+          fontSize: 8,
+          color: '#eeeeee',
+          background: '#ffffff',
+          box: box({ left: 0, top: 0, width: 80, height: 16 }),
+          clip: box({ left: 0, top: 0, width: 1, height: 1 }),
+          frame: box({ left: 0, top: 0, width: 10, height: 10 }),
+        }),
+        // 왼쪽 경계를 넘어 잘린 글자 → 검출
+        makeText({
+          selector: 'span.left-spill',
+          text: '왼쪽 잘림',
+          box: box({ left: 10, top: 270, width: 90, height: 20 }),
+          clip: box({ left: 20, top: 266, width: 120, height: 28 }),
+        }),
+        // 캐러셀 다음 장처럼 컨테이너와 전혀 겹치지 않는 영역 밖 요소 → 통과
+        makeText({
+          selector: 'div.carousel-next',
+          text: '다음 메뉴',
+          box: box({ left: 420, top: 300, width: 100, height: 20 }),
+          clip: box({ left: 0, top: 280, width: 390, height: 100 }),
+        }),
+      ],
+    })
+    const clipped = result.findings.filter((f) => f.rule === 'clipped-text')
+    expect(clipped.map((f) => f.selector)).toEqual(['strong.kpi-amount', 'span.pill-label', 'span.left-spill'])
+    expect(clipped.every((f) => f.severity === 'error')).toBe(true)
+    expect(result.findings.some((f) => f.selector === 'span.sr-only')).toBe(false)
+  })
+
+  it('occluded-content: 고정 바·떠 있는 옆 패널이 본문과 양축 4px 이상 겹치면 error, 나란히 배치·패널 내부 요소는 통과한다', () => {
+    // 1) 떠 있는 옆 패널이 표 열을 가리는 경우 + 하단 고정 바가 마지막 문단을 가리는 경우
+    const occluded = evaluateViewport({
+      viewport: { width: 1280, height: 800 },
+      scrollWidth: 1280,
+      occluders: [
+        { selector: 'aside.kit-desk-panel', kind: 'side-panel', box: box({ left: 880, top: 0, width: 400, height: 800 }) },
+        { selector: 'div.sticky-checkout-bar', kind: 'fixed-bar', box: box({ left: 0, top: 736, width: 1280, height: 64 }) },
+      ],
+      contentBoxes: [
+        { selector: 'td.col-status', kind: 'table-cell', text: '조리중', box: box({ left: 820, top: 220, width: 120, height: 48 }) },
+        { selector: 'p.footer-note', kind: 'text', text: '성수동 직영점 안내', box: box({ left: 24, top: 752, width: 260, height: 24 }) },
+        // 패널 안쪽 요소는 가려진 것이 아니다
+        {
+          selector: 'h2.panel-title',
+          kind: 'text',
+          text: '주문 상세',
+          box: box({ left: 904, top: 24, width: 200, height: 28 }),
+          insideOccluder: true,
+          occluderSelector: 'aside.kit-desk-panel',
+        },
+      ],
+    })
+    const occFindings = occluded.findings.filter((f) => f.rule === 'occluded-content')
+    expect(occFindings).toHaveLength(2)
+    expect(occFindings.map((f) => f.selector)).toEqual(['aside.kit-desk-panel', 'div.sticky-checkout-bar'])
+    expect(occFindings[0].detail).toContain('td.col-status')
+    expect(occFindings[1].detail).toContain('p.footer-note')
+
+    // 2) 격자 열에 나란히 배치(docked)되어 본문과 겹치지 않거나 4px 미만 스침 → 통과
+    const docked = evaluateViewport({
+      viewport: { width: 1280, height: 800 },
+      scrollWidth: 1280,
+      occluders: [
+        { selector: 'aside.kit-desk-panel', kind: 'side-panel', box: box({ left: 880, top: 0, width: 400, height: 800 }) },
+      ],
+      contentBoxes: [
+        { selector: 'td.col-status', kind: 'table-cell', text: '조리중', box: box({ left: 740, top: 220, width: 140, height: 48 }) },
+        // X축 3px만 겹침(4px 미만 임계값) → 통과
+        { selector: 'td.col-edge', kind: 'table-cell', text: '비고', box: box({ left: 803, top: 280, width: 80, height: 48 }) },
+      ],
+    })
+    expect(docked.findings.filter((f) => f.rule === 'occluded-content')).toHaveLength(0)
+  })
+
+  it('low-contrast: 일반 글자는 4.5:1, 큰 글자(24px 이상 또는 18.66px·700 이상)는 3.0:1 기준으로 판정한다', () => {
+    const result = evaluateViewport({
+      viewport: { width: 1280, height: 800 },
+      scrollWidth: 1280,
+      texts: [
+        // 일반 14px에 #999 on #fff (약 2.85:1 < 4.5) → error
+        makeText({ selector: 'span.muted-fail', text: '품절 임박', fontSize: 14, fontWeight: 400, color: '#999999', background: '#ffffff' }),
+        // 일반 14px에 #767676 on #fff (약 4.54:1 >= 4.5) → 통과
+        makeText({ selector: 'span.muted-pass', text: '영업 중', fontSize: 14, fontWeight: 400, color: '#767676', background: '#ffffff' }),
+        // 큰 글자 24px에 #8c8c8c on #fff (약 3.39:1 >= 3.0) → 통과
+        makeText({ selector: 'h1.hero-large-pass', text: '성수국수', fontSize: 24, fontWeight: 400, color: '#8c8c8c', background: '#ffffff' }),
+        // 큰 굵은 글자 18.66px·700에 #8c8c8c on #fff (약 3.39:1 >= 3.0) → 통과
+        makeText({ selector: 'h2.bold-large-pass', text: '오늘의 메뉴', fontSize: 18.66, fontWeight: 700, color: '#8c8c8c', background: '#ffffff' }),
+        // 18.66px라도 굵기 400이면 일반 글자 기준(4.5:1)이라 #8c8c8c on #fff → error
+        makeText({ selector: 'h2.regular-fail', text: '보통 굵기 제목', fontSize: 18.66, fontWeight: 400, color: '#8c8c8c', background: '#ffffff' }),
+        // 큰 글자 24px라도 #aaaaaa on #fff (약 2.32:1 < 3.0) → error
+        makeText({ selector: 'h1.hero-large-fail', text: '흐린 제목', fontSize: 24, fontWeight: 700, color: '#aaaaaa', background: '#ffffff' }),
+        // 다크 토큰 #f2f4f8 on #1b1f27 (14:1 이상) → 통과
+        makeText({ selector: 'p.dark-pass', text: '칼국수', fontSize: 15, fontWeight: 500, color: '#f2f4f8', background: '#1b1f27' }),
+      ],
+    })
+    const low = result.findings.filter((f) => f.rule === 'low-contrast')
+    expect(low.map((f) => f.selector)).toEqual(['span.muted-fail', 'h2.regular-fail', 'h1.hero-large-fail'])
+    expect(low.every((f) => f.severity === 'error')).toBe(true)
+  })
+})
+
+describe('evaluateRenderReport & formatRenderReport — 다중 뷰포트 집계·한국어 요약', () => {
+  it('320·390·1280 뷰포트가 모두 통과하면 ok: true와 한국어 통과 요약을 만든다', () => {
+    const probes: ViewportProbe[] = [
+      { viewport: { width: 320, height: 700 }, scrollWidth: 320, texts: [makeText()] },
+      { viewport: { width: 390, height: 844 }, scrollWidth: 390, texts: [makeText()] },
+      { viewport: { width: 1280, height: 800 }, scrollWidth: 1280, texts: [makeText()] },
+    ]
+    const report = evaluateRenderReport({ target: 'http://localhost:5173/suta/', probes })
+    expect(report.ok).toBe(true)
+    expect(report.errors).toBe(0)
+    expect(report.warnings).toBe(0)
+    expect(report.viewports).toHaveLength(3)
+
+    const formatted = formatRenderReport(report)
+    expect(formatted).toContain('http://localhost:5173/suta/')
+    expect(formatted).toContain('320px')
+    expect(formatted).toContain('390px')
+    expect(formatted).toContain('1280px')
+    expect(formatted).toContain('통과')
+  })
+
+  it('다중 뷰포트의 결함을 집계하고 뷰포트 폭·규칙·선택자·상세를 담은 실패 요약을 만든다', () => {
+    const probes: ViewportProbe[] = [
+      { viewport: { width: 320, height: 700 }, scrollWidth: 356 },
+      {
+        viewport: { width: 390, height: 844 },
+        scrollWidth: 390,
+        texts: [makeText({ selector: 'span.tag-xs', text: '할인', fontSize: 10 })],
+      },
+      {
+        viewport: { width: 1280, height: 800 },
+        scrollWidth: 1280,
+        targets: [{ selector: 'button.kit-desk-open', label: '열기', width: 21, height: 21 }],
+      },
+    ]
+    const report = evaluateRenderReport({ target: 'file:///tmp/as-is.html', probes })
+    expect(report.ok).toBe(false)
+    expect(report.errors).toBe(3)
+    expect(report.warnings).toBe(0)
+    expect(report.findings).toHaveLength(3)
+
+    const formatted = formatRenderReport(report)
+    expect(formatted).toContain('실패')
+    expect(formatted).toContain('320px')
+    expect(formatted).toContain('horizontal-overflow')
+    expect(formatted).toContain('390px')
+    expect(formatted).toContain('tiny-text')
+    expect(formatted).toContain('span.tag-xs')
+    expect(formatted).toContain('1280px')
+    expect(formatted).toContain('small-touch-target')
+    expect(formatted).toContain('button.kit-desk-open')
+    expect(formatted).toContain('21x21px')
+  })
+})

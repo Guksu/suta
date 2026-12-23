@@ -1,0 +1,515 @@
+/**
+ * suta 렌더 검사 순수 코어 — 실제 브라우저에서 측정한 뷰포트 탐침(ViewportProbe)을 판정한다(DOM·브라우저 의존성 0).
+ *
+ * 정적 검사(audit.mjs)는 CSS·마크업 소스만 보므로, 실행 시점의 가로 넘침·작은 터치 영역·컨테이너 잘림·
+ * 떠 있는 패널/고정 바 가림·실제 합성 명도 대비를 잡지 못한다. 브라우저 CLI(audit-render.mjs)는 DOM 좌표와
+ * 계산된 스타일만 수집하고, 판정과 요약은 모두 이 파일에 모아 단위 테스트로 검증한다.
+ */
+import { isAbsolute, resolve } from 'node:path'
+import { cwd as processCwd } from 'node:process'
+import { pathToFileURL } from 'node:url'
+
+export type Box = {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
+export type Rgba = {
+  r: number
+  g: number
+  b: number
+  a: number
+}
+
+export type RenderSeverity = 'error' | 'warn'
+
+export type RenderRule =
+  | 'horizontal-overflow'
+  | 'tiny-text'
+  | 'small-touch-target'
+  | 'clipped-text'
+  | 'occluded-content'
+  | 'low-contrast'
+
+export type RenderFinding = {
+  viewport: number
+  rule: RenderRule
+  severity: RenderSeverity
+  selector: string
+  message: string
+  fix: string
+  detail?: string
+}
+
+export type TextProbe = {
+  selector: string
+  text: string
+  fontSize: number
+  fontWeight?: number
+  color: string
+  background: string
+  box: Box
+  /** overflow-x: hidden·clip 조상의 교집합 상자 — 없으면 null */
+  clip?: Box | null
+  /** 테두리나 바탕으로 눈에 보이는 가장 가까운 칸 — 없으면 null */
+  frame?: Box | null
+  ellipsis?: boolean
+}
+
+export type TargetProbe = {
+  selector: string
+  label?: string
+  width: number
+  height: number
+  /** 문장(<p>) 안 인라인 링크 — WCAG 2.2 2.5.8 예외 대상 */
+  inlineLink?: boolean
+}
+
+export type OccluderKind = 'fixed-bar' | 'side-panel'
+
+export type OccluderProbe = {
+  selector: string
+  kind: OccluderKind
+  box: Box
+}
+
+export type ContentBoxKind = 'table-cell' | 'text'
+
+export type ContentBoxProbe = {
+  selector: string
+  kind: ContentBoxKind
+  text?: string
+  box: Box
+  insideOccluder?: boolean
+  occluderSelector?: string | null
+}
+
+export type ViewportProbe = {
+  viewport: { width: number; height: number }
+  scrollWidth: number
+  texts?: TextProbe[]
+  targets?: TargetProbe[]
+  occluders?: OccluderProbe[]
+  contentBoxes?: ContentBoxProbe[]
+}
+
+export type ViewportEvaluation = {
+  viewport: { width: number; height: number }
+  scrollWidth: number
+  findings: RenderFinding[]
+  errors: number
+  warnings: number
+}
+
+export type RenderReport = {
+  target: string
+  viewports: ViewportEvaluation[]
+  findings: RenderFinding[]
+  errors: number
+  warnings: number
+  ok: boolean
+}
+
+// 하위 픽셀 반올림으로 생기는 1px 이내 차이는 넘침·잘림으로 보지 않는다
+const SUBPIXEL_TOLERANCE = 1
+// 최소 글자 크기(px) — 정적 검사·suta 본문 하한과 맞춘다
+const MIN_FONT_SIZE = 12
+// 최소 조작 영역(px) — WCAG 2.2 2.5.8 Target Size (Minimum)
+const MIN_TOUCH_TARGET = 24
+// 화면 낭독용 숨김 상자(sr-only 1×1 등)를 걸러내는 최소 가시 크기
+const MIN_VISIBLE_BOX = 4
+// 떠 있는 패널·고정 바가 본문을 가렸다고 보는 최소 X·Y 양축 겹침 크기
+const MIN_OCCLUSION_PX = 4
+// WCAG 2.1 AA 명도 대비 기준(일반 글자 4.5:1, 큰 글자 3.0:1)
+const NORMAL_CONTRAST_MIN = 4.5
+const LARGE_CONTRAST_MIN = 3.0
+// WCAG 2.1 큰 글자 기준 — 18pt(24px) 이상 또는 14pt 굵게(18.66px, weight >= 700)
+const LARGE_TEXT_PX = 24
+const LARGE_BOLD_TEXT_PX = 18.66
+const LARGE_BOLD_WEIGHT = 700
+
+const OPAQUE_WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 }
+
+const clamp = ({ value, min, max }: { value: number; min: number; max: number }): number =>
+  Math.min(max, Math.max(min, value))
+
+const round1 = (value: number): number => Math.round(value * 10) / 10
+
+const previewText = (text: string): string => {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  return clean.length > 32 ? `${clean.slice(0, 32)}…` : clean
+}
+
+const parseChannel = (token: string): number | null => {
+  const trimmed = token.trim()
+  if (trimmed.endsWith('%')) {
+    const pct = Number.parseFloat(trimmed.slice(0, -1))
+    if (!Number.isFinite(pct)) return null
+    return clamp({ value: (pct / 100) * 255, min: 0, max: 255 })
+  }
+  const num = Number.parseFloat(trimmed)
+  if (!Number.isFinite(num)) return null
+  return clamp({ value: num, min: 0, max: 255 })
+}
+
+const parseAlpha = (token: string): number | null => {
+  const trimmed = token.trim()
+  if (trimmed.endsWith('%')) {
+    const pct = Number.parseFloat(trimmed.slice(0, -1))
+    if (!Number.isFinite(pct)) return null
+    return clamp({ value: pct / 100, min: 0, max: 1 })
+  }
+  const num = Number.parseFloat(trimmed)
+  if (!Number.isFinite(num)) return null
+  return clamp({ value: num, min: 0, max: 1 })
+}
+
+const parseHex = (raw: string): Rgba | null => {
+  const hex = raw.slice(1)
+  if (hex.length === 3 || hex.length === 4) {
+    const r = Number.parseInt(hex[0] + hex[0], 16)
+    const g = Number.parseInt(hex[1] + hex[1], 16)
+    const b = Number.parseInt(hex[2] + hex[2], 16)
+    const a = hex.length === 4 ? Number.parseInt(hex[3] + hex[3], 16) / 255 : 1
+    if ([r, g, b, a].some(Number.isNaN)) return null
+    return { r, g, b, a }
+  }
+  if (hex.length === 6 || hex.length === 8) {
+    const r = Number.parseInt(hex.slice(0, 2), 16)
+    const g = Number.parseInt(hex.slice(2, 4), 16)
+    const b = Number.parseInt(hex.slice(4, 6), 16)
+    const a = hex.length === 8 ? Number.parseInt(hex.slice(6, 8), 16) / 255 : 1
+    if ([r, g, b, a].some(Number.isNaN)) return null
+    return { r, g, b, a }
+  }
+  return null
+}
+
+/**
+ * CSS 색상 문자열(rgb·rgba·CSS Color 4 공백/슬래시·hex·transparent)을 RGBA 객체로 파싱한다.
+ * 계산된 스타일은 보통 rgb/rgba지만, 테스트와 토큰 검증을 위해 hex·현대 문법도 함께 지원한다.
+ */
+export const parseRgba = (color: string): Rgba | null => {
+  const trimmed = color.trim().toLowerCase()
+  if (!trimmed) return null
+  if (trimmed === 'transparent') return { r: 0, g: 0, b: 0, a: 0 }
+  if (trimmed.startsWith('#')) return parseHex(trimmed)
+
+  const match = trimmed.match(/^rgba?\(\s*([^)]+)\s*\)$/)
+  if (!match) return null
+
+  const body = match[1].trim()
+  let rgbTokens: string[]
+  let alphaToken: string | undefined
+
+  if (body.includes('/')) {
+    const slashParts = body.split('/')
+    if (slashParts.length !== 2) return null
+    rgbTokens = slashParts[0].trim().split(/[\s,]+/).filter(Boolean)
+    alphaToken = slashParts[1].trim()
+  } else if (body.includes(',')) {
+    const commaParts = body.split(',').map((part) => part.trim()).filter(Boolean)
+    rgbTokens = commaParts.slice(0, 3)
+    alphaToken = commaParts[3]
+  } else {
+    const spaceParts = body.split(/\s+/).filter(Boolean)
+    rgbTokens = spaceParts.slice(0, 3)
+    alphaToken = spaceParts[3]
+  }
+
+  if (rgbTokens.length !== 3) return null
+  const r = parseChannel(rgbTokens[0])
+  const g = parseChannel(rgbTokens[1])
+  const b = parseChannel(rgbTokens[2])
+  const a = alphaToken !== undefined ? parseAlpha(alphaToken) : 1
+  if (r === null || g === null || b === null || a === null) return null
+  return { r, g, b, a }
+}
+
+/** 반투명 전경색을 배경색 위에 Porter-Duff source-over 방식으로 합성한다 */
+export const blendRgba = ({ fg, bg }: { fg: Rgba; bg: Rgba }): Rgba => {
+  const outA = fg.a + bg.a * (1 - fg.a)
+  if (outA <= 0) return { r: 0, g: 0, b: 0, a: 0 }
+  return {
+    r: (fg.r * fg.a + bg.r * bg.a * (1 - fg.a)) / outA,
+    g: (fg.g * fg.a + bg.g * bg.a * (1 - fg.a)) / outA,
+    b: (fg.b * fg.a + bg.b * bg.a * (1 - fg.a)) / outA,
+    a: outA,
+  }
+}
+
+const channelLuminance = (channel: number): number => {
+  const s = clamp({ value: channel, min: 0, max: 255 }) / 255
+  return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
+}
+
+const relativeLuminance = ({ r, g, b }: Rgba): number =>
+  0.2126 * channelLuminance(r) + 0.7152 * channelLuminance(g) + 0.0722 * channelLuminance(b)
+
+/**
+ * WCAG 2.1 명도 대비(1.0~21.0)를 계산한다.
+ * 반투명 배경은 흰 캔버스 위에, 반투명 전경색은 불투명 배경 위에 합성해 실제 보이는 색으로 잰다.
+ */
+export const contrastRatio = ({
+  foreground,
+  background,
+}: {
+  foreground: string | Rgba
+  background: string | Rgba
+}): number | null => {
+  const fg = typeof foreground === 'string' ? parseRgba(foreground) : foreground
+  const bg = typeof background === 'string' ? parseRgba(background) : background
+  if (!fg || !bg) return null
+
+  const opaqueBg = bg.a < 1 ? blendRgba({ fg: bg, bg: OPAQUE_WHITE }) : bg
+  const effectiveFg = fg.a < 1 ? blendRgba({ fg, bg: opaqueBg }) : fg
+  const l1 = relativeLuminance(effectiveFg)
+  const l2 = relativeLuminance(opaqueBg)
+  const lighter = Math.max(l1, l2)
+  const darker = Math.min(l1, l2)
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+/**
+ * 검사 대상 문자열을 브라우저가 열 수 있는 URL로 정규화한다.
+ * http(s)://·file:// URL은 그대로 두고, 상대·절대 로컬 HTML 파일 경로만 file:// URL로 바꾼다.
+ */
+export const normalizeTargetUrl = ({
+  target,
+  cwd = processCwd(),
+}: {
+  target: string
+  cwd?: string
+}): string => {
+  const trimmed = target.trim()
+  if (!trimmed) throw new Error('검사 대상 URL 또는 HTML 파일 경로가 비어 있다.')
+  if (/^(https?|file):\/\//i.test(trimmed)) return trimmed
+  const absolutePath = isAbsolute(trimmed) ? trimmed : resolve(cwd, trimmed)
+  return pathToFileURL(absolutePath).href
+}
+
+/** 쉼표로 구분된 뷰포트 폭 목록(예: "320,390,1280")을 검증해 중복 없는 숫자 배열로 파싱한다 */
+export const parseWidths = (raw: string): number[] => {
+  const parts = raw
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  if (parts.length === 0) throw new Error('--widths 값이 비어 있다.')
+  const widths: number[] = []
+  for (const part of parts) {
+    if (!/^\d+$/.test(part)) throw new Error(`잘못된 뷰포트 폭: ${part}`)
+    const value = Number.parseInt(part, 10)
+    if (value < 200 || value > 4000) throw new Error(`뷰포트 폭은 200~4000px 범위여야 한다: ${part}`)
+    if (!widths.includes(value)) widths.push(value)
+  }
+  return widths
+}
+
+const isTinyBox = (bound: Box): boolean =>
+  bound.right - bound.left < MIN_VISIBLE_BOX || bound.bottom - bound.top < MIN_VISIBLE_BOX
+
+const hasPositiveArea = (bound: Box): boolean => bound.right > bound.left && bound.bottom > bound.top
+
+const boxesOverlap = ({ a, b }: { a: Box; b: Box }): boolean =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+const overlapSize = ({ a, b }: { a: Box; b: Box }): { x: number; y: number } => ({
+  x: Math.min(a.right, b.right) - Math.max(a.left, b.left),
+  y: Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top),
+})
+
+/**
+ * 글자 상자가 컨테이너(clip 또는 frame)와 겹치면서 좌우로 1px 넘게 삐져나왔는지 계산한다.
+ * 컨테이너 밖에 통째로 놓인 요소(캐러셀 다음 장·접힌 패널)와 sr-only(4px 미만)는 잘림이 아니다.
+ */
+const horizontalSpill = ({ box, bound }: { box: Box; bound: Box | null | undefined }): number => {
+  if (!bound || isTinyBox(bound)) return 0
+  if (!boxesOverlap({ a: box, b: bound })) return 0
+  const spill = Math.max(box.right - bound.right, bound.left - box.left)
+  return spill > SUBPIXEL_TOLERANCE ? spill : 0
+}
+
+const isLargeText = ({ fontSize, fontWeight = 400 }: { fontSize: number; fontWeight?: number }): boolean =>
+  fontSize >= LARGE_TEXT_PX || (fontSize >= LARGE_BOLD_TEXT_PX && fontWeight >= LARGE_BOLD_WEIGHT)
+
+/** 단일 뷰포트 탐침 데이터에서 6가지 렌더 결함을 판정한다 */
+export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
+  const { viewport, scrollWidth, texts = [], targets = [], occluders = [], contentBoxes = [] } = probe
+  const findings: RenderFinding[] = []
+
+  // 1. 가로 넘침 — 1px 하위 픽셀 오차를 넘으면 모바일·좁은 화면에서 가로 스크롤이 생긴다
+  if (scrollWidth > viewport.width + SUBPIXEL_TOLERANCE) {
+    const over = round1(scrollWidth - viewport.width)
+    findings.push({
+      viewport: viewport.width,
+      rule: 'horizontal-overflow',
+      severity: 'error',
+      selector: 'document',
+      message: `가로 넘침 발생 — 문서 폭 ${round1(scrollWidth)}px가 화면 폭 ${viewport.width}px를 ${over}px 넘는다`,
+      fix: '넘치는 요소에 min-width: 0·overflow-wrap: anywhere·반응형 폭을 적용해 가로 스크롤을 없앤다',
+      detail: `scrollWidth=${round1(scrollWidth)}px, viewport=${viewport.width}px`,
+    })
+  }
+
+  // 2·4·6. 글자 탐침 — 12px 미만 글자, 컨테이너 잘림, 명도 대비 부족을 한 번에 점검한다
+  for (const item of texts) {
+    const cleanText = item.text.trim()
+    if (!cleanText || !hasPositiveArea(item.box)) continue
+    // 화면 낭독용 1×1 숨김 영역(sr-only)은 시각적으로 읽히지 않으므로 시각 규칙에서 제외한다
+    if (item.clip && isTinyBox(item.clip)) continue
+
+    if (item.fontSize < MIN_FONT_SIZE) {
+      findings.push({
+        viewport: viewport.width,
+        rule: 'tiny-text',
+        severity: 'error',
+        selector: item.selector,
+        message: `글자 ${round1(item.fontSize)}px — 읽히지 않는다(최소 ${MIN_FONT_SIZE}px)`,
+        fix: '보조 라벨·배지도 최소 12px(var(--text-caption, 12px)) 이상으로 올린다',
+        detail: `text="${previewText(cleanText)}", fontSize=${round1(item.fontSize)}px`,
+      })
+    }
+
+    if (!item.ellipsis) {
+      const clipOver = horizontalSpill({ box: item.box, bound: item.clip })
+      const frameOver = horizontalSpill({ box: item.box, bound: item.frame })
+      if (clipOver > 0 || frameOver > 0) {
+        const over = round1(Math.max(clipOver, frameOver))
+        const source = clipOver > 0 ? 'clip' : 'frame'
+        findings.push({
+          viewport: viewport.width,
+          rule: 'clipped-text',
+          severity: 'error',
+          selector: item.selector,
+          message: `글자가 ${source === 'clip' ? '잘림 영역(overflow)' : '칸 경계(frame)'} 밖으로 ${over}px 넘쳤다`,
+          fix: '줄바꿈(overflow-wrap: anywhere)·칸 폭 조정, 또는 의도적 생략이라면 text-overflow: ellipsis를 적용한다',
+          detail: `text="${previewText(cleanText)}", overflow=${over}px (${source})`,
+        })
+      }
+    }
+
+    const parsedFg = parseRgba(item.color)
+    if (parsedFg && parsedFg.a > 0) {
+      const ratio = contrastRatio({ foreground: parsedFg, background: item.background })
+      if (ratio !== null) {
+        const large = isLargeText({ fontSize: item.fontSize, fontWeight: item.fontWeight })
+        const threshold = large ? LARGE_CONTRAST_MIN : NORMAL_CONTRAST_MIN
+        if (ratio < threshold) {
+          findings.push({
+            viewport: viewport.width,
+            rule: 'low-contrast',
+            severity: 'error',
+            selector: item.selector,
+            message: `글자 명도 대비 ${ratio.toFixed(2)}:1 — 기준 ${threshold.toFixed(1)}:1 미만(${large ? '큰 글자' : '일반 글자'})`,
+            fix: '글자색·바탕색 대비를 WCAG AA 기준(일반 4.5:1, 큰 글자 3.0:1) 이상으로 맞춘다',
+            detail: `text="${previewText(cleanText)}", ratio=${ratio.toFixed(2)}, threshold=${threshold.toFixed(1)}, fg=${item.color}, bg=${item.background}`,
+          })
+        }
+      }
+    }
+  }
+
+  // 3. 조작 영역 크기 — WCAG 2.2 2.5.8 기준 24px 미만 검출(문장 안 인라인 링크는 예외)
+  for (const target of targets) {
+    if (target.inlineLink) continue
+    if (target.width <= 0 || target.height <= 0) continue
+    if (Math.min(target.width, target.height) < MIN_TOUCH_TARGET) {
+      const labelPart = target.label ? `label="${previewText(target.label)}", ` : ''
+      findings.push({
+        viewport: viewport.width,
+        rule: 'small-touch-target',
+        severity: 'error',
+        selector: target.selector,
+        message: `조작 영역 ${round1(target.width)}×${round1(target.height)}px — 누르기 어렵다(최소 ${MIN_TOUCH_TARGET}×${MIN_TOUCH_TARGET}px)`,
+        fix: '버튼·링크의 min-block-size·min-inline-size를 24px 이상(모바일 터치 영역은 44px 권장)으로 확보한다',
+        detail: `${labelPart}size=${round1(target.width)}x${round1(target.height)}px`,
+      })
+    }
+  }
+
+  // 5. 떠 있는 패널·고정 바 가림 — 본문(표 셀·글자)과 X·Y 양축 모두 4px 이상 겹치면 가림으로 판정한다
+  for (const occluder of occluders) {
+    if (isTinyBox(occluder.box)) continue
+    const hits: Array<{ selector: string; x: number; y: number }> = []
+    for (const content of contentBoxes) {
+      if (content.insideOccluder) continue
+      if (content.occluderSelector && content.occluderSelector === occluder.selector) continue
+      if (!hasPositiveArea(content.box)) continue
+      const { x, y } = overlapSize({ a: occluder.box, b: content.box })
+      if (x >= MIN_OCCLUSION_PX && y >= MIN_OCCLUSION_PX) {
+        hits.push({ selector: content.selector, x, y })
+      }
+    }
+    if (hits.length > 0) {
+      const first = hits[0]
+      const kindLabel = occluder.kind === 'fixed-bar' ? '하단 고정 바' : '떠 있는 옆 패널'
+      const fix =
+        occluder.kind === 'fixed-bar'
+          ? '본문 끝에 고정 바 높이만큼 padding-block-end 여백을 확보해 마지막 항목이 가려지지 않게 한다'
+          : '넓은 화면에서는 옆 패널을 본문 위에 띄우지 말고 격자 열로 나란히 배치(docked)한다'
+      findings.push({
+        viewport: viewport.width,
+        rule: 'occluded-content',
+        severity: 'error',
+        selector: occluder.selector,
+        message: `${kindLabel}가 본문 콘텐츠 ${hits.length}곳을 가린다(${first.selector}, 겹침 ${round1(first.x)}×${round1(first.y)}px)`,
+        fix,
+        detail: `occluder=${occluder.kind}, covered=${hits.length}, sample=${first.selector} (${round1(first.x)}x${round1(first.y)}px)`,
+      })
+    }
+  }
+
+  const errors = findings.filter((f) => f.severity === 'error').length
+  const warnings = findings.filter((f) => f.severity === 'warn').length
+  return { viewport, scrollWidth, findings, errors, warnings }
+}
+
+/** 여러 뷰포트(기본 320·390·1280)의 판정 결과를 하나의 렌더 보고서로 집계한다 */
+export const evaluateRenderReport = ({
+  target,
+  probes,
+}: {
+  target: string
+  probes: ViewportProbe[]
+}): RenderReport => {
+  const viewports = probes.map((probe) => evaluateViewport(probe))
+  const findings = viewports.flatMap((vp) => vp.findings)
+  const errors = viewports.reduce((sum, vp) => sum + vp.errors, 0)
+  const warnings = viewports.reduce((sum, vp) => sum + vp.warnings, 0)
+  return {
+    target,
+    viewports,
+    findings,
+    errors,
+    warnings,
+    ok: errors === 0,
+  }
+}
+
+/** 사람이 바로 고칠 수 있게 뷰포트 폭·규칙·선택자·상세·수정법을 한국어로 정리한다 */
+export const formatRenderReport = (report: RenderReport): string => {
+  const widthList = report.viewports.map((v) => `${v.viewport.width}px`).join(', ')
+  const lines: string[] = [
+    `렌더 검사 대상: ${report.target}`,
+    `검사 뷰포트: ${widthList || '없음'}`,
+  ]
+
+  if (report.findings.length === 0) {
+    lines.push('렌더 검사 결과: 통과 — error 0, warn 0 (모든 뷰포트에서 결함 없음)')
+    return lines.join('\n')
+  }
+
+  lines.push('')
+  for (const finding of report.findings) {
+    lines.push(`[${finding.viewport}px] [${finding.severity}] ${finding.rule} (${finding.selector}) — ${finding.message}`)
+    if (finding.detail) lines.push(`    상세: ${finding.detail}`)
+    lines.push(`    → ${finding.fix}`)
+  }
+
+  const status = report.ok ? '통과' : '실패'
+  lines.push('')
+  lines.push(`렌더 검사 결과: ${status} — error ${report.errors}, warn ${report.warnings}`)
+  return lines.join('\n')
+}

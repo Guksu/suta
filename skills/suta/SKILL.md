@@ -56,7 +56,7 @@ suta는 **10명이 봤을 때 5명 이상이 편안하게 느끼는 자연스러
 3. **뼈대와 위계를 잡는다.** 화면의 목적을 한 문장("누가 무엇을 하러 와서 무엇을 하고 나가는가")으로 적고, **1순위 정보 하나 + 주 행동 버튼 하나**가 첫 화면 안에 들어오게 배치한다(`references/design.md`). 새 화면의 바탕 부품이 필요하면 `patterns/screen-kit/assets/`와 `patterns/layout-principles/assets/layout-tokens.css`·`tone-presets.css`·`patterns/motion-principles/assets/motion-tokens.css`를 복사해 쓴다.
 4. **필요한 패턴을 고른다.** 아래 색인과 `references/catalog.md`에서 요청의 컴포넌트·제스처에 맞는 패턴만 골라 `PATTERN.md`의 주의사항까지 읽고 복사한다. React가 아니면 바닐라 코어(`.ts`, 의존성 0)와 CSS만 쓴다. `@shared-core` 헤더는 유지한다.
 5. **끝까지 마감한다.** 실제 같은 견본 데이터, 값의 종류에 맞는 조작(스테퍼·칩·세그먼트·시트), 인터랙션 상태(호버·눌림·포커스·선택·잠김·오류), 숫자 단위와 `tabular-nums`, 한국어 `word-break: keep-all`을 갖춘다(`references/detail.md`).
-6. **검사하고 확인한다.** `node <스킬 폴더>/scripts/audit.mjs <경로>`로 error 0을 확인한다. 기존 화면을 리모델링했다면 `node <스킬 폴더>/scripts/preserve.mjs --verify .suta-snapshot.json <대상 경로>`로 누락 error 0건도 확인한 뒤 임시 스냅샷을 지운다. 브라우저를 쓸 수 있으면 키보드 탐색·포커스 복귀·320/390px 폭·동작 줄이기를 직접 보고, 확인한 것과 확인하지 못한 것을 나눠 보고한다.
+6. **검사하고 확인한다.** `node <스킬 폴더>/scripts/audit.mjs <경로>`로 error 0을 확인한다. 기존 화면을 리모델링했다면 `node <스킬 폴더>/scripts/preserve.mjs --verify .suta-snapshot.json <대상 경로>`로 누락 error 0건도 확인한 뒤 임시 스냅샷을 지운다. 브라우저를 쓸 수 있으면 `node <스킬 폴더>/scripts/audit.mjs --url <URL|HTML파일>`(`scripts/audit-render.mjs`)로 렌더 대비·24px 이상 터치 영역·320/390/1280px 넘침·잘림·고정 바/패널 가림을 검사하고, 키보드 탐색·포커스 복귀·동작 줄이기를 직접 본 뒤 확인한 것과 확인하지 못한 것을 나눠 보고한다.
 
 ## 읽을 문서
 
@@ -125,4 +125,4 @@ suta는 **10명이 봤을 때 5명 이상이 편안하게 느끼는 자연스러
 
 - 화면이 없는 작업(API·데이터·문서·배포)에는 쓰지 않는다.
 - 패턴 코드는 React와 순수 TypeScript다. React Native는 `patterns/layout-principles/references/react-native.md`의 대응표로 옮긴다.
-- 정적 검사(`scripts/audit.mjs`)는 소스 텍스트만 읽는다. 실제 대비·넘침·키보드 조작은 브라우저나 기기에서 확인한다.
+- 정적 검사(`scripts/audit.mjs` `<경로>`)는 소스 텍스트만 읽는다. 실제 대비·넘침·터치 영역·가림은 Chromium/Playwright가 있을 때 `scripts/audit.mjs` `--url`(`scripts/audit-render.mjs`)로 검사할 수 있으며, 키보드·스크린 리더 흐름은 브라우저나 기기에서 직접 확인한다.
