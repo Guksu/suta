@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 최종 갱신 | 2026-12-23 |
-| 상태 | 승인됨 — Phase 1 착수 대기 |
+| 상태 | 진행 중 — Phase 0~3 완료, Phase 4 대기 |
 | 기준 버전 | `v0.32.0` (PR #113, 2026-12-23 병합) |
 | 근거 조사 | `docs/research/2026-12-23-competitor-landscape.md` |
 | 기본 설계 정본 | `docs/design/2026-08-19-fe-skills.md` |
@@ -23,7 +23,7 @@
 
 ### 1.2 반드시 지킬 핵심 해자 5가지
 
-1. **58종 검증 코드:** 설명서만 던지는 스킬이 아니라 의존성 0 바닐라 TypeScript 코어 + React 래퍼 + CSS + 1,784개 단위 테스트를 함께 배포한다.
+1. **58종 검증 코드:** 설명서만 던지는 스킬이 아니라 의존성 0 바닐라 TypeScript 코어 + React 래퍼 + CSS + 1,821개 단위 테스트(Phase 2 병합 뒤 기준, 계획을 세울 때는 1,784개)를 함께 배포한다.
 2. **실무 제품·한국형 모바일 관례:** 국내 앱 31곳(1,116장)과 커머스·증권·업무·학습 화면군 4분할 관례, 그리고 화면 바탕 부품(`screen-kit`, CSS 11파일 · 14개 화면 조합)을 실측 근거로 보유한다.
 3. **수학적 OKLCH 3-Layer 색상 엔진:** OKLCH(사람 눈이 느끼는 밝기와 채도를 균일하게 다루는 색 공간)와 3-Layer 색상 토큰(바탕·면·글자·상태를 계층화한 변수 체계)으로 4단 표면 단조 증가, 시맨틱 4종(`info`·`success`·`warning`·`danger`), 양방향 브랜드색 파생(`palette.mjs --both`), 440/440 대비 검증을 제공한다.
 4. **순수 MIT · 무텔레메트리 · 사용 문제 전용 훅:** 누구나 복사·수정할 수 있는 MIT 라이선스를 지키고, 텔레메트리(외부 서버로 사용 기록을 보내는 기능) 없이 로컬에서만 동작한다. 편집 후 훅은 취향 경고로 디자인을 위축시키지 않고 진짜 사용 문제만 잡는다.
@@ -49,8 +49,8 @@
 |---|---|---|---|---|---|---|
 | Phase 0 | 경쟁 조사 및 `v0.33+` 로드맵 문서 확정 | `v0.32.0` 기준선 | `docs/v033-competitive-roadmap` | 완료 | PR #114 (`1d781cc`) | 근거 조사(`docs/research/2026-12-23-competitor-landscape.md`) + 이 설계 문서 |
 | Phase 1 | 기존 화면 리모델링(Brownfield) 워크플로 + `DESIGN.md` 디자인 메모리 | `v0.33.0` | `feat/brownfield-design-memory` | 완료 | PR #115 (`3f93e6d`) | `references/brownfield.md` + `scripts/preserve.mjs` + `evals/trigger.json` |
-| Phase 2 | 배포용 브라우저 실측 CLI + `v0.32` 후속 결함 수정 | `v0.34.0` | `feat/render-audit-cli-desk-fix` | 완료 (PR 검토 중) | (이 PR) | `scripts/audit-render.mjs` + `audit.mjs --url` + `screen-kit-desk.css` 2건 수정 |
-| Phase 3 | README 전면 리뉴얼 + 포지셔닝 명확화 (+ 영문 진입 전략 결정) | `v0.34.x` | `docs/readme-repositioning` | 대기 | - | **착수 전 사용자 확인 필수:** 영문 `SKILL.md` 병행 배포 여부 |
+| Phase 2 | 배포용 브라우저 실측 CLI + `v0.32` 후속 결함 수정 | `v0.34.0` | `feat/render-audit-cli-desk-fix` | 완료 | PR #116 (`9a35aa4`) | `scripts/audit-render.mjs` + `audit.mjs --url` + `screen-kit-desk.css` 2건 수정 |
+| Phase 3 | README 전면 리뉴얼 + 포지셔닝 명확화 (+ 영문 진입 전략 결정) | `v0.34.x` | `docs/readme-repositioning` | 완료 | PR #117 (병합 커밋은 Phase 4 브랜치에서 적는다) | **사용자 결정(2026-12-23):** 선택지 A + 진입 문서에 언어 한 줄, 맨 위 이미지는 리모델링 전후·새 측정은 "측정한 것" 절(§3 Phase 3 "결정 기록"). 작업 기록 `docs/worklog/2026-12-23-readme-repositioning.md` |
 | Phase 4 | 실무 에지 케이스 스트레스 검증 체계 (`stress-check`) | `v0.35.0` | `feat/stress-check-edge-cases` | 대기 | - | `references/stress-check.md` + 핵심 패턴 인터럽트·경계값 회귀 보강 |
 
 ---
@@ -103,7 +103,7 @@ Phase 1 착수 시점의 저장소 실측 기준값이다.
 
 ### Phase 2: 배포용 브라우저 실측 CLI (`audit-render.mjs` / `audit.mjs --url`) + `v0.32` 후속 결함 수정
 
-- **브랜치:** `feat/render-audit-cli-and-desk-fix`
+- **브랜치:** `feat/render-audit-cli-desk-fix` (계획 때의 이름은 `feat/render-audit-cli-and-desk-fix`)
 - **목표 및 배경:**
   - `skills/suta/scripts/audit.mjs`는 소스 텍스트만 읽는 정적 검사라, 브라우저가 계산한 실제 명암비·24px 미만 터치 영역·320/390/1280px 넘침·칸 밖 글자 잘림·고정 바/사이드 패널 가림을 잡지 못한다.
   - 저장소 내부의 `scripts/benchmark/measure.mjs`와 `scripts/lib/clipCheck.ts`에 검증된 측정 노하우가 이미 있지만, 이 파일들은 설치된 사용자 프로젝트에 배포되지 않는다. 이를 `skills/suta/scripts/` 안의 **독립 실행형 브라우저 실측 CLI**로 옮겨 설치된 스킬 어디서든 실행할 수 있게 만든다.
@@ -148,6 +148,13 @@ Phase 1 착수 시점의 저장소 실측 기준값이다.
 > - **질문:** 영문 `SKILL.md`를 병행 배포할 것인가?
 >   - **선택지 A (권장 기본):** `skills/suta/SKILL.md`는 한국어 정본 하나로 유지하고(단일 `SKILL.md` 구조·예산 유지), 글로벌 유입 문서(`README.md`·`docs/guide.en.md`·`docs/comparisons.en.md`)를 전면 강화한다.
 >   - **선택지 B:** 영문 진입 스킬 또는 이중 언어 `SKILL.md`를 병행한다(`scripts/validateSkills.mjs`의 단일 `SKILL.md` 규칙 및 30,000바이트 예산·이중 유지보수 비용을 함께 조정해야 함).
+
+#### 결정 기록 (2026-12-23, 사용자 확인)
+
+- **영문 진입 전략: 선택지 A + 언어 한 줄.** `skills/suta/SKILL.md`는 한국어 정본 하나로 둔다. 영문 유입 문서(`README.md`·`docs/guide.en.md`·`docs/comparisons.en.md`)를 강화하고, 진입 문서 "요청 범위와 사실 정보"에 한 줄을 더한다: 보고·화면 문구·접근 이름은 요청과 프로젝트의 언어를 따르고, 패턴의 한국어 기본 문구는 그 언어로 바꾸며, 한국어 기준(해요체·`word-break: keep-all`)은 한국어 화면에만 적용한다. 같은 뜻을 `patterns/layout-principles/references/copy.md` 머리에도 둔다.
+  - 선택지 B를 고르지 않은 이유: 영문 스킬을 따로 두면 두 스킬이 UI 요청에서 경쟁하고, 한 파일에 두 언어를 실으면 매 요청이 읽는 본문이 두 배가 된다. 어느 쪽이든 참조 문서와 `PATTERN.md` 100여 개는 한국어로 남아, 규칙을 고칠 때마다 두 벌을 맞춰야 한다.
+- **README 대표 이미지: 새로 측정.** 계획이 예로 든 `docs/assets/v031-v032-as-is-to-be.jpg`는 suta끼리의 버전 비교라, 처음 온 사람에게 suta가 있고 없고의 차이를 보이지 못한다. 저장소에 있던 요청 3개(앱·대시보드·커머스)를 suta 없이와 현재 suta로 한 번씩 만들어 견준다.
+- **새 측정의 결과와 이미지 자리(같은 날, 사용자 확인).** 요청 3개를 `claude-opus-5-6`으로 조건마다 한 번씩 만들었다(6번). suta 없이 만든 화면에도 측정한 결함(접근성 위반·가로 넘침·잘린 글자·24px 미만 터치)이 0이었고, 차이는 카드형 상자 수(화면당 6.33 : 0.67)·강조색 글자 비율(13.1% : 6.4%)·12px 미만 글자가 있는 화면(1 : 0) 같은 디자인 선택에 있었다. 이 결과를 맨 위에 두면 처음 온 사람에게 suta가 무엇을 바꾸는지 약하게 보여, README 맨 위에는 Phase 1의 리모델링 전후 캡처(`docs/worklog/assets/2026-12-23-brownfield-design-memory.jpg`, 견본 화면이라고 밝힘)를 두고 새 측정은 "측정한 것" 절에 이미지(`docs/assets/product-as-is-to-be.jpg`)·표·한계와 함께 그대로 싣는다. 전체 기록은 `docs/comparisons.md` 맨 앞 절.
 
 #### 산출물 및 수정 대상
 

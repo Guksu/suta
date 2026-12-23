@@ -308,6 +308,7 @@ node scripts/benchmark/fidelity.mjs --out ../suta-bench                         
 
 - A request set with `seed` (`[{ "from": "demo/public/photos", "to": "photos" }]`) copies those files into each run's work folder first, so the run starts with photos as a real project would. Both conditions get the same files.
 - `run.mjs --plugin-root <folder>` loads the plugin from that folder for the suta condition. To compare with an earlier version, pass a folder unpacked with `git archive <commit> skills .claude-plugin`.
+- `run.mjs --allow-tools Bash,Read` sets the tools that run without approval. The default is `Bash`, and every earlier measurement ran with the default. If the model takes a screenshot of its own page, saves it outside the working folder and is refused when it tries to read it, the run ends without the model having seen the page. Give both conditions the same value, and confirm that the number of permission refusals in the results (`permissionDenials` in `meta.json`) is 0.
 
 ### Keeping the generated output (since 2026-11)
 
