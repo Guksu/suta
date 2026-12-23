@@ -55,6 +55,9 @@ export const SwipeToDelete = ({
   const controllerRef = useRef<ReturnType<typeof createSwipeDelete> | null>(null)
   const [open, setOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  // 코어를 다시 만들 때 이어 줄 상태 — 폭이나 액션 수가 바뀌면 새 코어는 닫힌 상태로 시작한다
+  const openRef = useRef(false)
+  const collapsingRef = useRef(false)
 
   // actions가 없으면 기존 단일 삭제 버튼 — 렌더·열림 폭·임계값 모두 이전과 같다
   const hasActions = Boolean(actions && actions.length > 0)
@@ -76,7 +79,9 @@ export const SwipeToDelete = ({
 
   const collapse = () => {
     const item = itemRef.current
-    if (!item) return
+    // 접힘은 한 번만 시작한다 — 지우는 중에 코어가 다시 만들어져도 onDelete가 두 번 불리지 않는다
+    if (!item || collapsingRef.current) return
+    collapsingRef.current = true
     // 접힘은 CSS가 grid-template-rows 1fr→0fr로 전이한다 — 높이를 재서 인라인으로 줄 필요가 없다
     setDeleting(true)
 
@@ -106,10 +111,17 @@ export const SwipeToDelete = ({
         content,
         actionWidth: openWidth,
         swipeOutThresholdPx: resolvedThreshold,
-        onOpenChange: setOpen,
+        onOpenChange: (next) => {
+          openRef.current = next
+          setOpen(next)
+        },
         onSwipeOut: collapse,
       })
       controllerRef.current = controller
+      // 열린 채(또는 지우는 중에) 폭·액션 수가 바뀌어 코어를 새로 만들었다 — 새 코어가 닫힌 줄 알면
+      // 화면은 옛 폭으로 열려 있는데 내용을 눌러도 닫히지 않고, 지우는 중인 행이 다시 끌려 나온다
+      if (collapsingRef.current) controller.swipeOut()
+      else if (openRef.current) controller.open()
       return controller.destroy
     },
     // collapse는 ref만 읽는 안정 함수라 의존성에 넣지 않는다

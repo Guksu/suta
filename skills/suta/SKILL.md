@@ -72,6 +72,7 @@ suta는 **10명이 봤을 때 5명 이상이 편안하게 느끼는 자연스러
 | 특정 화면 유형의 세부 관례가 필요할 때 | `patterns/layout-principles/references/screen-conventions.md`(공통·안내) → 화면군 파일 1개(`conventions-commerce.md` · `conventions-app.md` · `conventions-work.md` · `conventions-learn.md`) |
 | 색 과학 · 그림자/층 · 문구 상세 · React Native | `patterns/layout-principles/references/tone.md` · `elevation.md` · `copy.md` · `react-native.md` |
 | 컴포넌트·제스처 패턴 고르기 | `references/catalog.md` → 고른 패턴의 `PATTERN.md` |
+| 실제 데이터·거친 조작에서 깨지는지 확인 (긴 글자·빈 목록·제출 연타·닫히는 중 다시 열기·늦게 온 내용) | `references/stress-check.md` — 최악 데이터·인터럽트·레이아웃 이동 점검표 |
 | 마무리 점검 | 이 문서의 "끝내기 전에" + `references/checklist.md` |
 
 ## 늘 지키는 선 — 사용 문제

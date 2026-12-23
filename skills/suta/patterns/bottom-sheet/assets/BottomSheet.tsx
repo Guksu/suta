@@ -28,6 +28,39 @@ const TABBABLE =
 /** 지금 열려 있는 시트들(열린 순서). Escape·Tab은 맨 위 시트만 받는다 */
 const openSheets: HTMLElement[] = []
 
+/** body 스크롤을 잠근 시트 수와, 마지막 시트가 닫힐 때 잠그기 전 값으로 되돌리는 함수 */
+let scrollLocks = 0
+let restoreBodyScroll: (() => void) | undefined
+
+/**
+ * body 스크롤을 잠근다 — 반환한 함수가 푼다. 첫 시트가 잠그고 마지막 시트가 닫힐 때 푼다.
+ * 시트마다 "잠그기 전 값"을 따로 기억하면, 겹친 시트가 연 순서와 다르게 닫힐 때(한 번에 둘 다 닫기 포함)
+ * 나중에 열린 시트가 기억해 둔 hidden을 되돌려 놓아 페이지가 잠긴 채 남는다
+ */
+const lockBodyScroll = () => {
+  scrollLocks += 1
+  if (scrollLocks === 1) {
+    const { body, documentElement: root } = document
+    const previous = { overflow: body.style.overflow, paddingRight: body.style.paddingRight }
+    const widthBefore = root.clientWidth
+    body.style.overflow = 'hidden'
+    // 스크롤바가 사라지며 넓어진 만큼 채운다 — 없으면 뒤 화면이 스크롤바 폭만큼 옆으로 흔들린다.
+    // 잠근 뒤에 재므로 스크롤바가 자리를 차지하지 않는 환경(모바일·scrollbar-gutter: stable)에서는 0이다
+    const widened = root.clientWidth - widthBefore
+    if (widened > 0) body.style.paddingRight = `${(parseFloat(getComputedStyle(body).paddingRight) || 0) + widened}px`
+    restoreBodyScroll = () => {
+      body.style.overflow = previous.overflow
+      body.style.paddingRight = previous.paddingRight
+    }
+  }
+  return () => {
+    scrollLocks -= 1
+    if (scrollLocks > 0) return
+    restoreBodyScroll?.()
+    restoreBodyScroll = undefined
+  }
+}
+
 /**
  * createSheetDrag 코어의 React 래퍼 — 백드롭·Esc·드래그(·뒤로 가기) 로 닫힌다.
  * 시트는 언마운트하지 않고 data-open으로 여닫아 닫힘 애니메이션을 CSS에 맡긴다.
@@ -55,20 +88,9 @@ export const BottomSheet = ({
   const snapKey = snapOffsetsPx?.join(',') ?? ''
 
   useEffect(
-    function lockBodyScroll() {
+    function lockScrollWhileOpen() {
       if (!open) return
-      const { body, documentElement: root } = document
-      const previous = { overflow: body.style.overflow, paddingRight: body.style.paddingRight }
-      const widthBefore = root.clientWidth
-      body.style.overflow = 'hidden'
-      // 스크롤바가 사라지며 넓어진 만큼 채운다 — 없으면 뒤 화면이 스크롤바 폭만큼 옆으로 흔들린다.
-      // 잠근 뒤에 재므로 스크롤바가 자리를 차지하지 않는 환경(모바일·scrollbar-gutter: stable)에서는 0이다
-      const widened = root.clientWidth - widthBefore
-      if (widened > 0) body.style.paddingRight = `${(parseFloat(getComputedStyle(body).paddingRight) || 0) + widened}px`
-      return () => {
-        body.style.overflow = previous.overflow
-        body.style.paddingRight = previous.paddingRight
-      }
+      return lockBodyScroll()
     },
     [open],
   )
@@ -115,8 +137,12 @@ export const BottomSheet = ({
         document.removeEventListener('keydown', handleKeydown)
         const index = openSheets.indexOf(sheet)
         if (index !== -1) openSheets.splice(index, 1)
-        // 열었던 요소가 그사이 사라졌으면(삭제된 행 등) 돌려보낼 곳이 없다 — 그때는 화면을 바꾸는 쪽에서 포커스를 정한다
-        if (opener?.isConnected) opener.focus({ preventScroll: true })
+        // 열었던 요소가 그사이 사라졌으면(삭제된 행 등) 돌려보낼 곳이 없다 — 그때는 화면을 바꾸는 쪽에서 포커스를 정한다.
+        // 함께 닫힌 시트 안에 있어도(시트 위 시트를 한 번에 닫기) 보내지 않는다 — 곧 감춰져 포커스가 사라진다.
+        // 그 시트가 자신을 연 요소로 돌려보낸다
+        if (opener?.isConnected && !opener.closest('.bottom-sheet[data-open="false"]')) {
+          opener.focus({ preventScroll: true })
+        }
       }
     },
     [open],

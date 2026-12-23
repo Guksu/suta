@@ -61,11 +61,16 @@ export const Modal = ({
         dialog.removeAttribute('data-closing')
         dialog.close()
       }
+      // animationend는 위로 올라온다 — 안쪽 요소(버튼의 스피너·체크 표시)의 애니메이션이 먼저 끝나면
+      // 닫힘이 중간에 끊기므로, 창 자신의 애니메이션만 센다
+      const handleAnimationEnd = (event: Event) => {
+        if (event.target === dialog) finish()
+      }
       dialog.setAttribute('data-closing', '')
-      dialog.addEventListener('animationend', finish, { once: true })
+      dialog.addEventListener('animationend', handleAnimationEnd)
       const timer = window.setTimeout(finish, CLOSE_FALLBACK_MS)
       return () => {
-        dialog.removeEventListener('animationend', finish)
+        dialog.removeEventListener('animationend', handleAnimationEnd)
         window.clearTimeout(timer)
         // 닫히는 도중 다시 열리면 즉시 정리한다 — data-closing이 남으면 열림 애니메이션과 충돌
         if (!done) dialog.removeAttribute('data-closing')
@@ -85,10 +90,12 @@ export const Modal = ({
   useEffect(function routeNativeCloseToParent() {
     const dialog = dialogRef.current
     if (!dialog) return
-    // Esc — 브라우저가 즉시 close()하려는 것을 막고 부모에게 닫기를 요청한다(애니메이션 경유)
+    // Esc — 브라우저가 즉시 close()하려는 것을 막고 부모에게 닫기를 요청한다(애니메이션 경유).
+    // 이미 닫히는 중이면(open은 내려갔고 창은 애니메이션이 끝날 때까지 떠 있다) 막기만 한다 —
+    // 한 번 더 알리면 onClose에서 뒤로 가기·기록을 하는 부모가 그 일을 두 번 한다
     const handleCancel = (event: Event) => {
       event.preventDefault()
-      onCloseRef.current()
+      if (openRef.current) onCloseRef.current()
     }
     // 브라우저가 우리를 거치지 않고 닫은 경우 — 사용자 조작 없이 이어진 두 번째 Esc(크롬은 cancel을 막지 못하게 한다),
     // 안쪽의 <form method="dialog">. open prop은 아직 true인데 창은 닫혀 있다.
@@ -107,8 +114,9 @@ export const Modal = ({
   }, [])
 
   const handleBackdropClick = (event: MouseEvent<HTMLDialogElement>) => {
-    // 패널 안쪽 클릭은 자식 요소가 target이고, ::backdrop 클릭만 dialog 자신이 target이다
-    if (dismissOnBackdrop && event.target === event.currentTarget) onCloseRef.current()
+    // 패널 안쪽 클릭은 자식 요소가 target이고, ::backdrop 클릭만 dialog 자신이 target이다.
+    // 닫히는 중의 클릭은 세지 않는다(위 handleCancel과 같은 이유)
+    if (dismissOnBackdrop && openRef.current && event.target === event.currentTarget) onCloseRef.current()
   }
 
   return (

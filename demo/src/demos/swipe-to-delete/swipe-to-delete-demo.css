@@ -76,10 +76,19 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--space-3);
   padding: var(--space-4);
 }
 
+/* 띄어쓰기 없는 긴 이름은 행 안에서 꺾는다 — 행 내용의 글자 처리는 패턴이 아니라 옮기는 쪽의 몫이다 */
+.cart-row-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 금액은 줄이지도 꺾지도 않는다 */
 .cart-row-price {
+  flex: none;
   color: var(--text-dim);
 }
 

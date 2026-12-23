@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 최종 갱신 | 2026-12-23 |
-| 상태 | 진행 중 — Phase 0~3 완료, Phase 4 대기 |
+| 상태 | Phase 0~4 완료 — 릴리스 버전은 사용자 결정 대기 |
 | 기준 버전 | `v0.32.0` (PR #113, 2026-12-23 병합) |
 | 근거 조사 | `docs/research/2026-12-23-competitor-landscape.md` |
 | 기본 설계 정본 | `docs/design/2026-08-19-fe-skills.md` |
@@ -23,7 +23,7 @@
 
 ### 1.2 반드시 지킬 핵심 해자 5가지
 
-1. **58종 검증 코드:** 설명서만 던지는 스킬이 아니라 의존성 0 바닐라 TypeScript 코어 + React 래퍼 + CSS + 1,821개 단위 테스트(Phase 2 병합 뒤 기준, 계획을 세울 때는 1,784개)를 함께 배포한다.
+1. **58종 검증 코드:** 설명서만 던지는 스킬이 아니라 의존성 0 바닐라 TypeScript 코어 + React 래퍼 + CSS + 1,863개 단위 테스트(Phase 2 병합 뒤 기준, 계획을 세울 때는 1,784개)를 함께 배포한다.
 2. **실무 제품·한국형 모바일 관례:** 국내 앱 31곳(1,116장)과 커머스·증권·업무·학습 화면군 4분할 관례, 그리고 화면 바탕 부품(`screen-kit`, CSS 11파일 · 14개 화면 조합)을 실측 근거로 보유한다.
 3. **수학적 OKLCH 3-Layer 색상 엔진:** OKLCH(사람 눈이 느끼는 밝기와 채도를 균일하게 다루는 색 공간)와 3-Layer 색상 토큰(바탕·면·글자·상태를 계층화한 변수 체계)으로 4단 표면 단조 증가, 시맨틱 4종(`info`·`success`·`warning`·`danger`), 양방향 브랜드색 파생(`palette.mjs --both`), 440/440 대비 검증을 제공한다.
 4. **순수 MIT · 무텔레메트리 · 사용 문제 전용 훅:** 누구나 복사·수정할 수 있는 MIT 라이선스를 지키고, 텔레메트리(외부 서버로 사용 기록을 보내는 기능) 없이 로컬에서만 동작한다. 편집 후 훅은 취향 경고로 디자인을 위축시키지 않고 진짜 사용 문제만 잡는다.
@@ -50,8 +50,8 @@
 | Phase 0 | 경쟁 조사 및 `v0.33+` 로드맵 문서 확정 | `v0.32.0` 기준선 | `docs/v033-competitive-roadmap` | 완료 | PR #114 (`1d781cc`) | 근거 조사(`docs/research/2026-12-23-competitor-landscape.md`) + 이 설계 문서 |
 | Phase 1 | 기존 화면 리모델링(Brownfield) 워크플로 + `DESIGN.md` 디자인 메모리 | `v0.33.0` | `feat/brownfield-design-memory` | 완료 | PR #115 (`3f93e6d`) | `references/brownfield.md` + `scripts/preserve.mjs` + `evals/trigger.json` |
 | Phase 2 | 배포용 브라우저 실측 CLI + `v0.32` 후속 결함 수정 | `v0.34.0` | `feat/render-audit-cli-desk-fix` | 완료 | PR #116 (`9a35aa4`) | `scripts/audit-render.mjs` + `audit.mjs --url` + `screen-kit-desk.css` 2건 수정 |
-| Phase 3 | README 전면 리뉴얼 + 포지셔닝 명확화 (+ 영문 진입 전략 결정) | `v0.34.x` | `docs/readme-repositioning` | 완료 | PR #117 (병합 커밋은 Phase 4 브랜치에서 적는다) | **사용자 결정(2026-12-23):** 선택지 A + 진입 문서에 언어 한 줄, 맨 위 이미지는 리모델링 전후·새 측정은 "측정한 것" 절(§3 Phase 3 "결정 기록"). 작업 기록 `docs/worklog/2026-12-23-readme-repositioning.md` |
-| Phase 4 | 실무 에지 케이스 스트레스 검증 체계 (`stress-check`) | `v0.35.0` | `feat/stress-check-edge-cases` | 대기 | - | `references/stress-check.md` + 핵심 패턴 인터럽트·경계값 회귀 보강 |
+| Phase 3 | README 전면 리뉴얼 + 포지셔닝 명확화 (+ 영문 진입 전략 결정) | `v0.34.x` | `docs/readme-repositioning` | 완료 | PR #117 (`71bb90a`) | **사용자 결정(2026-12-23):** 선택지 A + 진입 문서에 언어 한 줄, 맨 위 이미지는 리모델링 전후·새 측정은 "측정한 것" 절(§3 Phase 3 "결정 기록"). 작업 기록 `docs/worklog/2026-12-23-readme-repositioning.md` |
+| Phase 4 | 실무 에지 케이스 스트레스 검증 체계 (`stress-check`) | `v0.35.0` | `feat/stress-check-edge-cases` | 완료 | PR #118 | `references/stress-check.md`(최악 데이터·인터럽트·레이아웃 이동)를 진입 문서·확인 목록에 연결. 패턴 5종 수정(`bottom-sheet`·`modal-dialog`·`toast-stack`·`loading-button`·`swipe-to-delete`), `tab-indicator`는 결함 없음. 새 테스트 42개(1,821 → 1,863) |
 
 ---
 

@@ -48,8 +48,27 @@ export const createSheetDrag = ({
   // 누른 뒤 이만큼 움직여야 끌기로 본다. 누르는 순간 포인터를 잡으면 브라우저가 뒤따르는 click을
   // 시트로 넘겨서 시트 안 버튼(담기·바로 구매)이 눌리지 않는다
   const DRAG_SLOP_PX = 8
+  // 마지막 움직임에서 이만큼 지나 놓았으면 손가락이 멈춰 있던 것이다 — 그전의 속도를 던진 속도로 쓰지 않는다.
+  // 움직임이 없으면 pointermove가 오지 않아 velocity는 멈추기 전 값 그대로 남는다
+  const VELOCITY_STALE_MS = 100
   let pressed = false
   let pointerId: number | null = null
+
+  /** 닫힌(닫히는 중인) 시트인가 — data-open으로 여닫는 것이 이 패턴의 약속이다. 속성이 없으면 열린 것으로 본다 */
+  const isClosed = () => sheet.dataset.open === 'false'
+
+  /**
+   * 끌기를 없던 일로 한다 — 시트가 끌기와 상관없이 닫혔을 때(뒤로 가기·부모가 닫음).
+   * 인라인 스타일을 걷어 CSS가 정한 닫힘 자리로 보낸다. 닫기는 이미 됐으므로 onDismiss·onSnap은 부르지 않는다
+   */
+  const abandonDrag = () => {
+    if (pressed) document.removeEventListener('selectstart', preventSelection)
+    pressed = false
+    if (!dragging) return
+    dragging = false
+    sheet.style.transition = ''
+    sheet.style.transform = ''
+  }
 
   /** 누른 곳이 시트 안의 스크롤되는 영역인가 — 그 영역을 굴리려는 손가락이지 시트를 끄는 손가락이 아니다 */
   const startsInScrollArea = (target: EventTarget | null) => {
@@ -68,6 +87,9 @@ export const createSheetDrag = ({
   const onPointerDown = (event: PointerEvent | MouseEvent) => {
     if ('button' in event && event.button !== 0) return
     if (dragging) return // 끄는 중에 닿은 다른 손가락
+    // 닫히는 중인 시트는 아직 보이지만 잡히지 않는다 — 잡히면 transition이 꺼지며 내려가던 시트가
+    // 손가락 자리로 튀었다가 바로 사라지고(visibility의 지연이 함께 꺼진다), 놓을 때 닫기를 한 번 더 요청한다
+    if (isClosed()) return
     if (startsInScrollArea(event.target)) return
     pressed = true
     startY = event.clientY
@@ -93,6 +115,10 @@ export const createSheetDrag = ({
 
   const onPointerMove = (event: PointerEvent | MouseEvent) => {
     if (!pressed || !isOurPointer(event)) return
+    if (isClosed()) {
+      abandonDrag()
+      return
+    }
     if (!dragging) {
       if (Math.abs(event.clientY - startY) < DRAG_SLOP_PX) return
       beginDrag()
@@ -110,11 +136,16 @@ export const createSheetDrag = ({
 
   const onPointerUp = (event: Event) => {
     if (!isOurPointer(event)) return
+    if (isClosed()) {
+      abandonDrag()
+      return
+    }
     if (pressed) document.removeEventListener('selectstart', preventSelection)
     pressed = false
     if (!dragging) return
     dragging = false
     sheet.style.transition = ''
+    if (Date.now() - lastTime > VELOCITY_STALE_MS) velocity = 0
 
     if (snaps) {
       settleToSnap()
@@ -140,6 +171,10 @@ export const createSheetDrag = ({
    */
   const onPointerCancel = (event: Event) => {
     if (!isOurPointer(event)) return
+    if (isClosed()) {
+      abandonDrag()
+      return
+    }
     if (pressed) document.removeEventListener('selectstart', preventSelection)
     pressed = false
     if (!dragging) return

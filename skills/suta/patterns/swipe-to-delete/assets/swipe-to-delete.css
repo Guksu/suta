@@ -16,7 +16,10 @@
   --_tone-default: var(--swipe-action-default-bg, var(--color-surface-subtle, #efefef));
   --_on-default: var(--swipe-action-default-color, var(--color-text, #181818));
   position: relative;
+  /* 행 밖의 액션을 자른다. hidden은 스크롤 컨테이너라, Tab으로 액션 버튼에 포커스가 가면 브라우저가 행을 옆으로 스크롤한다 —
+   * 내용이 열림 거리보다 더 밀리고 포커스가 떠나도 스크롤이 남는다. clip은 스크롤되지 않는다(clip을 모르는 브라우저는 앞 줄의 hidden) */
   overflow: hidden;
+  overflow: clip;
   /* 삭제 후 접힘 — 행을 1행 grid로 두고 grid-template-rows를 1fr→0fr로 전이한다(accordion과 같은 기법).
    * height를 재서 인라인으로 주는 방식은 매 프레임 레이아웃을 돌리고 JS 측정이 필요했다 — motion-audit이 잡아내 바꿨다 */
   display: grid;
@@ -29,6 +32,9 @@
 .swipe-content {
   position: relative;
   min-height: 0; /* 0fr로 접힐 때 내용의 최소 높이가 행을 버티지 않게 */
+  /* 격자 칸의 최소 폭은 내용이다 — 공백 없는 긴 글자(URL·긴 영문)가 내용을 행보다 넓히면
+   * 내용 끝 바깥에 붙은 액션이 행 밖으로 밀려, 열어도 버튼이 보이지 않는다 */
+  min-width: 0;
   background: var(--swipe-bg, var(--color-surface, #fff));
   touch-action: pan-y; /* 세로 스크롤은 브라우저에, 가로는 코어에 */
   user-select: none;
@@ -71,6 +77,8 @@
   color: var(--_color);
   font: inherit;
   font-weight: 600;
+  /* 한 낱말로 된 긴 문구는 꺾일 곳이 없어 버튼 양옆으로 잘린다 — 버튼 폭(열림 거리와 한 쌍)은 그대로 두고 글자를 폭 안에서 꺾는다 */
+  overflow-wrap: anywhere;
   cursor: pointer; /* 닫혀 있는 동안은 .swipe-content가 위를 덮어 눌리지 않는다 */
   /* 끝까지 밀릴 때 마지막 버튼이 늘어나며 나머지를 덮는 효과 — flex-grow는 레이아웃 속성이지만
    * 액션 영역 안에서만 일어나 행 전체 리플로우는 없다 */

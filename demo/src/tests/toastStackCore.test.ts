@@ -37,7 +37,9 @@ describe('createToastStack — 토스트 쌓기·자동 소멸·재배치', () =
   it('clear()는 떠 있는 토스트를 모두 내보낸다 — 화면이 바뀔 때 앞 화면의 알림이 따라오지 않게', () => {
     stack.show('장바구니에 담았어요')
     stack.show('찜했어요')
+    vi.advanceTimersByTime(50) // 등장한 뒤에 비운다 — 아직 보이지 않은 토스트는 퇴장 없이 곧바로 지워진다
     stack.clear()
+    expect(toasts()).toHaveLength(2)
     for (const toast of toasts()) expect(toast.dataset.state).toBe('exiting')
     vi.advanceTimersByTime(700)
     expect(toasts()).toHaveLength(0)
@@ -120,6 +122,7 @@ describe('createToastStack — 토스트 쌓기·자동 소멸·재배치', () =
     const limited = createToastStack({ durationMs: 60000, maxVisible: 2 })
     limited.show('1')
     limited.show('2')
+    vi.advanceTimersByTime(50) // 등장한 뒤에 밀려나야 exiting을 거친다(등장 전이면 곧바로 지워진다)
     limited.show('3')
     const states = [...document.querySelectorAll('.toast-item')].map((toast) => (toast as HTMLElement).dataset.state)
     expect(states.filter((state) => state === 'exiting')).toHaveLength(1)
@@ -128,6 +131,7 @@ describe('createToastStack — 토스트 쌓기·자동 소멸·재배치', () =
 
   it('show()가 돌려준 dismiss로 조기 종료할 수 있다', () => {
     const dismiss = stack.show('수동 종료')
+    vi.advanceTimersByTime(50) // 등장한 뒤에 닫는다
     dismiss()
     expect(toasts()[0].dataset.state).toBe('exiting')
   })

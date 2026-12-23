@@ -31,6 +31,9 @@
 /* 닫힘 — data-closing 동안 역방향 재생, 끝나면 JS가 dialog.close()를 부른다 (Modal.tsx) */
 .modal[data-closing] {
   animation: modal-out calc(var(--_duration) * 0.75) var(--_ease-out) forwards; /* 퇴장도 ease-out — ease-in은 첫 순간을 지연시켜 굼뜨게 느껴진다 */
+  /* 사라지는 동안에는 누름을 받지 않는다 — 버튼이 한 번 더 눌려 확인 동작이 두 번 돌지 않게.
+   * 뒤 화면은 창이 닫힐 때까지 inert라 누름이 그쪽으로 새지도 않는다 */
+  pointer-events: none;
 }
 
 .modal[data-closing]::backdrop {
@@ -43,8 +46,11 @@
   max-height: inherit;
   /* 내용 끝에서 계속 굴려도 뒤 페이지가 따라 움직이지 않게 */
   overscroll-behavior: contain;
-  /* 띄어쓰기 없는 긴 글자(주소·이메일)가 패널을 옆으로 스크롤시키지 않게 */
+  /* 띄어쓰기 없는 긴 글자(주소·이메일)가 패널을 옆으로 스크롤시키지 않게.
+   * break-word는 칸의 최소 폭을 줄이지 못해 버튼·flex 칸이 글자 길이만큼 늘어나 패널 밖으로 나간다 —
+   * anywhere를 모르는 브라우저만 break-word로 남는다 */
   overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 @keyframes modal-in {
