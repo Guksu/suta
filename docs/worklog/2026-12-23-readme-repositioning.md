@@ -59,7 +59,7 @@ README는 0.19~0.20 무렵의 구성이었다. 맨 위 비교 이미지는 0.14 
 ### 그 밖
 
 - `scripts/benchmark/run.mjs`에 `--allow-tools` 옵션(기본 `Bash`, 지난 측정과 같음). `docs/benchmark.md`·`benchmark.en.md`에 한 줄.
-- 로드맵: §2 표의 Phase 2를 PR #116(`9a35aa4`)으로, Phase 3을 구현 완료(커밋·PR 대기)로. §3 Phase 3에 결정 기록. §1.2의 테스트 수를 1,821로.
+- 로드맵: §2 표의 Phase 2를 PR #116(`9a35aa4`)으로, Phase 3을 완료(PR #117)로. §3 Phase 3에 결정 기록. §1.2의 테스트 수를 1,821로.
 - `README.ko.md`의 깨진 앵커(`docs/guide.md#기여` → `#기여하기`)와 "4.5:1 미만 대비"(큰 글자는 3:1)를 고쳤다. 여섯 문서의 상대 링크와 앵커를 스크립트로 점검해 깨진 것이 없다.
 
 ### 검증
