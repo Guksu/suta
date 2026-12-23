@@ -6,6 +6,44 @@
 
 We gave Claude Code the requests below. One side had nothing installed. The other side had only suta installed. Model and settings were the same.
 
+### suta 0.31.0 vs 0.32.0 color system real-use comparison
+
+We verified the real-world impact of the 0.32.0 color system overhaul (PR #111: 3-Layer color tokens aligned with Google M3 · Apple HIG · Toss TDS, 4-step monotonically increasing surfaces, 3-step borders/icons, 4 OKLCH uniform-lightness semantic colors, bidirectional custom brand palette via `palette.mjs --both`, and refined `auditLayout.ts` + PR #112: Layer 3 CSS migration for the remaining 26 patterns and floating dark panel hover fixes). We measured this in two ways:
+
+- **Static measurement (deterministic):** compared `skills/suta` 234-file audit warnings between the `v0.31.0` tag and `v0.32.0`, 440 contrast pairs across 4 presets, and resolution of core dark-mode defects (hover washout, badge contrast, rise/fall colors, brand-color darkening).
+- **Paired identical-prompt test (isolated `pro` subagents, 1 first run per condition):**
+  1. `budget-month` (mobile 390px, monthly budget summary — no brand color → `warm-everyday`, mixed over-budget and 96% warning states)
+  2. `naver-green-booking` (mobile 390px, botanical experience booking 'Choroksup Booking' — bright brand color `#03c75a` specified + light/dark toggle)
+  3. `crm-customers` (desktop 1280px, online flower shop CRM — **dark mode default** + light toggle, detail panel, dropdown, toast)
+  We ran these 3 requests independently on `v0.31.0` and `v0.32.0` and compared the first outputs directly without cherry-picking.
+
+![First-run results for the same 3 requests with v0.31.0 (AS-IS on top) and v0.32.0 (TO-BE below)](assets/v031-v032-as-is-to-be.jpg)
+
+The top row shows v0.31.0 (AS-IS) and the bottom row shows v0.32.0 (TO-BE), each from the first run. From left: monthly budget summary (390px), `#03c75a` botanical booking (390px), and dark-default CRM customers (1280px).
+
+#### Table 1. Deterministic color & static audit comparison (`v0.31.0` vs `v0.32.0`)
+
+| Metric | v0.31.0 | v0.32.0 |
+|---|---|---|
+| `skills/suta` 234 files `audit.mjs` | 0 errors · **2** warns | 0 errors · **0** warns (0 including `tone-presets.css` self-false-positives) |
+| Surface & semantic hierarchy | 2 surface steps (`surface`/`canvas`) · 2 states (`danger`/`success`) | 4 surface steps (`canvas` < `surface` < `elevated` < `subtle`) · 3 border/icon steps · 4 OKLCH uniform-lightness semantics (`info`/`success`/`warning`/`danger` × `ink`/`soft`/`on-*`) |
+| Core dark-mode contrast defects | `.kit-count` `2.79:1` · `.kit-cell-add > .kit-count` `1.12:1` · `--color-rise`/`--color-fall` `3.21`/`3.12:1` · settings/form/detail dark hover `1.07:1` (washout) | `.kit-count` **`7.65:1`** · `.kit-cell-add > .kit-count` **`15.36:1`** · `--color-rise`/`--color-fall` **`6.48`/`7.14:1`** · settings/form/detail dark hover **`13.64:1`** |
+| Custom bright brand colors (`#03c75a`, `#ff6f0f`) `palette.mjs --both` | Darkened in light mode (`#00873b` · `#c45200`) + no dark-mode derivation | **Original hue preserved (`#03c75a` `7.31:1`, `#ff6f0f` `5.99:1`) + 4-step dark surfaces auto-derived** |
+| Layer 3 migrated patterns & tests | Pre-Layer 3 integration · **1,770** `it()` | 11 `screen-kit` + 26 general patterns = 37 CSS token chains unified · **1,784** `it()` (132 files · 1,906 assertions) |
+
+#### Table 2. Paired test on 3 identical prompts (3 first-run screens per condition, measured in Chromium)
+
+| Request | v0.31.0 (AS-IS) | v0.32.0 (TO-BE) |
+|---|---|---|
+| `budget-month` (390px) | `warm-everyday` (`#f6f3ee`/`#008451`), missing `warning` token left `Shopping 96%` as an achromatic gray chip, removed `--color-success` to avoid `hue-count` warning, 1 `audit31` `tinted-surface` warn · 0 horizontal overflow · min text 12px · min touch 44px | `warm-everyday` (`#f5f2ed`/`#008451`, no solid color fill covering the top card), separated semantic `danger` (`Over 2`, `#ffebe9`/`#b61e2a`) and `warning` (`Caution 1 · Shopping 96%`, `#ffedda`/`#8c5600`) with icons, `audit32` **0 errors / 0 warns** · 0 horizontal overflow · min text 12px · min touch 36px |
+| `naver-green-booking` (390px, `#03c75a` + light/dark toggle) | `palette.mjs` darkened `#03c75a` into deep green `#00873b` (+ white text) and lacked dark derivation so dark tokens were hand-written, `Closing soon (2 left)` collapsed into `danger` red · 0 horizontal overflow · min text 12px · min touch 42px excluding sr-only | `palette.mjs '#03c75a' --both` preserved original **`#03c75a`** + `#181818` ink and auto-derived dark tokens (`#58cb76`/`#041207`), separated `warning` amber for `Closing soon (2 left)`, `audit32` **0 errors / 0 warns** · 0 horizontal overflow · min text 12px · min touch 36px excluding sr-only |
+| `crm-customers` (1280px, **dark default** + light toggle) | Having only 2 dark surface steps (`#111317`/`#1a1d24`) caused KPI and memo boxes inside the right detail panel to sink into a darker black hole (`#111317`) than the panel itself · 0 horizontal overflow · min text 12px | Adopted 4 dark surface steps (`#111419 < #1b1f27 < #232833 < #272d38`), elevating KPI and memo boxes inside the detail panel one step brighter (`--color-surface-subtle`) to preserve visual hierarchy, `audit32` **0 errors / 0 warns** · 0 horizontal overflow · min text 12px |
+
+- **Observations:** (1) With `#03c75a`, both original saturation and contrast were achieved without darkening, and the dark palette was auto-derived in one command. (2) The "black hole" effect on cards inside the dark detail panel was visually resolved by the monotonically increasing `--color-surface-subtle` tier. (3) Separating `warning` from `danger` distinguished `Caution 96%` in the budget view and `Closing soon` in booking without excessive red alerts. (4) The 5 taste/semantic false positives that `v0.31.0`'s auditor emitted on `v0.32.0` outputs were eliminated to 0 under `v0.32.0`'s auditor.
+- **Caveats & limits:** This paired test used 1 first run per condition on the same `pro` model (6 screens total) rather than multi-run `claude` CLI benchmarks (`run.mjs`) or blind judging (`judge.mjs`). Also, in both versions of `crm-customers`, the customer name buttons (`.kit-desk-open`) inside the table measured 21px high (below WCAG 24px), and at `1280px` width the right columns of the table are obscured when the 400px detail panel opens — left as a follow-up improvement for `screen-kit-desk`.
+
+[Worklog](worklog/2026-12-22-v031-v032-comparison.md) (Korean)
+
 ### suta 0.29.0 vs 0.30.0 real-use comparison
 
 We checked how the 0.30.0 overhaul (4 visual tone presets in light and dark, usability-focused post-edit hook, ~71.5% reduction in core docs plus splitting `screen-conventions.md` into 4 files, classifying 58 patterns into 24 core and 34 specialized, and adding 7 landing `screen-kit` parts) changes generated outputs and agent overhead. We measured this in two ways:
