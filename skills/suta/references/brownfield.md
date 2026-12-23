@@ -13,7 +13,7 @@
 
 코드를 한 줄이라도 고치기 전에 두 가지를 먼저 확보한다.
 
-1. **보존 스냅샷 저장 (`scripts/preserve.mjs`):** 리모델링 전 화면의 연결 계약 — 링크(`href`·`to`), 폼 필드(`name`), 이벤트 핸들러(`onClick`·`onSubmit`·`action`), 접근성·라벨에서 참조된 `id`, 제목·버튼 문구 — 을 스냅샷 파일로 저장한다.
+1. **보존 스냅샷 저장 (`scripts/preserve.mjs`):** 리모델링 전 화면의 연결 계약 — 링크(`href`·`to`), 폼 필드(`name`), 이벤트 핸들러(`onClick`·`onSubmit`·`onChange`·`onInput`·`onReset`·폼의 `action`), 접근성·라벨에서 참조된 `id`, 제목·버튼 문구 — 을 스냅샷 파일로 저장한다.
 
 ```bash
 node <스킬 폴더>/scripts/preserve.mjs --snapshot <대상 경로> --out .suta-snapshot.json
@@ -42,7 +42,7 @@ node <스킬 폴더>/scripts/preserve.mjs --snapshot <대상 경로> --out .suta
 
 - 중복 상태 표시, 같은 행동의 중복 버튼, 이중 고정 바를 하나로 합친다.
 - 불필요한 카드 안 카드 중첩, 장식용 파스텔 배지, 글자 앞 장식 점(`●`), 개발용 문구(`(데모)`·`테스트 계정`)를 제거한다.
-- 마크업을 줄일 때 기존 링크(`href`·`to`), 폼 필드(`name`), 이벤트 핸들러(`onClick`·`onSubmit`·`action`), 그리고 `aria-labelledby`·`aria-controls`·`htmlFor`가 참조하는 `id`를 함께 지우지 않는다.
+- 마크업을 줄일 때 기존 링크(`href`·`to`), 폼 필드(`name`), 이벤트 핸들러(`onClick`·`onSubmit`·`onChange`·`onInput`·`onReset`·폼의 `action`), 그리고 `aria-labelledby`·`aria-controls`·`htmlFor`가 참조하는 `id`를 함께 지우지 않는다.
 
 ### 2단계. 위계·색·여백 정리
 

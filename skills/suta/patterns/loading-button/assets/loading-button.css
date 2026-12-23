@@ -22,6 +22,10 @@
   place-items: center;
   /* 글자 한 줄 + 안쪽 여백이 43px쯤이라 누르는 영역 44px을 따로 지킨다 */
   min-height: 44px;
+  /* 담긴 칸보다 넓어지지 않는다. 공백 없는 긴 글자(이메일·주소가 든 "…으로 계속하기")는 어디서든 꺾는다 —
+   * 꺾을 자리가 없으면 버튼이 그 낱말 폭만큼 넓어져 문서가 가로로 넘친다. 보통 문구는 지금처럼 띄어쓰기에서 꺾인다 */
+  max-width: 100%;
+  overflow-wrap: anywhere;
   border: none;
   border-radius: 10px;
   padding: 0.75rem 1.5rem;
@@ -126,6 +130,8 @@
 
 /* 스피너는 글자색(currentColor)을 따른다 — 다크 모드의 밝은 버튼 위에서도 어두운 잉크로 선명하다 */
 .loading-button-spinner {
+  /* 진행 문구가 길어 줄이 꺾이면 레이어(flex)가 스피너까지 줄여 원이 찌그러진다 — 크기를 고정한다 */
+  flex: none;
   width: 1em;
   height: 1em;
   border: 2px solid;

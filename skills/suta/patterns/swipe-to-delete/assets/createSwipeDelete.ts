@@ -13,6 +13,9 @@
  *
  * 손을 뗀 것(pointerup)과 브라우저가 포인터를 가져간 것(pointercancel)은 다르게 다룬다 —
  * 끊긴 끌기를 "놓았다"로 판정하면 사용자가 떼지도 않았는데 행이 지워진다.
+ *
+ * 속도는 마지막 이동에서 잰 값이다. 손을 멈춘 채 놓으면 이동 이벤트가 오지 않아 그 값이 낡으므로 버리고 거리로만 판정한다.
+ * 정착 전이 도중에 다시 잡으면 쉬는 자리가 아니라 지금 보이는 자리에서 이어 간다.
  */
 
 type CreateSwipeDeleteOptions = {
@@ -38,6 +41,16 @@ const isRtl = (el: Element) => {
 const AXIS_LOCK_PX = 6
 /** 살짝 튕김 판정 속도 (px/ms) */
 const NUDGE_VELOCITY = 0.3
+/** 마지막 이동 뒤 이만큼(ms) 지나 놓으면 멈췄다 놓은 것이다 — 그 전의 속도로 튕김을 판정하지 않는다 */
+const VELOCITY_STALE_MS = 100
+
+/** 지금 화면에 보이는 가로 자리(px) — 정착 전이 도중이면 중간값이다. 옮겨지지 않았거나 읽을 수 없으면(배치를 계산하지 않는 환경) null */
+const seenX = (el: Element) => {
+  const match = /^matrix(3d)?\((.+)\)$/.exec(getComputedStyle(el).transform)
+  if (!match) return null
+  const x = Number(match[2].split(',')[match[1] ? 12 : 4])
+  return Number.isFinite(x) ? x : null
+}
 
 export const createSwipeDelete = ({
   content,
@@ -53,7 +66,8 @@ export const createSwipeDelete = ({
   let axis: 'none' | 'x' | 'y' = 'none'
   let startX = 0
   let startY = 0
-  let baseOffset = 0
+  let baseOffset = 0 // 끌기 전에 쉬던 자리(열림 -actionWidth 또는 닫힘 0) — 끊기면 여기로 돌아간다
+  let grabOffset = 0 // 손가락이 0px 움직였을 때의 자리 — 보통 baseOffset, 정착 전이 도중에 잡으면 보이던 자리에 맞춘다
   let offset = 0
   let lastX = 0
   let lastTime = 0
@@ -120,6 +134,7 @@ export const createSwipeDelete = ({
     lastTime = Date.now()
     velocity = 0
     baseOffset = isOpen ? -actionWidth : 0
+    grabOffset = baseOffset
     offset = baseOffset
   }
 
@@ -135,6 +150,10 @@ export const createSwipeDelete = ({
         dragging = false // 세로 스크롤이다 — 이 드래그는 포기한다
         return
       }
+      // 정착 전이가 끝나기 전에 다시 잡았다 — 쉬는 자리에서 시작하면 행이 손가락과 반대쪽으로 튄다.
+      // transition을 끄면 계산값이 끝 자리로 건너뛰므로 끄기 전에 읽는다
+      const seen = seenX(content)
+      if (seen !== null && Math.abs(seen * flip - baseOffset) > 1) grabOffset = seen * flip - dx
       content.style.transition = 'none'
     }
 
@@ -144,7 +163,7 @@ export const createSwipeDelete = ({
     lastTime = now
 
     // 닫는 쪽으로는 0을 넘지 못한다 — 열림 상태에서 반대로 끌면 닫힐 뿐
-    offset = Math.min(0, baseOffset + dx)
+    offset = Math.min(0, grabOffset + dx)
     // -0이 나오지 않게 0은 그대로 쓴다(문자열로 쓰면 "-0px"가 된다)
     content.style.transform = `translateX(${offset === 0 ? 0 : offset * flip}px)`
   }
@@ -162,6 +181,9 @@ export const createSwipeDelete = ({
     }
     // 마우스는 가로로 끈 뒤에도 click을 낸다 — 행을 눌러 상세로 가는 화면에서 밀기가 이동으로 이어지지 않게
     suppressNextClick()
+    // 손을 멈췄다 놓았다 — 멈춘 동안에는 이동 이벤트가 없어 속도가 지난 움직임의 값으로 남아 있다.
+    // 그대로 쓰면 빠르게 밀고 한참 쉬었다 놓아도 "세게 튕김"이 되어 행이 지워진다
+    if (Date.now() - lastTime > VELOCITY_STALE_MS) velocity = 0
 
     const flungLeft = velocity <= -swipeOutVelocity
     const nudgedLeft = velocity <= -NUDGE_VELOCITY

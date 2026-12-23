@@ -29,6 +29,11 @@
   overflow-y: auto;
   /* 시트 끝에서 계속 굴려도 뒤 페이지가 따라 움직이지 않게 */
   overscroll-behavior: contain;
+  /* 띄어쓰기 없는 긴 글자(주소·파일 이름·이메일)가 시트를 옆으로 스크롤되는 영역으로 만들지 않게 끊는다.
+   * 시트는 touch-action: none이라 옆으로 굴릴 수도 없어 넘친 쪽이 잘린 채 남는다.
+   * break-word는 칸의 최소 폭을 줄이지 못해 버튼·flex 칸이 글자 길이만큼 늘어난다 — anywhere를 모르는 브라우저만 break-word로 남는다 */
+  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   /* 홈 표시줄이 있는 기기에서 마지막 줄이 가려지지 않게 (해당 없는 기기에서는 0) */
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--sheet-bg, var(--color-surface-elevated, var(--color-surface, #fff)));
@@ -66,10 +71,11 @@
 }
 
 /* 긴 내용 — 시트가 아니라 이 안쪽 영역이 스크롤된다. 그 위의 머리(핸들·제목)는 제자리에 남아 끌어서 닫을 수 있다.
- * 시트 자신은 touch-action: none이라 손가락으로 굴릴 수 없다. --sheet-head-height에 머리 높이를 적는다(핸들만 있으면 20px) */
+ * 시트 자신은 touch-action: none이라 손가락으로 굴릴 수 없다. --sheet-head-height에 머리 높이를 적는다(핸들만 있으면 20px).
+ * 끝의 1px은 시트 위 테두리다 — 빼지 않으면 border-box인 프로젝트에서 시트 자신이 1px 넘쳐 스크롤바가 하나 더 생긴다 */
 .sheet-scroll {
   max-height: calc(
-    var(--sheet-max-height, 85dvh) - var(--sheet-head-height, 20px) - env(safe-area-inset-bottom, 0px)
+    var(--sheet-max-height, 85dvh) - var(--sheet-head-height, 20px) - env(safe-area-inset-bottom, 0px) - 1px
   );
   overflow-y: auto;
   overscroll-behavior: contain;

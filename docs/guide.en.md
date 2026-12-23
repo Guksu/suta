@@ -132,7 +132,7 @@ The skill and pattern documentation is written in Korean. The entry document (`S
 
 1. You install suta once. It is a single skill, and at startup the agent reads only its description.
 2. You ask as usual, for example "build a login screen" or "polish this button animation". The agent recognizes UI work and opens suta. You don't need to name the skill.
-3. The agent reads the entry document (`SKILL.md`): priorities, the usability rules and the rules for factual content. It then reads only the documents the request needs: the design order (`references/design.md`) and the detail standard (`references/detail.md`) for a new screen, the tone presets (`references/tones.md`) and the defaults (`references/defaults.md`) when the project has no design standard, the remodeling procedure (`references/brownfield.md`) when it changes an existing screen, the conventions for the screen type, and for components the pattern catalog (`references/catalog.md`) and each chosen pattern's manual (`PATTERN.md`).
+3. The agent reads the entry document (`SKILL.md`): priorities, the usability rules and the rules for factual content. It then reads only the documents the request needs: the design order (`references/design.md`) and the detail standard (`references/detail.md`) for a new screen, the tone presets (`references/tones.md`) and the defaults (`references/defaults.md`) when the project has no design standard, the remodeling procedure (`references/brownfield.md`) when it changes an existing screen, the conventions for the screen type, and for components the pattern catalog (`references/catalog.md`) and each chosen pattern's manual (`PATTERN.md`). Before finishing, it uses the stress checklist (`references/stress-check.md`) to apply bad conditions on purpose: long unbroken text, empty lists, repeated submits and reopening something while it is closing.
 4. It copies the pattern code into the project and adapts it to the project's framework and styling.
 5. It runs the combined audit script (`scripts/audit.mjs`) and fixes what it finds. The script looks for layout defects (nested cards, text under 12px, effect overuse, off-scale spacing) and motion defects (layout animations, `transition: all`, missing reduced-motion support) in one pass. After changing an existing screen it also runs the [preservation check](#preservation-check). When a browser is available it runs the [browser check](#browser-check) too.
 
@@ -497,6 +497,7 @@ skills/suta/                         The skill that gets installed
 │  ├─ defaults.md                   Defaults for projects without a design standard · layout and motion values
 │  ├─ brownfield.md                 Remodeling procedure for existing screens · project DESIGN.md spec
 │  ├─ checklist.md                  Final checks for no-standard projects and per screen type
+│  ├─ stress-check.md               Stress checklist: worst-case data · interrupted interactions · layout shift
 │  └─ catalog.md                    Pattern catalog (24 core · 34 specialty, one-line summaries, generated)
 ├─ scripts/
 │  ├─ audit.mjs                     Combined audit: layout and motion rules in one pass. With --url it hands over to the browser check

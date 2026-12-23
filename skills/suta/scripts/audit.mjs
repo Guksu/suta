@@ -7,7 +7,7 @@
  *   node audit.mjs src/ --json           # 기계가 읽을 JSON
  *   node audit.mjs src/ --warn-only      # warn만 — 기존 코드에 단계적으로 적용할 때(종료 코드 0)
  *   node audit.mjs src/ --errors-only    # error만 출력 — CI 로그를 짧게(요약 줄에는 warn 수도 나온다)
- *   node audit.mjs --url <URL|HTML파일>  # 브라우저 렌더 검사(audit-render.mjs로 위임, --widths·--click·--json 전달)
+ *   node audit.mjs --url <URL|HTML파일>  # 브라우저 렌더 검사(audit-render.mjs로 위임, --widths·--locale·--wait·--click·--json 전달)
  *
  * 종료 코드: error가 하나라도 있으면 1, 사용법 오류(또는 렌더 브라우저 미설치) 2, 아니면 0.
  * 요구: Node 22.18 이상(코어 .ts를 그대로 import한다). 그 이하는 `node --experimental-strip-types audit.mjs …`.

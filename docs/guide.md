@@ -132,7 +132,7 @@ claude plugin update suta@suta
 
 1. suta를 한 번 설치합니다. suta는 스킬 하나이고, 에이전트는 시작할 때 suta의 설명문만 읽어 둡니다.
 2. 평소처럼 요청합니다. "로그인 화면 만들어줘", "이 버튼 애니메이션 좀 다듬어줘"처럼 말하면 에이전트가 UI 작업임을 알아보고 suta를 엽니다. 스킬 이름을 말할 필요는 없습니다.
-3. 에이전트가 진입 문서(`SKILL.md`)의 우선순위·사용 문제의 선·사실 정보 기준을 읽고, 요청에 맞는 문서만 더 읽습니다. 새 화면이면 설계 순서(`references/design.md`)와 디테일 기준(`references/detail.md`), 디자인 기준이 없으면 톤 프리셋(`references/tones.md`)과 기본값(`references/defaults.md`), 기존 화면을 고치면 리모델링 절차(`references/brownfield.md`), 유형이 있는 화면이면 그 유형의 관례, 컴포넌트를 만들면 패턴 카탈로그(`references/catalog.md`)와 고른 패턴의 설명서(`PATTERN.md`)입니다.
+3. 에이전트가 진입 문서(`SKILL.md`)의 우선순위·사용 문제의 선·사실 정보 기준을 읽고, 요청에 맞는 문서만 더 읽습니다. 새 화면이면 설계 순서(`references/design.md`)와 디테일 기준(`references/detail.md`), 디자인 기준이 없으면 톤 프리셋(`references/tones.md`)과 기본값(`references/defaults.md`), 기존 화면을 고치면 리모델링 절차(`references/brownfield.md`), 유형이 있는 화면이면 그 유형의 관례, 컴포넌트를 만들면 패턴 카탈로그(`references/catalog.md`)와 고른 패턴의 설명서(`PATTERN.md`)입니다. 끝내기 전에는 스트레스 점검표(`references/stress-check.md`)로 긴 글자·빈 목록·제출 연타·닫히는 중 다시 열기 같은 나쁜 조건을 일부러 걸어 봅니다.
 4. 패턴 코드를 프로젝트의 프레임워크와 스타일 방식에 맞게 복사합니다.
 5. 통합 검사 스크립트(`scripts/audit.mjs`)를 돌려 찾은 문제를 고칩니다. 이 스크립트는 레이아웃 결함(카드 안 카드·12px 미만 글자·효과 남발·척도 밖 간격)과 모션 결함(레이아웃 애니메이션·`transition: all`·동작 줄이기 누락)을 한 번에 찾습니다. 기존 화면을 고쳤다면 [보존 검사](#보존-검사)를, 브라우저를 쓸 수 있으면 [브라우저 실측](#브라우저-실측)을 더 돌립니다.
 
@@ -497,6 +497,7 @@ skills/suta/                         설치되는 스킬
 │  ├─ defaults.md                   디자인 기준이 없을 때의 기본값 · 레이아웃·모션 값
 │  ├─ brownfield.md                 기존 화면 리모델링 절차 · 프로젝트 DESIGN.md 규격
 │  ├─ checklist.md                  기준이 없을 때·화면 유형별 마무리 확인
+│  ├─ stress-check.md               스트레스 점검표: 최악 데이터 · 중간에 끼어드는 조작 · 레이아웃 이동
 │  └─ catalog.md                    패턴 카탈로그(핵심 24·특수 34, 한 줄 설명, 자동 생성)
 ├─ scripts/
 │  ├─ audit.mjs                     통합 검사: 레이아웃·모션 규칙을 한 번에. --url을 주면 브라우저 실측으로 넘김

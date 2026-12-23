@@ -70,6 +70,13 @@ export const createToastStack = ({
     alive = alive.filter((item) => item !== record)
     clearTimeout(record.autoTimer)
     const { element } = record
+    // 아직 한 번도 보이지 않은 토스트(등장 프레임 전 — 띄우자마자 닫았거나 같은 틱에 한도를 넘김)는 흐려질 것이 없다.
+    // 퇴장 시간만큼 문서에 남기면 수백 개를 한꺼번에 띄울 때 보이지 않는 토스트를 매번 다시 배치하느라 화면이 멈춘다 — 곧바로 지운다
+    if (element.dataset.state === 'entering') {
+      element.remove()
+      reposition()
+      return
+    }
     element.dataset.state = 'exiting'
     const remove = () => {
       element.removeEventListener('transitionend', onTransitionEnd)
@@ -87,6 +94,9 @@ export const createToastStack = ({
   }
 
   const show = (message: string, options: ShowToastOptions = {}) => {
+    // 빈 문구(서버가 빈 메시지를 돌려준 경우 등)는 띄우지 않는다 — 글자 없는 알약만 뜨고 낭독기는 아무것도 읽지 못한다.
+    // 닫기 함수를 받아 쓰는 쪽이 그대로 돌도록 아무 일도 하지 않는 함수를 돌려준다
+    if (String(message ?? '').trim() === '') return () => {}
     const element = document.createElement('div')
     element.className = 'toast-item'
     element.textContent = message
@@ -105,7 +115,8 @@ export const createToastStack = ({
     reposition()
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        element.dataset.state = 'entered'
+        // 두 프레임 사이에 닫힌 토스트를 entered로 되살리지 않는다 — 닫은 토스트가 다 보였다가 툭 사라진다
+        if (alive.includes(record)) element.dataset.state = 'entered'
       })
     })
     return () => dismiss(record)
