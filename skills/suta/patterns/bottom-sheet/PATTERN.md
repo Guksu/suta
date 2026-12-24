@@ -16,6 +16,7 @@ description: 바텀시트(bottom sheet) 컴포넌트 — 아래에서 올라오�
 | 파일 | 층 | 복사 대상 |
 |------|-----|----------|
 | `assets/createSheetDrag.ts` | 코어 — 드래그 추적·거리/속도 닫기 판정 | 모든 프로젝트 |
+| `assets/createPressGuard.ts` | 코어 — 창을 닫은 자리의 두 번째 누름 막기(`patterns/modal-dialog`와 같은 파일) | 모든 프로젝트 |
 | `assets/createBackDismiss.ts` | 코어 — 뒤로 가기로 닫기(history 항목 쌓고 걷기) | 뒤로 가기로 닫을 프로젝트 |
 | `assets/bottom-sheet.css` | 시트·백드롭·핸들·이동 정의, 긴 내용용 `.sheet-scroll` | 모든 프로젝트 |
 | `assets/BottomSheet.tsx` | React 래퍼 (드래그+백드롭+Esc+뒤로 가기+포커스 가두기+스크롤 잠금) | React 프로젝트만 |
@@ -48,9 +49,10 @@ const Menu = () => {
 
 ## 사용 방법 — 순수 JS (React 없음)
 
-시트·백드롭 요소를 만들어두고 `data-open`만 토글하면 CSS가 여닫는다. 드래그 닫기는 코어를 붙인다:
+시트·백드롭 요소를 만들어두고 `data-open`만 토글하면 CSS가 여닫는다. 드래그 닫기와 두 번째 누름 막기는 코어를 붙인다:
 
 ```js
+import { createPressGuard } from './createPressGuard.js'
 import { createSheetDrag } from './createSheetDrag.js'
 
 const sheet = document.querySelector('.bottom-sheet')
@@ -63,6 +65,8 @@ const setOpen = (open) => {
 
 backdrop.addEventListener('click', () => setOpen(false))
 createSheetDrag({ sheet, onDismiss: () => setOpen(false) })
+// 닫는 버튼·백드롭을 두 번 누른 사람의 두 번째 누름이 뒤 화면의 버튼을 누르지 않게
+createPressGuard({ targets: [sheet, backdrop], isOpen: () => sheet.dataset.open === 'true' })
 ```
 
 뒤로 가기로 닫으려면 열 때 `createBackDismiss`를 부르고, 닫힐 때 반환값을 부른다:
@@ -93,8 +97,9 @@ const closeSheet = () => {
 | 시트 안 글자가 공백 없이 길다(주소·파일 이름·이메일) | 시트 폭 안에서 꺾인다. 버튼·flex 칸 안의 글자도 같다(`overflow-wrap: anywhere`). 제목과 닫기 버튼을 한 줄에 두면 닫기 버튼에 `flex: none`을 준다. 없으면 버튼이 눌려 좁아진다. 이 CSS를 쓰지 않고 직접 만든 시트라면 제목 칸에 `min-width: 0`과 `overflow-wrap: anywhere`도 준다. 없으면 닫기 버튼이 화면 밖으로 밀린다. 꺾이지 않으면 시트가 옆으로 스크롤되는 영역이 되는데, `touch-action: none`이라 손가락으로 굴릴 수도 없다 | `assets` |
 | 닫혀 있다 | 시트는 DOM에 남지만 `visibility: hidden`이라 Tab 순서와 스크린 리더에서 빠진다. 닫힘 이동이 끝난 뒤(`--sheet-duration`)에 감춰진다 | `assets` |
 | 열리고 닫힌다 | 열리면 포커스가 시트(`tabindex="-1"`)로 가고 Tab은 시트 안에서만 돈다. 닫히면 열었던 요소로 돌아간다. 그 요소가 그사이 사라졌으면(삭제된 행) 돌아갈 곳이 없으므로, 닫는 쪽에서 포커스를 정한다 | `assets`(React) / 사라진 경우는 프로젝트 |
-| 닫자마자 여는 버튼을 다시 누른다 | 배경막은 닫히기 시작할 때부터 누름을 통과시킨다(`pointer-events: none`). 배경막을 직접 쓰면서 `visibility`만 늦춰 숨기면, 옅어지는 동안의 누름이 사라진다. 여는 버튼이 시트에 덮인 자리(화면 아래쪽)면 시트가 비켜날 때까지 0.1~0.2초쯤 시트가 누름을 받는다 | `assets` / 시트에 덮인 자리는 알려진 한계 |
-| 시트를 닫는 버튼·항목이나 배경막을 두 번 누른다 | 두 번째 누름을 삼키지 않는다. 시트가 이미 비켜난 자리면 뒤 화면의 버튼이 눌린다. 아직 비켜나는 중(0.1초쯤)이면 위에서 내려온 다른 항목이 눌려, 고른 값이 바뀔 수 있다. 동작 줄이기에서는 시트가 제자리에서 옅어지므로 150ms 안의 누름이 같은 버튼을 한 번 더 실행한다. 첫 누름으로 시트를 닫았으면 다시 열 때까지 시트 안의 누름을 모두 무시한다 | 알려진 한계 / 무시하기는 프로젝트 |
+| 닫는 버튼이나 백드롭을 두 번 누른다 | 첫 누름에 닫히고, 같은 자리(24px 안)의 다음 누름은 0.5초 동안 삼킨다. 버튼이 두 번 실행되지도, 뒤 화면의 버튼이 눌리지도 않는다. 시트가 제자리에서 옅어지는 동작 줄이기에서도, 시트를 조건부로 그려도 같다. 끌어서 닫은 것은 누름이 아니므로 놓은 자리도 바로 눌린다 | `assets` — `createPressGuard` |
+| 닫히는 동안 다른 자리를 누른다 | 시트는 닫히기 시작하면 아직 보여도 누름을 받지 않는다(`pointer-events: none`). 사라지는 시트의 다른 버튼이 실행되지 않고, 그 자리의 뒤 화면이 바로 눌린다. 시트에 덮였던 여는 버튼도 같다. 배경막을 직접 쓰면서 `visibility`만 늦춰 숨기면, 옅어지는 동안의 누름이 사라진다 | `assets` |
+| 시트 안 입력칸의 Enter로 저장하고 닫는다, 여는 버튼을 더블클릭한다 | Enter는 `keydown`에서 `preventDefault()`를 부르고 닫는다. 부르지 않으면 포커스를 돌려받은 여는 버튼을 같은 Enter가 눌러 시트가 다시 열린다. 더블클릭의 두 번째는 방금 깔린 백드롭에 떨어져 시트가 바로 닫힌다 | 프로젝트, 더블클릭은 알려진 한계 |
 | 빠르게 끌다가 손을 멈춘 채 놓는다 | 멈춘 동안의 속도는 0이다. 마지막 움직임에서 100ms 넘게 지나 놓으면 던진 것으로 보지 않고 거리로만 판정한다 | `assets` |
 | 닫히는 중에 다시 잡거나, 끄는 중에 밖에서 닫힌다(뒤로 가기·부모) | 닫히는 시트는 끌리지 않고 그대로 내려간다. 끄던 중이면 끌기를 그만두고, 놓을 때 `onDismiss`를 다시 부르지 않는다. 순수 JS도 `data-open`으로 여닫아야 이 판정이 된다 | `assets` |
 | 시트 안에서 메뉴·자동완성·툴팁을 쓴다 | 안쪽 요소가 이미 쓴 Esc(`defaultPrevented`)로는 시트를 닫지 않는다. 다음 Esc에 닫는다 | `assets`(React) |

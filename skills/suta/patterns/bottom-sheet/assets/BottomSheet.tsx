@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createBackDismiss } from './createBackDismiss'
+import { createPressGuard } from './createPressGuard'
 import { createSheetDrag } from './createSheetDrag'
 import './bottom-sheet.css'
 
@@ -78,6 +79,7 @@ export const BottomSheet = ({
   className,
 }: BottomSheetProps) => {
   const sheetRef = useRef<HTMLElement | null>(null)
+  const backdropRef = useRef<HTMLDivElement | null>(null)
   // 최신 콜백을 ref로 들고 있어 인라인 함수를 넘겨도 리스너가 재등록되지 않는다
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
@@ -156,6 +158,13 @@ export const BottomSheet = ({
     [open, closeOnBack],
   )
 
+  useEffect(function swallowSecondPress() {
+    const sheet = sheetRef.current
+    const backdrop = backdropRef.current
+    if (!sheet || !backdrop) return
+    return createPressGuard({ targets: [sheet, backdrop], isOpen: () => sheet.dataset.open === 'true' })
+  }, [])
+
   useEffect(
     function attachDragToDismiss() {
       const sheet = sheetRef.current
@@ -188,7 +197,12 @@ export const BottomSheet = ({
 
   return (
     <>
-      <div className="sheet-backdrop" data-open={open ? 'true' : 'false'} onClick={() => onCloseRef.current()} />
+      <div
+        ref={backdropRef}
+        className="sheet-backdrop"
+        data-open={open ? 'true' : 'false'}
+        onClick={() => onCloseRef.current()}
+      />
       <section
         ref={sheetRef}
         className={className ? `bottom-sheet ${className}` : 'bottom-sheet'}
