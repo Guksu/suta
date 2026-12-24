@@ -881,6 +881,17 @@ button:hover {
   accent-color: var(--accent);
 }
 
+/* 사이드바가 있는 채로 본문이 좁은 폭(태블릿)에서도 한 열로 — 두 열로 두면 차이 열이 화면 밖으로 밀린다 */
+@media (max-width: 960px) {
+  .home-case-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-case-shot {
+    max-width: 360px;
+  }
+}
+
 /* --- 좁은 화면: 사이드바는 위 머리로, 패턴 목록은 메뉴 버튼 뒤로 접는다 ---
  * 목록 55개를 펼쳐 두면 데모 본문이 다섯 화면 아래로 밀린다 */
 @media (max-width: 720px) {
@@ -929,14 +940,6 @@ button:hover {
 
   .content {
     padding: var(--space-8) var(--page-inline) var(--space-12);
-  }
-
-  .home-case-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .home-case-shot {
-    max-width: 360px;
   }
 }
 

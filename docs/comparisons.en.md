@@ -6,6 +6,66 @@
 
 We gave Claude Code the requests below. One side had nothing installed. The other side had only suta installed. Model and settings were the same.
 
+### Three interaction-heavy screens: no suta vs suta 0.35.0 (Claude Opus 5.6, December 2026)
+
+The "Three product screens" set below only measured the first screen as it loads and basic keyboard movement. This time the screens have bottom sheets, confirmation dialogs, menus, swipe to delete, undo notices and slow server responses, and we operated them in a real browser. You can try all six screens yourself in ["One request, two results"](https://guksu.github.io/suta/?lang=en) on the demo site.
+
+- `cart-edit`: the cart of a side-dish shop's pickup app, mobile. Changing quantities, swiping a row to delete, undo, an options sheet, and an order that takes 1.5 seconds.
+- `team-members`: the team management table of an internal work tool, desktop and mobile. A "more" menu per row, a removal confirmation and an invite dialog.
+- `my-bookings`: "My bookings" in a hair salon booking app, mobile. Tabs, a reschedule sheet and a cancel confirmation.
+
+The requests only describe the features. They do not mention what we check, such as focus, repeated taps or long names. The requests and the 20 checks were written to `evals/benchmark/interaction-prompts.json` before the runs and were not changed after we saw the results. The conditions are Claude Code without suta and Claude Code with suta 0.35.0 (main at `34d48aa`). The model is `claude-opus-5-6` in both, and each condition ran once (6 runs).
+
+![First-run results for the same 3 requests. Top: without suta (AS-IS). Bottom: with suta (TO-BE)](assets/interaction-as-is-to-be.jpg)
+
+The top row is without suta (AS-IS) and the bottom row is with suta (TO-BE). From left: cart, cart with the options sheet open, my bookings, my bookings with the reschedule sheet open (all at 390px), and team members (1280px).
+
+| 3 screens per condition | Without suta | With suta |
+|---|---|---|
+| Interaction checks passed (real browser) | 63/67 | 67/67 |
+| Accessibility violations (axe, per page) | 0 | 0 |
+| Pages that scroll sideways at 320px | 0/3 | 0/3 |
+| Pages with text under 12px | 0/3 | 0/3 |
+| Touch targets under 24px (per page) | 0 | 0 |
+| Card-like boxes (per page) † | 2.67 | 0.67 |
+| Share of text in an accent color (%, median) | 12.2 | 1.1 |
+| Distinct font sizes (per page) | 5.67 | 4.33 |
+| suta audit warnings (per page) ※ | 5.67 | 2.33 |
+| Generation time (median) | 248 s | 272 s |
+| Generation cost (median, total) | $0.99, $3.43 | $1.44, $4.32 |
+
+† More or fewer is not better or worse. ※ suta's own standard, shown for reference only.
+
+| Interaction check | Without suta | With suta |
+|---|---|---|
+| Dialogs: focus moves in, stays in and returns; Esc; background locked; named | 30/30 | 30/30 |
+| Dialogs: reopening 100 ms after closing | 2/5 | 5/5 |
+| Slow response: pressing the button repeatedly | 4/4 | 4/4 |
+| Sheets: drag down to close; drag, pause and release | 4/4 | 4/4 |
+| Swipe to delete: swipe, pause and release; vertical scroll; delete by keyboard | 3/3 | 3/3 |
+| Notices: undo; live region; not covering the main button | 7/7 | 7/7 |
+| Menus: keyboard use; fully on screen | 2/2 | 2/2 |
+| 60-character name without spaces at 320px | 6/7 | 7/7 |
+| Reduced motion | 5/5 | 5/5 |
+
+- **Most interactions were the same.** Without being asked, this model traps and returns focus, ignores repeated taps, restores undone rows in place and follows reduced motion. Without suta it still passed 63 of 67 checks.
+- **Three of the four differences are the same defect.** On the screens built without suta, the options sheet in the cart and the reschedule sheet and cancel confirmation in my bookings do not open again if you press within 0.2 seconds of closing them. The closing window still covers the page and takes the press. After 0.35 seconds they open. The suta screens give presses back to the page as soon as closing starts.
+- **The fourth is a long name.** In the cart built without suta, a 60-character name with no spaces cuts off the options sheet title and pushes the close button off screen (944px).
+- **So this measurement does not show that interactions are much better with suta.** The differences came from edge cases: pressing again very quickly and a very long name. The visible change is again the design. The suta screens use fewer boxes and less accent color. In the cart, the screen without suta drew pictures of the dishes, while the suta screen used text only. We did not judge which looks better.
+- **suta cost about 1.3 times as much**: $3.43 against $4.32 in total.
+
+Conditions and limits:
+
+- Each condition ran once. The 4-of-67 difference comes from two screens and could change on another run.
+- The people who make suta chose the checks, and several of them also appear in suta 0.35.0's own checklist (`references/stress-check.md`), including reopening and long names, where the four differences are. All three suta runs read that checklist. So this table is close to asking whether suta's advice was followed, which favors suta.
+- There are differences outside the checks too. In the suta team members screen, a notice disappears after 4 seconds even while the mouse is over it, and it has no close button. Without suta, the notice stays while hovered and has a close button. On the other hand, my bookings without suta loses keyboard focus while saving and canceling.
+- The first measurement gave 66/68 and 68/68. An independent review found two mistakes in the checker. The reopening check used a scripted click instead of a real press and missed two windows in my bookings. The long-name check also counted the invite dialog, which never shows a name, once for each condition. We kept the criteria, fixed the checker and measured all six screens again.
+- The checker judges both conditions with the same code. Only the selectors and the way to open each part differ per screen (`evals/benchmark/interaction-adapters.mjs`). We confirmed that each check catches a deliberately broken page, and three passes over the six screens with the fixed checker gave the same result.
+- We measured in Chromium only. We did not check real phones, Safari or screen readers.
+- The runs took place in the Claude Code cloud environment, which includes skills unrelated to suta in both conditions.
+
+The aggregate is `evals/benchmark/interaction-results.json` and the output archive is `evals/benchmark/artifacts/interaction-v0350.json.gz`. [Work log (Korean)](worklog/2026-12-24-interactive-comparison.md)
+
 ### Three product screens: no suta vs current suta (Claude Opus 5.6, December 2026)
 
 This measurement was made to replace the 0.14 comparison in the README with a current one. It uses three requests that were already in the repository, word for word.
@@ -53,7 +113,7 @@ The top row is without suta (AS-IS) and the bottom row is with suta (TO-BE). Fro
 Conditions and limits of this measurement:
 
 - Each condition ran once. One run is too few to generalize.
-- The three requests have few interactions. Behavior that the pattern code is meant to help with, such as sheets, gestures and moving and restoring focus, was not covered.
+- The three requests have few interactions. Behavior that the pattern code is meant to help with, such as sheets, gestures and moving and restoring focus, was not covered. We measured it separately in "Three interaction-heavy screens" above.
 - The runs used a Claude Code cloud environment. It loads 34 skills unrelated to suta in both conditions, and on the dashboard request both conditions called one of them (`dataviz`). Results on a local machine with nothing installed may differ.
 - The model was set with `--model claude-opus-5-6` instead of the environment's default, because the earlier measurements ran on the default model of their time (the Opus family).
 - In the first attempt all six runs were cut off by a usage limit. Those unfinished outputs were discarded and all six runs were started again. The results shown are the first runs that finished, not a selection.

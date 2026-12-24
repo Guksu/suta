@@ -284,7 +284,7 @@ A judge that picks one page answers from its overall impression. How well the re
 - Round 2 used suta 0.6.0. The skill has changed since then (current version 0.8.0), and these numbers have not been measured on it.
 - One model and one setting were used. Results may differ with other models or thinking levels.
 - Some metrics overlap with what suta prevents (nested boxes, `transition: all` and so on). In other words, they measure suta's claimed effect with code independent of suta's checker. Accessibility (axe) is a third-party standard.
-- Only the initial state is measured. Screens after interaction and actual behavior (for example, whether drag-to-dismiss follows the finger) are not.
+- This set only looks at the initial state. Screens after interaction and actual behavior are not measured. Since 2026-12, an interaction-heavy request set is measured separately with `interact.mjs` (see "Interaction checks" below).
 - The judgment reflects a model's taste. The default judge model is the model that built the pages, so it may favor what it usually produces. That is why the other judge model judged as well. In round 2 the two disagree: out of 32 judgments, the default judge model picked suta 11 times and the other judge model 19 times. In round 1 they picked plain 25 and 18 times. No human designer evaluated the pages.
 - The judge sees only the first desktop screen, so some "the bottom bar covers the last row" complaints disappear once you scroll. The metric measured at the end of scrolling is 0 in both conditions.
 - Every output is a single HTML file, which differs from real projects (React and so on). The format was fixed so both conditions are compared on equal terms.
@@ -302,7 +302,14 @@ node scripts/benchmark/judge.mjs --out ../suta-bench --mode rubric              
 node scripts/benchmark/report.mjs --out ../suta-bench                           # aggregate → evals/benchmark/results.json (--name changes the file name)
 node scripts/benchmark/archive.mjs --out ../suta-bench --name <name>             # keep the output → evals/benchmark/artifacts/<name>.json.gz
 node scripts/benchmark/fidelity.mjs --out ../suta-bench                          # request fidelity (fidelity prompt set only, optional) → fidelity-summary.json
+node scripts/benchmark/interact.mjs --out ../suta-bench                          # interaction checks (interaction prompt set only, optional) → interactions.json, before report.mjs
 ```
+
+### Interaction checks (since 2026-12)
+
+`interact.mjs` operates the generated pages in a real browser and judges 20 checks. The checks and requests are in `evals/benchmark/interaction-prompts.json`. They cover whether focus moves into a dialog and returns, whether it reopens right after closing, whether repeated taps are handled once, whether a drag that pauses before release stays put, whether a 60-character name without spaces overflows, and so on.
+
+The judging code is the same for every page. Only the selectors and the way to open each part differ, and those are in `evals/benchmark/interaction-adapters.mjs`. Generated pages have a different structure on every run, so new runs need their adapters written first. Use `--only cart-edit` (a request), `--only suta/cart-edit-1` (a run) or `--checks esc,undo` (checks) to run a part. It stops without measuring if any run's output is missing. Results are kept, broken, not applicable or tool error, and `report.mjs` refuses to aggregate while any tool error remains.
 
 ### Provided files and earlier versions (since 2026-11)
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { DemoLangContext } from './demoLang'
 import { CATEGORIES, demos, type DemoEntry } from './demos'
+import { CompareRuns } from './compare/CompareRuns'
 import { HomeCase } from './HomeCase'
 import { CATEGORY_LABEL, STRINGS, useLang, type Lang } from './i18n'
 import { DISHES, type DishId, dishName } from './shared/dishes'
@@ -205,6 +206,7 @@ const Home = ({ lang }: { lang: Lang }) => {
           {t.readme}
         </a>
       </p>
+      <CompareRuns lang={lang} />
       <HomeCase lang={lang} />
       <section className="home-install" aria-labelledby="home-install-title">
         <div className="usage-head">
