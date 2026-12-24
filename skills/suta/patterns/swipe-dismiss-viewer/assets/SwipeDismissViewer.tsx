@@ -33,18 +33,24 @@ export const SwipeDismissViewer = ({ src, alt, returnTo, onClose, closeLabel = '
       const viewer = viewerRef.current
       const image = imageRef.current
       if (!viewer || !image) return
+      // 닫히면 열었던 요소로 포커스를 돌려보낸다. 닫기가 정해진 순간에 한 번만 — 움직임이 끝난 뒤에 돌려보내면
+      // 그사이 누른 뒤 화면 입력칸의 포커스를 빼앗는다. 닫기를 거치지 않고 사라지면(화면 이동) 정리할 때 돌려보낸다
+      let opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      const returnFocus = () => {
+        if (opener?.isConnected) opener.focus({ preventScroll: true })
+        opener = null
+      }
       const controller = createSwipeDismiss({
         viewer,
         image,
         returnTo: () => returnTo?.current ?? null,
+        onDismissStart: returnFocus,
         onDismiss: () => onCloseRef.current(),
         spring: prefersReducedMotion() ? { stiffness: 600, damping: 50 } : undefined,
       })
       controllerRef.current = controller
       controller.open()
 
-      // 열리면 포커스를 뷰어 안(닫기 버튼)으로 옮기고, 닫히면 열었던 요소로 돌려보낸다
-      const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
       closeRef.current?.focus({ preventScroll: true })
 
       const onKeydown = (event: KeyboardEvent) => {
@@ -59,7 +65,7 @@ export const SwipeDismissViewer = ({ src, alt, returnTo, onClose, closeLabel = '
         window.removeEventListener('keydown', onKeydown)
         viewer.removeEventListener('wheel', blockWheel)
         controller.destroy()
-        if (opener?.isConnected) opener.focus({ preventScroll: true })
+        returnFocus()
       }
     },
     // returnTo는 ref 객체라 안정적이다

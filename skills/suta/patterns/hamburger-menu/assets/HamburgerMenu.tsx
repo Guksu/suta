@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createBackDismiss } from './createBackDismiss'
+import { createPressGuard } from './createPressGuard'
 import './hamburger-menu.css'
 
 type HamburgerButtonProps = {
@@ -68,6 +69,7 @@ export const Drawer = ({
   className,
 }: DrawerProps) => {
   const drawerRef = useRef<HTMLElement | null>(null)
+  const backdropRef = useRef<HTMLDivElement | null>(null)
   // 최신 콜백을 ref로 들고 있어 인라인 함수를 넘겨도 리스너가 재등록되지 않는다
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
@@ -165,9 +167,21 @@ export const Drawer = ({
     [open, closeOnBack],
   )
 
+  useEffect(function swallowSecondPress() {
+    const drawer = drawerRef.current
+    const backdrop = backdropRef.current
+    if (!drawer || !backdrop) return
+    return createPressGuard({ targets: [drawer, backdrop], isOpen: () => drawer.dataset.open === 'true' })
+  }, [])
+
   return (
     <>
-      <div className="drawer-backdrop" data-open={open ? 'true' : 'false'} onClick={() => onCloseRef.current()} />
+      <div
+        ref={backdropRef}
+        className="drawer-backdrop"
+        data-open={open ? 'true' : 'false'}
+        onClick={() => onCloseRef.current()}
+      />
       <aside
         ref={drawerRef}
         className={className ? `drawer ${className}` : 'drawer'}

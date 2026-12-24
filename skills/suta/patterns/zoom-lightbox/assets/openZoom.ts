@@ -7,6 +7,7 @@
  */
 
 import { createBackDismiss } from './createBackDismiss'
+import { createPressGuard } from './createPressGuard'
 
 type OpenZoomOptions = {
   /** 확대할 요소 (보통 이미지·카드) — 복제되어 고스트가 된다 */
@@ -22,7 +23,14 @@ type OpenZoomOptions = {
 }
 
 /** 지금 열려 있는 확대본의 닫기 함수 — 화면을 덮는 것은 한 번에 하나다 */
-let active: { close: () => void; backdrop: HTMLElement } | undefined
+let active:
+  | {
+      close: () => void
+      backdrop: HTMLElement
+      /** 닫히는 중일 때만 있다 — 남은 움직임을 건너뛰고 바로 정리한다 */
+      finish?: () => void
+    }
+  | undefined
 
 /** 열고 나서 돌려받는 함수를 호출하면 닫힌다 (백드롭 클릭·Esc로도 닫힘) */
 export const openZoom = ({
@@ -33,6 +41,8 @@ export const openZoom = ({
   closeOnBack = false,
   onClose,
 }: OpenZoomOptions) => {
+  // 닫히는 동안 눌렀다 — 뒤 화면이 이미 누름을 받으므로 기다리게 하지 않는다. 남은 움직임을 건너뛰고 이어서 연다
+  active?.finish?.()
   // 포커스가 썸네일에 남은 채 Enter를 연타하면 확대본이 겹겹이 쌓인다 — 열려 있으면 그 닫기 함수를 돌려준다
   // (백드롭이 밖에서 지워졌으면 — 화면이 통째로 갈린 경우 — 열려 있지 않은 것으로 본다)
   if (active?.backdrop.isConnected) return active.close
@@ -89,16 +99,19 @@ export const openZoom = ({
   let opened = false
   let releaseBack: (() => void) | undefined
 
+  /** 닫히는 동안 뒤 화면이 굴러가면 돌아갈 자리도 옮긴다 — 두면 옛 자리에 내려앉았다가 사라진다 */
+  const followSource = () => {
+    if (source.isConnected) from = source.getBoundingClientRect()
+    if (from.width > 0 && from.height > 0) place()
+  }
+
   const cleanup = () => {
     backdrop.remove()
     ghost.remove()
-    body.style.overflow = previous.overflow
-    body.style.paddingRight = previous.paddingRight
     window.removeEventListener('keydown', onKeydown)
     window.removeEventListener('resize', onResize)
+    window.removeEventListener('scroll', followSource, true)
     if (active?.close === close) active = undefined
-    // 포커스를 연 자리로 돌려보낸다 — 돌려보내지 않으면 body로 떨어져 Tab이 문서 처음부터 다시 시작한다
-    if (returnFocusTo.isConnected) returnFocusTo.focus({ preventScroll: true })
     onClose?.()
   }
 
@@ -107,6 +120,16 @@ export const openZoom = ({
     closing = true
     releaseBack?.()
     backdrop.dataset.open = 'false'
+    // 돌아가는 움직임이 끝날 때까지 백드롭이 화면을 덮고 있다 — 그동안 누른 것이 사라지지 않게 뒤 화면으로 넘긴다
+    backdrop.style.pointerEvents = 'none'
+    // 스크롤 잠금도 지금 푼다. 움직임이 끝난 뒤에 풀면, 그사이 열린 시트가 '잠긴 상태'를 원래 값으로 기억했다가
+    // 닫힐 때 되돌려 놓아 페이지가 계속 스크롤되지 않는다
+    body.style.overflow = previous.overflow
+    body.style.paddingRight = previous.paddingRight
+    window.addEventListener('scroll', followSource, { capture: true, passive: true })
+    // 포커스를 연 자리로 돌려보낸다 — 돌려보내지 않으면 body로 떨어져 Tab이 문서 처음부터 다시 시작한다.
+    // 움직임이 끝난 뒤에 돌려보내면 그사이 누른 입력칸의 포커스를 빼앗는다
+    if (returnFocusTo.isConnected) returnFocusTo.focus({ preventScroll: true })
     ghost.style.transform = '' // 제자리로 — 역방향 전환
     let done = false
     const finish = () => {
@@ -114,6 +137,7 @@ export const openZoom = ({
       done = true
       cleanup()
     }
+    if (active?.close === close) active.finish = finish
     ghost.addEventListener('transitionend', finish, { once: true })
     setTimeout(finish, durationMs + 200) // transitionend 유실 폴백
     // 아직 열리는 중이었다면 전환이 즉시 끝날 수 있다 — 폴백이 정리를 보장한다
@@ -121,7 +145,7 @@ export const openZoom = ({
   }
 
   const onKeydown = (event: KeyboardEvent) => {
-    if (!backdrop.isConnected) return
+    if (closing || !backdrop.isConnected) return
     if (event.key === 'Escape') close()
     // 포커스가 갈 곳은 닫기 버튼 하나다 — Tab이 가려진 뒤 화면으로 나가지 않게 한다
     if (event.key === 'Tab') event.preventDefault()
@@ -145,6 +169,7 @@ export const openZoom = ({
     if (event.detail > 1) return
     close()
   })
+  createPressGuard({ targets: [backdrop], isOpen: () => !closing }) // 백드롭이 사라지면 리스너도 함께 사라진다
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('resize', onResize)
   if (closeOnBack) releaseBack = createBackDismiss({ onDismiss: close })

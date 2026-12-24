@@ -17,6 +17,7 @@ description: 전체화면 이미지 뷰어를 끌어내려 닫는 제스처(swip
 |------|-----|----------|
 | `assets/dismissCore.ts` | 진행도·배율·닫기 판정·가장자리 판정·프레임 보간·FLIP 계산 (순수) | 모든 프로젝트 |
 | `assets/createSwipeDismiss.ts` | 포인터 처리·열기/닫기/취소 스프링 코어 | 모든 프로젝트 |
+| `assets/createPressGuard.ts` | 닫은 자리의 두 번째 누름 막기(`patterns/modal-dialog`와 같은 파일) — 코어가 import한다 | 모든 프로젝트 |
 | `assets/spring.ts` · `assets/animateSpring.ts` | 스프링 코어 (`spring-physics` 원본의 복사본 — 헤더 유지) | 모든 프로젝트 |
 | `assets/swipe-dismiss-viewer.css` | 뷰어 레이아웃·배경 딤·크롬 페이드 | 모든 프로젝트 |
 | `assets/SwipeDismissViewer.tsx` | React 래퍼 (마운트=열림, Esc·버튼 닫기, reduced-motion) | React 프로젝트만 |
@@ -30,21 +31,24 @@ import { useRef, useState } from 'react'
 import { SwipeDismissViewer } from './SwipeDismissViewer'
 
 const Gallery = ({ photos }) => {
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [opened, setOpened] = useState<{ id: string; turn: number } | null>(null)
   const thumbs = useRef<Record<string, HTMLImageElement | null>>({})
-  const open = photos.find((p) => p.id === openId)
+  const open = photos.find((p) => p.id === opened?.id)
+  // 누를 때마다 turn이 달라진다 — 닫히는 중에 같은 사진을 다시 눌러도 새로 열린다
+  const show = (id: string) => setOpened({ id, turn: (opened?.turn ?? 0) + 1 })
 
   return (
     <>
       {photos.map((photo) => (
-        <img key={photo.id} ref={(el) => { thumbs.current[photo.id] = el }} src={photo.thumb} alt={photo.alt} onClick={() => setOpenId(photo.id)} />
+        <img key={photo.id} ref={(el) => { thumbs.current[photo.id] = el }} src={photo.thumb} alt={photo.alt} onClick={() => show(photo.id)} />
       ))}
       {open && (
         <SwipeDismissViewer
+          key={opened?.turn}
           src={open.src}
           alt={open.alt}
           returnTo={{ current: thumbs.current[open.id] }}
-          onClose={() => setOpenId(null)}
+          onClose={() => setOpened(null)}
         />
       )}
     </>
@@ -53,6 +57,7 @@ const Gallery = ({ photos }) => {
 ```
 
 - **마운트가 곧 열림**이다. `onClose`는 복귀 애니메이션이 끝난 뒤 오므로 거기서 언마운트한다.
+- `key`는 누를 때마다 달라야 한다. 닫히는 동안에도 뒤 화면의 썸네일이 눌리는데, 그때 뷰어는 아직 마운트되어 있다. `key`가 없으면 닫히던 뷰어가 사진만 바뀐 채 그대로 닫힌다.
 - `returnTo`를 주면 그 썸네일에서 열리고 그리로 돌아간다. 없으면 살짝 작은 상태에서 페이드로 열리고 끌던 방향으로 빠져나간다.
 
 ## 사용 방법 — 순수 JS (React 없음)
@@ -79,7 +84,7 @@ swipe.open()
 viewer.querySelector('.viewer-close').addEventListener('click', swipe.close)
 ```
 
-포커스 옮기기·되돌리기, Tab 붙잡기, Esc, 휠 막기는 React 래퍼가 맡는다. 순수 JS에서는 열 때 닫기 버튼에 `focus()`를 주고, 닫힌 뒤(`onDismiss`) 썸네일로 포커스를 돌려보내는 코드를 함께 쓴다.
+포커스 옮기기·되돌리기, Tab 붙잡기, Esc, 휠 막기는 React 래퍼가 맡는다. 순수 JS에서는 열 때 닫기 버튼에 `focus()`를 주고, 닫기가 정해진 순간(`onDismissStart`) 썸네일로 포커스를 돌려보내는 코드를 함께 쓴다. `onDismiss`에서 돌려보내면 닫히는 동안 누른 입력칸의 포커스를 빼앗는다.
 
 ## 상태와 경계
 
@@ -92,10 +97,11 @@ viewer.querySelector('.viewer-close').addEventListener('click', swipe.close)
 | 끄는 중에 브라우저가 포인터를 가져간다 | `pointercancel`(시스템 제스처·전화 수신)과 `lostpointercapture`(끄는 중에 창이 포커스를 잃음)는 손을 뗀 것이 아니다. 임계를 넘겼어도 닫지 않고 중앙으로 돌린다 | `assets` |
 | 두 번째 손가락이 닿는다 | 처음 닿은 손가락만 따라간다. 두 번째 손가락의 움직임과 뗌은 무시한다 | `assets` |
 | 닫기 버튼을 누른다 | 버튼·링크에서 시작한 누름은 끌기로 보지 않는다. 뷰어에 캡션 링크나 공유 버튼을 더해도 눌린다 | `assets` |
-| 열리고 닫힌다 | 열리면 포커스가 닫기 버튼으로 가고 Tab은 뷰어 밖으로 나가지 않는다. 닫히면 열었던 요소(썸네일 버튼)로 돌아간다. 그 요소가 그사이 사라졌으면 포커스는 옮기지 않는다 | `assets`(React) |
-| 닫히는 중에 다시 누른다 | 닫기가 정해지면 끌기·Esc·버튼을 더 받지 않는다. `onDismiss`는 한 번만 온다 | `assets` |
+| 열리고 닫힌다 | 열리면 포커스가 닫기 버튼으로 가고 Tab은 뷰어 밖으로 나가지 않는다. 닫히기 시작하면 열었던 요소(썸네일 버튼)로 돌아간다. 그 요소가 그사이 사라졌으면 포커스는 옮기지 않는다 | `assets`(React) |
+| 닫기 버튼을 두 번 누른다 | 첫 누름에 닫히고, 같은 자리(24px 안)의 다음 누름은 0.5초 동안 삼킨다. `onDismiss`는 한 번만 오고 그 자리의 뒤 버튼도 눌리지 않는다. 끌어서 닫은 것은 누름이 아니므로 놓은 자리도 바로 눌린다 | `assets` — `createPressGuard` |
+| 닫히는 동안(약 0.6초) 뒤 화면을 누른다 | 바로 눌린다. 닫기가 정해지면 뷰어는 끌기·Esc·버튼을 더 받지 않고 누름을 뒤 화면으로 넘긴다. 다른 썸네일이나 같은 썸네일을 누르면 새로 열린다(누를 때마다 다른 `key`가 필요하다) | `assets` / `key`는 프로젝트 |
 | 썸네일이 `<img>`뿐이다 | 키보드로 열 수 없다. 썸네일을 `<button>`으로 감싸고 `returnTo`는 그 안의 `<img>`를 가리킨다 | 프로젝트 |
-| 뒤 화면이 굴러간다 | 터치는 `touch-action: none`으로, 휠은 React 래퍼가 막는다. 방향키·스페이스로는 굴러갈 수 있다. 닫을 때 썸네일 자리는 그 순간에 다시 재므로 어긋나지는 않는다 | `assets` |
+| 뒤 화면이 굴러간다 | 열려 있는 동안 터치는 `touch-action: none`으로, 휠은 React 래퍼가 막는다. 방향키·스페이스로는 굴러갈 수 있다. 닫을 때 썸네일 자리는 그 순간에 다시 잰다. 닫히는 동안에는 휠과 터치로도 굴러가고, 사진은 움직인 썸네일을 따라간다 | `assets` |
 | 여러 장을 넘겨 본다 | 이 뷰어는 한 장만 보인다. 넘기는 중에 `src`를 바꾸면 `returnTo`도 그 사진의 썸네일로 함께 바꾼다. 좌우 넘기기 제스처는 들어 있지 않다 | 프로젝트 |
 
 ## 커스터마이즈 포인트
