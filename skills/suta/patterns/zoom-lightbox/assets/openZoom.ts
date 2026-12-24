@@ -145,8 +145,20 @@ export const openZoom = ({
   }
 
   const onKeydown = (event: KeyboardEvent) => {
-    if (closing || !backdrop.isConnected) return
-    if (event.key === 'Escape') close()
+    if (closing || event.defaultPrevented || !backdrop.isConnected) return
+    // 포커스가 확대본 위에 뜬 모달·메뉴 안에 있으면 그 창의 키다
+    if (event.target instanceof Element && event.target.closest('dialog, [role="dialog"], [role="menu"]')) return
+    // 포커스를 잃은 채 온 키는 되찾을 수 있을 때만 쓴다 — 위에 뜬 모달에 가려졌으면(inert) focus()가 듣지 않고, 그 키는 모달의 몫이다
+    if (event.currentTarget !== backdrop && (event.key === 'Escape' || event.key === 'Tab')) {
+      backdrop.focus({ preventScroll: true })
+      if (document.activeElement !== backdrop) return
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault() // 확대본을 연 시트까지 같은 키로 닫히지 않게 — 여기서 쓴 Esc라고 표시한다
+      close()
+    }
+    // 썸네일을 연 Enter를 누르고 있으면 자동 반복이 백드롭을 눌러 열고 닫기를 되풀이한다
+    if (event.key === 'Enter' && event.repeat) event.preventDefault()
     // 포커스가 갈 곳은 닫기 버튼 하나다 — Tab이 가려진 뒤 화면으로 나가지 않게 한다
     if (event.key === 'Tab') event.preventDefault()
   }
@@ -170,6 +182,8 @@ export const openZoom = ({
     close()
   })
   createPressGuard({ targets: [backdrop], isOpen: () => !closing }) // 백드롭이 사라지면 리스너도 함께 사라진다
+  // 포커스는 백드롭에 있다 — 여기서 먼저 받아야 확대본을 연 시트보다 먼저 Esc를 쓴다. window는 포커스를 잃었을 때의 대비다
+  backdrop.addEventListener('keydown', onKeydown)
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('resize', onResize)
   if (closeOnBack) releaseBack = createBackDismiss({ onDismiss: close })

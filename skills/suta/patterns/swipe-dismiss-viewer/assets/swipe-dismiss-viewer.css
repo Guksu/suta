@@ -7,6 +7,7 @@
   z-index: var(--viewer-z, var(--z-viewer, 90));
   display: grid;
   place-items: center;
+  outline: none; /* 사진을 누르면 포커스가 뷰어 자신으로 온다 — 조작하는 것이 아니라 링을 그리지 않는다 */
   touch-action: none; /* 두 축 모두 코어가 받는다 — 뷰어는 전체화면이라 페이지 스크롤이 필요 없다 */
   overscroll-behavior: contain;
   -webkit-user-select: none;

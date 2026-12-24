@@ -97,6 +97,71 @@ describe('createSwipeDismiss — 추종·취소 복귀·닫기 판정·가장자
     expect(dismissed).toBe(1)
   })
 
+  describe('튕긴 속도로 닫을 때', () => {
+    /** 사진 가운데에서 왼쪽으로 250px, 세로는 8px 아래에 있는 썸네일 — 튕기면 세로로는 거의 갈 곳이 없다 */
+    const bindBeside = (options = {}) => {
+      const thumb = document.createElement('img')
+      thumb.getBoundingClientRect = () => ({ left: 0, top: 358, width: 100, height: 100 }) as DOMRect
+      image.getBoundingClientRect = () => ({ left: 100, top: 200, width: 400, height: 400 }) as DOMRect
+      return bind({ returnTo: () => thumb, ...options })
+    }
+    const flick = () => {
+      pointer({ el: viewer, type: 'pointerdown', x: 200, y: 300, t: 0 })
+      pointer({ el: viewer, type: 'pointermove', x: 200, y: 316, t: 8 }) // 2000px/s
+      pointer({ el: viewer, type: 'pointerup', x: 200, y: 316, t: 10 })
+    }
+    /** 닫히는 동안 가장 멀리 간 가로 자리 */
+    const farthest = (c: ReturnType<typeof bind>) => {
+      let min = 0
+      for (let ms = 0; ms < 1500; ms += 16) {
+        vi.advanceTimersByTime(16)
+        min = Math.min(min, c.frame.x)
+      }
+      return min
+    }
+
+    it('썸네일이 비슷한 높이에 있어도 사진이 썸네일을 크게 지나치지 않는다', () => {
+      const c = bindBeside()
+      flick()
+      expect(farthest(c)).toBeGreaterThan(-250 * 1.05)
+      expect(c.frame.x).toBeCloseTo(-250)
+    })
+
+    // 덜 멈추는 스프링이라야 처음 속도의 차이가 지나친 거리로 드러난다
+    const loose = { spring: { stiffness: 260, damping: 8 } }
+    /** 끈 적 없이 ✕로 닫을 때 가장 멀리 간 자리 */
+    const calm = () => {
+      const c = bindBeside(loose)
+      c.close()
+      const far = farthest(c)
+      c.destroy()
+      viewer.style.pointerEvents = ''
+      return far
+    }
+
+    it('취소한 끌기의 속도는 다음에 닫을 때 남지 않는다', () => {
+      const expected = calm()
+      const c = bindBeside({ ...loose, velocityThreshold: 5000 })
+      flick() // 닫히지 않고 되돌아온다
+      vi.advanceTimersByTime(3000)
+      expect(c.frame.x).toBeCloseTo(0)
+      c.close()
+      expect(Math.abs(farthest(c) - expected)).toBeLessThan(2)
+    })
+
+    it('튕겨 닫은 속도는 다시 연 뒤에 남지 않는다', () => {
+      const expected = calm()
+      const c = bindBeside(loose)
+      flick()
+      vi.advanceTimersByTime(3000)
+      expect(dismissed).toBe(1)
+      c.open()
+      vi.advanceTimersByTime(3000)
+      c.close()
+      expect(Math.abs(farthest(c) - expected)).toBeLessThan(2)
+    })
+  })
+
   it('open()은 썸네일 프레임에서 출발해 중앙으로 정착한다', () => {
     const thumb = document.createElement('img')
     thumb.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 }) as DOMRect
@@ -106,6 +171,22 @@ describe('createSwipeDismiss — 추종·취소 복귀·닫기 판정·가장자
     expect(c.frame.scale).toBeCloseTo(0.25)
     expect(viewer.style.getPropertyValue('--dismiss-progress')).toBe('1')
     vi.advanceTimersByTime(3000)
+    expect(c.frame).toEqual({ x: 0, y: 0, scale: 1 })
+  })
+
+  it('열리는 중에 한 번 더 누른 것(썸네일 더블클릭)은 끌기가 아니다 — 닫지 않고 마저 연다', () => {
+    const thumb = document.createElement('img')
+    thumb.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 }) as DOMRect
+    image.getBoundingClientRect = () => ({ left: 100, top: 200, width: 400, height: 400 }) as DOMRect
+    const c = bind({ returnTo: () => thumb })
+    c.open()
+    vi.advanceTimersByTime(48)
+    expect(Math.abs(c.frame.y)).toBeGreaterThan(120) // 아직 썸네일 근처다 — 이 거리를 끈 거리로 읽으면 닫힌다
+    pointer({ el: viewer, type: 'pointerdown', x: 50, y: 50, t: 48 })
+    pointer({ el: viewer, type: 'pointermove', x: 51, y: 52, t: 60 })
+    pointer({ el: viewer, type: 'pointerup', x: 51, y: 52, t: 70 })
+    vi.advanceTimersByTime(3000)
+    expect(dismissed).toBe(0)
     expect(c.frame).toEqual({ x: 0, y: 0, scale: 1 })
   })
 

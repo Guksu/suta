@@ -213,6 +213,29 @@ describe('openZoom — 닫는 순간의 누름', () => {
     expect(document.body.style.overflow).toBe('')
   })
 
+  it('시트 안에서 열었으면 Esc 한 번에 확대본만 닫히고, 시트까지 닫은 뒤 스크롤 잠금이 풀린다', () => {
+    const onSheetClose = vi.fn()
+    const sheet = (open: boolean) => (
+      <BottomSheet open={open} onClose={onSheetClose} label="후기">
+        <button type="button">사진 크게 보기</button>
+      </BottomSheet>
+    )
+    const { rerender } = render(sheet(true))
+    openFirst()
+    fireEvent.keyDown(backdrop(), { key: 'Escape' })
+    vi.advanceTimersByTime(2000)
+    expect(ghosts()).toHaveLength(0)
+    expect(onSheetClose).not.toHaveBeenCalled()
+    rerender(sheet(false))
+    expect(document.body.style.overflow).toBe('')
+  })
+
+  it('썸네일을 연 Enter를 누르고 있어도 자동 반복이 백드롭을 눌러 닫지 않는다', () => {
+    openFirst()
+    expect(fireEvent.keyDown(backdrop(), { key: 'Enter', repeat: true })).toBe(false)
+    expect(fireEvent.keyDown(backdrop(), { key: 'Enter' })).toBe(true)
+  })
+
   it('닫히는 동안 뒤 화면이 스크롤되면 확대본이 움직인 썸네일을 따라간다', () => {
     openFirst()()
     const ghost = ghosts()[0] as HTMLElement
@@ -249,6 +272,12 @@ describe('swipe-dismiss-viewer — 닫는 순간의 누름', () => {
     )
   }
   const viewer = () => document.querySelector<HTMLElement>('.viewer')
+  /** 사진을 누르면 브라우저가 포커스를 받을 수 있는 가장 가까운 조상으로 옮긴다 — jsdom은 하지 않으므로 흉내 낸다 */
+  const pressPhoto = () => {
+    const parent = document.querySelector('.viewer-image')!.closest<HTMLElement>('button, a[href], input, [tabindex]')
+    if (parent) parent.focus()
+    else (document.activeElement as HTMLElement).blur()
+  }
 
   it('닫히기 시작하면 뷰어가 누름을 뒤 화면으로 넘긴다', () => {
     render(<Gallery />)
@@ -289,6 +318,214 @@ describe('swipe-dismiss-viewer — 닫는 순간의 누름', () => {
     act(() => vi.advanceTimersByTime(3000))
     expect(viewer()).not.toBeNull()
     expect(viewer()!.style.pointerEvents).toBe('')
+  })
+
+  it.each([
+    { when: '열자마자', touch: () => {} },
+    { when: '사진을 누른 뒤에도', touch: () => pressPhoto() },
+    { when: '사진을 누르고 Tab을 누른 뒤에도', touch: () => (pressPhoto(), fireEvent.keyDown(document.activeElement!, { key: 'Tab' })) },
+    { when: 'Tab을 누른 뒤에도', touch: () => fireEvent.keyDown(document.activeElement!, { key: 'Tab' }) },
+  ])('시트 안에서 열었으면 $when Esc 한 번에 뷰어만 닫히고, 다음 Esc는 시트가 받는다', ({ touch }) => {
+    const onSheetClose = vi.fn()
+    render(
+      <BottomSheet open onClose={onSheetClose} label="후기">
+        <Gallery />
+      </BottomSheet>,
+    )
+    const pressEscape = () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    touch()
+    pressEscape()
+    expect(viewer()!.style.pointerEvents).toBe('none')
+    expect(onSheetClose).not.toHaveBeenCalled()
+    pressEscape() // 뷰어가 아직 닫히는 중이다
+    expect(onSheetClose).toHaveBeenCalledTimes(1)
+    act(() => vi.advanceTimersByTime(3000))
+    expect(viewer()).toBeNull()
+  })
+
+  /** 뷰어나 확대본 위에 뜬 창 — 자기 Esc는 스스로 처리한다(<dialog>는 브라우저가 닫는다) */
+  const overlay = (html: string) => {
+    const box = document.createElement('div')
+    box.innerHTML = html
+    document.body.append(box)
+    box.querySelector('button')!.focus()
+    return box
+  }
+
+  it('뷰어 위에 뜬 모달에서 누른 Esc는 모달 몫이다 — 아래의 뷰어를 닫지도, 키를 막지도 않는다', () => {
+    render(<Gallery />)
+    const box = overlay('<dialog open><button>계속 보기</button></dialog>')
+    expect(fireEvent.keyDown(document.activeElement!, { key: 'Escape' })).toBe(true)
+    expect(viewer()!.style.pointerEvents).toBe('')
+    box.remove()
+  })
+
+  // 모달 아래에 깔리거나(inert) 닫힌 모달 안에 숨은 요소는 focus()를 불러도 포커스를 받지 못한다 — jsdom은 받으므로 흉내 낸다
+  const makeUnfocusable = (el: HTMLElement) => {
+    el.focus = () => {}
+    ;(document.activeElement as HTMLElement).blur()
+  }
+
+  it('가려져서 포커스를 되찾을 수 없는 뷰어는 Esc도 Tab도 쓰지 않는다 — 위에 뜬 모달이나 페이지의 키다', () => {
+    render(<Gallery />)
+    makeUnfocusable(viewer()!.querySelector('button')!)
+    expect(fireEvent.keyDown(document.body, { key: 'Tab' })).toBe(true)
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true)
+    expect(viewer()!.style.pointerEvents).toBe('')
+  })
+
+  it('가려져서 포커스를 되찾을 수 없는 확대본도 Esc와 Tab을 쓰지 않고, 되찾을 수 있으면 확대본이 받는다', () => {
+    const thumb = withRect({ el: document.createElement('button'), left: 100, top: 500 })
+    document.body.append(thumb)
+    openZoom({ source: thumb })
+    const backdrop = document.querySelector<HTMLElement>('.zoom-backdrop')!
+    makeUnfocusable(backdrop)
+    expect(fireEvent.keyDown(document.body, { key: 'Tab' })).toBe(true)
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true)
+    expect(backdrop.style.pointerEvents).toBe('')
+    delete (backdrop as { focus?: unknown }).focus // 위에 뜬 창이 닫혔다
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(false)
+    expect(backdrop.style.pointerEvents).toBe('none')
+    act(() => vi.advanceTimersByTime(2000))
+    thumb.remove()
+  })
+
+  it('뷰어 안에 더한 메뉴가 쓴 Esc로는 뷰어를 닫지 않는다', () => {
+    render(<Gallery />)
+    const menu = document.createElement('button')
+    menu.addEventListener('keydown', (event) => event.preventDefault())
+    viewer()!.append(menu)
+    menu.focus()
+    fireEvent.keyDown(menu, { key: 'Escape' })
+    expect(viewer()!.style.pointerEvents).toBe('')
+  })
+
+  it('확대본 위에 뜬 모달에서 누른 Esc와 Tab은 모달 몫이다', () => {
+    const thumb = withRect({ el: document.createElement('button'), left: 100, top: 500 })
+    document.body.append(thumb)
+    const close = openZoom({ source: thumb })
+    const box = overlay('<dialog open><button>계속 보기</button></dialog>')
+    expect(fireEvent.keyDown(document.activeElement!, { key: 'Tab' })).toBe(true)
+    expect(fireEvent.keyDown(document.activeElement!, { key: 'Escape' })).toBe(true)
+    expect(document.querySelector<HTMLElement>('.zoom-backdrop')!.style.pointerEvents).toBe('')
+    close()
+    act(() => vi.advanceTimersByTime(2000))
+    box.remove()
+    thumb.remove()
+  })
+
+  it('Tab을 눌러도 포커스가 시트의 첫 버튼으로 가지 않고 닫기 버튼에 머문다', () => {
+    render(
+      <BottomSheet open onClose={() => {}} label="후기">
+        <Gallery />
+      </BottomSheet>,
+    )
+    expect(document.activeElement).toBe(screen.getByLabelText('닫기'))
+    fireEvent.keyDown(document.activeElement!, { key: 'Tab' })
+    expect(document.activeElement).toBe(screen.getByLabelText('닫기'))
+  })
+
+  it('썸네일을 연 Enter를 누르고 있어도 자동 반복이 닫기 버튼을 누르지 않는다', () => {
+    render(<Gallery />)
+    expect(fireEvent.keyDown(screen.getByLabelText('닫기'), { key: 'Enter', repeat: true })).toBe(false)
+    expect(fireEvent.keyDown(screen.getByLabelText('닫기'), { key: 'Enter' })).toBe(true)
+  })
+
+  /** 순수 JS로 쓸 때 — 페이지에 하나 둔 뷰어 요소 */
+  const plainViewer = () => {
+    const root = document.createElement('div')
+    const image = document.createElement('img')
+    root.append(image)
+    document.body.append(root)
+    const onDismiss = vi.fn()
+    const open = () => {
+      const controller = createSwipeDismiss({ viewer: root, image, onDismiss })
+      controller.open()
+      act(() => vi.advanceTimersByTime(3000))
+      return controller
+    }
+    return { root, onDismiss, open }
+  }
+  const drag = ({ target, type, y }: { target: Element; type: string; y: number }) =>
+    fireEvent(target, new MouseEvent(type, { clientX: 200, clientY: y, bubbles: true, cancelable: true }))
+
+  it('사진을 튕겨 닫은 손가락의 click은 뒤 화면을 누르지 않고, 끌지 않고 누른 click은 그대로 둔다', () => {
+    const behind = vi.fn()
+    window.addEventListener('click', behind)
+    const { root, onDismiss, open } = plainViewer()
+    const controller = open()
+    const click = () => fireEvent.click(document.body, { detail: 1, clientX: 200, clientY: 470 })
+    drag({ target: root, type: 'pointerdown', y: 300 })
+    drag({ target: root, type: 'pointerup', y: 300 })
+    click()
+    expect(behind).toHaveBeenCalledTimes(1)
+    drag({ target: root, type: 'pointerdown', y: 300 })
+    drag({ target: root, type: 'pointermove', y: 470 })
+    drag({ target: root, type: 'pointerup', y: 470 })
+    click()
+    expect(behind).toHaveBeenCalledTimes(1)
+    act(() => vi.advanceTimersByTime(3000))
+    expect(onDismiss).toHaveBeenCalledTimes(1)
+    controller.destroy()
+    window.removeEventListener('click', behind)
+    root.remove()
+  })
+
+  it('같은 요소를 다시 열어도 누름을 받는다', () => {
+    const { root, onDismiss, open } = plainViewer()
+    const first = open()
+    first.close()
+    act(() => vi.advanceTimersByTime(3000))
+    first.destroy()
+    const second = open()
+    expect(root.style.pointerEvents).toBe('')
+    second.close()
+    act(() => vi.advanceTimersByTime(3000))
+    expect(onDismiss).toHaveBeenCalledTimes(2)
+    // 컨트롤러를 두고 다시 열어도 같다
+    second.open()
+    expect(root.style.pointerEvents).toBe('')
+    second.close()
+    act(() => vi.advanceTimersByTime(3000))
+    expect(onDismiss).toHaveBeenCalledTimes(3)
+    second.destroy()
+    root.remove()
+  })
+
+  it('끄는 중에 Esc로 닫고 손을 떼도 닫히던 움직임이 이어지고, 그 손가락의 click은 뒤 화면을 누르지 않는다', () => {
+    const behind = vi.fn()
+    window.addEventListener('click', behind)
+    const { root, onDismiss, open } = plainViewer()
+    const controller = open()
+    drag({ target: root, type: 'pointerdown', y: 300 })
+    drag({ target: root, type: 'pointermove', y: 340 })
+    controller.close()
+    act(() => vi.advanceTimersByTime(50))
+    drag({ target: root, type: 'pointermove', y: 345 })
+    drag({ target: root, type: 'pointerup', y: 345 })
+    fireEvent.click(document.body, { detail: 1, clientX: 200, clientY: 345 })
+    expect(behind).not.toHaveBeenCalled()
+    window.removeEventListener('click', behind)
+    act(() => vi.advanceTimersByTime(3000))
+    expect(onDismiss).toHaveBeenCalledTimes(1)
+    controller.destroy()
+    root.remove()
+  })
+
+  it('손이 붙은 채 닫혔다가 다시 열린 뒤 손을 떼도 새로 연 창이 닫히지 않는다', () => {
+    const { root, onDismiss, open } = plainViewer()
+    const controller = open()
+    drag({ target: root, type: 'pointerdown', y: 300 })
+    drag({ target: root, type: 'pointermove', y: 340 })
+    controller.close()
+    act(() => vi.advanceTimersByTime(50))
+    controller.open()
+    drag({ target: root, type: 'pointerup', y: 340 })
+    act(() => vi.advanceTimersByTime(3000))
+    expect(onDismiss).not.toHaveBeenCalled()
+    expect(root.style.pointerEvents).toBe('')
+    controller.destroy()
+    root.remove()
   })
 
   it('닫히는 동안 뒤 화면이 스크롤되면 사진이 썸네일을 따라간다', () => {

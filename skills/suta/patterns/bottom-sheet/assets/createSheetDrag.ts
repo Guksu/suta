@@ -1,3 +1,5 @@
+import { dropDragClick } from './createPressGuard'
+
 /**
  * 프레임워크 무관 바텀시트 드래그 코어 (의존성 0).
  *
@@ -52,6 +54,7 @@ export const createSheetDrag = ({
   // 움직임이 없으면 pointermove가 오지 않아 velocity는 멈추기 전 값 그대로 남는다
   const VELOCITY_STALE_MS = 100
   let pressed = false
+  let dragged = false // 이번 누름이 끌기가 됐다 — 시트가 먼저 닫혀 끌기를 접어도 손을 뗄 때까지 남는다
   let pointerId: number | null = null
 
   /** 닫힌(닫히는 중인) 시트인가 — data-open으로 여닫는 것이 이 패턴의 약속이다. 속성이 없으면 열린 것으로 본다 */
@@ -104,6 +107,7 @@ export const createSheetDrag = ({
   /** 실제로 끌기 시작한 순간 — 여기서 transition을 끄고 포인터를 잡는다 */
   const beginDrag = () => {
     dragging = true
+    dragged = true
     deltaY = 0
     baseOffset = Number(/translateY\((-?\d+(?:\.\d+)?)px\)/.exec(sheet.style.transform)?.[1] ?? 0)
     sheet.style.transition = 'none'
@@ -134,9 +138,24 @@ export const createSheetDrag = ({
     sheet.style.transform = `translateY(${deltaY}px)`
   }
 
+  const dismissByDrag = () => {
+    // 시트를 닫은 끌기의 click만 걷어 낸다. 조금 끌렸다가 되돌아간 시트의 click은 둔다 —
+    // 터치로 버튼을 누르다 손가락이 조금 흔들린 것이고, 브라우저가 그 버튼에 보낸 진짜 누름이다
+    dropDragClick()
+    onDismiss()
+    // data-open이 false로 바뀐 다음 프레임에 인라인 transform을 걷어야
+    // 현재 위치에서 화면 밖까지 CSS transition으로 이어진다
+    requestAnimationFrame(() => {
+      sheet.style.transform = ''
+    })
+  }
+
   const onPointerUp = (event: Event) => {
     if (!isOurPointer(event)) return
+    const wasDragged = dragged
+    dragged = false
     if (isClosed()) {
+      if (wasDragged) dropDragClick()
       abandonDrag()
       return
     }
@@ -152,14 +171,8 @@ export const createSheetDrag = ({
       return
     }
 
-    const shouldDismiss = deltaY >= dismissThresholdPx || velocity >= dismissVelocity
-    if (shouldDismiss) {
-      onDismiss()
-      // data-open이 false로 바뀐 다음 프레임에 인라인 transform을 걷어야
-      // 현재 위치에서 화면 밖까지 CSS transition으로 이어진다
-      requestAnimationFrame(() => {
-        sheet.style.transform = ''
-      })
+    if (deltaY >= dismissThresholdPx || velocity >= dismissVelocity) {
+      dismissByDrag()
       return
     }
     sheet.style.transform = '' // 스냅백 — CSS transition이 제자리로 되돌린다
@@ -171,6 +184,7 @@ export const createSheetDrag = ({
    */
   const onPointerCancel = (event: Event) => {
     if (!isOurPointer(event)) return
+    dragged = false // 브라우저가 가져간 손가락은 click을 보내지 않는다
     if (isClosed()) {
       abandonDrag()
       return
@@ -194,10 +208,7 @@ export const createSheetDrag = ({
     const dismissByDistance = deltaY >= lowest + dismissThresholdPx
     const dismissByFling = flingDown && baseOffset >= lowest
     if (dismissByDistance || dismissByFling) {
-      onDismiss()
-      requestAnimationFrame(() => {
-        sheet.style.transform = ''
-      })
+      dismissByDrag()
       return
     }
 
@@ -206,10 +217,7 @@ export const createSheetDrag = ({
       // 아래로 던짐 — 현재 위치보다 낮은(값이 큰) 첫 스냅, 없으면 닫힘
       const below = list.find((snap) => snap > deltaY)
       if (below === undefined) {
-        onDismiss()
-        requestAnimationFrame(() => {
-          sheet.style.transform = ''
-        })
+        dismissByDrag()
         return
       }
       target = below
