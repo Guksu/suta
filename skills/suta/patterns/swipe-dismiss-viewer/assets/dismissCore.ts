@@ -26,6 +26,16 @@ export const shouldDismiss = ({
   velocityThreshold?: number
 }) => Math.abs(dy) >= thresholdPx || Math.abs(velocityY) >= velocityThreshold
 
+/** 이보다 빠르면 스프링이 목표를 눈에 띄게 지나친다(기본 스프링에서 16이면 2%) */
+const MAX_RETURN_VELOCITY = 16
+
+/**
+ * 튕긴 속도(px/s)를 보간 t의 속도(1/s)로 — 갈 길 전체의 길이로 나눈다.
+ * 세로 거리로만 나누면 썸네일이 비슷한 높이에 있을 때 값이 수백이 되어, 사진이 갈 거리의 몇 배를 튀어 나갔다가 돌아온다
+ */
+export const returnVelocity = ({ from, to, velocityY }: { from: Frame; to: Frame; velocityY: number }) =>
+  Math.min(MAX_RETURN_VELOCITY, Math.abs(velocityY) / Math.max(1, Math.hypot(to.x - from.x, to.y - from.y)))
+
 /** 화면 좌우 가장자리에서 시작한 제스처인가 — 브라우저 뒤로/앞으로 스와이프와 겹치므로 무시한다 */
 export const isEdgeStart = ({ x, viewportWidth, edgePx = 24 }: { x: number; viewportWidth: number; edgePx?: number }) =>
   x <= edgePx || x >= viewportWidth - edgePx

@@ -36,6 +36,60 @@ describe('createSheetDrag — 바텀시트 드래그 닫기 판정', () => {
     expect(sheet.style.transform).toBe('translateY(80px)')
   })
 
+  it('끌어서 닫으면 이어 온 click을 걷어 낸다 — 눌렀다 뗀 click은 그대로다', () => {
+    register()
+    const clicked = vi.fn()
+    sheet.addEventListener('click', clicked)
+    const click = () => sheet.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 5, clientY: 260 }))
+    pointer({ el: sheet, type: 'pointerdown', y: 100 })
+    pointer({ el: sheet, type: 'pointermove', y: 260 })
+    pointer({ el: sheet, type: 'pointerup', y: 260 })
+    click()
+    expect(clicked).not.toHaveBeenCalled()
+    pointer({ el: sheet, type: 'pointerdown', y: 260 })
+    pointer({ el: sheet, type: 'pointerup', y: 262 })
+    click()
+    expect(clicked).toHaveBeenCalledTimes(1)
+  })
+
+  it('조금 끌렸다가 되돌아가면 click을 걷어 내지 않는다 — 터치로 버튼을 누르다 손가락이 흔들린 것이다', () => {
+    register()
+    const clicked = vi.fn()
+    sheet.addEventListener('click', clicked)
+    pointer({ el: sheet, type: 'pointerdown', y: 100 })
+    vi.advanceTimersByTime(50)
+    pointer({ el: sheet, type: 'pointermove', y: 112 })
+    vi.advanceTimersByTime(110) // 멈췄다 뗀다 — 튕김이 아니다
+    pointer({ el: sheet, type: 'pointerup', y: 112 })
+    expect(dismissed).toBe(0)
+    sheet.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 5, clientY: 112 }))
+    expect(clicked).toHaveBeenCalledTimes(1)
+  })
+
+  it('끄는 중에 시트가 먼저 닫혀도(뒤로 가기) 손을 뗀 click을 걷어 내고, 브라우저가 가져간 끌기는 흔적을 남기지 않는다', () => {
+    register()
+    const clicked = vi.fn()
+    window.addEventListener('click', clicked)
+    cleanups.push(() => window.removeEventListener('click', clicked))
+    const click = () => document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 5, clientY: 5 }))
+    pointer({ el: sheet, type: 'pointerdown', y: 100 })
+    pointer({ el: sheet, type: 'pointermove', y: 160 })
+    sheet.dataset.open = 'false'
+    pointer({ el: sheet, type: 'pointermove', y: 170 })
+    pointer({ el: sheet, type: 'pointerup', y: 170 })
+    click()
+    expect(clicked).not.toHaveBeenCalled()
+    sheet.dataset.open = 'true'
+    pointer({ el: sheet, type: 'pointerdown', y: 100 })
+    pointer({ el: sheet, type: 'pointermove', y: 160 })
+    pointer({ el: sheet, type: 'pointercancel', y: 160 })
+    sheet.dataset.open = 'false' // 그 뒤에 닫히고, 뒤 화면을 누른다
+    pointer({ el: document.body, type: 'pointerdown', y: 5 })
+    pointer({ el: document.body, type: 'pointerup', y: 5 })
+    click()
+    expect(clicked).toHaveBeenCalledTimes(1)
+  })
+
   it('누르기만 하면(움직임 8px 미만) 드래그도 포인터 잡기도 하지 않는다 — 시트 안 버튼의 클릭을 빼앗지 않는다', () => {
     register()
     const capture = vi.fn()

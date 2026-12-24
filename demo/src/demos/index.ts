@@ -842,10 +842,11 @@ const x = useSpring({ onUpdate: (v) => { el.current.style.transform = \`translat
 
 {open && (
   <SwipeDismissViewer
+    key={opened.turn} // 누를 때마다 다른 값 — 닫히는 중에 다시 눌러도 새로 열린다
     src={open.src}
     alt={open.alt}
     returnTo={{ current: thumbs.current[open.id] }}
-    onClose={() => setOpenId(null)}
+    onClose={() => setOpened(null)}
   />
 )}`,
     Component: SwipeDismissViewerDemo,

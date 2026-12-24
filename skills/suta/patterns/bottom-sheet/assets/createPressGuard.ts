@@ -9,6 +9,7 @@
  * 창이 <dialog>인지 시트인지는 모른다. 누르면 닫힐 수 있는 요소들(창·배경막)과 지금 열려 있는지만 받는다.
  *
  * 사용: const dispose = createPressGuard({ targets: [sheet, backdrop], isOpen: () => sheet.dataset.open === 'true' })
+ * 끌어서도 닫히는 창이면 끌기 코드가 닫을 때 dropDragClick()을 함께 부른다.
  */
 
 /** 더블클릭으로 이어지는 시간 — 운영체제 기본값이 500ms다 */
@@ -20,9 +21,6 @@ const SAME_SPOT_PX = 24
 const PRESS_EVENTS = ['pointerdown', 'mousedown', 'click', 'dblclick'] as const
 
 type Spot = { x: number; y: number }
-
-const isFar = ({ event, from }: { event: MouseEvent; from: Spot }) =>
-  Math.hypot(event.clientX - from.x, event.clientY - from.y) > SAME_SPOT_PX
 
 /** 자리로 가른다 — 이어 누른 횟수(detail)는 다른 자리를 빠르게 누를 때도 올라가고, 터치에서 늘 1인 브라우저도 있다 */
 const swallowAt = ({ spot, isOpen }: { spot: Spot; isOpen: () => boolean }) => {
@@ -36,7 +34,7 @@ const swallowAt = ({ spot, isOpen }: { spot: Spot; isOpen: () => boolean }) => {
     if (isOpen()) return // 창이 열려 있으면 창 안의 연속 누름이다
     if (event.type === 'pointerdown') {
       // 다른 곳을 새로 눌렀거나, 앞서 삼킨 누름이 click 없이 끝났다(길게 누르기·스크롤)
-      if (expired || isFar({ event, from: spot })) return stop()
+      if (expired || Math.hypot(event.clientX - spot.x, event.clientY - spot.y) > SAME_SPOT_PX) return stop()
       pressing = true
     }
     // 누르기 시작 없이 온 click은 두 번째 누름이 아니다 — 라벨을 누르면 브라우저가 안쪽 입력에 이어 보내고, 키보드도 click만 보낸다
@@ -57,6 +55,29 @@ const swallowAt = ({ spot, isOpen }: { spot: Spot; isOpen: () => boolean }) => {
   return stop
 }
 
+/**
+ * 창을 닫은 끌기가 남긴 click 하나를 걷어 낸다 — 끌기 코드가 손을 떼는 순간(pointerup), 닫기로 정했을 때만 부른다.
+ * 손을 떼면 브라우저가 그 자리에 click을 이어 보낸다(마우스는 늘, 터치는 아주 짧게 튕겼을 때).
+ * 두면 뒤 화면의 버튼이 눌리거나, 아래 createPressGuard가 누름으로 보고 놓은 자리의 다음 누름을 삼킨다.
+ * 누름인지 끌기인지를 거리나 창이 닫힌 때로 짐작하지 않는다 — 버튼을 누른 채 미끄러지기도 하고, 창이 늦게 닫히기도 한다
+ */
+export const dropDragClick = () => {
+  const stop = () => {
+    window.clearTimeout(timer)
+    window.removeEventListener('click', drop, true)
+    window.removeEventListener('pointerdown', stop, true)
+  }
+  const drop = (event: MouseEvent) => {
+    if (event.detail === 0) return // 키보드로 누른 click
+    event.preventDefault()
+    event.stopPropagation()
+    stop()
+  }
+  const timer = window.setTimeout(stop, SECOND_PRESS_MS)
+  window.addEventListener('click', drop, true)
+  window.addEventListener('pointerdown', stop, true) // click 없이 끝난 끌기다 — 새 누름은 건드리지 않는다
+}
+
 type CreatePressGuardOptions = {
   /** 누르면 창이 닫힐 수 있는 요소들 — 창과, 창 밖에 따로 둔 배경막 */
   targets: HTMLElement[]
@@ -66,32 +87,17 @@ type CreatePressGuardOptions = {
 
 /** 돌려주는 함수로 정리한다 — 이미 걸어 둔 삼키기는 창이 사라진 뒤에도 0.5초 동안 남았다가 스스로 풀린다 */
 export const createPressGuard = ({ targets, isOpen }: CreatePressGuardOptions) => {
-  let startedAt: Spot | undefined
   let stopSwallow = () => {}
   const isShown = () => isOpen() && targets.some((target) => target.isConnected)
 
-  const handlePointerDown = (event: MouseEvent) => {
-    startedAt = { x: event.clientX, y: event.clientY }
-  }
   // 버튼의 처리기가 창을 닫기 전에 자리를 적어 둔다(capture)
   const handleClick = (event: MouseEvent) => {
     stopSwallow()
-    // 마우스로 끌어서 닫아도 뗀 자리에서 click이 온다 — 두 번 누르는 중이 아니므로 그 자리의 다음 누름은 새 누름이다
-    const dragged = startedAt !== undefined && isFar({ event, from: startedAt })
-    startedAt = undefined
     // 키보드 클릭(detail 0)과 좌표가 0,0인 클릭(user-event 같은 테스트 도구)은 자리를 모른다
     const hasSpot = event.detail > 0 && (event.clientX !== 0 || event.clientY !== 0)
-    if (hasSpot && !dragged) stopSwallow = swallowAt({ spot: { x: event.clientX, y: event.clientY }, isOpen: isShown })
+    if (hasSpot) stopSwallow = swallowAt({ spot: { x: event.clientX, y: event.clientY }, isOpen: isShown })
   }
 
-  targets.forEach((target) => {
-    target.addEventListener('pointerdown', handlePointerDown, true)
-    target.addEventListener('click', handleClick, true)
-  })
-  return () => {
-    targets.forEach((target) => {
-      target.removeEventListener('pointerdown', handlePointerDown, true)
-      target.removeEventListener('click', handleClick, true)
-    })
-  }
+  targets.forEach((target) => target.addEventListener('click', handleClick, true))
+  return () => targets.forEach((target) => target.removeEventListener('click', handleClick, true))
 }

@@ -1,7 +1,7 @@
 import { animateSpring, type SpringHandle } from './animateSpring'
-import { createPressGuard } from './createPressGuard'
+import { createPressGuard, dropDragClick } from './createPressGuard'
 import type { SpringConfig } from './spring'
-import { dismissProgress, dismissScale, frameFromRect, interpolateFrame, isEdgeStart, shouldDismiss, type Frame } from './dismissCore'
+import { dismissProgress, dismissScale, frameFromRect, interpolateFrame, isEdgeStart, returnVelocity, shouldDismiss, type Frame } from './dismissCore'
 
 /**
  * 프레임워크 무관 "끌어내려 닫기" 코어 (의존성 0).
@@ -31,6 +31,9 @@ type CreateSwipeDismissOptions = {
   minScale?: number
 }
 
+/** 이만큼도 움직이지 않았으면 끌기가 아니라 누름이다 */
+const TAP_SLOP_PX = 8
+
 const IDENTITY: Frame = { x: 0, y: 0, scale: 1 }
 
 export const createSwipeDismiss = ({
@@ -46,6 +49,9 @@ export const createSwipeDismiss = ({
   minScale,
 }: CreateSwipeDismissOptions) => {
   let dragging = false
+  let held = false // 손가락이 붙어 있다 — 끄는 중에 Esc로 닫으면 끌기는 끝나도 손은 아직 떼지 않았다
+  let downX = 0
+  let downY = 0
   let startX = 0
   let startY = 0
   let lastY = 0
@@ -110,6 +116,7 @@ export const createSwipeDismiss = ({
   const dismiss = () => {
     if (closed) return
     closed = true
+    dragging = false // 끄는 중에 Esc로 닫았다 — 손을 뗄 때 제자리로 돌리면 닫히던 움직임이 멈춘 채 남는다
     // 돌아가는 움직임이 끝날 때까지 뷰어가 화면을 덮고 있다 — 그동안 누른 것이 사라지지 않게 뒤 화면으로 넘긴다
     viewer.style.pointerEvents = 'none'
     const target = thumbnailFrame() ?? { x: frame.x, y: frame.y + Math.sign(frame.y || 1) * window.innerHeight, scale: 0.5 }
@@ -121,13 +128,12 @@ export const createSwipeDismiss = ({
       const { left, top } = thumbnail.getBoundingClientRect()
       return { ...target, x: target.x + left - startRect.left, y: target.y + top - startRect.top }
     }
-    // 세로 속도를 t 속도로 환산 — 남은 거리 대비 초당 몇 배 진행하는가
-    const remaining = Math.max(1, Math.abs(target.y - frame.y))
-    animateTo({ to: followThumbnail, progressTo: 1, velocity: Math.abs(velocityY) / remaining, onComplete: onDismiss })
+    animateTo({ to: followThumbnail, progressTo: 1, velocity: returnVelocity({ from: frame, to: target, velocityY }), onComplete: onDismiss })
     onDismissStart?.()
   }
 
   const cancel = () => {
+    velocityY = 0 // 남겨 두면 다음에 ✕로 닫을 때 이 속도로 출발한다
     animateTo({ to: IDENTITY, progressTo: 0, velocity: 0 })
   }
 
@@ -140,7 +146,10 @@ export const createSwipeDismiss = ({
     handle?.stop()
     handle = null
     dragging = true
+    held = true
     pointerId = event.pointerId ?? null
+    downX = event.clientX
+    downY = event.clientY
     startX = event.clientX - frame.x
     startY = event.clientY - frame.y
     lastY = event.clientY
@@ -167,11 +176,18 @@ export const createSwipeDismiss = ({
   }
 
   const onPointerUp = (event: PointerEvent) => {
-    if (!dragging || !isOurPointer(event)) return
-    dragging = false
-    if (event.timeStamp - lastTime > 80) velocityY = 0
-    if (shouldDismiss({ dy: frame.y, velocityY, thresholdPx, velocityThreshold })) dismiss()
-    else cancel()
+    if (!held || !isOurPointer(event)) return
+    held = false
+    if (dragging) {
+      dragging = false
+      if (event.timeStamp - lastTime > 80) velocityY = 0
+      // 열리는 중에 누르면(썸네일 더블클릭) 사진이 아직 가운데에서 멀다 — 그 거리를 끈 거리로 읽으면 열리자마자 닫힌다
+      if (Math.hypot(event.clientX - downX, event.clientY - downY) < TAP_SLOP_PX) return cancel()
+      if (!shouldDismiss({ dy: frame.y, velocityY, thresholdPx, velocityThreshold })) return cancel()
+    }
+    // 창을 닫은 끌기다(끄는 중에 Esc로 이미 닫은 것도) — 이어 오는 click이 뒤 화면을 누르지 않게 한다
+    dropDragClick()
+    dismiss()
   }
 
   /**
@@ -179,7 +195,9 @@ export const createSwipeDismiss = ({
    * 포인터 캡처를 잃었다(끄는 중에 창이 포커스를 잃음). 닫지 않고 중앙으로 돌린다
    */
   const onPointerLost = (event: PointerEvent) => {
-    if (!dragging || !isOurPointer(event)) return
+    if (!isOurPointer(event)) return
+    held = false
+    if (!dragging) return
     dragging = false
     cancel()
   }
@@ -194,6 +212,11 @@ export const createSwipeDismiss = ({
   return {
     /** 썸네일 자리에서 중앙으로 커지며 열기 — 썸네일이 없으면 살짝 작은 상태에서 페이드 */
     open: () => {
+      // 같은 요소를 다시 연다 — 닫을 때 넘긴 누름을 되돌려 받지 않으면 닫을 수 없는 창이 된다
+      closed = false
+      held = false
+      velocityY = 0
+      viewer.style.pointerEvents = ''
       const from = thumbnailFrame() ?? { x: 0, y: 0, scale: 0.9 }
       write({ next: from, progress: 1 })
       animateTo({ to: IDENTITY, progressTo: 0 })
