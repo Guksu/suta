@@ -21,26 +21,26 @@ export type CaseFacts = Record<Condition, RunFacts>
 export const FACTS: Record<CaseId, CaseFacts> = {
   'cart-edit': {
     baseline: { axe: 0, tinyText: 0, boxes: 5, seconds: 384, costUsd: 1.48, checks: [17, 19] },
-    suta: { axe: 0, tinyText: 0, boxes: 0, seconds: 328, costUsd: 1.74, checks: [19, 19] },
+    suta: { axe: 0, tinyText: 0, boxes: 5, seconds: 292, costUsd: 1.83, checks: [18, 19] },
   },
   'my-bookings': {
     baseline: { axe: 0, tinyText: 0, boxes: 2, seconds: 248, costUsd: 0.96, checks: [23, 25] },
-    suta: { axe: 0, tinyText: 0, boxes: 2, seconds: 272, costUsd: 1.44, checks: [25, 25] },
+    suta: { axe: 0, tinyText: 0, boxes: 0, seconds: 264, costUsd: 1.61, checks: [23, 25] },
   },
   'team-members': {
     baseline: { axe: 0, tinyText: 0, boxes: 1, seconds: 188, costUsd: 0.99, checks: [23, 23] },
-    suta: { axe: 0, tinyText: 0, boxes: 0, seconds: 211, costUsd: 1.14, checks: [23, 23] },
+    suta: { axe: 0, tinyText: 0, boxes: 0, seconds: 244, costUsd: 1.28, checks: [23, 23] },
   },
   'noodle-home-full': {
     baseline: { axe: 0, tinyText: 0, boxes: 15, seconds: 167, costUsd: 0.83 },
-    suta: { axe: 0, tinyText: 0, boxes: 1, seconds: 185, costUsd: 1.41 },
+    suta: { axe: 0, tinyText: 0, boxes: 1, seconds: 136, costUsd: 1.53 },
   },
   'budget-month': {
     baseline: { axe: 0, tinyText: 5, boxes: 0, seconds: 104, costUsd: 0.67 },
-    suta: { axe: 0, tinyText: 0, boxes: 1, seconds: 124, costUsd: 1.02 },
+    suta: { axe: 0, tinyText: 0, boxes: 1, seconds: 129, costUsd: 1.14 },
   },
   dashboard: {
     baseline: { axe: 0, tinyText: 0, boxes: 4, seconds: 142, costUsd: 0.91 },
-    suta: { axe: 0, tinyText: 0, boxes: 0, seconds: 139, costUsd: 1.18 },
+    suta: { axe: 0, tinyText: 0, boxes: 0, seconds: 145, costUsd: 1.19 },
   },
 }

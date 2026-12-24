@@ -9,6 +9,8 @@
   inset: 0;
   background: var(--sheet-backdrop, var(--scrim, rgb(0 0 0 / 0.5)));
   opacity: 0;
+  /* 닫히기 시작하면 곧바로 누름을 뒤 화면으로 보낸다. 빼면 닫힌 뒤에도 보이지 않는 배경막이 화면 전체의 누름을 막는다.
+   * visibility를 늦춰 숨기는 것으로 바꾸지 않는다 — 옅어지는 동안의 누름이 사라져, 닫자마자 다시 누른 버튼이 열리지 않는다 */
   pointer-events: none;
   transition: opacity var(--sheet-duration, var(--motion-duration-slow, 350ms)) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   z-index: var(--z-overlay, 40);

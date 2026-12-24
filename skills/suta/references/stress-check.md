@@ -16,7 +16,7 @@
 
 | 넣어 볼 값 | 무너지는 모습 | 막는 법 |
 |---|---|---|
-| 공백 없는 긴 문자열(URL·이메일·주문 번호, 60자 이상) | 칸이 늘어나 화면이나 시트가 가로로 넘친다. 오른쪽 정렬 줄에서는 왼쪽으로 나가 스크롤로도 닿지 않는다 | 글자가 든 칸에 `overflow-wrap: anywhere`. flex·grid의 자식에는 `min-width: 0`. 한 줄 자리면 말줄임(`overflow: hidden` + `text-overflow: ellipsis` + `white-space: nowrap`)하고 전체 값은 상세에서 보인다 |
+| 공백 없는 긴 문자열(URL·이메일·주문 번호, 60자 이상) | 칸이 늘어나 화면이나 시트가 가로로 넘친다. 오른쪽 정렬 줄에서는 왼쪽으로 나가 스크롤로도 닿지 않는다 | 글자가 든 칸에 `overflow-wrap: anywhere`(`break-word`는 flex·grid 칸의 최소 폭을 줄이지 못한다). flex·grid에서는 길어질 칸에만 `min-width: 0`을 주고, 옆의 버튼·가격·아이콘은 `flex: none`으로 둔다(모든 칸에 주면 가격이 글자 중간에서 꺾인다). 제목 옆에 닫기 버튼이 있는 시트 머리에서 잘 넘친다. 한 줄 자리면 말줄임(`overflow: hidden` + `text-overflow: ellipsis` + `white-space: nowrap`)하고 전체 값은 상세에서 보인다 |
 | 긴 한글 이름(30자 이상) | `word-break: keep-all` 때문에 어절이 끊기지 않아 넘친다 | `keep-all`에는 늘 `overflow-wrap: anywhere`를 함께 쓴다. 제목은 두 줄에서 자른다(`-webkit-line-clamp: 2`) |
 | 긴 버튼 글자(번역하면 1.5~2배) | 버튼이 칸을 넘거나 옆 버튼을 화면 밖으로 민다 | 버튼에 `max-width: 100%`와 줄바꿈 허용. 두 버튼이 한 줄에 안 들어가면 세로로 쌓는다(`flex-wrap: wrap`) |
 | 목록 0건 | 제목만 남은 빈 화면 | 빈 상태: 상황 한 줄 + 할 일 한 줄 + 행동 하나 |
@@ -40,7 +40,7 @@
 | 응답이 실패한다 | 버튼이 잠긴 채 남는다. 입력한 값이 지워진다 | 실패하면 잠금을 풀고, 입력을 지키고, 고칠 방법이나 다시 시도를 준다 | `patterns/loading-button` |
 | 요청을 잇달아 보낸다(검색·필터·탭) | 먼저 보낸 요청이 늦게 도착해 새 결과를 덮는다 | 마지막 요청의 결과만 반영한다 | `patterns/search-suggest` |
 | 닫히는 중인 창의 버튼·백드롭을 또 누른다 | 확인 동작이나 닫기 처리(뒤로 가기·기록)가 두 번 돈다 | 닫히기 시작하면 누름을 받지 않는다(`pointer-events: none`). 닫기 알림은 한 번만 보낸다 | `patterns/modal-dialog` |
-| 창이 닫히는 0.2초 안에 뒤 화면을 누른다 | 누름이 사라진다. 네이티브 `<dialog>`는 `close()`가 불릴 때까지 뒤 화면을 막는다 | `close()`를 먼저 부르고, 나가는 움직임은 CSS(`display`·`overlay`의 `allow-discrete`)로 보인다. `setTimeout`이나 `animationend` 뒤에 `close()`를 부르지 않는다. 대신 닫기 버튼을 두 번 누른 사람의 두 번째 누름이 뒤 화면의 버튼으로 떨어지므로, 같은 자리의 다음 누름은 0.5초 동안 삼킨다 | `patterns/modal-dialog` |
+| 창이 닫히는 0.2초 안에 뒤 화면을 누른다 | 누름이 사라진다. 네이티브 `<dialog>`는 `close()`가 불릴 때까지 뒤 화면을 막는다. 직접 쓴 배경막은 `visibility`를 늦춰 숨기는 동안 눈에 거의 안 보여도 누름을 받는다 | `<dialog>`는 `close()`를 먼저 부르고, 나가는 움직임은 CSS(`display`·`overlay`의 `allow-discrete`)로 보인다. `setTimeout`이나 `animationend` 뒤에 `close()`를 부르지 않는다. 직접 쓴 배경막은 닫히는 순간 `pointer-events: none`으로 바꾸고, 뒤 화면의 `inert`도 그때 함께 푼다. 대신 닫기 버튼이나 배경막을 두 번 누른 사람의 두 번째 누름이 뒤 화면의 버튼으로 떨어지므로, 같은 자리의 다음 누름은 0.5초 동안 삼킨다 | `patterns/modal-dialog`(누름 삼키기는 `createModalPress`, `<dialog>` 전용). 배경막 통과는 `patterns/bottom-sheet`에도 있지만 두 번째 누름은 삼키지 않는다 |
 | 창이 열린 채 휠을 굴린다 | 뒤 화면이 굴러간다. `showModal()`은 누름만 막는다 | `dialog`와 `dialog::backdrop`에 `overflow: hidden; overscroll-behavior: contain`(내용은 안쪽 칸이 스크롤한다). `html`에 `overflow: hidden`을 걸면 `body`에 `overflow-x`가 있는 페이지에서 붙은 머리가 사라지고 스크롤 자리가 튄다 | `patterns/modal-dialog` |
 | 미는 도중 손을 뺏긴다(`pointercancel`), 밀다가 되돌린다 | 행이 지워진다. 반쯤 열린 채 멈춘다 | 취소는 놓기가 아니다. 취소되면 끌기 전 자리로 되돌린다. 삭제 버튼 연타에도 삭제는 한 번 | `patterns/swipe-to-delete` |
 | 빠르게 끌다가 손을 멈춘 채 놓는다 | 멈추기 전의 속도가 남아 "세게 튕김"으로 읽힌다. 행이 지워지고 시트가 닫힌다 | 마지막 움직임에서 100ms 넘게 지났으면 속도를 0으로 보고 거리로만 판정한다 | `patterns/swipe-to-delete` · `patterns/bottom-sheet` |

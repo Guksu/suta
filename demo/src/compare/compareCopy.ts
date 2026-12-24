@@ -13,8 +13,8 @@ type CaseText = {
   rest?: string
   /** 요청문 끝에 붙인 조건이 공통(t.common)과 다를 때 */
   common?: string
-  /** 조작 점검에서 suta 없는 화면이 놓친 것 — 수가 집계와 같은지 compareRuns.test.tsx가 견준다(suta 쪽이 놓친 것은 없다) */
-  missed?: string[]
+  /** 조작 점검에서 놓친 것 — 어느 쪽이 놓쳤든 똑같이 적는다. 수가 집계와 같은지 compareRuns.test.tsx가 견준다 */
+  missed?: Partial<Record<Condition, string[]>>
   /** 두 화면에서 똑같이 해 볼 것. ko는 영어판에서만 — 한국어 화면의 단추에 적힌 글자다(lang="ko"로 읽힌다).
    * desktop은 데스크톱 폭을 고를 수 있을 때만 보인다 */
   tries: { text: string; ko?: string; desktop?: true }[]
@@ -58,10 +58,11 @@ export const COMPARE_COPY = defineCopy({
       { label: '만든 시간', ...pair({ facts, read: (run) => `${run.seconds}초` }) },
       { label: '비용', ...pair({ facts, read: (run) => `${run.costUsd.toFixed(2)}달러` }) },
     ],
-    checksNote: '조작 점검은 포커스, Esc, 연타, 끌기, 긴 이름 같은 조작을 실제 브라우저에서 해 본 것입니다. 이 점검을 한 세 요청(장바구니·내 예약·팀원 관리)을 합치면 suta 없이 63/67, suta 67/67입니다.',
-    missedLabel: 'suta 없는 화면이 놓친 것:',
-    limits: (version: string) => `Claude Opus 5.6으로 2026년 12월에 만들었습니다. 쓴 판은 ${version}입니다. 모델과 설정은 같고, 조건마다 한 번씩 만든 첫 결과입니다. 잘 나온 것을 고르지 않았습니다. 한 번으로는 일반화할 수 없습니다.`,
-    versions: { 'interaction-v0350': 'suta 0.35.0', 'product-hero': 'suta 0.32.0 다음 개발판(커밋 9a35aa4)' } as Record<string, string>,
+    checksNote: '조작 점검은 포커스, Esc, 연타, 끌기, 긴 이름 같은 조작을 실제 브라우저에서 해 본 것입니다. 이 점검을 한 세 요청(장바구니·내 예약·팀원 관리)을 합치면 suta 없이 63/67, suta 64/67입니다. 한 번씩 만든 결과라 이만한 차이로는 어느 쪽이 낫다고 말할 수 없습니다.',
+    missedLabel: { baseline: 'suta 없는 화면이 놓친 것:', suta: 'suta 화면이 놓친 것:' } as Record<Condition, string>,
+    limits: (version: string) => `Claude Opus 5.6으로 2026년 12월에 만들었습니다. suta 쪽이 쓴 판은 ${version}입니다. suta 없는 화면은 앞서 만들어 둔 것이고, suta 화면만 새 판으로 다시 만들었습니다. 모델과 설정은 같고, 조건마다 한 번씩, 그 판으로 끝까지 만든 첫 결과입니다. 한 번으로는 일반화할 수 없습니다.`,
+    versions: { 'interaction-v0360': 'suta 0.36.0', 'real-app-v0360': 'suta 0.36.0 개발판' } as Record<string, string>,
+    remade: { 'interaction-v0360': '앞선 0.36.0 개발판으로 만든 같은 세 화면은 조작 점검이 61/67이었습니다. 창을 닫는 방식을 고친 뒤 다시 만든 결과를 싣습니다.' } as Record<string, string>,
     sourceLink: '측정 방법과 전체 결과',
     sourceHref: `${REPO_BLOB}/docs/comparisons.md`,
     cases: {
@@ -69,14 +70,20 @@ export const COMPARE_COPY = defineCopy({
         name: '장바구니',
         request: "반찬 가게 '연남 찬방'의 픽업 앱에서 장바구니 화면을 모바일 기준으로 만들어 줘.",
         rest: '담은 반찬 목록에 이름, 옵션, 수량, 가격이 있고 수량은 바로 바꿀 수 있어. 행을 왼쪽으로 밀면 삭제할 수 있고, 삭제하면 되돌리기가 있는 알림이 잠깐 떠. 옵션 변경을 누르면 아래에서 시트가 올라와서 용량(300g·500g)과 맵기(순한맛·보통·매운맛)를 고를 수 있고, 시트는 끌어내려서 닫을 수도 있어. 아래에는 합계와 주문하기 버튼이 있고, 주문하기를 누르면 서버 응답을 1.5초쯤 기다렸다가 주문 완료가 보여야 해(서버는 흉내만 내 줘).\n\n담은 반찬: 배추겉절이 300g 보통 8,000원 1개, 멸치볶음 300g 순한맛 6,500원 2개, 제육볶음 500g 매운맛 13,000원 1개, 시금치나물 300g 순한맛 5,000원 1개, 오징어채볶음 300g 보통 7,500원 1개.',
-        missed: ['띄어쓰기 없는 60자 이름을 넣으면 옵션 시트의 닫기 버튼이 화면 밖으로 밀립니다.', '옵션 시트를 닫고 0.2초 안에 다시 누르면 열리지 않습니다.'],
+        missed: {
+          baseline: ['띄어쓰기 없는 60자 이름을 넣으면 옵션 시트의 닫기 버튼이 화면 밖으로 밀립니다.', '옵션 시트를 닫고 0.2초 안에 다시 누르면 열리지 않습니다.'],
+          suta: ['띄어쓰기 없는 60자 이름을 넣으면 옵션 시트의 닫기 버튼이 화면 밖으로 밀립니다.'],
+        },
         tries: [{ text: '행을 왼쪽으로 끝까지 밀어 지우고 되돌려 보세요.' }, { text: '옵션 변경을 열었다가 닫고, 바로 다시 눌러 보세요.' }, { text: '주문하기를 빠르게 여러 번 눌러 보세요.' }],
       },
       'my-bookings': {
         name: '내 예약',
         request: '미용실 예약 앱의 내 예약 화면을 모바일 기준으로 만들어 줘.',
         rest: '다가오는 예약과 지난 예약을 탭으로 나눠 보여 주고, 예약마다 매장 이름, 시술, 디자이너, 날짜와 시간, 가격이 있어. 다가오는 예약은 시간 변경과 예약 취소를 할 수 있어. 시간 변경을 누르면 아래에서 시트가 올라와서 날짜와 시간을 고르고 저장할 수 있고, 시트는 끌어내려서 닫을 수도 있어. 예약 취소를 누르면 확인 창이 떠. 변경과 취소는 서버 응답을 1.5초쯤 기다렸다가 화면에 반영되고 알림이 떠야 해(서버는 흉내만 내 줘).\n\n다가오는 예약은 2건, 지난 예약은 4건쯤 채워 줘.',
-        missed: ['시간 변경 시트를 닫고 0.2초 안에 다시 누르면 열리지 않습니다.', '예약 취소 확인 창도 닫고 0.2초 안에 다시 누르면 열리지 않습니다.'],
+        missed: {
+          baseline: ['시간 변경 시트를 닫고 0.2초 안에 다시 누르면 열리지 않습니다.', '예약 취소 확인 창도 닫고 0.2초 안에 다시 누르면 열리지 않습니다.'],
+          suta: ['시간 변경 시트를 닫고 0.2초 안에 다시 누르면 열리지 않습니다.', '예약 취소 확인 창도 닫고 0.2초 안에 다시 누르면 열리지 않습니다.'],
+        },
         tries: [{ text: '시간 변경에서 다른 시간을 골라 저장해 보세요.' }, { text: '시트를 끌어내려 닫고, 바로 다시 열어 보세요.' }, { text: '예약 취소를 눌러 확인 창을 보세요.' }],
       },
       'team-members': {
@@ -134,10 +141,11 @@ export const COMPARE_COPY = defineCopy({
       { label: 'Generation time', ...pair({ facts, read: (run) => `${run.seconds} s` }) },
       { label: 'Cost', ...pair({ facts, read: (run) => `$${run.costUsd.toFixed(2)}` }) },
     ],
-    checksNote: 'Interaction checks try things like focus, Esc, repeated taps, drags and long names in a real browser. Across the three requests we checked this way (cart, my bookings, team members), 63/67 passed without suta and 67/67 with suta.',
-    missedLabel: 'What the screen without suta missed:',
-    limits: (version: string) => `Built with Claude Opus 5.6 in December 2026. It used ${version}. Same model and settings, one run per condition, first result shown. Nothing was hand-picked. One run is not enough to generalize.`,
-    versions: { 'interaction-v0350': 'suta 0.35.0', 'product-hero': 'a development build after suta 0.32.0 (commit 9a35aa4)' } as Record<string, string>,
+    checksNote: 'Interaction checks try things like focus, Esc, repeated taps, drags and long names in a real browser. Across the three requests we checked this way (cart, my bookings, team members), 63/67 passed without suta and 64/67 with suta. With one run per screen, a gap this small does not show that either side is better.',
+    missedLabel: { baseline: 'What the screen without suta missed:', suta: 'What the suta screen missed:' } as Record<Condition, string>,
+    limits: (version: string) => `Built with Claude Opus 5.6 in December 2026. The suta side used ${version}. The screens without suta were built earlier and kept as they are. Only the suta screens were rebuilt with the new version. Same model and settings, one run per condition, and each screen is the first run that finished on that version. One run is not enough to generalize.`,
+    versions: { 'interaction-v0360': 'suta 0.36.0', 'real-app-v0360': 'a development build of suta 0.36.0' } as Record<string, string>,
+    remade: { 'interaction-v0360': 'The same three screens from an earlier 0.36.0 development build passed 61/67 interaction checks. We fixed how dialogs close and rebuilt them. The rebuilt screens are shown here.' } as Record<string, string>,
     sourceLink: 'Method and full results',
     sourceHref: `${REPO_BLOB}/docs/comparisons.en.md`,
     cases: {
@@ -145,14 +153,20 @@ export const COMPARE_COPY = defineCopy({
         name: 'Cart',
         request: 'Build the cart screen of a pickup app for a side-dish shop, mobile first.',
         rest: 'Each item in the cart shows its name, options, quantity and price, and the quantity can be changed in place. Swiping a row to the left deletes it, and a notice with an undo button shows for a moment. “Change options” opens a bottom sheet to pick the size (300g or 500g) and the spice level (mild, medium or hot), and the sheet can also be dragged down to close. The total and an order button sit at the bottom. Pressing the order button waits about 1.5 seconds for the server and then shows that the order is complete (the server is simulated).\n\n(The names and prices of the 5 items are left out here)',
-        missed: ['With a 60-character name that has no spaces, the close button of the options sheet is pushed off screen.', 'Pressing the options button within 0.2 seconds of closing the sheet does nothing.'],
+        missed: {
+          baseline: ['With a 60-character name that has no spaces, the close button of the options sheet is pushed off screen.', 'Pressing the options button within 0.2 seconds of closing the sheet does nothing.'],
+          suta: ['With a 60-character name that has no spaces, the close button of the options sheet is pushed off screen.'],
+        },
         tries: [{ text: 'Swipe a row all the way left to delete it, then undo.', ko: '되돌리기' }, { text: 'Open the options sheet, close it, and press the button again right away.', ko: '옵션 변경' }, { text: 'Press the order button several times quickly.', ko: '주문하기' }],
       },
       'my-bookings': {
         name: 'My bookings',
         request: 'Build the “My bookings” screen of a hair salon booking app, mobile first.',
         rest: 'Upcoming and past bookings are split into tabs. Each booking shows the salon, the service, the designer, the date and time, and the price. Upcoming bookings can be rescheduled or canceled. Rescheduling opens a bottom sheet to pick and save a date and time, and the sheet can also be dragged down to close. Canceling asks for confirmation. Both wait about 1.5 seconds for the server, then update the screen and show a notice (the server is simulated).\n\nFill in 2 upcoming and about 4 past bookings.',
-        missed: ['Pressing reschedule within 0.2 seconds of closing the sheet does nothing.', 'Pressing cancel within 0.2 seconds of closing the confirmation does nothing either.'],
+        missed: {
+          baseline: ['Pressing reschedule within 0.2 seconds of closing the sheet does nothing.', 'Pressing cancel within 0.2 seconds of closing the confirmation does nothing either.'],
+          suta: ['Pressing reschedule within 0.2 seconds of closing the sheet does nothing.', 'Pressing cancel within 0.2 seconds of closing the confirmation does nothing either.'],
+        },
         tries: [{ text: 'Reschedule a booking to another time and save it.', ko: '시간 변경' }, { text: 'Drag the sheet down to close it, then open it again right away.' }, { text: 'Press cancel and look at the confirmation.', ko: '예약 취소' }],
       },
       'team-members': {

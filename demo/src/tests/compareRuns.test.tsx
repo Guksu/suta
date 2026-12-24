@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { HISTORY_SCRIPT, keepHistory, readBenchmarkRuns } from '../../benchmarkRuns'
 import { CASES, CONDITIONS, runFileName } from '../compare/cases'
@@ -14,8 +15,15 @@ const HANGUL = /[가-힣]/
 const repo = join(__dirname, '../../..')
 type RunRow = { prompt: string; condition: string; rep: number; axe: { all: number }; tinyText: number; boxes: number; seconds: number; costUsd: number }
 type Kept = { kept: number; of: number }
-type Results = { runs: RunRow[]; interactions?: { summary: Record<string, Kept>; byRun: Record<string, Kept>; failed: { run: string }[] } }
+type Results = { runs: RunRow[]; interactions?: { summary: Record<string, Kept>; byRun: Record<string, Kept>; failed: { run: string; check: string; target: string }[] } }
 const readResults = (name: string) => JSON.parse(readFileSync(join(repo, `evals/benchmark/${name}.json`), 'utf8')) as Results
+/** 묶음 → 그 묶음을 잰 집계 파일 */
+const RESULTS: Record<string, Results> = {
+  'product-hero': readResults('product-hero-results'),
+  'interaction-v0350': readResults('interaction-results'),
+  'real-app-v0360': readResults('real-app-results'),
+  'interaction-v0360': readResults('interaction-v0360-results'),
+}
 
 afterEach(cleanup)
 
@@ -27,6 +35,16 @@ describe('비교 화면 파일', () => {
     for (const html of pages.values()) expect(html).toMatch(/^\s*<!doctype html>/i)
   })
 
+  it('파일마다 제 조건·제 요청의 HTML이 들어 있다 — 두 조건이 뒤바뀌면 비교가 거짓이 된다', () => {
+    const bundle = (name: string) => JSON.parse(gunzipSync(readFileSync(join(repo, `evals/benchmark/artifacts/${name}.json.gz`))).toString('utf8')) as { runs: { condition: string; id: string; files: Record<string, string> }[] }
+    for (const { id, archives } of CASES) {
+      for (const condition of CONDITIONS) {
+        const run = bundle(archives[condition]).runs.find((entry) => entry.condition === condition && entry.id === `${id}-1`)!
+        expect(pages.get(runFileName({ id, condition }))!.replace(HISTORY_SCRIPT, '') === run.files['index.html'], `${condition}/${id}`).toBe(true)
+      }
+    }
+  })
+
   it('가둔 창 안에서 멈추지 않는다 — 저장소를 쓰지 않고(출처가 없어 예외가 난다) 밖의 주소를 부르지 않는다', () => {
     for (const [name, html] of pages) {
       expect(html, name).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie/)
@@ -36,7 +54,7 @@ describe('비교 화면 파일', () => {
   })
 })
 
-describe('창 안의 # 링크', () => {
+describe('창 안의 화면이 쌓는 기록', () => {
   it('모델이 만든 HTML은 그대로 두고 주소 기록을 쌓지 않게 하는 스크립트 하나만 붙인다', () => {
     const page = '<!doctype html><html><body><a href="#a">가</a><script>const t = "</body>"</script></body></html>'
     const framed = keepHistory(page)
@@ -49,16 +67,21 @@ describe('창 안의 # 링크', () => {
     const run = ({ framed }: { framed: boolean }) => {
       const listeners: ((e: unknown) => void)[] = []
       const replaced: string[] = []
+      const moved: string[] = []
+      const history = { pushState: () => moved.push('push'), back: () => moved.push('back') }
       const self = {}
       const code = HISTORY_SCRIPT.replace(/<\/?script>/g, '')
-      new Function('self', 'top', 'location', 'addEventListener', code)(self, framed ? {} : self, { replace: (hash: string) => replaced.push(hash) }, (_: string, fn: (e: unknown) => void) => listeners.push(fn))
+      new Function('self', 'top', 'location', 'history', 'addEventListener', code)(self, framed ? {} : self, { replace: (hash: string) => replaced.push(hash) }, history, (_: string, fn: (e: unknown) => void) => listeners.push(fn))
+      // 시트를 열 때 기록을 쌓고 닫을 때 걷는 화면 — 연 채로 창이 사라지면 걷을 사람이 없다
+      history.pushState()
+      history.back()
       let prevented = false
       const link = { getAttribute: () => '#stats' }
       for (const listen of listeners) listen({ target: { closest: () => link }, button: 0, defaultPrevented: false, preventDefault: () => { prevented = true } })
-      return { prevented, replaced }
+      return { prevented, replaced, moved }
     }
-    expect(run({ framed: true })).toEqual({ prevented: true, replaced: ['#stats'] })
-    expect(run({ framed: false })).toEqual({ prevented: false, replaced: [] })
+    expect(run({ framed: true })).toEqual({ prevented: true, replaced: ['#stats'], moved: [] })
+    expect(run({ framed: false })).toEqual({ prevented: false, replaced: [], moved: ['push', 'back'] })
   })
 
   it('내보내는 화면마다 붙어 있다', () => {
@@ -68,25 +91,49 @@ describe('창 안의 # 링크', () => {
 
 describe('잰 값', () => {
   it('조작 점검의 합계와 어긴 항목 수가 집계 파일과 같다', () => {
-    const { interactions } = readResults('interaction-results')
-    const { baseline, suta } = interactions!.summary
+    // 조작을 조건마다 다른 묶음에서 쟀으므로, 화면에 싣는 실행만 골라 더한다
+    const measured = CONDITIONS.map((condition) => {
+      const kept = CASES.map(({ id, archives }) => (FACTS[id][condition].checks ? RESULTS[archives[condition]].interactions!.byRun[`${condition}/${id}-1`] : undefined)).filter((run) => run !== undefined)
+      return { condition, kept: kept.reduce((sum, run) => sum + run.kept, 0), of: kept.reduce((sum, run) => sum + run.of, 0) }
+    })
+    expect(measured.map(({ of }) => of)).toEqual([67, 67])
+    // 숫자만 찾으면 두 조건이 뒤바뀌어도 모른다 — 조건 이름과 붙여서 본다
+    const [baseline, suta] = measured.map(({ kept, of }) => `${kept}/${of}`)
+    expect(COMPARE_COPY.ko.checksNote).toContain(`suta 없이 ${baseline}, suta ${suta}`)
+    expect(COMPARE_COPY.en.checksNote).toContain(`${baseline} passed without suta and ${suta} with suta`)
+    // 고치기 전 개발판의 합계
+    const { kept, of } = RESULTS['real-app-v0360'].interactions!.summary.suta
+    for (const lang of ['ko', 'en'] as const) expect(COMPARE_COPY[lang].remade['interaction-v0360'], lang).toContain(`${kept}/${of}`)
+  })
+
+  it('놓친 것마다 무엇을 놓쳤는지 집계와 같은 내용으로 적는다 — 어느 쪽이 어겼든 똑같이', () => {
+    const WORDS = {
+      ko: { reopen: /다시 누르면 열리지 않습니다/, 'long-text': /60자 이름/ },
+      en: { reopen: /within 0\.2 seconds of closing/, 'long-text': /60-character name/ },
+    } as const
     for (const lang of ['ko', 'en'] as const) {
-      const t = COMPARE_COPY[lang]
-      expect(t.checksNote, lang).toContain(`${baseline.kept}/${baseline.of}`)
-      expect(t.checksNote, lang).toContain(`${suta.kept}/${suta.of}`)
-      for (const { id } of CASES) {
-        const missed = interactions!.failed.filter(({ run }) => run.endsWith(`/${id}-1`)).length
-        // 어긴 것이 있는 요청에만 무엇을 어겼는지 적고, 적은 수는 실제 수와 같다
-        expect(t.cases[id].missed?.length ?? 0, `${lang} ${id}`).toBe(missed)
+      for (const { id, archives } of CASES) {
+        for (const condition of CONDITIONS) {
+          const failed = FACTS[id][condition].checks ? RESULTS[archives[condition]].interactions!.failed.filter(({ run }) => run === `${condition}/${id}-1`) : []
+          const lines = COMPARE_COPY[lang].cases[id].missed?.[condition] ?? []
+          expect(lines, `${lang} ${condition}/${id}`).toHaveLength(failed.length)
+          for (const check of ['reopen', 'long-text'] as const)
+            expect(lines.filter((line) => WORDS[lang][check].test(line)), `${lang} ${condition}/${id} ${check}`).toHaveLength(failed.filter((entry) => entry.check === check).length)
+        }
       }
     }
   })
 
+  it('두 조건의 이름표와 suta의 판을 한국어·영어 모두 맞게 적는다', () => {
+    expect(COMPARE_COPY.ko.missedLabel).toEqual({ baseline: expect.stringContaining('suta 없는'), suta: expect.not.stringContaining('없는') })
+    expect(COMPARE_COPY.en.missedLabel).toEqual({ baseline: expect.stringContaining('without suta'), suta: expect.not.stringContaining('without') })
+    for (const lang of ['ko', 'en'] as const) for (const { archives } of CASES) expect(COMPARE_COPY[lang].versions[archives.suta], `${lang} ${archives.suta}`).toMatch(/0\.36\.0/)
+  })
+
   it('화면에 적은 값이 집계 파일과 같다', () => {
-    const results: Record<string, Results> = { 'product-hero': readResults('product-hero-results'), 'interaction-v0350': readResults('interaction-results') }
-    for (const { id, archive } of CASES) {
-      const { runs, interactions } = results[archive]
+    for (const { id, archives } of CASES) {
       for (const condition of CONDITIONS) {
+        const { runs, interactions } = RESULTS[archives[condition]]
         const run = runs.find((row) => row.prompt === id && row.condition === condition && row.rep === 1)!
         const facts = FACTS[id][condition]
         expect({ axe: facts.axe, tinyText: facts.tinyText, boxes: facts.boxes, seconds: facts.seconds, costUsd: facts.costUsd }, `${condition}/${id}`).toEqual({
@@ -151,9 +198,17 @@ describe('비교 섹션', () => {
     expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['5', '0'])
   })
 
+  it('suta 화면이 놓친 것도 suta 없는 화면과 똑같이 보인다', () => {
+    render(<CompareRuns lang="ko" />)
+    const lists = () => [...document.querySelectorAll('.compare-about ul')].map((list) => ({ label: list.previousElementSibling!.textContent, count: list.children.length }))
+    expect(lists()).toEqual([{ label: 'suta 없는 화면이 놓친 것:', count: 2 }, { label: 'suta 화면이 놓친 것:', count: 1 }])
+    fireEvent.click(screen.getByRole('button', { name: '팀원 관리' }))
+    expect(lists()).toEqual([])
+  })
+
   it('조작을 잰 요청에만 조작 점검 줄이 있다', () => {
     render(<CompareRuns lang="ko" />)
-    expect(within(screen.getByRole('row', { name: /조작 점검 통과/ })).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['17/19', '19/19'])
+    expect(within(screen.getByRole('row', { name: /조작 점검 통과/ })).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['17/19', '18/19'])
     fireEvent.click(screen.getByRole('button', { name: '가계부 요약' }))
     expect(screen.queryByRole('row', { name: /조작 점검 통과/ })).toBeNull()
   })
@@ -201,10 +256,12 @@ describe('비교 섹션', () => {
     render(<CompareRuns lang="ko" />)
     const section = screen.getByRole('region', { name: '같은 요청, 두 결과' })
     expect(section.textContent).toMatch(/2026년 12월/)
-    expect(section.textContent).toMatch(/suta 0\.35\.0/)
+    expect(section.textContent).toMatch(/suta 0\.36\.0입니다/)
+    // 결함이 나온 개발판을 고쳐 다시 만든 요청에는 그 사실을 적는다
+    expect(section.textContent).toMatch(/61\/67/)
     fireEvent.click(screen.getByRole('button', { name: '주문 앱 홈' }))
-    expect(section.textContent).not.toMatch(/suta 0\.35\.0/)
-    expect(section.textContent).toMatch(/9a35aa4/)
+    expect(section.textContent).toMatch(/suta 0\.36\.0 개발판입니다/)
+    expect(section.textContent).not.toMatch(/61\/67/)
   })
 
   it('"처음 상태로"는 두 화면을 새로 연다', () => {

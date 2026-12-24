@@ -57,7 +57,7 @@ suta는 **10명이 봤을 때 5명 이상이 편안하게 느끼는 자연스러
 3. **뼈대와 위계를 잡는다.** 화면의 목적을 한 문장("누가 무엇을 하러 와서 무엇을 하고 나가는가")으로 적고, **1순위 정보 하나 + 주 행동 버튼 하나**가 첫 화면 안에 들어오게 배치한다(`references/design.md`). 디자인 기준이 없는 새 화면은 아래 "바탕 부품" 표에서 파일을 골라 **열어 옮긴 뒤** 내용을 채운다 — 값을 보고 손으로 다시 그리면 굵기·여백이 어긋난다.
 4. **필요한 패턴을 고른다.** 아래 색인과 `references/catalog.md`에서 요청의 컴포넌트·제스처에 맞는 패턴만 골라 `PATTERN.md`의 주의사항까지 읽고 복사한다. React가 아니면 바닐라 코어(`.ts`, 의존성 0)와 CSS만 쓴다. `@shared-core` 헤더는 유지한다.
 5. **끝까지 마감한다.** 실제 같은 견본 데이터, 값의 종류에 맞는 조작(스테퍼·칩·세그먼트·시트), 인터랙션 상태(호버·눌림·포커스·선택·잠김·오류), 숫자 단위, 한국어 `word-break: keep-all`을 갖춘다(`references/detail.md`).
-6. **검사하고 확인한다.** `node <스킬 폴더>/scripts/audit.mjs <경로>`로 error 0을 확인한다. 기존 화면을 리모델링했다면 `node <스킬 폴더>/scripts/preserve.mjs --verify .suta-snapshot.json <대상 경로>`로 누락 error 0건도 확인한 뒤 임시 스냅샷을 지운다. 브라우저를 쓸 수 있으면 `node <스킬 폴더>/scripts/audit.mjs --url <URL|HTML파일>`(`scripts/audit-render.mjs`)로 렌더 대비·24px 이상 터치 영역·320/390/1280px 넘침·잘림·고정 바/패널 가림을 검사하고, 키보드 탐색·포커스 복귀·동작 줄이기를 직접 본 뒤 확인한 것과 확인하지 못한 것을 나눠 보고한다.
+6. **검사하고 확인한다.** `node <스킬 폴더>/scripts/audit.mjs <경로>`로 error 0을 확인한다. 기존 화면을 리모델링했다면 `node <스킬 폴더>/scripts/preserve.mjs --verify .suta-snapshot.json <대상 경로>`로 누락 error 0건도 확인한 뒤 임시 스냅샷을 지운다. 브라우저를 쓸 수 있으면 `node <스킬 폴더>/scripts/audit.mjs --url <URL|HTML파일>`(`scripts/audit-render.mjs`)로 렌더 대비·24px 이상 터치 영역·320/390/1280px 넘침·잘림·고정 바/패널 가림을 검사하고, 키보드 탐색·포커스 복귀·동작 줄이기를 직접 본다. **창·시트·밀기·제출이 있는 화면은 `references/stress-check.md`를 읽고 그 표대로 눌러 본다**(닫자마자 다시 열기, 연타, 띄어쓰기 없는 60자 이름). 확인한 것과 확인하지 못한 것을 나눠 보고한다.
 
 ### 바탕 부품 — 화면 유형으로 파일을 찾는다
 
@@ -107,9 +107,9 @@ suta는 **10명이 봤을 때 5명 이상이 편안하게 느끼는 자연스러
 
 기존 디자인 체계와 상관없이 모든 화면에서 지킨다.
 
-- **접근성:** 클릭 요소는 `button`·`a`·`input`·`dialog` 기본 태그, 키보드 `:focus-visible` 유지, 모달·시트는 열면 포커스 이동 + Esc 닫기 + 배경 `inert`와 스크롤 잠금(`showModal()`은 휠을 막지 않는다) + 닫으면 포커스 복귀, `<dialog>`는 `close()`를 먼저 부르고 나가는 움직임은 CSS로(움직임 뒤에 닫으면 그동안의 누름이 사라진다), 상태 변화는 `role="status"`·`aria-live`(매초 바뀌는 타이머·카운트업은 제외), 라벨은 placeholder 안에만 두지 않음, 호버 전용 기능 금지.
+- **접근성:** 클릭 요소는 `button`·`a`·`input`·`dialog` 기본 태그, 키보드 `:focus-visible` 유지, 모달·시트는 열면 포커스 이동 + Esc 닫기 + 배경 `inert`와 스크롤 잠금(`showModal()`은 휠을 막지 않는다) + 닫으면 포커스 복귀, `<dialog>`는 `close()`를 먼저 부르고 나가는 움직임은 CSS로(움직임 뒤에 닫으면 그동안의 누름이 사라진다), 직접 만든 창·시트는 닫히는 순간 배경막과 창을 `pointer-events: none`으로 바꾸고 뒤 화면의 `inert`를 푼다(`visibility`만 늦춰 숨기면 옅어지는 동안의 누름이 사라진다), 상태 변화는 `role="status"`·`aria-live`(매초 바뀌는 타이머·카운트업은 제외), 라벨은 placeholder 안에만 두지 않음, 호버 전용 기능 금지.
 - **조작·피드백:** 누르면 즉각 반응(`press-feedback`), 진행 중 버튼 잠금(`loading-button`), 드래그 제스처에 `touch-action` 지정, 화면 이동 시 이전 토스트 비움, 키보드가 올라오면 하단 탭 바 숨김.
-- **넘침·크기:** 글자 12px 이상·대비 4.5:1 이상, 터치 영역 44px(최소 24px), 입력칸 16px 이상(iOS 확대 방지), `100dvh` 사용, 하단 고정 바 높이만큼 본문 하단 여백(`safe-area-inset-bottom`), 좁은 화면에서 표 핵심 열이 사라지지 않게 전환, 한국어 `word-break: keep-all`.
+- **넘침·크기:** 글자 12px 이상·대비 4.5:1 이상, 터치 영역 44px(최소 24px), 입력칸 16px 이상(iOS 확대 방지), `100dvh` 사용, 하단 고정 바 높이만큼 본문 하단 여백(`safe-area-inset-bottom`), 좁은 화면에서 표 핵심 열이 사라지지 않게 전환, 한국어 `word-break: keep-all`, 길어질 수 있는 글자 칸(이름·제목·주소)은 `min-width: 0` + `overflow-wrap: anywhere`, 그 옆의 버튼·가격은 `flex: none`(없으면 띄어쓰기 없는 긴 이름이 닫기 버튼을 화면 밖으로 밀거나 가격이 꺾인다).
 - **모션:** `transform`·`opacity`만 애니메이션(높이는 `grid-template-rows: 0fr → 1fr`, 위치는 FLIP), `transition: all`과 장식용 무한 반복 금지, 새로 쓴 CSS마다 `@media (prefers-reduced-motion: reduce)` 포함.
 
 ## 끝내기 전에
