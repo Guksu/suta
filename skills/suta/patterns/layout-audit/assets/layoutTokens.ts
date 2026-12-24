@@ -33,7 +33,7 @@ export const LEADING = { tight: 1.3, body: 1.45 } as const
 /** 굵기 다섯 단계 — 앱·업무 화면은 400·500·600 세 단계만 쓴다. 700·800은 랜딩·매체의 큰 제목 */
 export const WEIGHT = { regular: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800 } as const
 
-/** 모서리 반경(px) — 역할로 고르고, 이 다섯 값과 완전 둥근 것(full)만 쓴다. tag는 사진·꼬리표·웹 버튼, control은 입력칸·작은 버튼, card는 큰 주 버튼·회색 상자, surface는 떠 있는 카드, 시트에 sheet */
+/** 모서리 반경(px) — 역할로 고르고, 이 다섯 값과 완전 둥근 것(full)만 쓴다. tag는 사진·꼬리표·웹 버튼, control은 입력칸·작은 버튼, card는 큰 주 버튼·회색 상자·넓은 화면의 카드, surface는 채운 덩어리·랜딩 그림, 시트에 sheet */
 export const RADIUS = { tag: 6, control: 8, card: 12, surface: 16, sheet: 24, full: 999 } as const
 
 /** 이미지 비율 — 사이트 전체에서 2~3개만 */

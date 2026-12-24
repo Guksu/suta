@@ -135,8 +135,11 @@ describe('Modal — 닫히는 동안 들어오는 조작', () => {
     const at = { clientX: 200, clientY: 300 }
     fireEvent.click(screen.getByText('여닫기'))
     fireEvent.click(screen.getByText('돌아가기'), { ...at, detail: 1 })
-    fireEvent.click(screen.getByText('뒤 버튼'), { ...at, detail: 2 }) // 창이 닫혀 같은 자리의 두 번째 누름이 여기로 온다
+    // 창이 닫혀 같은 자리의 두 번째 누름이 여기로 온다. 새 누름은 늘 pointerdown으로 시작한다
+    screen.getByText('뒤 버튼').dispatchEvent(new MouseEvent('pointerdown', { ...at, bubbles: true, cancelable: true }))
+    fireEvent.click(screen.getByText('뒤 버튼'), { ...at, detail: 2 })
     expect(behind).not.toHaveBeenCalled()
+    screen.getByText('뒤 버튼').dispatchEvent(new MouseEvent('pointerdown', { clientX: 600, clientY: 80, bubbles: true, cancelable: true }))
     fireEvent.click(screen.getByText('뒤 버튼'), { clientX: 600, clientY: 80, detail: 1 }) // 닫히는 동안이라도 다른 자리는 새 누름이다
     expect(behind).toHaveBeenCalledTimes(1)
   })

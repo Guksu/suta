@@ -28,6 +28,11 @@ describe('MembersScreen — 직원 계정', () => {
     expect(within(rowOf('mikyung.yoon@example.com')).queryByText('초대됨')).toBeNull()
   })
 
+  it('이름과 "나" 표시는 두 낱말로 읽힌다', () => {
+    render(<MembersScreen />)
+    expect(within(rowOf('mikyung.yoon@example.com')).getAllByRole('cell')[0].textContent).toBe('윤미경 나')
+  })
+
   it('내 역할은 바꿀 수 없는 글자, 다른 사람의 역할은 메뉴로 바뀐다', () => {
     render(<MembersScreen />)
     expect(within(rowOf('mikyung.yoon@example.com')).queryByRole('button', { name: /역할/ })).toBeNull()

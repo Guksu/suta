@@ -80,6 +80,57 @@ describe('createModalPress — 두 번째 누름', () => {
     expect(got).toEqual(['click'])
   })
 
+  it('0.5초 안에 누르기 시작했으면 뗀 것이 그 뒤여도 끝까지 삼킨다 — 뒤 버튼이 click만 받지 않게', () => {
+    const { ok, behind, got, press } = setup()
+    press({ target: ok, x: 200, y: 300 })
+    const at = { bubbles: true, cancelable: true, clientX: 200, clientY: 300 }
+    vi.advanceTimersByTime(420)
+    behind.dispatchEvent(new MouseEvent('pointerdown', at))
+    behind.dispatchEvent(new MouseEvent('mousedown', { ...at, detail: 2 }))
+    vi.advanceTimersByTime(100)
+    behind.dispatchEvent(new MouseEvent('click', { ...at, detail: 2 }))
+    behind.dispatchEvent(new MouseEvent('dblclick', { ...at, detail: 2 }))
+    expect(got).toEqual([])
+    vi.advanceTimersByTime(0)
+    expect(vi.getTimerCount()).toBe(0)
+    press({ target: behind, x: 200, y: 300 })
+    expect(got).toEqual(['pointerdown', 'mousedown', 'click'])
+  })
+
+  it('삼킨 누름이 click 없이 끝났으면(길게 누르기·스크롤) 0.5초 뒤의 새 누름은 받는다', () => {
+    const { ok, behind, got, press } = setup()
+    press({ target: ok, x: 200, y: 300 })
+    vi.advanceTimersByTime(300)
+    behind.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 200, clientY: 300 }))
+    vi.advanceTimersByTime(400)
+    press({ target: behind, x: 200, y: 300 })
+    expect(got).toEqual(['pointerdown', 'mousedown', 'click'])
+  })
+
+  it('라벨을 눌러 닫으면 브라우저가 안쪽 입력에 이어 보내는 click은 받는다 — 두 번째 누름이 아니라 첫 누름의 일이다', () => {
+    const { dialog, press } = setup()
+    const label = document.createElement('label')
+    label.innerHTML = '<input type="radio" />낮은 가격순'
+    label.addEventListener('click', () => dialog.removeAttribute('open'))
+    dialog.append(label)
+    const radio = label.querySelector('input')!
+    const changed = vi.fn()
+    radio.addEventListener('change', changed)
+    // 실제 브라우저의 이어진 click은 같은 자리·detail 1로 온다. jsdom은 0으로 보내므로 직접 보낸다
+    label.addEventListener('click', (event) => event.target === label && event.preventDefault())
+    press({ target: label, x: 200, y: 300 })
+    radio.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 200, clientY: 300, detail: 1 }))
+    expect(radio.checked).toBe(true)
+    expect(changed).toHaveBeenCalledTimes(1)
+  })
+
+  it('자리를 모르는 누름(좌표가 0,0 — user-event 같은 테스트 도구)은 두 번째 누름으로 치지 않는다', () => {
+    const { ok, behind, got, press } = setup()
+    press({ target: ok, x: 0, y: 0 })
+    press({ target: behind, x: 0, y: 0 })
+    expect(got).toEqual(['pointerdown', 'mousedown', 'click'])
+  })
+
   it('창이 문서에서 빠져도(조건부로 그리기·행 삭제) 삼키고, 0.5초 뒤에는 남기는 것이 없다', () => {
     const { ok, behind, dialog, dispose, got, press } = setup()
     ok.addEventListener('click', () => {
@@ -110,6 +161,15 @@ describe('createModalPress — 바깥 누름으로 닫기', () => {
     expect(onBackdrop).toHaveBeenCalledTimes(1)
   })
 
+  it('창 자신의 안쪽 여백이나 테두리를 누른 것은 바깥 누름이 아니다 — 여백을 dialog에 준 창에서도', () => {
+    const { dialog, onBackdrop, press } = setup()
+    dialog.getBoundingClientRect = () => new DOMRect(100, 100, 400, 300)
+    press({ target: dialog, x: 110, y: 200 })
+    expect(onBackdrop).not.toHaveBeenCalled()
+    press({ target: dialog, x: 90, y: 200 })
+    expect(onBackdrop).toHaveBeenCalledTimes(1)
+  })
+
   it('안에서 누르기 시작해 밖에서 떼면 닫지 않는다 — 글자를 끌어 고르다 입력을 잃지 않게', () => {
     const { dialog, onBackdrop } = setup()
     document.getElementById('field')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
@@ -128,5 +188,72 @@ describe('createModalPress — 바깥 누름으로 닫기', () => {
     dispose()
     press({ target: dialog, x: 20, y: 20 })
     expect(onBackdrop).not.toHaveBeenCalled()
+  })
+})
+
+describe('createModalPress — 창을 닫은 키', () => {
+  /** 한 번 누를 때 브라우저가 보내는 키 이벤트 — keydown이 막히면 keypress는 오지 않는다. 뒤이은 기본 동작이 남아 있는지 돌려준다 */
+  const pressKey = ({ from, to, key, repeat = false }: { from: Element; to: () => Element; key: string; repeat?: boolean }) => {
+    const at = { bubbles: true, cancelable: true, key, repeat }
+    if (!from.dispatchEvent(new KeyboardEvent('keydown', at))) return false
+    return key === 'Escape' || to().dispatchEvent(new KeyboardEvent('keypress', at))
+  }
+  const closeOn = ({ key, stop = false }: { key: string; stop?: boolean }) => {
+    const all = setup()
+    const field = document.getElementById('field')!
+    field.addEventListener('keydown', (event) => {
+      if ((event as KeyboardEvent).key !== key) return
+      if (stop) event.stopPropagation()
+      all.dialog.removeAttribute('open')
+    })
+    return { ...all, field }
+  }
+
+  it('입력칸의 Enter로 저장하고 닫으면, 같은 Enter가 포커스를 돌려받은 여는 버튼을 누르지 않는다', () => {
+    const { field, behind } = closeOn({ key: 'Enter' })
+    expect(pressKey({ from: field, to: () => behind, key: 'Enter' })).toBe(false)
+  })
+
+  it('프로젝트가 keydown의 전파를 멈춰도 같다', () => {
+    const { field, behind } = closeOn({ key: 'Enter', stop: true })
+    expect(pressKey({ from: field, to: () => behind, key: 'Enter' })).toBe(false)
+  })
+
+  it('안쪽 창을 닫은 Esc가 바깥 창까지 닫지 않는다', () => {
+    const { field, dialog } = closeOn({ key: 'Escape' })
+    expect(pressKey({ from: field, to: () => dialog, key: 'Escape' })).toBe(false)
+  })
+
+  it('누른 채로 있어도(자동 반복) 막고, 떼었다 새로 누르면 받는다', () => {
+    const { field, behind } = closeOn({ key: 'Enter' })
+    pressKey({ from: field, to: () => behind, key: 'Enter' })
+    expect(pressKey({ from: behind, to: () => behind, key: 'Enter', repeat: true })).toBe(false)
+    expect(pressKey({ from: behind, to: () => behind, key: 'Enter' })).toBe(true)
+  })
+
+  it('창이 열려 있는 동안의 키와, 창이 닫혀 있을 때의 키는 막지 않는다', () => {
+    const { field, behind, dialog } = closeOn({ key: 'Enter' })
+    expect(pressKey({ from: field, to: () => field, key: 'a' })).toBe(true)
+    dialog.removeAttribute('open')
+    expect(pressKey({ from: behind, to: () => behind, key: 'Enter' })).toBe(true)
+  })
+
+  it('닫으면서 창을 지워도(조건부로 그리기) 막고, 그 뒤에는 남기는 것이 없다', () => {
+    vi.useFakeTimers()
+    const { behind, dialog, dispose } = setup()
+    const field = document.getElementById('field')!
+    field.addEventListener('keydown', () => {
+      dialog.remove()
+      dispose()
+    })
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape' })
+    // 떼어 낸 요소에서도 브라우저는 처음 정한 길(window까지)로 이벤트를 보낸다
+    expect(field.dispatchEvent(event)).toBe(false)
+    vi.runAllTimers()
+    const remove = vi.spyOn(Event.prototype, 'preventDefault')
+    pressKey({ from: behind, to: () => behind, key: 'Enter' })
+    expect(remove).not.toHaveBeenCalled()
+    remove.mockRestore()
+    vi.useRealTimers()
   })
 })

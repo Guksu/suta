@@ -85,7 +85,7 @@ const HEAVY_MIN = 2
 /** 700이 없어도 이만큼이 600 이상이면 모두 굵은 화면이다 */
 const FLAT_BOLD_SHARE = 0.75
 const RADIUS_VARIETY = 4
-/** 반경 토큰 — 이 값만 쓰면 다섯 종이어도 역할로 고른 것이다(사진·꼬리표 6, 입력칸·버튼 8, 하단 큰 주 버튼·회색 상자 12, 띄운 카드 16, 시트 24) */
+/** 반경 토큰 — 이 값만 쓰면 다섯 종이어도 역할로 고른 것이다(사진·꼬리표 6, 입력칸·버튼 8, 하단 큰 주 버튼·회색 상자·넓은 화면의 카드 12, 채운 덩어리·랜딩 그림 16, 시트 24) */
 const RADIUS_SCALE: number[] = Object.values(RADIUS).filter((px) => px < 999)
 /** 이 높이 이하는 글자 한 마디를 담은 표시(개수 배지·꼬리표·순위 칩)다 — 카드가 아니다. 앱 화면의 상태 칩이 28 이하다 */
 const SMALL_MARK_PX = 28
@@ -1375,7 +1375,7 @@ const summarizeTally = ({ tally, push }: { tally: Tally; push: Push }) => {
   if (tally.radii.size >= RADIUS_VARIETY && offRadii.length > 0) {
     const nearestRadius = (px: number) => RADIUS_SCALE.reduce((best, step) => (Math.abs(step - px) < Math.abs(best - px) ? step : best))
     const examples = offRadii.slice(0, 3).map((px) => `${formatPx(px)} → ${formatPx(nearestRadius(px))}`)
-    push({ line: firstLine(tally.radii), lines: linesOf(tally.radii), rule: 'radius-variety', severity: 'warn', message: `모서리 반경 ${tally.radii.size}종(${list(tally.radii)}) — 토큰 밖 ${offRadii.map(formatPx).join('·')}이 섞여 같은 역할이 화면마다 달라 보인다`, fix: `반경 토큰(${RADIUS_SCALE.join('·')}px) + 완전 둥근 것에서 역할로 고른다 — ${examples.join(', ')}. 사진·꼬리표·상태 칩 6, 입력칸·버튼 8, 하단 큰 주 버튼·회색 상자 12, 띄운 카드 16, 시트 24 (P10)` })
+    push({ line: firstLine(tally.radii), lines: linesOf(tally.radii), rule: 'radius-variety', severity: 'warn', message: `모서리 반경 ${tally.radii.size}종(${list(tally.radii)}) — 토큰 밖 ${offRadii.map(formatPx).join('·')}이 섞여 같은 역할이 화면마다 달라 보인다`, fix: `반경 토큰(${RADIUS_SCALE.join('·')}px) + 완전 둥근 것에서 역할로 고른다 — ${examples.join(', ')}. 사진·꼬리표·상태 칩 6, 입력칸·버튼 8, 하단 큰 주 버튼·회색 상자·넓은 화면의 카드 12, 채운 덩어리·랜딩 그림 16, 시트 24 (P10)` })
   }
   if (tally.offScale.length > 0) {
     const sorted = [...tally.offScale].sort((a, b) => a.line - b.line)
@@ -1388,7 +1388,7 @@ const summarizeTally = ({ tally, push }: { tally: Tally; push: Push }) => {
     push({ line: lines[0], lines, rule: 'tinted-surface', severity: 'warn', message: `옅은 색 면 ${lines.length}곳(${lines.slice(0, 8).join('·')}줄) — 연노랑·살구·연파랑 같은 바탕은 잘 만든 앱 화면의 87%에 없다`, fix: '면은 흰 면과 옅은 회색(--color-canvas)으로 나누고, 상태는 글자·아이콘 색으로. 옅은 색 바탕은 선택 상태 하나에 강조색으로만 (tone.md)' })
   }
   if (tally.hues.size >= HUE_LIMIT) {
-    push({ line: firstLine(tally.hues), lines: linesOf(tally.hues), rule: 'hue-count', severity: 'warn', message: `유채색 계열 ${tally.hues.size}종(${list(tally.hues)}) — 잘 만든 서비스의 81%는 UI에 체계 색을 2종 이하로 쓴다`, fix: '무채색 + 강조색 하나(브랜드색) + 오류 빨강. 성공·주의·정보는 글자와 아이콘 모양으로 구분한다. 시세의 상승·하락 색은 --color-rise·--color-fall, 메달·코인 같은 보상 그림의 색은 --color-reward, 지출 분류처럼 몫을 보이는 그림의 색은 --chart-1~7 변수로 두면 따로 센다(분류 색을 글자·버튼에 쓰면 센다) (tone.md)' })
+    push({ line: firstLine(tally.hues), lines: linesOf(tally.hues), rule: 'hue-count', severity: 'warn', message: `유채색 계열 ${tally.hues.size}종(${list(tally.hues)}) — 잘 만든 서비스의 81%는 UI에 체계 색을 2종 이하로 쓴다`, fix: '무채색 + 강조색 하나(브랜드색) + 오류 빨강. 완료·주의·안내 색은 예외 상태에만 쓰고 --color-success·--color-warning·--color-info 변수로 두면 따로 센다. 시세의 상승·하락 색은 --color-rise·--color-fall, 메달·코인 같은 보상 그림의 색은 --color-reward, 지출 분류처럼 몫을 보이는 그림의 색은 --chart-1~7 변수로 두면 따로 센다(분류 색을 글자·버튼에 쓰면 센다) (tone.md)' })
   }
   if (tally.emoji.size > 0) {
     const lines = linesOf(tally.emoji)
@@ -2249,7 +2249,7 @@ const filledStatusFinding = (line: number): Omit<Finding, 'file'> => ({
   rule: 'filled-status',
   severity: 'warn',
   message: '상태·등급 같은 데이터 값을 강조색이나 거의 검정으로 채우고 흰 글자를 얹었다 — 주 버튼과 같은 무게라 행동과 값이 구별되지 않고, 화면에서 가장 무거운 요소가 상태가 된다',
-  fix: '강조색 채움은 주 행동 버튼·고른 것(칩·탭·날짜·켜진 스위치)·순위·개수 표식에만. 상태·등급은 글자(굵기)·옅은 회색 칩·윤곽선으로, 행 안의 상태 선택은 윤곽선 꼴로. 관리 표·긴 목록은 정상 값은 글자, 손봐야 할 예외(연체·휴면·실패)만 칩이나 빨강 글자 (screen-kit .kit-state·.kit-status)',
+  fix: '강조색 채움은 주 행동 버튼·고른 것(칩·날짜·켜진 스위치)·순위·개수 표식에만. 상태·등급은 글자(굵기)·옅은 회색 칩·윤곽선으로, 행 안의 상태 선택은 윤곽선 꼴로. 관리 표·긴 목록은 정상 값은 글자, 손봐야 할 예외(연체·휴면·실패)만 칩이나 빨강 글자 (screen-kit .kit-state·.kit-status)',
 })
 
 const auditFilledStatus = ({ facts, push }: { facts: BlockFacts[]; push: Push }) => {

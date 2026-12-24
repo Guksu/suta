@@ -1,6 +1,6 @@
 ---
 name: quantity-stepper
-description: 수량 조절 스테퍼(quantity stepper, − / + 버튼) 컴포넌트를 구현한다 — 꾹 누르고 있으면 점점 빨리 올라가고, 숫자를 직접 입력할 수 있으며, 1에서 −를 누르면 삭제로 이어진다. "수량 늘리고 줄이는 버튼, 플러스 마이너스로 개수 바꾸기, 장바구니 수량, 수량 버튼" 요청에 쓴다. 기존 적용분의 최대·최소 제한과 길게 누를 때 속도 수정에도 쓴다.
+description: 수량 조절 스테퍼(quantity stepper, − / + 버튼) 컴포넌트를 구현한다 — 꾹 누르고 있으면 점점 빨리 올라가고, 숫자를 직접 입력할 수 있으며, 1에서 −를 삭제로 잇는 것도 고를 수 있다. "수량 늘리고 줄이는 버튼, 플러스 마이너스로 개수 바꾸기, 장바구니 수량, 수량 버튼" 요청에 쓴다. 기존 적용분의 최대·최소 제한과 길게 누를 때 속도 수정에도 쓴다.
 ---
 
 # quantity-stepper — 수량 스테퍼
@@ -33,12 +33,13 @@ const CartRow = ({ item }: { item: CartItem }) => (
       min={1}
       max={20}
       label={`${item.name} 수량`}
-      // 수량 1에서 −를 누르면 빼기 대신 삭제 — 배달앱에서 익숙한 동작이다
-      onBelowMin={() => removeFromCart(item.id)}
     />
+    <button type="button" aria-label={`${item.name} 빼기`} onClick={() => removeFromCart(item.id)}>×</button>
   </div>
 )
 ```
+
+지우는 길은 하나만 둔다. 행에 × 같은 지우는 버튼이 있으면(`screen-kit` 장바구니) 위처럼 `onBelowMin`을 주지 않는다 — 1에서 −는 흐려지고 멈춘다. 지우는 버튼을 따로 둘 자리가 없는 행에서만 `onBelowMin={() => removeFromCart(item.id)}`를 준다. 그때 1의 −는 휴지통이 된다.
 
 `label`은 그룹과 버튼의 접근성 이름이 된다 — 목록에 스테퍼가 여러 개면 "수량 늘리기" 버튼이 전부 같은 이름으로 읽히므로 **항목 이름을 넣는다**.
 
@@ -94,7 +95,7 @@ button.addEventListener('pointercancel', held.stop)
 
 - `patterns/toast-stack` — 수량 1에서 −로 항목을 지운 뒤. "장바구니에서 뺐어요" 토스트를 띄운다. 실수로 지운 경우를 위해 되돌리는 길(토스트 옆 버튼이나 목록의 "다시 담기")을 프로젝트가 둔다.
 - `patterns/count-up` — 수량에 따라 합계 금액이 바뀔 때. 금액이 굴러가며 바뀌면 무엇이 달라졌는지 보인다.
-- `patterns/swipe-to-delete` — 장바구니 행을 밀어서 지우는 길을 함께 둘 때. 스테퍼의 삭제(`onBelowMin`)와 같은 삭제 함수를 부른다.
+- `patterns/swipe-to-delete` — 장바구니 행을 밀어서 지우는 길을 함께 둘 때. 행의 지우는 버튼(또는 `onBelowMin`)과 같은 삭제 함수를 부른다.
 - `patterns/loading-button` — 수량을 서버에 저장하는 동안 주문 버튼을 잠글 때. 스테퍼는 `disabled`로 잠그면 누르고 있던 반복도 멈춘다.
 
 ## 주의사항

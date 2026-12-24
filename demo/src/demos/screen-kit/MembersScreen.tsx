@@ -137,9 +137,18 @@ export const MembersScreen = () => {
       <tr key={member.id} data-member={member.id}>
         <td className="kit-table-name">
           {member.name ? <span className="kit-desk-name">{member.name[lang]}</span> : <span className="kit-desk-pending">{t.pending}</span>}
-          {me && <span className="kit-desk-you">{t.you}</span>}
+          {me && (
+            <>
+              {' '}
+              <span className="kit-desk-you">{t.you}</span>
+            </>
+          )}
         </td>
-        <td>{member.email}</td>
+        <td>
+          {/* 좁은 폭에서는 @ 앞에서 먼저 꺾인다 */}
+          {member.email.split('@')[0]}
+          <wbr />@{member.email.split('@')[1]}
+        </td>
         <td>
           {me ? (
             <span className="kit-desk-cell-text">{t.roles[member.role]}</span>

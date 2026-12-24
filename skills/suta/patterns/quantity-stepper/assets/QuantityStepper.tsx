@@ -207,8 +207,8 @@ export const QuantityStepper = ({
       valueRef.current = next
       onChange(next)
     }
-    // 친 값이 범위·눈금에 맞춰 바뀌었으면 바뀐 값을 알린다(999 → 20). 친 그대로면 다시 읽지 않는다
-    if (next !== parsed) setSpoken(String(next))
+    // 친 값이 범위·눈금에 맞춰 바뀌었으면 바뀐 값을 알린다(999 → 20). 친 그대로면 다시 읽지 않고, 앞서 알린 옛 값만 비운다
+    setSpoken(next !== parsed ? String(next) : '')
   }
 
   const bumpByKey = (delta: number) => {

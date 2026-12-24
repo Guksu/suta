@@ -159,8 +159,10 @@ describe('Modal — 네이티브 dialog 기반 열림·닫힘·Esc·백드롭', 
     expect(history.length).toBe(before + 1)
 
     await act(async () => {
+      // 뒤로 가기는 비동기다 — 정한 시간이 아니라 실제로 일어난 때를 기다린다
+      const popped = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }))
       history.back()
-      await new Promise((resolve) => setTimeout(resolve, 20))
+      await popped
     })
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(dialogEl()).not.toHaveAttribute('open')

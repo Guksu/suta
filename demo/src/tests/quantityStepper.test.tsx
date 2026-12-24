@@ -269,6 +269,16 @@ describe('QuantityStepper — 수량 조절과 경계', () => {
     expect(screen.getByRole('status')).toHaveTextContent('20')
   })
 
+  it('범위 안의 값을 직접 치면 앞서 알린 값이 남지 않는다 — 화면 낭독기로 훑을 때 옛 값이 읽히지 않게', () => {
+    render(<Harness initial={1} min={1} max={20} />)
+    fireEvent.click(screen.getByRole('button', { name: '멸치국수 수량 늘리기' }))
+    expect(screen.getByRole('status')).toHaveTextContent('2')
+    fireEvent.change(field(), { target: { value: '7' } })
+    fireEvent.blur(field())
+    expect(screen.getByRole('status')).toHaveTextContent('')
+    expect(screen.getByRole('status').textContent).toBe('')
+  })
+
   it('Enter를 누르고 있어 반복되는 입력은 삭제로 넘어가지 않는다 — 삭제는 새로 누른 한 번만 받는다', () => {
     render(<Harness initial={1} min={1} onBelowMin={() => {}} />)
     const remove = screen.getByRole('button', { name: '멸치국수 수량 삭제' })

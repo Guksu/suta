@@ -256,7 +256,7 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 `screen-kit.css` + `screen-kit-app.css`(머리·흰 구역·구역 머리) + `screen-kit-dashboard.css`(막대 줄) + `screen-kit-learn.css`. 숫자는 `learnProgress.ts`가 한 값에서 센다 — 링 `goalProgress`·`ringStroke`, 칸 막대 `lessonSegments`, 요일 `weekRow`, 연속 일수 `streakOf`, % `percentOf`, 레슨 상태 `curriculum`, 목표선 `goalLineShare`. 이어서 하기 카드는 화면에 하나(강조색 채움 — 주 행동 버튼의 확장)다. 머리·오늘 목표(`.kit-learn-today`)·이어서 하기(`.kit-learn-lead`)는 이어진 한 흰 구역이다 — 카드만 회색 바탕 위에 띄우지 않는다. 표지는 받은 것만 둔다.
 
 ```html
-<main class="kit-screen kit-app kit-canvas" data-suta-tone="clean-product">
+<main class="kit-screen kit-app kit-canvas" data-suta-tone="editorial-calm">
   <div class="kit-learn">
     <header class="kit-appbar">
       <h1 class="kit-appbar-title">오늘의 수업</h1>
