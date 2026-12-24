@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { createHoldRepeat } from './createHoldRepeat'
 import './quantity-stepper.css'
 
@@ -31,6 +31,13 @@ const DEFAULT_BUTTON_LABELS: StepperButtonLabels = {
   remove: (label) => `${label} 삭제`,
   increase: (label) => `${label} 늘리기`,
 }
+
+/** −·+·휴지통이 같은 크기·같은 굵기의 선 아이콘이다 — 휴지통으로 바뀌는 순간 굵기가 튀지 않게. 이름은 버튼의 aria-label이 말한다 */
+const StepIcon = ({ children }: { children: ReactNode }) => (
+  <svg className="qty-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    {children}
+  </svg>
+)
 
 // 포인터로 누른 뒤 따라오는 click을 알아보는 시간(ms). 터치의 click은 pointerup 뒤 수십 ms 안에 온다
 const CLICK_AFTER_POINTER_MS = 700
@@ -234,15 +241,17 @@ export const QuantityStepper = ({
       <button {...buttonProps(-step)} aria-label={deleteAtMin ? buttonLabels.remove(label) : buttonLabels.decrease(label)}>
         {deleteAtMin ? (
           // 삭제는 휴지통 선 아이콘(layout-principles 아이콘 한 벌의 trash와 같은 Lucide 경로) — 이모지는 기기마다 모양·색이 달라 버튼 한 벌이 어긋난다
-          <svg className="qty-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+          <StepIcon>
             <path d="M3 6h18" />
             <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
             <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
             <line x1="10" x2="10" y1="11" y2="17" />
             <line x1="14" x2="14" y1="11" y2="17" />
-          </svg>
+          </StepIcon>
         ) : (
-          '−'
+          <StepIcon>
+            <path d="M5 12h14" />
+          </StepIcon>
         )}
       </button>
 
@@ -276,7 +285,10 @@ export const QuantityStepper = ({
       />
 
       <button {...buttonProps(step)} aria-label={buttonLabels.increase(label)}>
-        +
+        <StepIcon>
+          <path d="M5 12h14" />
+          <path d="M12 5v14" />
+        </StepIcon>
       </button>
 
       {/* 버튼·방향키로 바꾼 값을 화면 낭독기에 알린다 — 보이지 않는다 */}

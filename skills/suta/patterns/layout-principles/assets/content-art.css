@@ -253,7 +253,7 @@
   background: var(--art-c);
   color: var(--art-d);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: var(--weight-semibold, 600);
   line-height: 1;
 }
 .art--mark svg {

@@ -96,9 +96,9 @@ const ReserveForm = () => {
 | 대상 | 방법 |
 |------|------|
 | 떠오름 속도 | `--field-duration` (기본 150ms — 타이핑 시작을 방해하지 않게 짧게) |
-| 포커스 색 | `--field-accent` (기본 #1c1c1c — 라벨·테두리·포커스 링이 함께 물든다) |
-| 테두리·라벨 색 | `--field-border`(#d4d4d4)·`--field-label-color`(색 토큰 `--color-text-tertiary`, 없으면 #686868 — 흰 면에서 4.5:1 이상이다. 도움말 글자도 이 색이다) |
-| 오류 색 | `--field-error` (기본은 `--color-danger` 토큰, 없으면 #c8341f — 테두리·라벨·오류 문구·포커스 링이 함께 물든다) |
+| 포커스 색 | `--field-accent` (강조색 토큰 `--color-accent`, 없으면 #181818 — 라벨·테두리·포커스 링이 함께 물든다) |
+| 테두리·라벨 색 | `--field-border`(`--color-line-strong`, 없으면 #858585)·`--field-label-color`(색 토큰 `--color-text-tertiary`, 없으면 #6a6a6a — 흰 면에서 4.5:1 이상이다. 도움말 글자도 이 색이다) |
+| 오류 색 | `--field-error` (기본은 `--color-danger` 토큰, 없으면 #cf2626 — 테두리·라벨·오류 문구·포커스 링이 함께 물든다) |
 
 ## 함께 쓰는 패턴
 

@@ -7,11 +7,11 @@ import './bottom-nav-demo.css'
 
 // 언어와 무관한 데이터(경로·아이콘·가격)는 밖에, 화면에 보이거나 읽히는 문구는 COPY 두 벌에 둔다
 const TAB_ICONS = [
-  { href: '/', key: 'home', icon: <Icon name="home" />, currentIcon: <Icon name="home" filled /> },
+  { href: '/', key: 'home', icon: <Icon name="home" /> },
   { href: '/category', key: 'category', icon: <Icon name="category" /> },
   { href: '/search', key: 'search', icon: <Icon name="search" /> },
-  { href: '/wish', key: 'wish', icon: <Icon name="heart" />, currentIcon: <Icon name="heart" filled /> },
-  { href: '/my', key: 'my', icon: <Icon name="user" />, currentIcon: <Icon name="user" filled /> },
+  { href: '/wish', key: 'wish', icon: <Icon name="heart" /> },
+  { href: '/my', key: 'my', icon: <Icon name="user" /> },
 ] as const
 const TAB_PATHS = TAB_ICONS.map((tab) => tab.href)
 

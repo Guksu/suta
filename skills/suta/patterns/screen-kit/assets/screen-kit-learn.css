@@ -1,12 +1,38 @@
 /* screen-kit — 학습 홈·코스 상세 부품: 연속 기록 표식(L1)·오늘 목표 링(L2)·이어서 하기 카드와 칸 막대(L3)·요일 줄(L4)·
  * 강의 진도 행(L5)·단원 묶음과 레슨 행(L6)·복습 묶음(L7)·주간 막대의 목표선·넓은 화면 두 열 판.
- * screen-kit.css(바탕)·screen-kit-app.css(앱 머리·흰 카드·구역 머리)와 함께 쓴다. 주간 막대는 screen-kit-dashboard.css의 .kit-chart다.
+ * screen-kit.css(바탕)·screen-kit-app.css(앱 머리·흰 구역·구역 머리)와 함께 쓴다. 주간 막대는 screen-kit-dashboard.css의 .kit-chart다.
  *
- * 왜 이 꼴인가: 커머스 밖 진단(2026-12-01)에서 suta 0.26의 학습 홈은 이어서 하기를 회색 면에 두고, 연속 기록을 노란 원판 행으로 풀어 쓰고,
- * 복습 단어를 표 행 다섯 줄로 펼쳐 평평했다. 기준 판(suta 없이)은 이어서 하기를 브랜드색으로 채우고 연속 기록을 머리의 작은 표식으로
- * 올렸는데, 실제 학습 앱 셋(앱 마켓 스크린샷)도 같은 꼴이었다. 그 꼴로 그린 초안을 사용자가 승인했다(2026-12-02):
+ * 화면 하나를 조립하는 최소 마크업 — 학습 홈(탭의 첫 화면). 아이콘 자리 (flame 20)은 layout-principles icons.ts의 선 아이콘이다:
+ *   <main data-suta-tone="editorial-calm" class="kit-screen kit-app kit-canvas"><div class="kit-learn">
+ *     <header class="kit-appbar"><h1 class="kit-appbar-title">오늘의 수업</h1>
+ *       <button class="kit-learn-streak">(flame 20, 채움)<span class="kit-sr">연속 학습 23일, 이번 주 보기</span><span class="kit-learn-streak-days" aria-hidden="true">23</span><span class="kit-learn-streak-unit" aria-hidden="true">일</span></button></header>
+ *     <div class="kit-learn-board">
+ *       <div class="kit-learn-main">
+ *         <div class="kit-learn-lead" data-order="2"><section class="kit-learn-continue" aria-label="이어서 하기">
+ *           <div class="kit-learn-continue-top"><div class="kit-learn-continue-text"><p class="kit-learn-kicker">기초 코스 · 2단원 육수 내기</p><h2 class="kit-learn-lesson-title">레슨 3 · 멸치 손질하고 볶기</h2></div></div>
+ *           <div class="kit-learn-continue-row"><div><div class="kit-learn-segments" role="img" aria-label="레슨 5개 중 2개 끝냄"><span class="kit-learn-segment" data-state="done"></span>…</div>
+ *             <p class="kit-learn-continue-meta"><b>레슨 3/5</b> · 약 8분</p></div><button class="kit-button kit-learn-go">(play 18) 이어서 하기</button></div></section></div>
+ *         <section class="kit-card" data-order="4"><div class="kit-block-head"><h2 class="kit-block-title">내 코스</h2></div><ul class="kit-learn-courses">…</ul></section>
+ *       </div>
+ *       <div class="kit-learn-side">
+ *         <div data-order="1"><section class="kit-card kit-learn-today" aria-label="오늘 목표"><div class="kit-learn-goal">(링 .kit-learn-ring)<div class="kit-learn-goal-text"><p class="kit-learn-goal-title">8분 더 하면 오늘 목표 달성</p><p class="kit-learn-goal-sub">오늘 <b>밤 12시</b>까지</p></div></div></section></div>
+ *         <section class="kit-card" data-order="3"><div class="kit-block-head"><h2 class="kit-block-title">연속 23일째</h2></div><ol class="kit-learn-week">…</ol></section>
+ *       </div></div></div></main>
+ * 코스 상세(하위 화면) — 큰 제목은 코스 이름 자체라 본문에 두고, 상단 바에는 제목을 넣지 않는다(같은 말을 두 번 쓰지 않는다):
+ *   <main data-suta-tone="editorial-calm" class="kit-screen kit-app"><div class="kit-column">
+ *     <nav class="kit-topbar" aria-label="코스"><a class="kit-icon-button" href=".." aria-label="뒤로">(chevron-left 24)</a></nav>
+ *     <header class="kit-head"><h1 class="kit-head-title">기초 코스</h1><p class="kit-head-sub">단원 3개 · 레슨 13개 · 1시간 50분</p></header>
+ *     <div class="kit-learn-head-progress"><div class="kit-learn-progress"><b class="kit-learn-progress-value">46%</b><span class="kit-learn-bar" style="--kit-learn-value: 0.46" aria-hidden="true"></span></div><p class="kit-learn-head-note">레슨 13개 중 6개 끝냄</p></div>
+ *     <div class="kit-band"></div>
+ *     <section class="kit-learn-unit"><h2 class="kit-learn-unit-title"><button class="kit-learn-unit-head" aria-expanded="true">…</button></h2><ol class="kit-learn-lessons">…</ol></section>
+ *     <div class="kit-actionbar" data-align="center"><button class="kit-button">레슨 3 이어서 하기</button></div></div></main>
+ *
+ * 왜 이 꼴인가: 이어서 하기를 회색 면에 두고 복습 단어를 표 다섯 줄로 펼친 학습 홈은 평평했다. 실제 학습 앱은 이어서 하기를 색으로 채우고
+ * 연속 기록을 머리의 작은 표식으로 올린다(구조는 사용자 승인 2026-12-02). 굵기와 구역은 실제 앱 화면과 나란히 재서 고쳤다(승인된 초안, 2026-12-24):
+ *   - 굵은 글자는 제목·핵심 숫자·오늘/지금·주 버튼(600)뿐이다. 코스 이름은 500, 레슨 이름·보조 줄은 400. 700·800은 쓰지 않는다.
+ *   - 묶음은 띄운 카드가 아니라 폭 가득한 흰 구역 + 8 띠다. 머리·오늘 목표·이어서 하기는 한 흰 구역(.kit-learn-lead)이다.
  *   - 이어서 하기 카드는 강조색(--color-accent) 단색 또는 연한 틴트 바탕(data-surface="soft", --color-accent-soft)을 쓴다 — 덩어리 전체가 화면의 주 행동이라 주 행동 버튼의 확장이다.
- *     흰 글자·흰 버튼. 화면에 하나만 둔다.
+ *     화면에 하나만 둔다.
  *   - 연속 기록 불꽃은 보상 그림 — 동 채움(--color-reward-bronze) + 같은 계열 잉크 윤곽(--color-reward-bronze-ink, tone.md 2절 예외).
  *   - 오늘 목표 링(하루)과 이어서 하기의 칸 막대(레슨)를 함께 둔다 — 서로 다른 것을 센다.
  *   - 강의 표지는 받은 것만(없으면 자리 없이 글 열이 폭을 다 쓴다). 표지를 그라데이션·도형으로 지어내지 않는다.
@@ -14,7 +40,7 @@
  *
  * 값의 사슬은 바탕 파일과 같다: 공개 변수(--kit-learn-*) → 프로젝트 토큰 → 숫자. */
 
-/* ---------------- L1 머리의 연속 기록 표식 — 불꽃 20 + 숫자 17/800 + "일" 14/600, 누르는 영역 44 ----------------
+/* ---------------- L1 머리의 연속 기록 표식 — 불꽃 20 + 숫자 17/600 + "일" 14/400, 누르는 영역 44 ----------------
  * 앱 머리(.kit-appbar)의 오른쪽 끝. 누르면 달력 시트(출석한 날)를 연다. 이모지 불꽃(🔥)이 아니라 선 아이콘 flame을 채운다.
  * 오른쪽 안쪽 여백은 아이콘 버튼(44)의 글리프 안쪽(10)과 같아 글자 끝이 본문 오른쪽 선에 맞는다 */
 .kit-learn-streak {
@@ -30,7 +56,7 @@
   border: 0;
   border-radius: var(--radius-full, 999px);
   background: none;
-  color: var(--color-text, #1c1c1c);
+  color: var(--color-text, #181818);
   font: inherit;
   line-height: 1;
   /* 보상 그림의 두 톤 — 이름에 flame을 넣어 검사(hue-count)가 UI 색과 따로 센다 */
@@ -49,22 +75,25 @@
 
 .kit-learn-streak-days {
   font-size: var(--text-price, 17px);
-  font-weight: var(--weight-extrabold, 800);
-  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold, 600);
 }
 
 .kit-learn-streak-unit {
   font-size: var(--text-small, 14px);
-  font-weight: var(--weight-semibold, 600);
+}
+
+/* 한국어는 숫자와 단위를 붙여 쓴다("23일") — 간격 4를 거둔다. 영어 "23 days"는 그대로 띄운다 */
+.kit-learn-streak-unit:lang(ko) {
+  margin-inline-start: calc(var(--space-1, 4px) * -1);
 }
 
 .kit-learn-streak:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset-inset, -2px);
 }
 
-/* ---------------- L2 오늘 목표 — 진행 링 96(선 10) + 남은 것 20/800 + 마감 한 줄 ----------------
- * 링 가운데 "12분" 24/800 + "/ 20분" 13/500. 링과 글 사이 16. 링의 채움은 주 글자색(값을 말하는 그림 — 강조색 채움이 아니다) */
+/* ---------------- L2 오늘 목표 — 진행 링 96(선 10) + 남은 것 20/600 + 마감 한 줄 ----------------
+ * 링 가운데 "12분" 24/600 + "/ 20분" 13/400. 링과 글 사이 16. 링의 채움은 주 글자색(값을 말하는 그림 — 강조색 채움이 아니다) */
 .kit-learn-goal {
   display: flex;
   align-items: center;
@@ -87,11 +116,11 @@
 }
 
 .kit-learn-ring-track {
-  stroke: var(--kit-learn-ring-track, var(--color-line, #e6e6e6));
+  stroke: var(--kit-learn-ring-track, var(--color-line, #ededed));
 }
 
 .kit-learn-ring-value {
-  stroke: var(--kit-learn-ring-fill, var(--color-accent, #1c1c1c));
+  stroke: var(--kit-learn-ring-fill, var(--color-accent, #181818));
 }
 
 .kit-learn-ring-label {
@@ -105,16 +134,13 @@
 
 .kit-learn-ring-done {
   font-size: var(--text-title, 24px);
-  font-weight: var(--weight-extrabold, 800);
+  font-weight: var(--weight-semibold, 600);
   letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
 }
 
 .kit-learn-ring-goal {
-  font-size: 13px;
-  font-weight: var(--weight-medium, 500);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-secondary, #525252);
+  font-size: var(--text-meta, 13px);
+  color: var(--color-text-secondary, #575757);
 }
 
 .kit-learn-goal-text {
@@ -125,7 +151,7 @@
 .kit-learn-goal-title {
   margin: 0;
   font-size: var(--text-heading, 20px);
-  font-weight: var(--weight-extrabold, 800);
+  font-weight: var(--weight-semibold, 600);
   line-height: var(--leading-tight, 1.3);
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -134,37 +160,47 @@
 .kit-learn-goal-sub {
   margin: var(--space-1, 4px) 0 0;
   font-size: var(--text-small, 14px);
-  font-weight: var(--weight-medium, 500);
-  line-height: var(--leading-body, 1.5);
-  color: var(--color-text-secondary, #525252);
+  line-height: var(--leading-body, 1.45);
+  color: var(--color-text-secondary, #575757);
   text-wrap: balance;
 }
 
-/* 시각만 주 글자색 굵게 */
+/* 시각만 주 글자색 600 */
 .kit-learn-goal-sub b {
-  font-weight: var(--weight-bold, 700);
-  color: var(--color-text, #1c1c1c);
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text, #181818);
+}
+
+/* 머리·오늘 목표와 이어지는 흰 구역 — 이어서 하기 카드를 회색 바탕에 띄우지 않는다. 끝에 8 띠 */
+.kit-learn-lead {
+  margin-block-end: var(--kit-card-gap, var(--band, 8px));
+  padding-block-end: var(--space-6, 24px);
+  background: var(--color-surface, #fff);
+}
+
+/* 오늘 목표 바로 아래가 이어서 하기면 둘은 한 흰 구역이다 — 사이에 띠를 두지 않는다 */
+.kit-learn-board:has(.kit-learn-lead) .kit-learn-today {
+  --kit-card-gap: 0px;
 }
 
 /* ---------------- L3 이어서 하기 카드 — 강조색 채움(주 행동 버튼의 확장), 흰 글자, 흰 버튼 ----------------
- * 화면에 하나. 모서리 16, 안쪽 20. 윗줄 13/600 흰 70% → 레슨 이름 24/800 두 줄까지 → 칸 막대 → 메타 14 → 흰 버튼 52.
- * 받은 표지가 있으면 왼쪽 위 64(모서리 12). 안쪽 버튼은 바탕 파일의 .kit-button을 쓰고 색만 뒤집는다(누름·포커스는 그대로).
- * 받은 브랜드색이 중간 밝기면 흰 70% 글자가 4.5:1에 못 미칠 수 있다 — --kit-learn-continue-sub를 흰색 쪽으로 올린다 */
+ * 화면에 하나. 좁은 화면에서는 흰 구역(.kit-learn-lead) 안에서 본문과 같은 좌우 선에 선다. 모서리 16, 안쪽 20.
+ * 윗줄 13/400 → 레슨 이름 20/600 두 줄까지 → 칸 막대 → 메타 14 → 버튼 48.
+ * 받은 표지가 있으면 왼쪽 위 64(모서리 6). 안쪽 버튼은 바탕 파일의 .kit-button을 쓰고 색만 뒤집는다(누름·포커스는 그대로).
+ * 보조 줄도 흰색 그대로다 — 옅게 하면 맑은 강조색 위에서 4.5:1에 못 미친다(92%에서 4.14:1). 위계는 크기와 굵기로 만든다 */
 .kit-learn-continue {
   --_fg: var(--color-on-accent, #fff);
-  /* 유채 강조색(그린·블루 등)에서도 보조 줄 대비가 4.5:1 이상 유지되도록 92%로 둔다 */
-  --_sub: var(--kit-learn-continue-sub, color-mix(in srgb, var(--color-on-accent, #fff) 92%, transparent));
+  --_sub: var(--kit-learn-continue-sub, var(--color-on-accent, #fff));
   --_todo: color-mix(in srgb, var(--color-on-accent, #fff) 28%, transparent);
-  --kit-button-height: 52px;
-  --kit-button-hover: color-mix(in srgb, var(--color-on-accent, #fff), var(--color-accent, #1c1c1c) var(--hover-mix, 5%));
-  --kit-button-active: color-mix(in srgb, var(--color-on-accent, #fff), var(--color-accent, #1c1c1c) 10%);
+  --kit-button-hover: color-mix(in srgb, var(--color-on-accent, #fff), var(--color-accent, #181818) var(--hover-mix, 5%));
+  --kit-button-active: color-mix(in srgb, var(--color-on-accent, #fff), var(--color-accent, #181818) 10%);
   /* 강조색 면 위에서는 포커스 링이 강조색이면 보이지 않는다 — 면 위 글자색으로 뒤집는다 */
   --focus-ring-color: var(--focus-ring-color-inverse, var(--color-on-accent, #fff));
 
-  margin: 0 var(--kit-card-inline, var(--space-3, 12px)) var(--kit-card-gap, var(--space-3, 12px));
+  margin-inline: var(--kit-inline, var(--page-inline, 16px));
   padding: var(--kit-card-padding, 20px);
-  border-radius: var(--kit-card-radius, var(--radius-surface, 16px));
-  background: var(--color-accent, #1c1c1c);
+  border-radius: var(--kit-card-radius, var(--_card-wide, var(--radius-surface, 16px)));
+  background: var(--color-accent, #181818);
   color: var(--_fg);
 }
 
@@ -184,25 +220,24 @@
   flex: none;
   inline-size: 64px;
   block-size: 64px;
-  border-radius: var(--radius-card, 12px);
+  border-radius: var(--radius-tag, 6px);
   object-fit: cover;
   background-color: color-mix(in srgb, var(--color-on-accent, #fff) 12%, transparent);
 }
 
 .kit-learn-kicker {
   margin: 0;
-  font-size: 13px;
-  font-weight: var(--weight-semibold, 600);
+  font-size: var(--text-meta, 13px);
   line-height: 1.4;
   color: var(--_sub);
 }
 
 .kit-learn-lesson-title {
   margin: var(--space-1, 4px) 0 0;
-  font-size: var(--kit-learn-title-size, var(--text-title, 24px));
-  font-weight: var(--weight-extrabold, 800);
+  font-size: var(--kit-learn-title-size, var(--text-heading, 20px));
+  font-weight: var(--weight-semibold, 600);
   line-height: var(--leading-tight, 1.3);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
@@ -241,22 +276,20 @@
 .kit-learn-continue-meta {
   margin: var(--space-3, 12px) 0 0;
   font-size: var(--text-small, 14px);
-  font-weight: var(--weight-medium, 500);
-  font-variant-numeric: tabular-nums;
   color: var(--_sub);
 }
 
 .kit-learn-continue-meta b {
-  font-weight: var(--weight-bold, 700);
+  font-weight: var(--weight-semibold, 600);
   color: var(--_fg);
 }
 
-/* 흰 버튼 — 글자는 강조색 700, 재생 아이콘 18. 바탕 파일의 버튼 그대로(눌림 0.96·포커스 링) */
+/* 흰 버튼 — 글자는 강조색 600, 재생 아이콘 18. 바탕 파일의 버튼 그대로(눌림 0.96·포커스 링) */
 .kit-learn-continue .kit-learn-go {
   inline-size: 100%;
   margin-block-start: var(--space-5, 20px);
   background: var(--color-on-accent, #fff);
-  color: var(--color-accent, #1c1c1c);
+  color: var(--color-accent, #181818);
 }
 
 .kit-learn-go svg {
@@ -266,34 +299,33 @@
 
 /* 부드러운 연한 면 변형 — 유채 강조색(맑은 앱 블루 등)에서 큰 카드가 무겁게 보이지 않도록 연한 강조 바탕 + 먹색 글자 + 강조색 주 버튼 1개로 푼다 */
 .kit-learn-continue[data-surface='soft'] {
-  --_fg: var(--color-text, #1c1c1c);
-  --_sub: var(--color-text-secondary, #525252);
-  --_todo: color-mix(in srgb, var(--color-accent, #1c1c1c) 16%, transparent);
-  --kit-button-hover: color-mix(in srgb, var(--color-accent, #1c1c1c), var(--color-on-accent, #fff) 10%);
+  --_fg: var(--color-text, #181818);
+  --_sub: var(--color-text-secondary, #575757);
+  --_todo: color-mix(in srgb, var(--color-accent, #181818) 16%, transparent);
+  --kit-button-hover: color-mix(in srgb, var(--color-accent, #181818), var(--color-on-accent, #fff) 10%);
   --kit-button-active: var(--color-accent-active, var(--color-accent, #181818));
-  --focus-ring-color: var(--color-accent, #1c1c1c);
+  --focus-ring-color: var(--color-accent, #181818);
 
-  background: var(--color-accent-soft, var(--color-canvas, #f3f3f3));
+  background: var(--color-accent-soft, var(--color-canvas, #f4f4f4));
   color: var(--_fg);
 }
 
 .kit-learn-continue[data-surface='soft'] .kit-learn-kicker {
-  font-weight: var(--weight-bold, 700);
-  color: var(--color-accent-text, var(--color-accent, #1c1c1c));
+  color: var(--color-accent-text, var(--color-accent, #181818));
 }
 
 .kit-learn-continue[data-surface='soft'] .kit-learn-segment[data-state='done'],
 .kit-learn-continue[data-surface='soft'] .kit-learn-segment[data-state='now']::before {
-  background: var(--color-accent, #1c1c1c);
+  background: var(--color-accent, #181818);
 }
 
 .kit-learn-continue[data-surface='soft'] .kit-learn-go {
-  background: var(--color-accent, #1c1c1c);
+  background: var(--color-accent, #181818);
   color: var(--color-on-accent, #fff);
 }
 
 /* ---------------- L4 요일 줄 — 7칸 같은 폭, 요일 12 + 원 32 ----------------
- * 한 날은 강조색 채움 + 흰 체크(사용자가 해낸 것 — 완료 표시라 채운다), 오늘은 2px 고리(+ 요일 700),
+ * 한 날은 강조색 채움 + 흰 체크(사용자가 해낸 것 — 완료 표시라 채운다), 오늘은 2px 고리(+ 요일 600),
  * 놓친 날은 옅은 회색 채움, 앞으로의 날은 비움(옅은 선). 상태는 낭독 글자로도 쓴다 */
 .kit-learn-week {
   display: grid;
@@ -309,8 +341,7 @@
   justify-items: center;
   gap: var(--space-2, 8px);
   font-size: var(--text-caption, 12px);
-  font-weight: var(--weight-medium, 500);
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 .kit-learn-day-mark {
@@ -319,42 +350,41 @@
   inline-size: 32px;
   block-size: 32px;
   border-radius: var(--radius-full, 999px);
-  box-shadow: inset 0 0 0 1px var(--kit-learn-day-line, var(--color-line, #e6e6e6));
+  box-shadow: inset 0 0 0 1px var(--kit-learn-day-line, var(--color-line, #ededed));
 }
 
 .kit-learn-day[data-state='done'] .kit-learn-day-mark {
-  background: var(--color-accent, #1c1c1c);
+  background: var(--color-accent, #181818);
   box-shadow: none;
   color: var(--color-on-accent, #fff);
 }
 
 .kit-learn-day[data-state='missed'] .kit-learn-day-mark {
-  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
+  background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
   box-shadow: none;
 }
 
 .kit-learn-day[data-today] {
-  font-weight: var(--weight-bold, 700);
-  color: var(--color-text, #1c1c1c);
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text, #181818);
 }
 
 .kit-learn-day[data-state='today'] .kit-learn-day-mark {
-  box-shadow: inset 0 0 0 2px var(--color-accent, #1c1c1c);
+  box-shadow: inset 0 0 0 2px var(--color-accent, #181818);
 }
 
 .kit-learn-week-note {
   margin: var(--space-4, 16px) 0 0;
-  font-size: 13px;
-  font-weight: var(--weight-medium, 500);
-  color: var(--color-text-secondary, #525252);
+  font-size: var(--text-meta, 13px);
+  color: var(--color-text-secondary, #575757);
 }
 
 .kit-learn-week-note b {
-  font-weight: var(--weight-bold, 700);
-  color: var(--color-text, #1c1c1c);
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text, #181818);
 }
 
-/* ---------------- L5 강의 진도 행 — (받은 표지 96×54) + 이름 16/700 두 줄 + 강사·단원 13 + "47%" + 가는 막대 4 ---------------- */
+/* ---------------- L5 강의 진도 행 — (받은 표지 96×54, 모서리 6) + 이름 16/500 두 줄 + 강사·단원 13 옅게 + "46%" 14/600 + 가는 막대 4 ---------------- */
 .kit-learn-courses {
   margin: 0;
   padding: 0;
@@ -362,7 +392,7 @@
 }
 
 .kit-learn-courses > li + li {
-  border-block-start: 1px solid var(--color-line, #e6e6e6);
+  border-block-start: 1px solid var(--color-line, #ededed);
 }
 
 .kit-learn-course {
@@ -382,7 +412,7 @@
 }
 
 .kit-learn-course:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset, 2px);
   border-radius: var(--radius-control, 8px);
 }
@@ -392,9 +422,9 @@
   flex: none;
   inline-size: 96px;
   aspect-ratio: 16 / 9;
-  border-radius: var(--radius-control, 8px);
+  border-radius: var(--radius-tag, 6px);
   object-fit: cover;
-  background-color: var(--color-surface-subtle, var(--color-canvas, #efefef));
+  background-color: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
 }
 
 .kit-learn-course-text {
@@ -407,7 +437,7 @@
   margin: 0;
   overflow: hidden;
   font-size: var(--text-body, 16px);
-  font-weight: var(--weight-bold, 700);
+  font-weight: var(--weight-medium, 500);
   line-height: 1.35;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -415,12 +445,11 @@
 
 .kit-learn-course-sub {
   margin: 2px 0 0;
-  font-size: 13px;
-  font-weight: var(--weight-medium, 500);
-  color: var(--color-text-secondary, #525252);
+  font-size: var(--text-meta, 13px);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
-/* 진도 줄 — "47%" 14/800 + 가는 막대 4(트랙 선 색, 채움 주 글자색). 강의 상세의 머리에서도 같은 줄 */
+/* 진도 줄 — "46%" 14/600 + 가는 막대 4(트랙 선 색, 채움 주 글자색). 강의 상세의 머리에서도 같은 줄 */
 .kit-learn-progress {
   display: flex;
   align-items: center;
@@ -432,8 +461,7 @@
   flex: none;
   min-inline-size: 36px;
   font-size: var(--text-small, 14px);
-  font-weight: var(--weight-extrabold, 800);
-  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold, 600);
 }
 
 .kit-learn-bar {
@@ -441,7 +469,7 @@
   block-size: 4px;
   overflow: hidden;
   border-radius: var(--radius-full, 999px);
-  background: var(--kit-learn-bar-track, var(--color-line, #e6e6e6));
+  background: var(--kit-learn-bar-track, var(--color-line, #ededed));
 }
 
 /* 채운 길이는 --kit-learn-value(0~1). 늘어나는 움직임을 주지 않는다 — 값이다 */
@@ -450,7 +478,7 @@
   inline-size: calc(var(--kit-learn-value, 0) * 100%);
   block-size: 100%;
   border-radius: inherit;
-  background: var(--kit-learn-bar-fill, var(--color-accent, #1c1c1c));
+  background: var(--kit-learn-bar-fill, var(--color-accent, #181818));
   content: '';
 }
 
@@ -460,11 +488,10 @@
   gap: var(--space-1, 4px);
   margin: var(--space-3, 12px) 0 0;
   font-size: var(--text-small, 14px);
-  font-weight: var(--weight-semibold, 600);
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
 }
 
-/* ---------------- L7 복습 묶음 — 회색 칩 32(단어 14/700 + 뜻 13/500) 3~5개 + "외 13개" + 윤곽선 버튼 ----------------
+/* ---------------- L7 복습 묶음 — 회색 칩 32(단어 14/500 + 뜻 13/400) 3~5개 + "외 13개" + 윤곽선 버튼 ----------------
  * 표 행으로 펼치지 않는다 — 다섯 줄 표는 화면 길이의 3분의 1을 단어장으로 만든다 */
 .kit-learn-terms {
   display: flex;
@@ -482,16 +509,16 @@
   min-block-size: 32px;
   padding: 0 var(--space-3, 12px);
   border-radius: var(--radius-control, 8px);
-  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
+  background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
   font-size: var(--text-small, 14px);
-  font-weight: var(--weight-bold, 700);
+  font-weight: var(--weight-medium, 500);
   white-space: nowrap;
 }
 
 .kit-learn-term-meaning {
-  font-size: 13px;
-  font-weight: var(--weight-medium, 500);
-  color: var(--color-text-secondary, #525252);
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-regular, 400);
+  color: var(--color-text-secondary, #575757);
 }
 
 .kit-learn-term-more {
@@ -499,9 +526,8 @@
   align-items: center;
   min-block-size: 32px;
   padding: 0 var(--space-1, 4px);
-  font-size: 13px;
-  font-weight: var(--weight-semibold, 600);
-  color: var(--color-text-secondary, #525252);
+  font-size: var(--text-meta, 13px);
+  color: var(--color-text-secondary, #575757);
 }
 
 .kit-learn-review-action {
@@ -521,7 +547,7 @@
   position: absolute;
   inset-inline: 0;
   inset-block-end: calc(26px + var(--kit-learn-goal, 0) * (var(--kit-chart-height) - 52px));
-  border-block-start: 1.5px dashed var(--kit-learn-goal-line, var(--color-icon-muted, #717171));
+  border-block-start: 1.5px dashed var(--kit-learn-goal-line, var(--color-icon-muted, #767676));
   pointer-events: none;
 }
 
@@ -531,19 +557,19 @@
   gap: var(--space-2, 8px);
   margin: var(--space-3, 12px) 0 0;
   font-size: var(--text-caption, 12px);
-  font-weight: var(--weight-semibold, 600);
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
 }
 
 .kit-learn-legend::before {
   inline-size: 16px;
-  border-block-start: 1.5px dashed var(--kit-learn-goal-line, var(--color-icon-muted, #717171));
+  border-block-start: 1.5px dashed var(--kit-learn-goal-line, var(--color-icon-muted, #767676));
   content: '';
 }
 
 /* ---------------- L6 코스 상세 — 진도 머리·단원 묶음·레슨 행 ----------------
- * 단원 머리 68: 번호 칸 24(모서리 6, 회색 채움, 13/800) + 이름 16/700 + 아래 "레슨 5개 · 38분" 13 + 꺾쇠 44(접고 편다).
- * 레슨 행 48: 상태 원 20(완료 강조색 채움 + 체크 / 지금 고리 + 점 / 남음 회색 테두리 / 잠김 자물쇠) + "01 이름" 15/500 + 시간 13.
+ * 진도 머리와 단원 목록 사이는 구역 띠(.kit-band), 단원과 단원 사이는 1px 선이다.
+ * 단원 머리 68: 번호 칸 24(모서리 6, 회색 채움, 13/500) + 이름 16/600 + 아래 "레슨 5개 · 38분" 13 + 꺾쇠 44(접고 편다).
+ * 레슨 행 48: 상태 원 20(완료 강조색 채움 + 체크 / 지금 고리 + 점 / 남음 회색 테두리 / 잠김 자물쇠) + "01 이름" 15/400(지금 레슨만 600) + 시간 13.
  * 상태 원은 24 칸 가운데라 단원 번호 칸과 같은 세로선에 서고, 레슨 이름은 단원 이름과 같은 선(왼쪽 56)에서 시작한다 */
 .kit-learn-head-progress {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
@@ -556,14 +582,17 @@
 
 .kit-learn-head-note {
   margin: var(--space-1, 4px) 0 0;
-  font-size: 13px;
-  font-weight: var(--weight-medium, 500);
-  color: var(--color-text-secondary, #525252);
+  font-size: var(--text-meta, 13px);
+  color: var(--color-text-secondary, #575757);
 }
 
 .kit-learn-unit {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
-  border-block-start: 1px solid var(--color-line, #e6e6e6);
+}
+
+/* 선은 단원과 단원 사이에만 — 첫 단원 위는 구역 띠가 이미 가른다 */
+.kit-learn-unit + .kit-learn-unit {
+  border-block-start: 1px solid var(--color-line, #ededed);
 }
 
 .kit-learn-unit-title {
@@ -590,7 +619,7 @@
 }
 
 .kit-learn-unit-head:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset-inset, -2px);
 }
 
@@ -601,10 +630,9 @@
   inline-size: 24px;
   block-size: 24px;
   border-radius: var(--radius-tag, 6px);
-  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
-  font-size: 13px;
-  font-weight: var(--weight-extrabold, 800);
-  font-variant-numeric: tabular-nums;
+  background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-medium, 500);
 }
 
 .kit-learn-unit-text {
@@ -615,16 +643,15 @@
 .kit-learn-unit-name {
   display: block;
   font-size: var(--text-body, 16px);
-  font-weight: var(--weight-bold, 700);
+  font-weight: var(--weight-semibold, 600);
   line-height: 1.35;
 }
 
 .kit-learn-unit-meta {
   display: block;
   margin-block-start: 2px;
-  font-size: 13px;
-  font-weight: var(--weight-medium, 500);
-  color: var(--color-text-secondary, #525252);
+  font-size: var(--text-meta, 13px);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 .kit-learn-unit-chevron {
@@ -633,7 +660,7 @@
   place-items: center;
   inline-size: var(--tap-min, 44px);
   block-size: var(--tap-min, 44px);
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
 }
 
 /* 펼치면 위를 본다(transform만) */
@@ -649,9 +676,8 @@
 .kit-learn-unit-note {
   margin: 0;
   padding: 0 var(--_inline) var(--space-1, 4px) calc(var(--_inline) + 36px);
-  font-size: 13px;
-  font-weight: var(--weight-medium, 500);
-  color: var(--color-text-secondary, #525252);
+  font-size: var(--text-meta, 13px);
+  color: var(--color-text-secondary, #575757);
 }
 
 .kit-learn-lessons {
@@ -671,7 +697,7 @@
 }
 
 a.kit-learn-lesson:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset-inset, -2px);
 }
 
@@ -683,7 +709,7 @@ a.kit-learn-lesson:focus-visible {
   place-items: center;
   inline-size: 24px;
   block-size: 24px;
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 .kit-learn-state::before {
@@ -705,48 +731,49 @@ a.kit-learn-lesson:focus-visible {
 }
 
 .kit-learn-lesson[data-state='done'] .kit-learn-state::before {
-  background: var(--color-accent, #1c1c1c);
+  background: var(--color-accent, #181818);
   box-shadow: none;
 }
 
 /* 지금 레슨 — 2px 고리 + 가운데 점 8 */
 .kit-learn-lesson[data-state='now'] .kit-learn-state::before {
-  background: radial-gradient(circle, var(--color-accent, #1c1c1c) 4px, transparent 4.5px);
-  box-shadow: inset 0 0 0 2px var(--color-accent, #1c1c1c);
+  background: radial-gradient(circle, var(--color-accent, #181818) 4px, transparent 4.5px);
+  box-shadow: inset 0 0 0 2px var(--color-accent, #181818);
 }
 
 .kit-learn-lesson[data-state='locked'] .kit-learn-state::before {
   box-shadow: none;
 }
 
+/* 번호 칸 20 + 사이 8만큼 들여 쓴다 — 이름이 두 줄이 되면 둘째 줄도 번호 밑이 아니라 이름 아래에 선다 */
 .kit-learn-lesson-name {
   flex: 1;
   min-inline-size: 0;
+  padding-inline-start: 28px;
   font-size: var(--text-name, 15px);
-  font-weight: var(--weight-medium, 500);
 }
 
 .kit-learn-lesson-no {
-  margin-inline-end: var(--space-2, 8px);
-  font-weight: var(--weight-semibold, 600);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-tertiary, #686868);
+  display: inline-block;
+  inline-size: 28px; /* 01과 04의 폭이 달라도 이름이 같은 선에서 시작한다 */
+  margin-inline-start: -28px;
+  font-weight: var(--weight-regular, 400);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 .kit-learn-lesson[data-state='now'] .kit-learn-lesson-name {
-  font-weight: var(--weight-bold, 700);
+  font-weight: var(--weight-semibold, 600);
 }
 
 .kit-learn-lesson[data-state='locked'] .kit-learn-lesson-name {
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
 }
 
 .kit-learn-lesson-time {
   flex: none;
-  font-size: 13px;
-  font-weight: var(--weight-medium, 500);
+  font-size: var(--text-meta, 13px);
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 /* 코스 상세의 하단 고정 바(.kit-actionbar) 글자 — 재생 아이콘 + "레슨 3 이어서 하기" */
@@ -799,7 +826,6 @@ a.kit-learn-lesson:focus-visible {
 
 .kit-learn > .kit-appbar {
   order: 0;
-  margin-block-end: var(--space-2, 8px);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -844,10 +870,11 @@ a.kit-learn-lesson:focus-visible {
   }
 }
 
-/* ---------------- 넓은 화면(화면 틀 960 이상) — 1120 가운데, 제목 40/800, 본문 | 360 ---------------- */
+/* ---------------- 넓은 화면(화면 틀 960 이상) — 1120 가운데, 제목 30/600, 본문 | 360. 회색 바탕 위 흰 카드(모서리 12) ---------------- */
 @container kit (min-width: 960px) {
   .kit-learn {
     --_wide-inline: max(var(--space-6, 24px), calc((100% - var(--kit-learn-max, 1120px)) / 2));
+    --_card-wide: var(--radius-card, 12px); /* 폭 가득한 흰 구역이 두 열 판에서는 둥근 카드가 된다 */
 
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -857,11 +884,22 @@ a.kit-learn-lesson:focus-visible {
   .kit-learn > .kit-appbar {
     min-block-size: 0;
     margin: 0;
-    padding: var(--space-10, 40px) 0 var(--space-6, 24px);
+    padding: calc(var(--space-5, 20px) * 2) 0 var(--space-6, 24px);
+  }
+
+  /* 머리의 흰 면은 좁은 화면의 것 — 넓으면 회색 바탕 위에 제목이 바로 선다 */
+  .kit-canvas .kit-learn > .kit-appbar {
+    background: none;
   }
 
   .kit-learn > .kit-appbar .kit-appbar-title {
-    font-size: var(--text-hero, 40px);
+    font-size: var(--text-display, 30px);
+  }
+
+  .kit-learn-lead {
+    margin: 0;
+    padding: 0;
+    background: none;
   }
 
   .kit-learn > .kit-appbar .kit-learn-streak {
@@ -892,7 +930,7 @@ a.kit-learn-lesson:focus-visible {
   }
 
   .kit-learn-continue {
-    --kit-learn-title-size: var(--text-display, 32px);
+    --kit-learn-title-size: var(--text-title, 24px);
   }
 
   /* 넓으면 칸 막대·메타는 왼쪽, 버튼은 오른쪽 끝 */

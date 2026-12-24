@@ -86,15 +86,17 @@ describe('hookCore — 훅 응답', () => {
     expect(context).toContain('외 2건')
   })
 
-  it('취향·관례 warn(spacing-off-scale·radius-variety·status-dot 등)은 편집 후 훅에서 조용히 넘긴다 — 디자인 위축 방지', () => {
+  it('취향·관례 warn(spacing-off-scale·radius-variety·status-dot·bold-overuse 등)은 편집 후 훅에서 조용히 넘긴다 — 디자인 위축 방지', () => {
     const response = hookResponse({
       findings: [
         tasteFinding({ line: 1, rule: 'spacing-off-scale' }),
         tasteFinding({ line: 2, rule: 'radius-variety' }),
         tasteFinding({ line: 3, rule: 'status-dot' }),
+        tasteFinding({ line: 4, rule: 'bold-overuse' }),
       ],
     })
     expect(response).toEqual({ exitCode: 0, stdout: '', stderr: '' })
+    expect(USABILITY_WARN_RULES.has('bold-overuse')).toBe(false)
   })
 
   it('취향 warn과 사용 문제 warn이 함께 있으면 사용 문제 warn만 알린다', () => {

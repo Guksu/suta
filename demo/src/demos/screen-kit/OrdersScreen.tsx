@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { PhotoFrame } from '@skills/screen-kit/assets/ScreenKit'
 import { AppBar, ChipRow, ItemRow, StateChip, Steps } from '@skills/screen-kit/assets/ScreenKitApp'
 import { Icon } from '@skills/layout-principles/assets/Icon'
@@ -6,9 +6,10 @@ import { photoSrc, type DishId } from '../../shared/dishes'
 import { defineCopy, useDemoLang } from '../../demoLang'
 import { ShopTabs } from './AppTabs'
 
-/* 주문 내역 — 회색 바탕 · 앱 머리 · 상태 칩 줄 · 진행 중 주문 카드(큰 상태 글자 + 진행 단계 막대 + 사진 줄 + 행동 둘) ·
- * 구역 머리 · 지난 주문 카드(날짜 + 상태 칩 + 사진 줄 + 행동) · 하단 탭 바.
- * 상태는 점이 아니라 채운 작은 칩이고, 취소만 빨강 글자다. 카드 안 덩어리는 선이 아니라 간격으로 나눈다.
+/* 주문 내역 — 회색 바탕 · 앱 머리 · 상태 칩 줄 · 진행 중 주문 구역(큰 상태 글자 + 진행 단계 막대 + 사진 줄 + 행동 둘) ·
+ * 지난 주문 구역마다 날짜 + 상태 칩 + 사진 줄 + 행동 · 하단 탭 바.
+ * 주문 하나가 폭 가득한 흰 구역 하나이고 사이는 8px 회색 띠다. "지난 주문" 제목도 흰 구역 안에 둔다 — 회색 위에 뜬 제목은 띠를 넓은 빈칸으로 만든다.
+ * 굵은 것은 화면 이름·지금 상태·지금 단계·금액·고른 칩뿐이고 메뉴 이름은 500이다. 상태는 점이 아니라 옅은 회색 칩, 취소만 빨강 글자다.
  * 금액은 메뉴 가격 × 수량에서 계산한다(잔치국수 7,000 · 손만두 7,500 · 비빔국수 7,200 · 들깨·바지락 칼국수 9,500) */
 
 type FilterId = 'all' | 'doing' | 'past' | 'cancel'
@@ -36,6 +37,7 @@ const COPY = defineCopy({
     nowMeta: '포장 · 오늘 18:42 주문',
     detail: '주문 상세',
     state: '조리 중이에요',
+    readyAt: '18:57',
     eta: (time: string, minutes: number) => (
       <>
         <b>{time}</b>에 가져가실 수 있어요 · 약 {minutes}분
@@ -50,7 +52,7 @@ const COPY = defineCopy({
     route: '길 안내',
     pastTitle: '지난 주문',
     pastAside: '최근 3개월',
-    pastMeta: { nov26: '11월 26일 (수) · 배달', nov24: '11월 24일 (월) · 포장', nov21: '11월 21일 (금) · 포장' } as Record<PastId, string>,
+    pastMeta: { nov26: '11월 26일 (목) · 배달', nov24: '11월 24일 (화) · 포장', nov21: '11월 21일 (토) · 포장' } as Record<PastId, string>,
     state2: { delivered: '배달 완료', picked: '픽업 완료', cancelled: '취소됨' },
     refunded: (amount: string) => `가게 사정으로 취소돼 ${amount}을 환불했어요`,
     actions: { review: '후기 쓰기', again: '같은 메뉴 담기', reorder: '다시 주문하기' } as Record<ActionId, string>,
@@ -66,6 +68,7 @@ const COPY = defineCopy({
     nowMeta: 'Takeout · ordered 6:42 PM today',
     detail: 'Order details',
     state: 'Cooking now',
+    readyAt: '6:57 PM',
     eta: (time: string, minutes: number) => (
       <>
         Ready for pickup at <b>{time}</b> · about {minutes} min
@@ -76,11 +79,11 @@ const COPY = defineCopy({
     done: 'done',
     menu: { janchi: 'Feast noodles', mandu: 'Handmade dumplings', bibim: 'Spicy mixed noodles', deulkkae: 'Perilla knife-cut noodles', bajirak: 'Clam knife-cut noodles' } as Record<MenuId, string>,
     nowSub: '3 items · Card',
-    call: 'Call the shop',
+    call: 'Call shop',
     route: 'Directions',
     pastTitle: 'Past orders',
     pastAside: 'Last 3 months',
-    pastMeta: { nov26: 'Wed, Nov 26 · Delivery', nov24: 'Mon, Nov 24 · Takeout', nov21: 'Fri, Nov 21 · Takeout' } as Record<PastId, string>,
+    pastMeta: { nov26: 'Thu, Nov 26 · Delivery', nov24: 'Tue, Nov 24 · Takeout', nov21: 'Sat, Nov 21 · Takeout' } as Record<PastId, string>,
     state2: { delivered: 'Delivered', picked: 'Picked up', cancelled: 'Canceled' },
     refunded: (amount: string) => `The shop canceled it, so we refunded ${amount}`,
     actions: { review: 'Write a review', again: 'Add the same', reorder: 'Order again' } as Record<ActionId, string>,
@@ -118,7 +121,7 @@ export const OrdersScreen = () => {
             </a>
           </div>
           <p className="kit-state-title">{t.state}</p>
-          <p className="kit-state-sub">{t.eta('18:57', 12)}</p>
+          <p className="kit-state-sub">{t.eta(t.readyAt, 12)}</p>
           <Steps label={t.stepsLabel} steps={t.steps} current={NOW.step} doneLabel={t.done} />
           <ItemRow media={<PhotoFrame src={photoSrc(NOW.photo)} alt="" />} name={names(NOW.items)} sub={t.nowSub} value={t.won(amountOf(NOW.items))} />
           <div className="kit-actions">
@@ -136,13 +139,20 @@ export const OrdersScreen = () => {
 
       {filter !== 'doing' && (
         <section aria-labelledby="skd-past">
-          <div className="kit-block-head" data-inset="">
-            <h2 id="skd-past" className="kit-block-title">
-              {t.pastTitle}
-            </h2>
-            <p className="kit-block-aside">{t.pastAside}</p>
+          {/* 제목 줄은 첫 주문과 한 흰 면으로 이어진다 — 아래 여백과 띠를 없앤 구역 */}
+          <div className="kit-card" style={{ '--kit-card-gap': '0px', '--kit-card-padding': '20px 20px 0' } as CSSProperties}>
+            <div className="kit-block-head" style={{ marginBlockEnd: 0 }}>
+              <h2 id="skd-past" className="kit-block-title">
+                {t.pastTitle}
+              </h2>
+              <p className="kit-block-aside">{t.pastAside}</p>
+            </div>
           </div>
-          {past.length === 0 && <p className="kit-appbar-sub">{t.empty}</p>}
+          {past.length === 0 && (
+            <div className="kit-card">
+              <p className="kit-state-sub">{t.empty}</p>
+            </div>
+          )}
           {past.map((order) => {
             const amount = t.won(amountOf(order.items))
             return (

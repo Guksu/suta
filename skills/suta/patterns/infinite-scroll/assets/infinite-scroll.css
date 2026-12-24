@@ -14,7 +14,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: var(--infinite-scroll-gap, 1.25rem) 0;
-  color: var(--infinite-scroll-dim, var(--color-text-tertiary, #686868));
+  color: var(--infinite-scroll-dim, var(--color-text-tertiary, #6a6a6a));
   font-size: 0.9rem;
   text-align: center;
 }

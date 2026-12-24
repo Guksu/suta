@@ -1,72 +1,75 @@
 import { useState } from 'react'
+import { Icon as LineIcon } from '@skills/layout-principles/assets/Icon'
 import { TONE_PRESETS, type TonePresetId } from '@skills/layout-principles/assets/tonePresets'
 import '@skills/layout-principles/assets/tone-presets.css'
 import { defineCopy, useDemoLang } from '../../demoLang'
 import './tone-presets-showcase.css'
 
-const PRESET_IDS: TonePresetId[] = ['warm-everyday', 'clean-product', 'editorial-calm', 'crisp-commerce']
+const PRESET_IDS: TonePresetId[] = ['clean-product', 'editorial-calm', 'crisp-commerce']
 const TIME_SLOTS = ['12:00', '12:30', '13:00', '13:30'] as const
 
 type SemanticState = 'info' | 'success' | 'warning' | 'danger'
 
 const COPY = defineCopy({
   ko: {
-    title: '편안한 비주얼 톤 프리셋 4종',
-    subtitle: '브랜드색이 없을 때 무조건 흑백에 갇히지 않고, 4단 표면 계층·선 3단계·균일 명도 시맨틱 4종까지 라이트·다크 양쪽으로 온기와 위계를 잡습니다.',
+    title: '톤 프리셋 3종',
+    subtitle: '브랜드색을 받지 않았을 때 고르는 색 한 벌입니다. 근거가 없으면 맑은 파랑(clean-product)이고, 받은 사진이 색을 채우는 상품 화면만 흑백(crisp-commerce)입니다. 세 벌 모두 라이트·다크에서 글자 대비가 4.5:1을 넘습니다.',
     pickerLabel: '톤 프리셋 선택',
     themeLabel: '화면 밝기',
     light: '라이트',
     dark: '다크',
-    asIsLabel: 'AS-IS · 사진 없는 화면에 흑백 강제 (crisp-commerce)',
-    toBeLabel: (label: string) => `TO-BE · 편안한 톤 프리셋 (${label})`,
+    compareLabel: '비교 · 사진이 없는 화면에 흑백을 고르면 (crisp-commerce)',
+    pickedLabel: (label: string) => `고른 프리셋 · ${label}`,
+    screenTitle: '자리 예약',
     shopName: '성수동 골목 국수집',
     badge: '지금 웨이팅 3팀',
     waitTime: '예상 대기 약 15분',
     seatLabel: '좌석',
     seats: ['홀 테이블', '창가 바', '상관없음'],
     timeLabel: '방문 시간',
-    partyValue: '성인 2명',
-    statusLabel: '매장 안내 (시맨틱 4종)',
+    statusLabel: '상태 색 4종',
+    statusNote: '예외를 알릴 때만 씁니다. 정상 상태는 색 없이 글자로 적습니다. 색만으로 뜻을 전하지 않게 아이콘과 글자를 함께 둡니다.',
     statuses: [
-      { state: 'info' as SemanticState, text: '브레이크 15:00' },
-      { state: 'success' as SemanticState, text: '홀 바로 입장' },
-      { state: 'warning' as SemanticState, text: '웨이팅 혼잡' },
-      { state: 'danger' as SemanticState, text: '창가 바 마감' },
+      { state: 'info' as SemanticState, text: '안내' },
+      { state: 'success' as SemanticState, text: '완료' },
+      { state: 'warning' as SemanticState, text: '주의' },
+      { state: 'danger' as SemanticState, text: '오류' },
     ],
-    note: '호출 후 5분 안에 입장해 주세요.',
+    note: '예약 시간 10분 전부터 들어올 수 있어요.',
     menuSummary: '오늘의 면: 잔치국수 · 비빔국수 · 칼국수 · 손만두',
     viewMenu: '메뉴 보기',
     hideMenu: '안내 보기',
     cta: '자리 예약하기',
   },
   en: {
-    title: 'Four comfort-first visual tone presets',
-    subtitle: 'Avoid sterile monochrome when no brand color is given: 4-tier surfaces, 3-step lines, and OKLCH-uniform semantic states tuned for light and dark themes.',
+    title: 'Three tone presets',
+    subtitle: 'Color sets for when no brand color is given. Without other evidence, use clear blue (clean-product). Use monochrome (crisp-commerce) only where the product photos you were given carry the color. All three keep text above 4.5:1 in light and dark.',
     pickerLabel: 'Choose tone preset',
     themeLabel: 'Appearance',
     light: 'Light',
     dark: 'Dark',
-    asIsLabel: 'AS-IS · Monochrome forced on photo-free screen (crisp-commerce)',
-    toBeLabel: (label: string) => `TO-BE · Comfort tone preset (${label})`,
+    compareLabel: 'For comparison · Monochrome on a screen without photos (crisp-commerce)',
+    pickedLabel: (label: string) => `Your pick · ${label}`,
+    screenTitle: 'Reserve a table',
     shopName: 'Seongsu Alley Noodles',
     badge: '3 parties waiting',
     waitTime: 'Est. wait 15 min',
     seatLabel: 'Seating',
     seats: ['Main hall', 'Window bar', 'Any seat'],
     timeLabel: 'Visit time',
-    partyValue: '2 adults',
-    statusLabel: 'Store status (4 semantic tokens)',
+    statusLabel: 'Four status colors',
+    statusNote: 'Use them only to flag an exception. A normal state is plain text with no color. Pair every color with an icon and a word, so meaning never rests on color alone.',
     statuses: [
-      { state: 'info' as SemanticState, text: 'Break 15:00' },
-      { state: 'success' as SemanticState, text: 'Hall open' },
-      { state: 'warning' as SemanticState, text: 'Busy' },
-      { state: 'danger' as SemanticState, text: 'Bar full' },
+      { state: 'info' as SemanticState, text: 'Info' },
+      { state: 'success' as SemanticState, text: 'Done' },
+      { state: 'warning' as SemanticState, text: 'Caution' },
+      { state: 'danger' as SemanticState, text: 'Error' },
     ],
-    note: 'Please arrive within 5 minutes of notification.',
+    note: 'You can come in from 10 minutes before your time.',
     menuSummary: 'Today: Anchovy-broth · Spicy mixed · Knife-cut noodles · Dumplings',
     viewMenu: 'View menu',
     hideMenu: 'Back to notice',
-    cta: 'Reserve table',
+    cta: 'Reserve',
   },
 })
 
@@ -127,75 +130,72 @@ const BookingPreview = ({
   const t = COPY[lang]
 
   return (
-    <div className="tp-card-stage" data-suta-tone={tone} data-theme={theme === 'dark' ? 'dark' : undefined}>
-      {/* layout-audit-ignore: nested-card — 프리셋 비교를 위해 페이지 바탕(canvas) 틀 안에 카드(surface)를 올린 시연이다 */}
-      <div className="tp-surface">
-        <div className="tp-header">
-          <div>
-            <p className="tp-kicker">{t.shopName}</p>
-            <h3 className="tp-heading">{t.badge}</h3>
-            <p className="tp-sub">{t.waitTime}</p>
-          </div>
-          <span className="tp-pill">{t.partyValue}</span>
-        </div>
+    <div className="tp-screen" data-suta-tone={tone} data-theme={theme === 'dark' ? 'dark' : undefined}>
+      {/* 하위 화면의 머리 — 붙박이 52, 왼쪽 뒤로 + 가운데 제목. 화면 그림이라 뒤로는 모양만 둔다 */}
+      <div className="tp-topbar">
+        <LineIcon name="chevron-left" />
+        <p className="tp-topbar-title">{t.screenTitle}</p>
+      </div>
 
+      <div className="tp-section">
+        <h3 className="tp-answer">{t.badge}</h3>
+        <p className="tp-sub">
+          {t.shopName} · {t.waitTime}
+        </p>
+      </div>
+
+      <div className="tp-section tp-choices">
         <div className="tp-group">
           <span className="tp-label">{t.seatLabel}</span>
           <div className="tp-chips" role="group" aria-label={t.seatLabel}>
             {t.seats.map((seat, idx) => (
-              <button
-                key={seat}
-                type="button"
-                className="tp-chip"
-                aria-pressed={seatIndex === idx}
-                onClick={() => onSelectSeat(idx)}
-              >
+              <button key={seat} type="button" className="tp-chip" aria-pressed={seatIndex === idx} onClick={() => onSelectSeat(idx)}>
                 {seat}
               </button>
             ))}
           </div>
         </div>
-
         <div className="tp-group">
           <span className="tp-label">{t.timeLabel}</span>
           <div className="tp-slots" role="group" aria-label={t.timeLabel}>
             {TIME_SLOTS.map((slot, idx) => (
-              <button
-                key={slot}
-                type="button"
-                className="tp-slot"
-                aria-pressed={timeIndex === idx}
-                onClick={() => onSelectTime(idx)}
-              >
+              <button key={slot} type="button" className="tp-slot" aria-pressed={timeIndex === idx} onClick={() => onSelectTime(idx)}>
                 {slot}
               </button>
             ))}
           </div>
         </div>
-
-        <div className="tp-group">
-          <span className="tp-label">{t.statusLabel}</span>
-          <div className="tp-status-row">
-            {t.statuses.map((item) => (
-              <span key={item.state} className="tp-sem" data-state={item.state}>
-                <StatusIcon state={item.state} />
-                <span>{item.text}</span>
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* layout-audit-ignore: nested-card — 카드(surface) 안의 안내 칸(surface-subtle) 4단 표면 계층 시연이다 */}
         <p className="tp-note">{menuOpen ? t.menuSummary : t.note}</p>
+      </div>
 
-        <div className="tp-actions">
-          <button type="button" className="tp-outline-btn" aria-pressed={menuOpen} onClick={onToggleMenu}>
-            {menuOpen ? t.hideMenu : t.viewMenu}
-          </button>
-          <button type="button" className="tp-cta">
-            {t.cta}
-          </button>
-        </div>
+      <div className="tp-actions">
+        <button type="button" className="tp-outline-btn" aria-pressed={menuOpen} onClick={onToggleMenu}>
+          {menuOpen ? t.hideMenu : t.viewMenu}
+        </button>
+        <button type="button" className="tp-cta">
+          {t.cta}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** 상태 색은 화면 안에 네 개를 늘어놓지 않는다 — 색 견본이라 화면 그림 밖에 따로 둔다 */
+const StatusLegend = ({ tone, theme }: { tone: TonePresetId; theme: 'light' | 'dark' }) => {
+  const t = COPY[useDemoLang()]
+  return (
+    <div className="tp-legend">
+      <p className="tp-col-label" data-highlight="true">
+        {t.statusLabel}
+      </p>
+      <p className="tp-fit-note">{t.statusNote}</p>
+      <div className="tp-status-row" data-suta-tone={tone} data-theme={theme === 'dark' ? 'dark' : undefined}>
+        {t.statuses.map((item) => (
+          <span key={item.state} className="tp-sem" data-state={item.state}>
+            <StatusIcon state={item.state} />
+            <span>{item.text}</span>
+          </span>
+        ))}
       </div>
     </div>
   )
@@ -204,7 +204,7 @@ const BookingPreview = ({
 export const TonePresetsShowcase = () => {
   const lang = useDemoLang()
   const t = COPY[lang]
-  const [selected, setSelected] = useState<TonePresetId>('warm-everyday')
+  const [selected, setSelected] = useState<TonePresetId>('clean-product')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [seatIndex, setSeatIndex] = useState(0)
   const [timeIndex, setTimeIndex] = useState(1)
@@ -257,7 +257,7 @@ export const TonePresetsShowcase = () => {
 
       <div className="tp-compare-grid">
         <div className="tp-col">
-          <p className="tp-col-label">{t.asIsLabel}</p>
+          <p className="tp-col-label">{t.compareLabel}</p>
           <BookingPreview
             tone="crisp-commerce"
             theme={theme}
@@ -271,7 +271,7 @@ export const TonePresetsShowcase = () => {
         </div>
         <div className="tp-col">
           <p className="tp-col-label" data-highlight="true">
-            {t.toBeLabel(activePreset.label[lang])}
+            {t.pickedLabel(activePreset.label[lang])}
           </p>
           <BookingPreview
             tone={selected}
@@ -285,6 +285,8 @@ export const TonePresetsShowcase = () => {
           />
         </div>
       </div>
+
+      <StatusLegend tone={selected} theme={theme} />
     </section>
   )
 }

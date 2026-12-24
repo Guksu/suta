@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createBackDismiss } from './createBackDismiss'
+import { createModalPress } from './createModalPress'
 import './modal-dialog.css'
 
 type ModalProps = {
@@ -15,12 +16,10 @@ type ModalProps = {
   className?: string
 }
 
-/** 닫힘 애니메이션이 끝나지 않는 환경(animation 미지원·jsdom)을 위한 상한 */
-const CLOSE_FALLBACK_MS = 500
-
 /**
  * 네이티브 <dialog>.showModal() 기반 모달 — 포커스 트랩·배경 inert·Esc·포커스 복귀는 브라우저가 담당한다.
- * 이 컴포넌트가 더하는 것은 딱 하나: dialog.close()가 즉시 사라지는 문제를 data-closing 애니메이션 뒤로 미루는 것.
+ * 닫을 때 곧바로 dialog.close()를 부른다 — 그래야 뒤 화면이 바로 눌린다(close() 전까지 브라우저가 뒤 화면을 막는다).
+ * 나가는 움직임은 CSS가 display·overlay를 붙들어 보여 준다(modal-dialog.css). 기다릴 타이머도 이벤트도 없다.
  * open 상태는 부모가 소유한다 — Esc·백드롭은 onClose를 부를 뿐 스스로 닫지 않는다.
  * 브라우저가 스스로 닫아 버린 경우에도 onClose로 알리고, 부모가 open을 그대로 두면 다시 연다.
  */
@@ -38,6 +37,8 @@ export const Modal = ({
   onCloseRef.current = onClose
   const openRef = useRef(open)
   openRef.current = open
+  const dismissOnBackdropRef = useRef(dismissOnBackdrop)
+  dismissOnBackdropRef.current = dismissOnBackdrop
   // 브라우저가 스스로 닫을 때마다 올린다 — open prop이 그대로여도 아래 동기화가 다시 돌게 한다
   const [nativeCloses, setNativeCloses] = useState(0)
 
@@ -46,35 +47,8 @@ export const Modal = ({
       const dialog = dialogRef.current
       if (!dialog) return
 
-      if (open) {
-        dialog.removeAttribute('data-closing')
-        if (!dialog.open) dialog.showModal()
-        return
-      }
-      if (!dialog.open) return
-
-      // 닫힘: 애니메이션을 먼저 재생하고, 끝난 뒤에 실제로 닫는다
-      let done = false
-      const finish = () => {
-        if (done) return
-        done = true
-        dialog.removeAttribute('data-closing')
-        dialog.close()
-      }
-      // animationend는 위로 올라온다 — 안쪽 요소(버튼의 스피너·체크 표시)의 애니메이션이 먼저 끝나면
-      // 닫힘이 중간에 끊기므로, 창 자신의 애니메이션만 센다
-      const handleAnimationEnd = (event: Event) => {
-        if (event.target === dialog) finish()
-      }
-      dialog.setAttribute('data-closing', '')
-      dialog.addEventListener('animationend', handleAnimationEnd)
-      const timer = window.setTimeout(finish, CLOSE_FALLBACK_MS)
-      return () => {
-        dialog.removeEventListener('animationend', handleAnimationEnd)
-        window.clearTimeout(timer)
-        // 닫히는 도중 다시 열리면 즉시 정리한다 — data-closing이 남으면 열림 애니메이션과 충돌
-        if (!done) dialog.removeAttribute('data-closing')
-      }
+      if (open && !dialog.open) dialog.showModal()
+      if (!open && dialog.open) dialog.close()
     },
     [open, nativeCloses],
   )
@@ -90,10 +64,10 @@ export const Modal = ({
   useEffect(function routeNativeCloseToParent() {
     const dialog = dialogRef.current
     if (!dialog) return
-    // Esc — 브라우저가 즉시 close()하려는 것을 막고 부모에게 닫기를 요청한다(애니메이션 경유).
-    // 이미 닫히는 중이면(open은 내려갔고 창은 애니메이션이 끝날 때까지 떠 있다) 막기만 한다 —
-    // 한 번 더 알리면 onClose에서 뒤로 가기·기록을 하는 부모가 그 일을 두 번 한다
+    // Esc — 브라우저가 스스로 닫는 것을 막고 부모에게 닫기를 요청한다(닫을지는 부모가 정한다).
+    // open이 이미 내려갔으면 막기만 한다 — 한 번 더 알리면 onClose에서 뒤로 가기·기록을 하는 부모가 그 일을 두 번 한다
     const handleCancel = (event: Event) => {
+      if (event.target !== dialog) return // 안쪽 파일 입력의 '취소'도 cancel로 올라온다
       event.preventDefault()
       if (openRef.current) onCloseRef.current()
     }
@@ -113,18 +87,23 @@ export const Modal = ({
     }
   }, [])
 
-  const handleBackdropClick = (event: MouseEvent<HTMLDialogElement>) => {
-    // 패널 안쪽 클릭은 자식 요소가 target이고, ::backdrop 클릭만 dialog 자신이 target이다.
-    // 닫히는 중의 클릭은 세지 않는다(위 handleCancel과 같은 이유)
-    if (dismissOnBackdrop && openRef.current && event.target === event.currentTarget) onCloseRef.current()
-  }
+  useEffect(function handlePresses() {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    // 닫히는 중이면(open이 이미 내려갔다) 알리지 않는다 — 위의 Esc와 같은 이유
+    return createModalPress({
+      dialog,
+      onBackdrop: () => {
+        if (dismissOnBackdropRef.current && openRef.current) onCloseRef.current()
+      },
+    })
+  }, [])
 
   return (
     <dialog
       ref={dialogRef}
       className={className ? `modal ${className}` : 'modal'}
       aria-labelledby={labelledBy}
-      onClick={handleBackdropClick}
     >
       <div className="modal-body">{children}</div>
     </dialog>

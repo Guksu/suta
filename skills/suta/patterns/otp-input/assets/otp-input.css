@@ -34,7 +34,7 @@
 
 /* 채워진 칸은 테두리를 진하게 — 어디까지 입력했는지 눈으로 셀 수 있다 */
 .otp-cell[data-filled='true'] {
-  border-color: var(--otp-filled-border, var(--color-text-secondary, #505050));
+  border-color: var(--otp-filled-border, var(--color-text-secondary, #575757));
 }
 
 /* 링 대신 테두리가 강조색으로 바뀌고 옅은 3px 띠가 둘러진다 — 칸의 테두리가 곧 경계라 링을 하나 더 두지 않는다 */
@@ -46,18 +46,18 @@
 
 /* 틀린 코드 — 흔들림이 끝난 뒤에도 남는 표시. 다시 입력을 시작하면 호출하는 쪽이 aria-invalid를 끈다 */
 .otp-cell[aria-invalid='true'] {
-  border-color: var(--otp-error, var(--color-danger, #b61e2a));
+  border-color: var(--otp-error, var(--color-danger, #cf2626));
 }
 
 .otp-cell[aria-invalid='true']:focus {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--otp-error, var(--color-danger, #b61e2a)) 25%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--otp-error, var(--color-danger, #cf2626)) 25%, transparent);
 }
 
 /* 잠김(disabled — 확인 중에는 잠그지 않는다, PATTERN.md) — 흐리게(불투명도) 하지 않고 옅은 바탕 + 잠김 글자색. 0.55로 흐리면 숫자가 3.8:1이 된다.
  * -webkit-text-fill-color·opacity: 1은 Safari가 꺼진 입력에 덧씌우는 흐림을 걷는다 */
 .otp-cell:disabled {
-  background: var(--otp-disabled-bg, var(--disabled-surface, var(--color-surface-subtle, #efefef)));
-  color: var(--otp-disabled-text, var(--disabled-text, var(--color-text-tertiary, #636363)));
+  background: var(--otp-disabled-bg, var(--disabled-surface, var(--color-surface-subtle, #f2f2f2)));
+  color: var(--otp-disabled-text, var(--disabled-text, var(--color-text-tertiary, #6a6a6a)));
   -webkit-text-fill-color: currentColor;
   opacity: 1;
   cursor: not-allowed;
@@ -70,7 +70,7 @@
 }
 
 .otp-group[data-shake] .otp-cell {
-  border-color: var(--otp-error, var(--color-danger, #b61e2a));
+  border-color: var(--otp-error, var(--color-danger, #cf2626));
 }
 
 @keyframes otp-shake {

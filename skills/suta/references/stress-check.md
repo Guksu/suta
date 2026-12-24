@@ -22,7 +22,7 @@
 | 목록 0건 | 제목만 남은 빈 화면 | 빈 상태: 상황 한 줄 + 할 일 한 줄 + 행동 하나 |
 | 목록 1건 | 격자의 한 칸이 화면 폭으로 늘어난다 | 칸 폭에 상한(`repeat(auto-fill, minmax(…, 1fr))`, `max-width`) |
 | 목록 999건 이상·큰 개수 | 배지가 원 밖으로 넘친다. 한 번에 다 그려 느려진다 | 배지는 `99+`로 자른다. 개수는 `1,284`처럼 쉼표. 목록은 쪽 넘김·더 보기·`patterns/virtual-list` |
-| 큰 금액(`1,234,567,890원`)·음수·소수 | 숫자 중간에서 줄이 바뀐다. 칸을 밀어 옆 열이 잘린다 | 숫자는 `white-space: nowrap` + `font-variant-numeric: tabular-nums`. 칸이 모자라면 숫자를 줄이지 말고 라벨 쪽을 줄바꿈한다. 음수는 색만 바꾸지 말고 `−` 기호를 붙인다 |
+| 큰 금액(`1,234,567,890원`)·음수·소수 | 숫자 중간에서 줄이 바뀐다. 칸을 밀어 옆 열이 잘린다 | 숫자는 `white-space: nowrap`, 오른쪽 정렬 금액 열이면 `font-variant-numeric: tabular-nums`도 함께. 칸이 모자라면 숫자를 줄이지 말고 라벨 쪽을 줄바꿈한다. 음수는 색만 바꾸지 말고 `−` 기호를 붙인다 |
 | 값 없음·실패한 이미지 | `undefined`·`NaN`·깨진 이미지 아이콘 | 없는 값은 `—`. 이미지는 실패해도 자리와 바탕색이 남게 한다 |
 | 글자 200% | 높이를 고정한 버튼·칸·탭에서 글자가 잘리거나 겹친다 | 높이는 `height` 대신 `min-height` + 위아래 padding. `line-height`는 단위 없는 값. 한 줄일 거라고 가정한 자리를 없앤다 |
 
@@ -40,6 +40,8 @@
 | 응답이 실패한다 | 버튼이 잠긴 채 남는다. 입력한 값이 지워진다 | 실패하면 잠금을 풀고, 입력을 지키고, 고칠 방법이나 다시 시도를 준다 | `patterns/loading-button` |
 | 요청을 잇달아 보낸다(검색·필터·탭) | 먼저 보낸 요청이 늦게 도착해 새 결과를 덮는다 | 마지막 요청의 결과만 반영한다 | `patterns/search-suggest` |
 | 닫히는 중인 창의 버튼·백드롭을 또 누른다 | 확인 동작이나 닫기 처리(뒤로 가기·기록)가 두 번 돈다 | 닫히기 시작하면 누름을 받지 않는다(`pointer-events: none`). 닫기 알림은 한 번만 보낸다 | `patterns/modal-dialog` |
+| 창이 닫히는 0.2초 안에 뒤 화면을 누른다 | 누름이 사라진다. 네이티브 `<dialog>`는 `close()`가 불릴 때까지 뒤 화면을 막는다 | `close()`를 먼저 부르고, 나가는 움직임은 CSS(`display`·`overlay`의 `allow-discrete`)로 보인다. `setTimeout`이나 `animationend` 뒤에 `close()`를 부르지 않는다. 대신 닫기 버튼을 두 번 누른 사람의 두 번째 누름이 뒤 화면의 버튼으로 떨어지므로, 같은 자리의 다음 누름은 0.5초 동안 삼킨다 | `patterns/modal-dialog` |
+| 창이 열린 채 휠을 굴린다 | 뒤 화면이 굴러간다. `showModal()`은 누름만 막는다 | `dialog`와 `dialog::backdrop`에 `overflow: hidden; overscroll-behavior: contain`(내용은 안쪽 칸이 스크롤한다). `html`에 `overflow: hidden`을 걸면 `body`에 `overflow-x`가 있는 페이지에서 붙은 머리가 사라지고 스크롤 자리가 튄다 | `patterns/modal-dialog` |
 | 미는 도중 손을 뺏긴다(`pointercancel`), 밀다가 되돌린다 | 행이 지워진다. 반쯤 열린 채 멈춘다 | 취소는 놓기가 아니다. 취소되면 끌기 전 자리로 되돌린다. 삭제 버튼 연타에도 삭제는 한 번 | `patterns/swipe-to-delete` |
 | 빠르게 끌다가 손을 멈춘 채 놓는다 | 멈추기 전의 속도가 남아 "세게 튕김"으로 읽힌다. 행이 지워지고 시트가 닫힌다 | 마지막 움직임에서 100ms 넘게 지났으면 속도를 0으로 보고 거리로만 판정한다 | `patterns/swipe-to-delete` · `patterns/bottom-sheet` |
 | 화면 밖에 숨겨 둔 버튼에 키보드로 닿는다 | 브라우저가 `overflow: hidden` 칸을 옆으로 스크롤해 내용이 밀린 채 남는다 | 자르는 칸은 `overflow: clip`으로 둔다(앞줄에 `hidden`을 대비로) | `patterns/swipe-to-delete` |

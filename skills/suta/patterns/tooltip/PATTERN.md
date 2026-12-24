@@ -76,7 +76,7 @@ const cleanup = createTooltipTrigger({ anchor, tooltip }) // 해제 시 cleanup(
 
 | 대상 | 방법 |
 |------|------|
-| 배경·글자색 | `--tooltip-bg`(기본 #2b2b2b)·`--tooltip-color`(#fff) |
+| 배경·글자색 | `--tooltip-bg`(면 토큰 `--color-surface-elevated`, 없으면 흰색)·`--tooltip-color`(`--color-text`, 없으면 #181818) |
 | 앵커와의 간격 | `--tooltip-offset` (기본 10px — 화살표 높이 포함) |
 | 최대 폭 | `--tooltip-max-width` (기본 20rem과 화면 폭 - 16px 중 작은 값) |
 | 등장 속도 | `--tooltip-duration` (기본 150ms — 툴팁은 빠르게 뜨고 빠르게 진다) |

@@ -8,8 +8,8 @@ suta의 패턴 코드는 웹(DOM·CSS)이다. React Native·Expo 앱에는 코�
 
 - 진입 스킬의 우선순위와 사용 문제의 선(앱에 디자인 체계가 있으면 그 값과 구조를 쓰고, 접근성·누르는 영역·동작 줄이기만 고친다).
 - 디자인 기준이 없는 앱이면 기본값 — AI가 흔히 만드는 틀과 대안, 화면 유형 뼈대(`screen-conventions.md`), 톤(`tone.md`). 아래 값과 색 역할도 그때의 기본값이다.
-- 값: 글자 12·14·16·20·24(본문 16), 간격 4px 척도(묶음 안 8·묶음 사이 24·구역 사이 32), 반경은 토큰에서 역할로(꼬리표 6·조작 8·카드와 사진 12·흰 카드 16·시트 24), 누르는 영역 44, 주 버튼 48.
-- 색 역할: UI 유채색은 강조색 하나 + 오류 빨강. 글자 3단계, 면 2단계(흰 면·옅은 회색). 강조색은 맑게, 무채색은 순수 회색이거나 강조색 쪽으로(`tone.md` 3·4절). `scripts/palette.mjs '<강조색>' --json`의 값을 토큰 객체에 옮긴다.
+- 값: 글자 12·13·14·15·16·17·18·20·24·30(본문 16, 구역 제목 18, 핵심 숫자 30), 굵기 400·500·600(제목·금액·주 버튼·고른 것만 600), 간격 4px 척도(묶음 안 8·묶음 사이 24·구역 사이 32), 반경은 토큰에서 역할로(목록 사진과 꼬리표 6·입력칸과 버튼 8·하단 주 버튼 12·시트 24), 누르는 영역 44, 버튼 48(하단 고정 54), 상단 바·하단 탭 52. 묶음은 폭 가득한 흰 구역 + 8 회색 띠.
+- 색 역할: UI 유채색은 강조색 하나 + 오류 빨강. 글자 3단계, 면 2단계(흰 면·옅은 회색). 브랜드색이 없으면 톤 프리셋 `clean-product`. 강조색은 맑게, 무채색은 순수 회색이거나 강조색 쪽으로(`tone.md` 3·4절). `scripts/palette.mjs '<강조색>' --json`의 값을 토큰 객체에 옮긴다.
 - 문구: 해요체 하나, 버튼 2~6자, 오류는 무엇을 어떻게(`copy.md`). 검사 규칙 `mixed-tone`·`meta-copy`가 `.tsx`의 문자열을 읽는다.
 - 모션 시간: 누름 60ms·복귀 220ms, 들어옴 250ms·나감 190ms(토큰 `base`와 그 3/4), 반복(맥동·진행)은 2초 안.
 
@@ -19,8 +19,9 @@ CSS 변수 대신 타입 있는 객체 하나(`theme/tokens.ts`)에 둔다. 화�
 
 ```ts
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const
-export const radius = { control: 8, card: 12, sheet: 24, full: 999 } as const
-export const size = { tap: 44, control: 48, header: 56, row: 52, icon: { sm: 16, md: 18, lg: 22 } } as const
+export const radius = { tag: 6, control: 8, card: 12, sheet: 24, full: 999 } as const
+export const weight = { regular: '400', medium: '500', semibold: '600' } as const
+export const size = { tap: 44, control: 48, bottomAction: 54, header: 52, tabBar: 52, row: 52, icon: { sm: 16, md: 18, lg: 22 } } as const
 export const motion = { pressIn: 60, pressOut: 220, enter: 240, exit: 180, sheet: 300, progressLoop: 1200, pulse: 900 } as const
 export const pressedOpacity = 0.6 // 누른 행·칸 — 한 값으로
 ```

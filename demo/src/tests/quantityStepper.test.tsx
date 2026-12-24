@@ -279,4 +279,15 @@ describe('QuantityStepper — 수량 조절과 경계', () => {
     // 줄이기 버튼의 반복 입력은 막지 않는다(길게 눌러 내리기)
     expect(fireEvent.keyDown(plus(), { key: 'Enter', repeat: true })).toBe(true)
   })
+
+  it('−·+·휴지통은 글자가 아니라 선 아이콘이다 — 이름은 버튼에만 있다', () => {
+    const { container } = render(<Harness initial={2} min={1} />)
+    const buttons = [...container.querySelectorAll('.qty-button')]
+    expect(buttons).toHaveLength(2)
+    for (const button of buttons) {
+      expect(button.querySelector('svg.qty-icon')).toHaveAttribute('aria-hidden', 'true')
+      expect(button.textContent).not.toMatch(/[−+-]/)
+      expect(button).toHaveAccessibleName()
+    }
+  })
 })

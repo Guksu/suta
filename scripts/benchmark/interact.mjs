@@ -4,10 +4,11 @@
  *
  * 점검 항목과 통과 기준은 evals/benchmark/interaction-prompts.json의 checks에 실행 전에 적어 두었다. 이 파일은 그 항목을 그대로 재기만 한다.
  * 화면마다 DOM이 달라서, "무엇을 눌러 여는가" 같은 자리만 어댑터(evals/benchmark/interaction-adapters.mjs)로 받는다.
+ * 다른 묶음의 화면을 재려면 그 화면에 맞춘 어댑터 파일을 --adapters로 준다(기본은 interaction-adapters.mjs).
  * 어댑터에는 판정을 넣지 않는다 — 같은 항목은 두 조건이 같은 코드로 판정된다.
  *
  * 결과: <out>/interactions.json — 실행 × 항목 × 대상마다 pass(true·false·null)와 잰 값. null은 그 화면에 해당 없는 항목이다.
- * 사용: node scripts/benchmark/interact.mjs --out <폴더> [--only cart-edit 또는 suta/cart-edit-1] [--checks esc,undo]
+ * 사용: node scripts/benchmark/interact.mjs --out <폴더> [--only cart-edit 또는 suta/cart-edit-1] [--checks esc,undo] [--adapters <파일>]
  * 어댑터가 있는 실행의 산출물이 폴더에 없으면 재지 않고 멈춘다 — 빠진 실행이 있는데 분모만 줄어든 표가 나오지 않게
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -15,7 +16,6 @@ import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { execSync } from 'node:child_process'
-import { adapters } from '../../evals/benchmark/interaction-adapters.mjs'
 
 const arg = (name, fallback = '') => {
   const i = process.argv.indexOf(`--${name}`)
@@ -25,6 +25,7 @@ const out = resolve(arg('out', '.'))
 const onlyRuns = arg('only') ? arg('only').split(',') : null
 const onlyChecks = arg('checks') ? arg('checks').split(',') : null
 const root = new URL('../..', import.meta.url).pathname
+const { adapters } = await import(pathToFileURL(resolve(root, arg('adapters', 'evals/benchmark/interaction-adapters.mjs'))).href)
 const spec = JSON.parse(readFileSync(join(root, 'evals/benchmark/interaction-prompts.json'), 'utf8'))
 
 const require = createRequire(import.meta.url)
@@ -188,7 +189,12 @@ const runCheck = {
     await page.keyboard.press('Escape')
     await wait(100)
     // 사람 손처럼 그 자리의 좌표를 누른다. el.click()은 닫히는 창이 덮고 있거나 inert여도 버튼에 닿아, 누름이 사라지는 결함을 놓친다
-    for (const step of o.reopen ?? [o.opener]) await pressAt({ page, locator: await step(page) })
+    // 여러 번 눌러 여는 창(메뉴 → 내보내기)은 첫 누름이 사라지면 다음 버튼이 화면에 없다 — 도구 오류가 아니라 같은 결함이다
+    for (const [k, step] of (o.reopen ?? [o.opener]).entries()) {
+      const locator = await step(page)
+      if (k > 0 && !(await until({ test: () => locator.isVisible(), ms: 1000, step: 20 }))) return { pass: false, value: '다시 누른 것이 사라짐(앞 단계가 열리지 않음)' }
+      await pressAt({ page, locator })
+    }
     await wait(1000)
     const open = await isOpen({ page, sel: o.sel })
     return { pass: open, value: open ? '1초 뒤에도 열림' : '다시 누른 것이 사라짐' }

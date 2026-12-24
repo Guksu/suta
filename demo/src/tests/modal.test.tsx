@@ -47,7 +47,7 @@ const Harness = ({
 
 const dialogEl = () => document.querySelector('dialog')!
 
-describe('Modal — 네이티브 dialog 기반 열림·닫힘 지연·Esc·백드롭', () => {
+describe('Modal — 네이티브 dialog 기반 열림·닫힘·Esc·백드롭', () => {
   beforeAll(() => {
     HTMLDialogElement.prototype.showModal = showModal
     HTMLDialogElement.prototype.close = close
@@ -67,29 +67,14 @@ describe('Modal — 네이티브 dialog 기반 열림·닫힘 지연·Esc·백�
     expect(dialogEl()).toHaveAttribute('aria-labelledby', 'title')
   })
 
-  it('닫을 때 data-closing을 먼저 붙이고, animationend 뒤에야 close()한다', () => {
+  it('닫을 때 곧바로 close()한다 — 나가는 모습은 CSS가 이어 가고, 뒤 화면은 바로 눌린다', () => {
     render(<Harness />)
     fireEvent.click(screen.getByText('열기'))
     act(() => {
       dialogEl().dispatchEvent(new Event('cancel', { cancelable: true }))
     })
-    expect(dialogEl()).toHaveAttribute('data-closing')
-    expect(close).not.toHaveBeenCalled()
-    fireEvent.animationEnd(dialogEl())
     expect(close).toHaveBeenCalledTimes(1)
-    expect(dialogEl()).not.toHaveAttribute('data-closing')
-  })
-
-  it('animationend가 오지 않아도 폴백 타이머로 닫힌다', () => {
-    render(<Harness />)
-    fireEvent.click(screen.getByText('열기'))
-    act(() => {
-      dialogEl().dispatchEvent(new Event('cancel', { cancelable: true }))
-    })
-    act(() => {
-      vi.advanceTimersByTime(500)
-    })
-    expect(close).toHaveBeenCalledTimes(1)
+    expect(dialogEl()).not.toHaveAttribute('open')
   })
 
   it('Esc(cancel 이벤트)는 기본 닫힘을 막고 onClose로 위임한다', () => {
@@ -158,8 +143,7 @@ describe('Modal — 네이티브 dialog 기반 열림·닫힘 지연·Esc·백�
     const onClose = vi.fn()
     render(<Harness onClose={onClose} />)
     fireEvent.click(screen.getByText('열기'))
-    fireEvent.click(dialogEl()) // 백드롭 → onClose 1회 → 닫힘 애니메이션
-    fireEvent.animationEnd(dialogEl())
+    fireEvent.click(dialogEl()) // 백드롭 → onClose 1회 → 닫힘
     act(() => {
       dialogEl().dispatchEvent(new Event('close'))
     })
@@ -179,6 +163,6 @@ describe('Modal — 네이티브 dialog 기반 열림·닫힘 지연·Esc·백�
       await new Promise((resolve) => setTimeout(resolve, 20))
     })
     expect(onClose).toHaveBeenCalledTimes(1)
-    expect(dialogEl()).toHaveAttribute('data-closing')
+    expect(dialogEl()).not.toHaveAttribute('open')
   })
 })

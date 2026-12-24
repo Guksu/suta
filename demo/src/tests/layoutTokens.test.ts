@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { COLOR, COLOR_DARK, FONT, GAP, LAYER, LEADING, LIMITS, RADIUS, RATIO, SCRIM, SHADOW, SPACE, STATE, TEXT, WEIGHT, contrastRatio, groupGapOk, isOnGrid, nearestSpace, toPx } from '@skills/layout-principles/assets/layoutTokens'
+import { CHART, CHART_DARK, CHART_OTHER, CHART_OTHER_DARK, COLOR, COLOR_DARK, FONT, GAP, LAYER, LEADING, LIMITS, RADIUS, RATIO, SCRIM, SHADOW, SPACE, STATE, TEXT, WEIGHT, contrastRatio, groupGapOk, isOnGrid, nearestSpace, toPx } from '@skills/layout-principles/assets/layoutTokens'
 import { contrastExact, oklchOf } from '@skills/layout-principles/assets/palette'
 
 // vitest는 demo/에서 돈다 — 정본 CSS를 파일로 읽어 TS 상수와 비교한다(두 벌이 어긋나면 검사기와 화면이 다른 척도를 쓴다)
@@ -14,7 +14,7 @@ const tokenName = (key: string) => `--color-${key.replace(/[A-Z]/g, (letter) => 
 
 describe('layoutTokens — CSS 토큰과 TS 상수가 같은 값이다', () => {
   it('간격 척도 8단계가 CSS와 일치하고, 이름의 숫자 × 4 = px다', () => {
-    expect(Object.keys(SPACE)).toHaveLength(8)
+    expect(Object.keys(SPACE)).toHaveLength(9)
     for (const [step, px] of Object.entries(SPACE)) {
       expect(cssVar(`--space-${step}`)).toBe(`${px}px`)
       expect(Number(step) * 4).toBe(px)
@@ -65,7 +65,7 @@ describe('layoutTokens — 글꼴과 무채색의 온도', () => {
   })
 
   it('글자·선·면의 무채색 기본값은 순수 회색이다 — 잘 만든 앱 29곳 중 24곳(푸른 회색은 따뜻한 강조색 옆에서 차갑다)', () => {
-    for (const tone of [COLOR.text, COLOR.textSecondary, COLOR.textTertiary, COLOR.line, COLOR.lineStrong, COLOR.iconMuted, COLOR.canvas, COLOR.surfaceSubtle, COLOR.surfaceHover]) {
+    for (const tone of [COLOR.text, COLOR.textSecondary, COLOR.textTertiary, COLOR.line, COLOR.lineControl, COLOR.lineStrong, COLOR.iconMuted, COLOR.canvas, COLOR.surfaceSubtle, COLOR.surfaceHover]) {
       expect(oklchOf(tone).c).toBeLessThan(0.002)
     }
   })
@@ -86,22 +86,37 @@ describe('layoutTokens — 원칙이 값에 들어 있다', () => {
     expect(TEXT.title / TEXT.body).toBeGreaterThanOrEqual(1.5)
   })
 
-  it('굵기는 다섯 단계이고 앱 화면의 기본 네 단계(500·600·700·800)가 토큰에 있다 (P2, 2026-11-30 승인된 앱 화면 꼴)', () => {
+  it('굵기는 다섯 단계이고 앱·업무 화면의 기본 세 단계(400·500·600)가 토큰에 있다 (P2, 2026-12-24 승인된 초안 — 실제 앱의 굵은 글자는 이 글꼴의 600)', () => {
     expect(Object.values(WEIGHT)).toEqual([400, 500, 600, 700, 800])
-    expect(cssVar('--weight-medium')).toBe('500')
-    expect(cssVar('--weight-extrabold')).toBe('800')
+    expect([cssVar('--weight-regular'), cssVar('--weight-medium'), cssVar('--weight-semibold')]).toEqual(['400', '500', '600'])
   })
 
-  it('반경은 역할로 다섯 + 완전 둥근 것이고, 앱 화면의 꼬리표 6·사진 12·흰 카드 16이 토큰에 있다 (P10)', () => {
+  it('반경은 역할로 다섯 + 완전 둥근 것이고, 꼬리표·사진 6·컨트롤 8·큰 주 버튼 12가 토큰에 있다 (P10)', () => {
     expect(Object.keys(RADIUS).filter((name) => name !== 'full')).toHaveLength(5)
-    expect([RADIUS.tag, RADIUS.card, RADIUS.surface]).toEqual([6, 12, 16])
+    expect([RADIUS.tag, RADIUS.control, RADIUS.card]).toEqual([6, 8, 12])
   })
 
-  it('앱 화면의 이름 15·가격 17이 글자 단계에 있고, 단계는 작은 쪽부터 커진다', () => {
-    expect(TEXT.name).toBe(15)
-    expect(TEXT.price).toBe(17)
+  it('앱 화면의 이름 15·가격 17·구역 제목 18과 보조 13이 글자 단계에 있고, 단계는 작은 쪽부터 커진다', () => {
+    expect([TEXT.meta, TEXT.name, TEXT.price, TEXT.section]).toEqual([13, 15, 17, 18])
     const steps = Object.values(TEXT)
     expect([...steps].sort((a, b) => a - b)).toEqual(steps)
+  })
+
+  it('본문 줄 간격은 앱 화면 기준 1.45다 — 실제 앱의 목록·카드는 1.4~1.5로 붙는다', () => {
+    expect(LEADING.body).toBe(1.45)
+  })
+})
+
+describe('layoutTokens — 분류 색(그래프 팔레트)', () => {
+  it('분류 색 7개와 기타가 라이트·다크 CSS와 같고, 흰 면·어두운 면에서 배경에 묻히지 않는다', () => {
+    expect(CHART).toHaveLength(7)
+    CHART.forEach((hex, index) => expect(cssVar(`--chart-${index + 1}`)).toBe(hex))
+    expect(cssVar('--chart-other')).toBe(CHART_OTHER)
+    CHART_DARK.forEach((hex, index) => expect(darkCssVar(`--chart-${index + 1}`)).toBe(hex))
+    expect(darkCssVar('--chart-other')).toBe(CHART_OTHER_DARK)
+    // 흰 면과 1.9:1 이상 — 분류 색은 늘 이름·금액 글자와 함께라 3:1이 아니어도 되지만 칸이 보이기는 해야 한다
+    for (const hex of [...CHART, CHART_OTHER]) expect(contrastExact(hex, COLOR.surface), hex).toBeGreaterThanOrEqual(1.9)
+    for (const hex of [...CHART_DARK, CHART_OTHER_DARK]) expect(contrastExact(hex, COLOR_DARK.surface), hex).toBeGreaterThanOrEqual(3)
   })
 })
 
@@ -126,7 +141,8 @@ describe('layoutTokens — 판정 함수', () => {
   it('nearestSpace는 척도에서 가장 가까운 값을 고르고, 같은 거리면 작은 쪽이다', () => {
     expect(nearestSpace(13)).toBe(12)
     expect(nearestSpace(10)).toBe(8)
-    expect(nearestSpace(20)).toBe(16)
+    expect(nearestSpace(20)).toBe(20)
+    expect(nearestSpace(18)).toBe(16)
     expect(nearestSpace(28)).toBe(24)
     expect(nearestSpace(100)).toBe(64)
     expect(nearestSpace(-6)).toBe(-4)
@@ -176,13 +192,14 @@ describe('layoutTokens — 색 역할 (v0.32.0 3-Layer · 4단 표면 · 4종 �
     expect(contrastRatio(COLOR.textSecondary, COLOR.surface)).toBeGreaterThan(contrastRatio(COLOR.textTertiary, COLOR.surface) * 1.2)
   })
 
-  it('시맨틱 4종(info·success·warning·danger)은 OKLCH 명도가 균일하고 라이트·다크 모두 표면·soft·on-*에서 4.5:1 이상이다', () => {
+  it('시맨틱 4종(info·success·warning·danger)은 OKLCH 명도가 거의 같고 라이트·다크 모두 표면·soft·on-*에서 4.5:1 이상이다', () => {
     const lightInks = [COLOR.info, COLOR.success, COLOR.warning, COLOR.danger]
     const darkInks = [COLOR_DARK.info, COLOR_DARK.success, COLOR_DARK.warning, COLOR_DARK.danger]
-    // TDS 2025 균일 명도: 같은 역할이면 색상이 달라도 시각 무게(L) 편차가 0.02 안쪽
+    // TDS 2025 균일 명도: 같은 역할이면 색상이 달라도 시각 무게(L)가 비슷하다. 라이트는 빨강만 조금 밝다(0.553) —
+    // 0.50에 맞추면 갈색 기가 돌아 탁했다. 흰 면·회색 면·옅은 빨강 면에서 4.5:1을 지키는 가장 맑은 빨강이다(승인된 초안 2026-12-24)
     const lightL = lightInks.map((hex) => oklchOf(hex).l)
     const darkL = darkInks.map((hex) => oklchOf(hex).l)
-    expect(Math.max(...lightL) - Math.min(...lightL)).toBeLessThan(0.02)
+    expect(Math.max(...lightL) - Math.min(...lightL)).toBeLessThan(0.04)
     expect(Math.max(...darkL) - Math.min(...darkL)).toBeLessThan(0.02)
 
     const lightSets = [

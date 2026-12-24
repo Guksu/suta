@@ -59,12 +59,12 @@
 }
 
 .loading-button[data-status='success'] {
-  background: var(--loading-button-success, var(--color-success, #007749));
+  background: var(--loading-button-success, var(--color-success, #0a7d4b));
   color: var(--loading-button-on-success, var(--color-on-success, #fff));
 }
 
 .loading-button[data-status='error'] {
-  background: var(--loading-button-error, var(--color-danger, #b61e2a));
+  background: var(--loading-button-error, var(--color-danger, #cf2626));
   color: var(--loading-button-on-error, var(--color-on-danger, #fff));
   animation: loading-button-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97); /* 토큰 밖: 흔들림의 길이·감쇠 곡선 */
 }
@@ -85,8 +85,8 @@
  * 같은 자리·같은 크기로 두고, 흐리게(불투명도) 하지 않고 잠김 색으로 바꾼다 — 흐리면 흰 글자가 2.6:1이 된다.
  * 눌림·호버 반응을 뺀다 */
 .loading-button:disabled {
-  background: var(--disabled-surface, var(--color-surface-subtle, #efefef));
-  color: var(--disabled-text, var(--color-text-tertiary, #636363));
+  background: var(--disabled-surface, var(--color-surface-subtle, #f2f2f2));
+  color: var(--disabled-text, var(--color-text-tertiary, #6a6a6a));
   cursor: not-allowed;
 }
 

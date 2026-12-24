@@ -1,146 +1,39 @@
-# screen-kit — 앱 화면·홈 상품 칸·표·순위·스위치 행·데스크톱 업무 도구·학습 홈·커뮤니티 마크업
+# screen-kit — 머리 주석에 없는 세부 마크업(표·순위·고객 관리·작업·공고·학습 홈·커뮤니티·랜딩)
 
-React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙은 `../PATTERN.md`의 "부품과 값"에 있다.
+React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙은 `../PATTERN.md`에 있다.
 
-## 앱 화면 — 머리·검색칸·분류 줄·칩 줄·카드·상태
+**화면 하나를 통째로 조립한 마크업은 CSS 파일의 머리 주석에 있다. 그쪽을 먼저 옮긴다.** 이 문서는 머리 주석이 줄여 적은 부분만 담는다. 꼴이 서로 다르면 CSS 파일이 맞다.
 
-`screen-kit.css`(개수 배지·꼬리표·하단 주문 바) + `screen-kit-app.css`(사진 분류 줄·상품 칸은 `screen-kit-list.css`도). 상태는 글자 앞 색 점이 아니라 상태 칩·큰 상태 글자·진행 단계다. 상태·등급 값은 강조색으로 채우지 않는다 — 채움은 주 행동·고른 것·순위·개수 표식에만이고, 관리 표·긴 목록은 정상 값은 글자, 예외 값만 칩이다(검사 규칙 `filled-status`). 사진 분류 줄은 요청에 분류가 있는 홈·목록에, 하단 탭 바(`bottom-nav`)는 요청이 탭이나 오갈 화면 여럿을 말할 때만 둔다.
+| 화면 | 옮길 마크업(`../assets/`) |
+|---|---|
+| 홈·메뉴와 상품 목록 | `screen-kit-list.css` 머리 주석. 사진 분류 줄과 행 목록은 같은 파일의 그 절 주석 |
+| 주문 내역·알림처럼 전용 파일이 없는 앱 화면 | `screen-kit-app.css` 머리 주석 |
+| 장바구니 · 내 예약 · 가계부 · 예약하기 · 상세 · 설정 | `screen-kit-cart.css` · `-booking.css` · `-ledger.css` · `-form.css` · `-detail.css` · `-settings.css` 머리 주석 |
+| 폰 대시보드 · 웹 판매 현황 · 직원 표 | `screen-kit-dashboard.css` · `screen-kit-desk.css` 머리 주석 |
+| 고객 관리·작업·공고, 학습 홈·코스, 커뮤니티, 랜딩 | 머리 주석의 뼈대 + 아래 절 |
 
-```html
-<main class="kit-screen kit-app kit-canvas">
-  <header class="kit-appbar">
-    <h1 class="kit-appbar-title">주문 내역</h1>
-    <a class="kit-icon-button" href="/cart"><!-- cart 아이콘 aria-hidden --><span class="kit-sr">장바구니, 담은 메뉴 </span><span class="kit-count">2</span><span class="kit-sr">개</span></a>
-  </header>
+디자인 기준이 없는 화면이면 바깥 틀이나 `<html>`에 고른 톤 프리셋을 붙인다(대부분 `data-suta-tone="clean-product"`). 붙이지 않으면 강조색이 거의 검정으로 남는다. 받은 브랜드색을 `--color-accent`에 이었으면 붙이지 않는다.
 
-  <label class="kit-search">
-    <!-- 돋보기 아이콘 20 -->
-    <span class="kit-sr">메뉴 검색</span>
-    <input class="kit-search-input" type="search" placeholder="메뉴를 찾아보세요" />
-  </label>
-
-  <!-- 사진 분류 줄(홈·목록) — 칸마다 그 분류 항목의 사진, 사진이 없는 칸만 회색 원 + 선 아이콘. 고른 칸은 고리 + 굵은 이름(채우지 않는다).
-       받은 사진이 하나도 없거나 이름이 다섯 자를 넘거나 거르는 조건이면 이 줄 대신 칩 줄 + 정렬은 글자 버튼(categoryRowKind) -->
-  <div class="kit-categories" role="group" aria-label="메뉴 분류">
-    <button type="button" class="kit-category" aria-pressed="true">
-      <span class="kit-category-media" aria-hidden="true"><!-- icons.ts category 26 --></span><span class="kit-category-label">전체</span>
-    </button>
-    <button type="button" class="kit-category" aria-pressed="false">
-      <span class="kit-category-media" aria-hidden="true"><img src="/photos/janchi.webp" alt="" /></span><span class="kit-category-label">국수</span>
-    </button>
-    <button type="button" class="kit-category" aria-pressed="false">
-      <span class="kit-category-media" aria-hidden="true"><!-- 사진이 없는 분류 — icons.ts coffee 26 --></span><span class="kit-category-label">음료</span>
-    </button>
-  </div>
-  <script type="module">
-    // 끝 칸이 반쯤 보이게 간격을 맞추고, 키보드로 걸친 칸에 가면 줄을 넘긴다.
-    // categoryRow.ts를 목록 CSS와 함께 복사해 타입 표기만 벗긴 파일이다. 칸을 JS로 나중에 그려도 다시 잰다(JS가 없으면 CSS가 어림한다)
-    import { fitCategoryRow } from './categoryRow.js'
-    for (const row of document.querySelectorAll('.kit-categories')) fitCategoryRow(row)
-  </script>
-
-  <!-- 칩 줄 — 고른 칩은 검정 채움. 한 화면 위쪽에 채운 고름 줄은 하나 -->
-  <div class="kit-chips" role="group" aria-label="주문 거르기">
-    <button type="button" class="kit-chip" aria-pressed="true">전체</button>
-    <button type="button" class="kit-chip" aria-pressed="false">진행 중 1</button>
-  </div>
-
-  <section class="kit-card" aria-label="진행 중인 주문">
-    <div class="kit-card-head"><span>포장 · 오늘 18:42 주문</span><a class="kit-card-link" href="/orders/1842">주문 상세 ›</a></div>
-    <p class="kit-state-title">조리 중이에요</p>
-    <p class="kit-state-sub"><b>18:57</b>에 가져가실 수 있어요 · 약 12분</p>
-    <ol class="kit-steps" aria-label="주문 진행">
-      <li class="kit-step" data-state="done">주문 접수<span class="kit-sr"> 완료</span></li>
-      <li class="kit-step" data-state="current" aria-current="step">조리 중</li>
-      <li class="kit-step" data-state="todo">픽업 준비 완료</li>
-    </ol>
-    <div class="kit-item">
-      <img class="kit-frame" src="/photos/janchi.webp" alt="" width="56" height="56" />
-      <span class="kit-item-text"><span class="kit-item-name">잔치국수 2, 손만두 1</span><span class="kit-item-sub">메뉴 3개 · 카드 결제</span></span>
-      <span class="kit-item-value">21,500원</span>
-    </div>
-    <div class="kit-actions">
-      <a class="kit-button kit-button-outline kit-button-small" href="tel:…">가게에 전화</a>
-      <a class="kit-button kit-button-outline kit-button-small" href="/map">길 안내</a>
-    </div>
-  </section>
-
-  <article class="kit-card">
-    <div class="kit-card-head"><span>11월 24일 (월) · 포장</span><span class="kit-state" data-tone="danger">취소됨</span></div>
-    …
-  </article>
-</main>
-```
-
-진행 단계의 `data-state`는 지금 단계 앞이 `done`, 지금이 `current`, 뒤가 `todo`다(React는 `Steps`·`stepStates`가 단다).
-
-## 홈·목록 — 상품 칸·담은 수·주문 바
-
-`screen-kit.css` + `screen-kit-app.css` + `screen-kit-list.css`. 짧은 특징(멸치 육수·곱빼기 가능·다시 파는 날)은 꼬리표, 서둘러야 할 사실(얼마 안 남음·품절 사유)은 보조 줄 하나다. 품절은 사진 위 알약 하나로 적는다 — 보조 줄·꼬리표에 "품절"·"오늘 품절"을 다시 쓰지 않고, 알약에 없는 정보(다시 파는 때·품절 사유)만 둔다. 정렬·순위에 쓰라고 받은 숫자(주문 수·후기 수)를 칸마다 "주문 412 · 후기 186" 줄로 더하지 않는다 — 보이라고 한 항목만 칸에 둔다.
+사진 없는 상품 칸(격자를 유지할 때, 그 칸만)은 사진 틀 자리에 회색 칸 + 선 아이콘을 둔다.
 
 ```html
-<ul class="kit-grid">
-  <li class="kit-cell">
-    <div class="kit-cell-media">
-      <img class="kit-frame" src="/photos/janchi.webp" alt="" width="400" height="320" />
-      <span class="kit-cell-rank"><span aria-hidden="true">1</span><span class="kit-sr">주문 많은 순 1위</span></span>
-      <!-- 담은 수 배지 — 보이는 "1"이 버튼 이름 안에 낱말로 든다. aria-label을 쓰지 않는다 -->
-      <button type="button" class="kit-cell-add"><!-- + 아이콘 aria-hidden --><span class="kit-sr">잔치국수 담기, 담은 수 </span><span class="kit-count">1</span><span class="kit-sr">개</span></button>
-    </div>
-    <p class="kit-cell-name"><a class="kit-cell-link" href="/menu/janchi">잔치국수</a></p>
-    <p class="kit-cell-price"><span>7,000원</span></p>
-    <ul class="kit-tags"><li class="kit-tag">멸치 육수</li><li class="kit-tag">곱빼기 가능</li></ul>
-  </li>
-  <li class="kit-cell">
-    <div class="kit-cell-media">
-      <img class="kit-frame" src="/photos/deulkkae.webp" alt="" width="400" height="320" />
-      <button type="button" class="kit-cell-add"><!-- + 아이콘 --><span class="kit-sr">들깨 칼국수 담기</span></button>
-    </div>
-    <p class="kit-cell-name"><a class="kit-cell-link" href="/menu/deulkkae">들깨 칼국수</a></p>
-    <p class="kit-cell-price"><span>9,500원</span></p>
-    <p class="kit-cell-note" data-tone="danger">오늘 3그릇 남았어요</p>
-    <ul class="kit-tags"><li class="kit-tag">국산 들깨</li></ul>
-  </li>
-  <!-- 품절 — 사진 위 알약 하나. 담기 버튼은 두지 않고, 보조 줄·꼬리표에 "오늘 품절"을 다시 쓰지 않는다 -->
-  <li class="kit-cell kit-cell-soldout">
-    <div class="kit-cell-media">
-      <img class="kit-frame" src="/photos/mandu.webp" alt="" width="400" height="320" />
-      <span class="kit-cell-flag">품절</span>
-    </div>
-    <p class="kit-cell-name"><a class="kit-cell-link" href="/menu/mandu">손만두</a></p>
-    <p class="kit-cell-price"><span>6,000원</span></p>
-    <ul class="kit-tags"><li class="kit-tag">내일 11시에 다시 빚어요</li></ul>
-  </li>
-</ul>
-
-<!-- 담은 것이 있을 때만, 화면의 맨 끝 요소로 — 하단 탭 바가 있으면 그 바로 위 -->
-<div class="kit-actionbar" data-align="center">
-  <button type="button" class="kit-button">2개 · 14,500원 주문하기</button>
+<div class="kit-cell-media">
+  <div class="kit-frame kit-cell-none" aria-hidden="true"><!-- icons.ts utensils 40, 선 1.5 --></div>
 </div>
 ```
 
-**사진 없는 상품·메뉴.** 그 항목의 실제 사진만 쓰고, 다른 항목의 사진·그림으로 채우지 않는다. `productList.ts`의 `listKind({ total, withPhoto })`가 가게(목록) 전체 항목으로 한 번 정한다 — 분류·정렬·검색으로 거른 뒤에도 그 꼴을 유지한다.
-
-- 사진 없는 항목이 4개 중 1개 이하(`grid`) — 격자 그대로, 그 칸만 같은 틀의 회색 칸 + 뜻이 가장 가까운 선 아이콘(없으면 음식 `utensils`·물건 `package`):
+품절은 사진 위 알약 하나로 적는다 — 보조 줄·꼬리표에 "품절"·"오늘 품절"을 다시 쓰지 않고, 알약에 없는 정보(다시 파는 때·품절 사유)만 둔다. 담기 버튼은 뺀다.
 
 ```html
-<li class="kit-cell">
-  <div class="kit-cell-media">
-    <div class="kit-frame kit-cell-none" aria-hidden="true"><!-- icons.ts utensils 40, 선 1.5 --></div>
-  </div>
-  <p class="kit-cell-name"><a class="kit-cell-link" href="/menu/kimchi">김치만두</a></p>
-  <p class="kit-cell-price"><span>7,500원</span></p>
+<li class="kit-cell kit-cell-soldout">
+  <div class="kit-cell-media"><img class="kit-frame" src="/photos/mandu.webp" alt=""><span class="kit-cell-flag">품절</span></div>
+  <p class="kit-cell-name"><a class="kit-cell-link" href="/menu/mandu">손만두</a></p>
+  <p class="kit-cell-price"><span>6,000원</span></p>
+  <p class="kit-cell-note">내일 11시에 다시 빚어요</p>
 </li>
 ```
 
-- 그보다 많으면(`rows`) — 목록 전체를 `ul.kit-list` 행 목록으로. 글자 열(`.kit-cell-text`) + 오른쪽 썸네일 96, 사진이 없는 행은 썸네일 자리 없음, 순위 칩은 이름 앞, 순서는 그대로. 사진이 없는 행의 품절은 꼬리표 줄 맨 앞 `<li class="kit-tag" data-tone="strong">품절</li>`(채우지 않는다). 마크업 한 벌은 `screen-kit-list.css`의 "행 목록" 주석에 있다.
-- 사진이 하나도 없으면 썸네일 없는 행 목록이다.
-- 상세에 사진이 없으면 `.kit-hero`를 두지 않고 `.kit-topbar` 아래 바로 `.kit-info`(이름 묶음)다.
-
-보이는 글자가 있는 버튼·링크의 이름은 그 글자로 시작한다 — `aria-label`로 덮지 말고 보이는 글자 뒤에 `.kit-sr` 낭독 글자를 덧붙인다. 아이콘과 숫자 배지만 있는 버튼(장바구니·담기·알림)은 배지 숫자를 낭독 글자 문장 안에 둔다. `aria-hidden` 배지 + `aria-label="잔치국수 담기, 1개 담음"`은 맞지 않는다: axe는 화면에 보이는 글자("1")로 견주고 한글 "1개"를 한 낱말로 읽어 `label-content-name-mismatch`가 된다(WCAG 2.5.3 — 음성 명령은 보이는 글자로 누른다).
-
-## 표·순위·스위치 행
-
+## 표·순위
 
 표는 이름 칸에 `kit-table-name`, 핵심 값(금액) 칸에 `kit-table-key`를 단다. 상태 열은 정상 값(조리 완료)은 그냥 글자, 손봐야 할 예외 값만 `kit-status[data-attention]` 칩이다 — 모든 행에 칩을 달지 않는다. 화면 틀이 600px보다 좁으면 행이 "이름 + 핵심 값 / 나머지 칸 한 줄"로 바뀐다. 나머지 칸은 DOM 순서대로 가운뎃점으로 이어진다.
 
@@ -165,15 +58,6 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
     <span class="kit-rank-value">266,000원</span>
   </li>
 </ol>
-
-<!-- 스위치 행 — switch.css + 이 패턴의 설정 CSS -->
-<li class="kit-row">
-  <label class="switch kit-row-switch">
-    <input type="checkbox" role="switch" class="switch-input" checked />
-    <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-    <span class="switch-label">주문 알림</span>
-  </label>
-</li>
 ```
 
 막대 줄을 React 없이 쓰면 칸마다 `style="--kit-chart-value: 0.42"`(가장 큰 값에 대한 비율)를 직접 적는다. 값 글자는 가장 높은 막대와 강조한 막대에만 넣고 나머지 칸의 `.kit-chart-value`는 비워 둔다(막대 바닥이 같은 선에 서게 빈 줄은 남긴다). 표의 `.kit-status[data-attention]`는 옅은 회색 바탕 + 빨강 글자의 작은 칩이다(점이 아니다, 강조색으로 채우지 않는다). 값이 없는 칸(아직 오지 않은 시간·쉬는 날)은 `data-empty`를 달고 값 글자를 뺀다.
@@ -185,11 +69,11 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 `screen-kit.css` + `screen-kit-app.css`(칩·검색칸) + `screen-kit-dashboard.css`(상자 없는 표·상태·지표 칸) + `screen-kit-desk.css`. 순수 JS는 `deskList.ts`·`deadline.ts`의 타입 표기만 벗겨 붙인다. 정상 값은 글자, 예외 값만 표시하고, 글자 앞 표식·이름 첫 글자 원·지어낸 로고 칸을 두지 않는다.
 
 ```html
-<div class="kit-screen kit-desk">
+<div class="kit-screen kit-desk" data-suta-tone="clean-product">
   <div class="kit-desk-shell"><!-- 메뉴를 열면 data-nav-open -->
-    <div class="kit-desk-bar"><!-- 1024 미만에서만 보인다 -->
-      <button type="button" class="kit-icon-button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav"><!-- 메뉴 아이콘 --></button>
+    <div class="kit-desk-bar"><!-- 1024 미만에서만 보인다 — 왼쪽 이름, 오른쪽 끝 메뉴 버튼 -->
       <span class="kit-desk-bar-title">성수 국수집 관리자</span>
+      <button type="button" class="kit-icon-button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav"><!-- 메뉴 아이콘 --></button>
     </div>
     <nav id="nav" class="kit-desk-nav" aria-label="관리 메뉴">
       <p class="kit-desk-brand">성수 국수집 관리자</p>
@@ -369,10 +253,10 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 
 ## 학습 홈·코스 상세 — 연속 기록·오늘 목표·이어서 하기·요일 줄·진도 행·복습 칩·목표선·단원 묶음
 
-`screen-kit.css` + `screen-kit-app.css`(머리·흰 카드·구역 머리) + `screen-kit-dashboard.css`(막대 줄) + `screen-kit-learn.css`. 숫자는 `learnProgress.ts`가 한 값에서 센다 — 링 `goalProgress`·`ringStroke`, 칸 막대 `lessonSegments`, 요일 `weekRow`, 연속 일수 `streakOf`, % `percentOf`, 레슨 상태 `curriculum`, 목표선 `goalLineShare`. 이어서 하기 카드는 화면에 하나(강조색 채움 — 주 행동 버튼의 확장)다. 표지는 받은 것만 둔다.
+`screen-kit.css` + `screen-kit-app.css`(머리·흰 구역·구역 머리) + `screen-kit-dashboard.css`(막대 줄) + `screen-kit-learn.css`. 숫자는 `learnProgress.ts`가 한 값에서 센다 — 링 `goalProgress`·`ringStroke`, 칸 막대 `lessonSegments`, 요일 `weekRow`, 연속 일수 `streakOf`, % `percentOf`, 레슨 상태 `curriculum`, 목표선 `goalLineShare`. 이어서 하기 카드는 화면에 하나(강조색 채움 — 주 행동 버튼의 확장)다. 머리·오늘 목표(`.kit-learn-today`)·이어서 하기(`.kit-learn-lead`)는 이어진 한 흰 구역이다 — 카드만 회색 바탕 위에 띄우지 않는다. 표지는 받은 것만 둔다.
 
 ```html
-<main class="kit-screen kit-app kit-canvas">
+<main class="kit-screen kit-app kit-canvas" data-suta-tone="clean-product">
   <div class="kit-learn">
     <header class="kit-appbar">
       <h1 class="kit-appbar-title">오늘의 수업</h1>
@@ -381,24 +265,26 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
     <div class="kit-learn-board">
       <!-- 본문 열 — 좁으면 data-order대로 옆 열 덩어리와 섞여 한 열 -->
       <div class="kit-learn-main">
-        <section class="kit-learn-continue" data-order="2" aria-label="이어서 하기">
-          <div class="kit-learn-continue-top">
-            <!-- 받은 표지만: <img class="kit-learn-cover" src="/covers/kalguksu.webp" alt="" width="64" height="64"> -->
-            <div class="kit-learn-continue-text">
-              <p class="kit-learn-kicker">손칼국수 기초 코스 · 2단원 멸치 육수 내기</p>
-              <h2 class="kit-learn-lesson-title">레슨 3 · 멸치 내장 손질하고 볶기</h2>
-            </div>
-          </div>
-          <div class="kit-learn-continue-row">
-            <div>
-              <div class="kit-learn-segments" role="img" aria-label="레슨 5개 중 2개 끝냄, 3번째 진행 중">
-                <span class="kit-learn-segment" data-state="done"></span><span class="kit-learn-segment" data-state="done"></span><span class="kit-learn-segment" data-state="now"></span><span class="kit-learn-segment" data-state="todo"></span><span class="kit-learn-segment" data-state="todo"></span>
+        <div class="kit-learn-lead" data-order="2">
+          <section class="kit-learn-continue" aria-label="이어서 하기">
+            <div class="kit-learn-continue-top">
+              <!-- 받은 표지만: <img class="kit-learn-cover" src="/covers/kalguksu.webp" alt="" width="64" height="64"> -->
+              <div class="kit-learn-continue-text">
+                <p class="kit-learn-kicker">손칼국수 기초 코스 · 2단원 멸치 육수 내기</p>
+                <h2 class="kit-learn-lesson-title">레슨 3 · 멸치 내장 손질하고 볶기</h2>
               </div>
-              <p class="kit-learn-continue-meta"><b>레슨 3/5</b> · 약 8분</p>
             </div>
-            <button type="button" class="kit-button kit-learn-go"><!-- play 18 --> 이어서 하기</button>
-          </div>
-        </section>
+            <div class="kit-learn-continue-row">
+              <div>
+                <div class="kit-learn-segments" role="img" aria-label="레슨 5개 중 2개 끝냄, 3번째 진행 중">
+                  <span class="kit-learn-segment" data-state="done"></span><span class="kit-learn-segment" data-state="done"></span><span class="kit-learn-segment" data-state="now"></span><span class="kit-learn-segment" data-state="todo"></span><span class="kit-learn-segment" data-state="todo"></span>
+                </div>
+                <p class="kit-learn-continue-meta"><b>레슨 3/5</b> · 약 8분</p>
+              </div>
+              <button type="button" class="kit-button kit-learn-go"><!-- play 18 --> 이어서 하기</button>
+            </div>
+          </section>
+        </div>
         <section class="kit-card" data-order="4" aria-label="수강 중인 코스">
           <div class="kit-block-head"><h2 class="kit-block-title">내 코스</h2><a class="kit-block-aside" href="/courses">전체 보기</a></div>
           <ul class="kit-learn-courses">
@@ -424,15 +310,17 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
       </div>
       <!-- 옆 열 — 누르는 것이 없는 덩어리만(좁은 화면에서 Tab 순서가 보이는 순서와 같게) -->
       <div class="kit-learn-side">
-        <section class="kit-card" data-order="1" aria-label="오늘 목표">
-          <div class="kit-learn-goal">
-            <div class="kit-learn-ring" role="progressbar" aria-label="오늘 목표 20분 중 12분" aria-valuemin="0" aria-valuemax="20" aria-valuenow="12">
-              <svg viewBox="0 0 96 96" aria-hidden="true"><circle class="kit-learn-ring-track" cx="48" cy="48" r="43" fill="none" stroke-width="10" /><circle class="kit-learn-ring-value" cx="48" cy="48" r="43" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="270.18" stroke-dashoffset="108.07" /></svg>
-              <span class="kit-learn-ring-label" aria-hidden="true"><span class="kit-learn-ring-done">12분</span><span class="kit-learn-ring-goal">/ 20분</span></span>
+        <div data-order="1">
+          <section class="kit-card kit-learn-today" aria-label="오늘 목표">
+            <div class="kit-learn-goal">
+              <div class="kit-learn-ring" role="progressbar" aria-label="오늘 목표 20분 중 12분" aria-valuemin="0" aria-valuemax="20" aria-valuenow="12">
+                <svg viewBox="0 0 96 96" aria-hidden="true"><circle class="kit-learn-ring-track" cx="48" cy="48" r="43" fill="none" stroke-width="10" /><circle class="kit-learn-ring-value" cx="48" cy="48" r="43" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="270.18" stroke-dashoffset="108.07" /></svg>
+                <span class="kit-learn-ring-label" aria-hidden="true"><span class="kit-learn-ring-done">12분</span><span class="kit-learn-ring-goal">/ 20분</span></span>
+              </div>
+              <div class="kit-learn-goal-text"><p class="kit-learn-goal-title">8분 더 하면 오늘 목표 달성</p><p class="kit-learn-goal-sub">오늘 <b>밤 12시</b>까지 하면 연속 기록이 이어져요</p></div>
             </div>
-            <div class="kit-learn-goal-text"><p class="kit-learn-goal-title">8분 더 하면 오늘 목표 달성</p><p class="kit-learn-goal-sub">오늘 <b>밤 12시</b>까지 하면 연속 기록이 이어져요</p></div>
-          </div>
-        </section>
+          </section>
+        </div>
         <section class="kit-card" data-order="3" aria-label="이번 주 기록">
           <div class="kit-block-head"><h2 class="kit-block-title">연속 23일째</h2></div>
           <ol class="kit-learn-week" aria-label="이번 주">
@@ -557,7 +445,7 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 `screen-kit.css` + `screen-kit-landing.css`. 히어로와 기능 구역의 제품 화면 시각물은 바깥 하나에 `role="img"`와 `aria-label`을 두고, 안쪽은 버튼·입력칸 태그 대신 `span`·`div`로 모양만 그린다. 720px 미만에서 가로가 좁아지는 그림은 `.kit-land-visual-desktop`과 `.kit-land-visual-mobile`로 나눈다. 요금제의 월간/연간 전환 금액과 절약률은 `landingPricing.ts`의 타입 표기만 벗긴 `resolvePlanPrice`로 계산한다.
 
 ```html
-<div class="kit-screen">
+<div class="kit-screen" data-suta-tone="clean-product">
   <header class="kit-land-nav">
     <div class="kit-land-nav-inner">
       <a class="kit-land-brand" href="/">성수 면공방</a>
@@ -605,7 +493,7 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
         <div class="kit-land-feature-copy">
           <p class="kit-land-eyebrow">실시간 예약</p>
           <h2 id="feat-1" class="kit-land-section-title">시간대별 좌석과 포장 주문을 한눈에</h2>
-          <p class="kit-land-section-desc">점심 피크 시간에도 중복 예약 없이 남은 좌석만 열어 둡니다.</p>
+          <p class="kit-land-section-desc">점심 피크 시간에도 중복 예약 없이 남은 좌석만 열어 둬요.</p>
           <ul class="kit-land-points">
             <li class="kit-land-point"><span class="kit-land-point-icon" aria-hidden="true"><!-- check 16 --></span><span>30분 단위 예약 칸 자동 마감</span></li>
             <li class="kit-land-point"><span class="kit-land-point-icon" aria-hidden="true"><!-- check 16 --></span><span>포장 픽업 시각 알림 자동 발송</span></li>
@@ -671,18 +559,18 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
         <div class="kit-land-faq-list">
           <details class="kit-land-faq-item" open>
             <summary class="kit-land-faq-q"><span>무료 체험이 끝나면 자동으로 결제되나요?</span><span class="kit-land-faq-chevron" aria-hidden="true"><!-- chevron-down 20 --></span></summary>
-            <div class="kit-land-faq-a">아니요. 카드를 미리 받지 않으며, 원할 때만 유료 요금제로 전환합니다.</div>
+            <div class="kit-land-faq-a">아니요. 카드를 미리 받지 않고, 원할 때만 유료 요금제로 바꿔요.</div>
           </details>
           <details class="kit-land-faq-item">
             <summary class="kit-land-faq-q"><span>기존 메뉴 데이터를 옮길 수 있나요?</span><span class="kit-land-faq-chevron" aria-hidden="true"><!-- chevron-down 20 --></span></summary>
-            <div class="kit-land-faq-a">엑셀이나 기존 메뉴판 사진을 올리면 바로 등록해 드립니다.</div>
+            <div class="kit-land-faq-a">엑셀이나 쓰던 메뉴판 사진을 올리면 바로 등록해 드려요.</div>
           </details>
         </div>
       </div>
     </section>
 
-    <!-- data-surface="soft"(기본: 연한 강조 바탕) 또는 "solid"(강조색 채움 + on-accent 글자·버튼 반전) -->
-    <section class="kit-land-cta-band" data-surface="solid" aria-labelledby="cta-title">
+    <!-- data-surface="soft"(기본: 연한 강조 바탕) -->
+    <section class="kit-land-cta-band" data-surface="soft" aria-labelledby="cta-title">
       <div class="kit-land-cta-inner">
         <div class="kit-land-cta-copy">
           <h2 id="cta-title" class="kit-land-cta-title">오늘 점심 장사부터 바로 써 보세요</h2>

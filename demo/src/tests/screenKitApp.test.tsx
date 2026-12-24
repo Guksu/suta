@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { AppBar, CategoryRow, ChipRow, ItemRow, SearchField, StateChip, Steps, stepStates } from '@skills/screen-kit/assets/ScreenKitApp'
 import { BarChart, Goal, Metrics, Periods, chartValueMarks } from '@skills/screen-kit/assets/ScreenKitDashboard'
 import { ProfileRow } from '@skills/screen-kit/assets/ScreenKitSettings'
-import { PhotoFrame, ProductCell } from '@skills/screen-kit/assets/ScreenKit'
+import { ListHead, PhotoFrame, ProductCell } from '@skills/screen-kit/assets/ScreenKit'
 
 const assetsDir = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
 
@@ -85,13 +86,13 @@ describe('검색칸 CSS — 입력칸이 칸 높이 전체를 채운다', () => 
     return css.match(new RegExp(`^${selector.replace(/[.]/g, '\\.')} \\{[^}]*\\}`, 'm'))?.[0] ?? ''
   }
 
-  it('입력칸은 퍼센트 높이가 아니라 늘이기(align-self: stretch)로 칸(48)을 채운다 — 부모에 min-block-size만 있으면 100%가 풀리지 않아 높이 20이 된다', () => {
+  it('입력칸은 퍼센트 높이가 아니라 늘이기(align-self: stretch)로 칸(44)을 채운다 — 부모에 min-block-size만 있으면 100%가 풀리지 않아 높이 20이 된다', () => {
     const input = rule('.kit-search-input')
     expect(input).toMatch(/align-self: stretch;/)
     expect(input).not.toMatch(/(block-size|height): 100%/)
-    // 칸 높이는 바깥(label·form·div 어느 것이든)의 min-block-size 48이고, 돋보기는 가운데에 선다
+    // 칸 높이는 바깥(label·form·div 어느 것이든)의 min-block-size 44이고, 돋보기는 가운데에 선다
     const box = rule('.kit-search')
-    expect(box).toMatch(/min-block-size: var\(--kit-search-height, var\(--control-height, 48px\)\);/)
+    expect(box).toMatch(/min-block-size: var\(--kit-search-height, var\(--tap-min, 44px\)\);/)
     expect(box).toMatch(/align-items: center;/)
   })
 })
@@ -165,9 +166,16 @@ describe('CategoryRow — 넘기는 줄의 끝 칸과 키보드', () => {
 
 describe('사진 분류 줄 CSS — 한 곳에만 있다', () => {
   it('.kit-categories·.kit-category-media를 정의하는 파일은 screen-kit-list.css 하나다', () => {
-    const files = ['screen-kit.css', 'screen-kit-app.css', 'screen-kit-list.css', 'screen-kit-detail.css', 'screen-kit-settings.css', 'screen-kit-dashboard.css', 'screen-kit-form.css']
+    const files = ['screen-kit.css', 'screen-kit-app.css', 'screen-kit-list.css', 'screen-kit-detail.css', 'screen-kit-settings.css', 'screen-kit-dashboard.css', 'screen-kit-form.css', 'screen-kit-cart.css']
     const defining = files.filter((file) => /^\.kit-categor(ies|y-media) \{/m.test(readFileSync(resolve(assetsDir, file), 'utf8')))
     expect(defining).toEqual(['screen-kit-list.css'])
+  })
+
+  it('원 56, 고른 이름 600 — 고리는 채움 없이 2px, 줄 아래 1px 선으로 목록과 나뉜다', () => {
+    const css = readFileSync(resolve(assetsDir, 'screen-kit-list.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css).toMatch(/\.kit-category-media \{[^}]*inline-size: var\(--kit-category-size, 56px\)/)
+    expect(css).toMatch(/\.kit-category\[aria-current='true'\] \{[^}]*font-weight: var\(--weight-semibold, 600\)/)
+    expect(css).toMatch(/\.kit-categories \{[^}]*border-block-end: 1px solid/)
   })
 
   it('그림 칸(.kit-category-art)은 없다 — 같은 자리의 꼴이 둘이면 고르는 쪽이 흔들린다', () => {
@@ -216,32 +224,135 @@ describe('AppBar·StateChip·ItemRow', () => {
   })
 })
 
-/* ---------------- 상품 칸 — 순위·꼬리표·급한 사실 ---------------- */
+/* ---------------- 목록 머리 — 개수 + 정렬 ---------------- */
 
-describe('ProductCell — 순위 칩·꼬리표', () => {
-  it('순위는 사진 위 숫자 칩이고 "인기 1위"로 읽힌다. 꼬리표는 목록이다', () => {
-    const { container } = render(
-      <ul>
-        <ProductCell name="잔치국수" price="7,000원" rank={1} tags={['멸치 육수', '곱빼기 가능']} media={<PhotoFrame src="/a.webp" alt="" />} />
-      </ul>,
-    )
-    const rank = container.querySelector('.kit-cell-rank')
-    expect(rank).toHaveTextContent('인기 1위')
-    expect(rank?.querySelector('[aria-hidden="true"]')).toHaveTextContent('1')
-    expect([...container.querySelectorAll('.kit-tags .kit-tag')].map((tag) => tag.textContent)).toEqual(['멸치 육수', '곱빼기 가능'])
+describe('ListHead — "메뉴 9개" 옆 글자 정렬', () => {
+  const sort = { label: '정렬', value: 'popular', options: [{ value: 'popular', label: '주문 많은 순' }, { value: 'price', label: '낮은 가격순' }] }
+
+  it('개수와 이름 있는 고르기(select)다 — 보이는 글자는 지금 고른 정렬이다', () => {
+    const onChange = vi.fn()
+    const { container } = render(<ListHead count="메뉴 9개" sort={{ ...sort, onChange }} />)
+    expect(container.querySelector('.kit-list-count')).toHaveTextContent('메뉴 9개')
+    const box = screen.getByRole('combobox', { name: '정렬' })
+    expect(box).toHaveValue('popular')
+    expect(box.closest('.kit-list-sort')).toHaveTextContent('주문 많은 순')
+    fireEvent.change(box, { target: { value: 'price' } })
+    expect(onChange).toHaveBeenCalledWith('price')
   })
 
-  it('서둘러야 할 사실(남은 수량)은 noteTone="danger"로 빨강 굵게', () => {
-    const { container } = render(
-      <ul>
-        <ProductCell name="들깨 칼국수" price="9,500원" note="오늘 3그릇 남았어요" noteTone="danger" media={<PhotoFrame src="/a.webp" alt="" />} />
-      </ul>,
-    )
-    expect(container.querySelector('.kit-cell-note')).toHaveAttribute('data-tone', 'danger')
+  it('보이는 글자는 장식이다 — 낭독은 select의 값이 맡아 같은 말을 두 번 읽지 않는다', () => {
+    const { container } = render(<ListHead count="메뉴 9개" sort={{ ...sort, onChange: () => {} }} />)
+    expect(container.querySelector('.kit-list-sort-label')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('정렬이 없으면 개수만 있다', () => {
+    const { container } = render(<ListHead count="메뉴 2개" />)
+    expect(container.querySelector('.kit-list-sort')).toBeNull()
+  })
+
+  it('덮은 select의 글자는 16이다 — 더 작으면 iOS가 초점에서 화면을 확대한다', () => {
+    const css = readFileSync(resolve(assetsDir, 'screen-kit-list.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css).toMatch(/\.kit-list-sort > select \{[^}]*font-size: var\(--text-body, 16px\)/)
   })
 })
 
-describe('ProductCell — 담은 수 배지와 버튼 이름', () => {
+/* ---------------- 상품 칸 — 순위·숫자 줄·특징 줄 ---------------- */
+
+describe('ProductCell — 순위 표·숫자 줄·특징 줄', () => {
+  const photo = <PhotoFrame src="/a.webp" alt="" />
+
+  it('순위 표는 보이는 글자가 "1위"이고 "인기 1위"로 읽힌다', () => {
+    const { container } = render(
+      <ul>
+        <ProductCell name="잔치국수" price="7,000원" rank={1} media={photo} />
+      </ul>,
+    )
+    const rank = container.querySelector('.kit-cell-media > .kit-cell-rank')
+    expect(rank).toHaveTextContent(/^인기 1위$/)
+    expect(rank?.querySelector('.kit-sr')).toHaveTextContent('인기')
+  })
+
+  it('이름 → 가격 → 숫자 줄(meta) → 특징 줄(note) 순서이고, 둘 다 회색 한 줄이다(꼬리표 칩·빨강이 아니다)', () => {
+    const { container } = render(
+      <ul>
+        <ProductCell name="잔치국수" price="7,000원" meta="주문 412 · 후기 186" note="멸치 육수 · 곱빼기 가능" media={photo} />
+      </ul>,
+    )
+    const lines = [...container.querySelectorAll('.kit-cell > p')].map((line) => [line.className, line.textContent])
+    expect(lines).toEqual([
+      ['kit-cell-name', '잔치국수'],
+      ['kit-cell-price', '7,000원'],
+      ['kit-cell-note', '주문 412 · 후기 186'],
+      ['kit-cell-note', '멸치 육수 · 곱빼기 가능'],
+    ])
+    expect(container.querySelector('.kit-tags')).toBeNull()
+    expect(container.querySelector('[data-tone]')).toBeNull()
+  })
+
+  it('받지 않은 줄은 그리지 않는다', () => {
+    const { container } = render(
+      <ul>
+        <ProductCell name="유자차" price="4,000원" media={photo} />
+      </ul>,
+    )
+    expect(container.querySelector('.kit-cell-note')).toBeNull()
+  })
+})
+
+describe('ProductCell — 담은 메뉴의 수량 알약', () => {
+  const media = <PhotoFrame src="/a.webp" alt="" />
+  const cell = (props: Partial<Parameters<typeof ProductCell>[0]> = {}) => (
+    <ul>
+      <ProductCell name="잔치국수" price="7,000원" media={media} onAdd={() => {}} onRemove={() => {}} {...props} />
+    </ul>
+  )
+
+  it('onRemove가 있고 담은 수가 1 이상이면 담기 원 대신 − 수 + 알약이다 — 목록에서 바로 고친다', () => {
+    const onAdd = vi.fn()
+    const onRemove = vi.fn()
+    const { container } = render(cell({ count: 2, onAdd, onRemove }))
+    const group = screen.getByRole('group', { name: '잔치국수 담은 수' })
+    expect(group).toHaveClass('kit-cell-qty')
+    expect(container.querySelector('.kit-cell-add')).toBeNull()
+    expect(container.querySelector('.kit-count')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '잔치국수 하나 빼기' }))
+    fireEvent.click(screen.getByRole('button', { name: '잔치국수 하나 더 담기' }))
+    expect(onRemove).toHaveBeenCalledTimes(1)
+    expect(onAdd).toHaveBeenCalledTimes(1)
+  })
+
+  it('바뀐 수는 한 번만 읽힌다(role="status")', () => {
+    render(cell({ count: 3 }))
+    expect(screen.getByRole('status')).toHaveTextContent('3')
+  })
+
+  it('담은 수가 0이면 담기 원이다', () => {
+    const { container } = render(cell({ count: 0 }))
+    expect(container.querySelector('.kit-cell-qty')).toBeNull()
+    expect(screen.getByRole('button', { name: '잔치국수 담기' })).toHaveClass('kit-cell-add')
+  })
+
+  const Live = () => {
+    const [count, setCount] = useState(0)
+    return cell({ count, onAdd: () => setCount((n) => n + 1), onRemove: () => setCount((n) => n - 1) })
+  }
+
+  it('누른 버튼이 사라져도 초점을 잃지 않는다 — 담기 원 → 알약의 +, 마지막 하나 빼기 → 담기 원', () => {
+    render(<Live />)
+    fireEvent.click(screen.getByRole('button', { name: '잔치국수 담기' }))
+    expect(screen.getByRole('button', { name: '잔치국수 하나 더 담기' })).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: '잔치국수 하나 빼기' }))
+    expect(screen.getByRole('button', { name: '잔치국수 담기' })).toHaveFocus()
+  })
+
+  it('다른 곳에서 담은 수가 바뀌면 초점을 옮기지 않는다', () => {
+    const { rerender } = render(cell({ count: 0 }))
+    rerender(cell({ count: 1 }))
+    expect(document.body).toHaveFocus()
+  })
+})
+
+describe('ProductCell — 담은 수 배지와 버튼 이름(옵션을 고르는 메뉴 — onRemove 없음)', () => {
   const media = <PhotoFrame src="/a.webp" alt="" />
 
   it('담은 수가 있으면 담기 원 위에 개수 배지를 두고, 보이는 숫자가 버튼 이름 안에 낱말로 들어간다', () => {
@@ -361,13 +472,13 @@ describe('앱 화면 CSS — 승인된 꼴의 값', () => {
     }
   })
 
-  it('사진 틀의 기본 모서리는 12(--radius-card), 상세의 사진 머리는 0이다', () => {
-    expect(read('screen-kit.css')).toMatch(/--_radius:\s*var\(--kit-frame-radius,\s*var\(--radius-card,\s*12px\)\)/)
+  it('사진 틀의 기본 모서리는 6(--radius-tag), 상세의 사진 머리는 0이다', () => {
+    expect(read('screen-kit.css')).toMatch(/--_radius:\s*var\(--kit-frame-radius,\s*var\(--radius-tag,\s*6px\)\)/)
     expect(read('screen-kit-detail.css')).toMatch(/\.kit-hero\s*\{[^}]*--kit-frame-radius:\s*0px/)
   })
 
   it('홈·상세가 함께 쓰는 하단 주문 바·꼬리표·개수 배지는 바탕(screen-kit.css) 한 곳에만 있다', () => {
-    const files = ['screen-kit.css', 'screen-kit-app.css', 'screen-kit-list.css', 'screen-kit-form.css', 'screen-kit-detail.css', 'screen-kit-settings.css', 'screen-kit-dashboard.css']
+    const files = ['screen-kit.css', 'screen-kit-app.css', 'screen-kit-list.css', 'screen-kit-form.css', 'screen-kit-detail.css', 'screen-kit-settings.css', 'screen-kit-dashboard.css', 'screen-kit-cart.css']
     for (const part of ['kit-actionbar', 'kit-tags', 'kit-tag', 'kit-count']) {
       const defining = files.filter((file) => new RegExp(`(^|,\\s*)\\.${part}\\s*\\{`, 'm').test(read(file)))
       expect(defining, part).toEqual(['screen-kit.css'])
@@ -379,10 +490,22 @@ describe('앱 화면 CSS — 승인된 꼴의 값', () => {
     for (const part of ['kit-tags', 'kit-tag', 'kit-count', 'kit-actionbar', 'kit-cell-note']) expect(raw, part).toContain(part)
   })
 
-  it('쪽 제목·구역 제목·가격은 800이다', () => {
-    expect(read('screen-kit.css')).toMatch(/\.kit-head-title\s*\{[^}]*font-weight:\s*var\(--weight-extrabold,\s*800\)/)
-    expect(read('screen-kit-app.css')).toMatch(/\.kit-block-title\s*\{[^}]*font-weight:\s*var\(--weight-extrabold,\s*800\)/)
-    expect(read('screen-kit-list.css')).toMatch(/\.kit-cell-price\s*\{[^}]*font-weight:\s*var\(--weight-extrabold,\s*800\)/)
+  it('굵기는 역할로 — 제목·가격·상태는 600, 상품 이름은 400이고 맡은 목록·상세 부품에 700·800이 없다', () => {
+    expect(read('screen-kit.css')).toMatch(/\.kit-head-title\s*\{[^}]*font-weight:\s*var\(--weight-semibold,\s*600\)/)
+    expect(read('screen-kit-app.css')).toMatch(/\.kit-block-title\s*\{[^}]*font-weight:\s*var\(--weight-semibold,\s*600\)/)
+    const list = read('screen-kit-list.css')
+    expect(list).toMatch(/\.kit-cell-price\s*\{[^}]*font-weight:\s*var\(--weight-semibold,\s*600\)/)
+    expect(list).toMatch(/\.kit-cell-name\s*\{[^}]*font-weight:\s*var\(--weight-regular,\s*400\)/)
+    for (const file of ['screen-kit-list.css', 'screen-kit-detail.css', 'screen-kit-cart.css']) expect(read(file), file).not.toMatch(/--weight-(?:bold|extrabold)/)
+  })
+
+  it('상품 칸 — 이름 15, 가격 15, 정가 13, 보조 줄 13, 순위 표는 사진 왼쪽 위 모서리에 붙는다', () => {
+    const list = read('screen-kit-list.css')
+    expect(list).toMatch(/\.kit-cell-name\s*\{[^}]*font-size:\s*var\(--text-name,\s*15px\)/)
+    expect(list).toMatch(/\.kit-cell-price\s*\{[^}]*font-size:\s*var\(--text-name,\s*15px\)/)
+    expect(list).toMatch(/\.kit-cell-original\s*\{[^}]*font-size:\s*var\(--text-meta,\s*13px\)/)
+    expect(list).toMatch(/\.kit-cell-note\s*\{[^}]*font-size:\s*var\(--text-meta,\s*13px\)/)
+    expect(list).toMatch(/\.kit-cell-rank\s*\{[^}]*inset-inline-start:\s*0;[^}]*inset-block-start:\s*0/)
   })
 })
 
@@ -408,7 +531,7 @@ describe('부품 문서 — 0.26.0 시험 실행에서 빠진 것', () => {
 })
 
 describe('AppBar·ActionBar·SettingsRow — 하위 화면 머리·가운데 주문 바·읽기만 하는 행', () => {
-  it('앱 머리 앞에 뒤로 버튼을 두고, 하위 화면이면 data-size="sub"(20/800)다', async () => {
+  it('앱 머리 앞에 뒤로 버튼을 두고, 하위 화면이면 data-size="sub"(20/600)다', async () => {
     render(<AppBar title="설정" size="sub" leading={<a className="kit-icon-button" href="#/" aria-label="뒤로" />} />)
     const heading = screen.getByRole('heading', { level: 1, name: '설정' })
     expect(heading).toHaveAttribute('data-size', 'sub')

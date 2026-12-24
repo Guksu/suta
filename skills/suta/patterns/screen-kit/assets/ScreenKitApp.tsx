@@ -7,21 +7,64 @@ import { fitCategoryRow } from './categoryRow'
 export { categoryLabelEm, categoryRowGap, categoryRowKind, fitCategoryRow, CATEGORY_LABEL_MAX_EM, CATEGORY_MAX_COUNT, type CategoryRowKind } from './categoryRow'
 
 /* screen-kit 앱 화면 부품의 얇은 React 래퍼 — 마크업과 접근성 연결만 한다. 모양은 CSS(screen-kit-app.css)가 정한다.
- * 흰 둥근 카드(.kit-card)·카드 머리(.kit-card-head)·큰 상태 글자(.kit-state-title)·행동 버튼 줄(.kit-actions)은
+ * 폭 가득한 흰 구역(.kit-card)·카드 머리(.kit-card-head)·큰 상태 글자(.kit-state-title)·행동 버튼 줄(.kit-actions)은
  * 마크업이 짧아 래퍼 없이 클래스로 쓴다(PATTERN.md). 꼬리표(.kit-tag)·개수 배지(.kit-count)는 바탕 CSS(screen-kit.css)의 부품이다.
  * 사진 분류 줄(CategoryRow)은 목록 CSS(screen-kit-list.css)의 부품이다 — 그 파일을 함께 불러온다.
  * 사진 분류 줄을 쓸지 칩 줄로 그릴지는 categoryRow.ts의 categoryRowKind가 정한다. */
 
-/* ---------------- 앱 머리 ---------------- */
+/* ---------------- 상단 바 — 하위 화면의 머리 ---------------- */
+
+const BackIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="m15 18-6-6 6-6" />
+  </svg>
+)
+
+type TopBarProps = {
+  /** 화면 이름 — 가운데 17/600. 이 이름을 본문에 큰 제목으로 다시 쓰지 않는다 */
+  title: ReactNode
+  /** 뒤로 — 주소가 있으면 링크, 없으면 버튼 */
+  backHref?: string
+  onBack?: () => void
+  /** 뒤로 버튼의 이름 */
+  backLabel?: string
+  /** 오른쪽 아이콘 버튼 하나(.kit-icon-button) — 없어도 제목은 가운데다 */
+  action?: ReactNode
+  /** 화면의 첫 제목이면 1(기본) */
+  level?: 1 | 2
+  className?: string
+}
+
+/** 하위 화면(장바구니·예약·상세·설정)의 머리 — 뒤로 + 가운데 제목. 탭의 첫 화면은 AppBar */
+export const TopBar = ({ title, backHref, onBack, backLabel = '뒤로', action, level = 1, className }: TopBarProps) => {
+  const Heading = level === 1 ? 'h1' : 'h2'
+  return (
+    <header className={className ? `kit-topbar ${className}` : 'kit-topbar'}>
+      {backHref ? (
+        <a className="kit-icon-button" href={backHref} aria-label={backLabel}>
+          <BackIcon />
+        </a>
+      ) : (
+        <button type="button" className="kit-icon-button" onClick={onBack} aria-label={backLabel}>
+          <BackIcon />
+        </button>
+      )}
+      <Heading className="kit-topbar-title">{title}</Heading>
+      {action}
+    </header>
+  )
+}
+
+/* ---------------- 앱 머리 — 탭의 첫 화면 ---------------- */
 
 type AppBarProps = {
-  /** 쪽 제목 — 24/800. 가게 이름 + 꺾쇠처럼 버튼을 넣어도 된다 */
+  /** 쪽 제목 — 24/600. 가게 이름 + 꺾쇠처럼 버튼을 넣어도 된다 */
   title: ReactNode
-  /** 제목 앞 — 들어온 화면의 뒤로 버튼(.kit-icon-button) */
+  /** 제목 앞 — 뒤로 버튼이 필요한 하위 화면은 AppBar 대신 TopBar를 쓴다 */
   leading?: ReactNode
   /** 오른쪽 아이콘 버튼들(.kit-icon-button) */
   actions?: ReactNode
-  /** 탭의 첫 화면이면 page(24/800), 뒤로 버튼이 있는 들어온 화면이면 sub(20/800) */
+  /** page(24/600) — 탭의 첫 화면 이름, sub(20/600) — "11월"처럼 바뀌는 제목 */
   size?: 'page' | 'sub'
   /** 화면의 첫 제목이면 1(기본) */
   level?: 1 | 2
@@ -46,7 +89,7 @@ export const AppBar = ({ title, leading, actions, size = 'page', level = 1, clas
 type ChipOption = { value: string; label: ReactNode; icon?: ReactNode }
 
 type ChipRowProps = {
-  /** 묶음 이름 — "주문 거르기"·"정렬" */
+  /** 묶음 이름 — "주문 거르기"·"기간" */
   label: string
   options: ChipOption[]
   value: string
@@ -56,7 +99,7 @@ type ChipRowProps = {
   className?: string
 }
 
-/** 고른 칩은 aria-pressed + 검정 채움 + 흰 글자. 한 화면 위쪽에 채운 고름 줄은 하나다 */
+/** 고른 칩은 aria-pressed + 강조색 채움 + 그 위 글자. 한 화면 위쪽에 채운 고름 줄은 하나다. 정렬은 칩이 아니라 목록 머리의 글자 버튼이다 */
 export const ChipRow = ({ label, options, value, onChange, leading, className }: ChipRowProps) => (
   <div className={className ? `kit-chips ${className}` : 'kit-chips'} role="group" aria-label={label}>
     {leading}
@@ -120,8 +163,8 @@ type CategoryRowProps = {
   className?: string
 }
 
-/** 고른 분류는 사진 둘레 고리 + 굵은 이름(채우지 않는다 — 아래 정렬 칩 줄이 채운 고름이다).
- * 쓸지 말지는 categoryRowKind(categoryRow.ts)로 정한다 — 'chips'면 이 줄 대신 ChipRow, 정렬은 목록 머리의 글자 버튼 */
+/** 고른 분류는 사진 둘레 고리 + 굵은 이름(채우지 않는다). 정렬은 아래 목록 머리(ScreenKit.tsx의 ListHead)가 맡는다.
+ * 쓸지 말지는 categoryRowKind(categoryRow.ts)로 정한다 — 'chips'면 이 줄 대신 ChipRow */
 export const CategoryRow = ({ label, options, value, onChange, className }: CategoryRowProps) => {
   const rowRef = useRef<HTMLDivElement>(null)
 
@@ -204,7 +247,7 @@ type ItemRowProps = {
   media: ReactNode
   name: ReactNode
   sub?: ReactNode
-  /** 오른쪽 값(금액) — 17/800 */
+  /** 오른쪽 값(금액) — 16/600 */
   value?: ReactNode
   className?: string
 }

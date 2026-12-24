@@ -7,9 +7,14 @@ import { TONE_PRESETS, type TonePresetId } from '@skills/layout-principles/asset
 import { defineCopy, useDemoLang } from '../../demoLang'
 import { HomeScreen } from './HomeScreen'
 import { OrdersScreen } from './OrdersScreen'
+import { CartScreen } from './CartScreen'
+import { BookingsScreen } from './BookingsScreen'
+import { LedgerScreen } from './LedgerScreen'
 import { DetailScreen } from './DetailScreen'
 import { SettingsScreen } from './SettingsScreen'
 import { DashboardScreen } from './DashboardScreen'
+import { SalesScreen } from './SalesScreen'
+import { MembersScreen } from './MembersScreen'
 import { CustomersScreen } from './CustomersScreen'
 import { TasksScreen } from './TasksScreen'
 import { JobsScreen } from './JobsScreen'
@@ -59,10 +64,15 @@ const COPY = defineCopy({
     themeDark: '다크',
     homeWidth: '홈·메뉴 목록 틀',
     ordersWidth: '주문 내역 틀',
+    cartWidth: '장바구니 틀',
+    bookingsWidth: '내 예약 틀',
+    ledgerWidth: '이번 달 장부 틀',
     formWidth: '예약 폼 틀',
     detailWidth: '메뉴 상세 틀',
     settingsWidth: '설정 틀',
     dashboardWidth: '매출 대시보드 틀',
+    salesWidth: '판매 현황(웹) 틀',
+    membersWidth: '직원 계정 틀',
     customersWidth: '고객 관리 틀',
     tasksWidth: '내 작업 틀',
     jobsWidth: '채용 공고 틀',
@@ -72,13 +82,18 @@ const COPY = defineCopy({
     postWidth: '글 상세 틀',
     landingWidth: '랜딩(서비스 소개) 틀',
     widths: { phone: '휴대폰 390', wide: '넓게' },
-    note: '열네 화면 모두 이 패턴의 CSS만으로 그렸습니다(스위치는 switch, 수량은 quantity-stepper, 하단 탭 바는 bottom-nav 패턴). 앱 화면(홈·주문 내역·상세·설정·대시보드)은 승인된 꼴입니다 — 굵은 글자 단계, 채운 칩, 둥근 사진, 회색 바탕 위 흰 카드, 상태는 점이 아니라 채운 칩과 큰 글자. 분류 줄의 칸은 그 분류에서 가장 많이 팔린 메뉴의 사진이고, 사진이 없는 음료 칸만 회색 원 + 선 아이콘입니다. 목록에서 사진이 없는 메뉴(김치만두·유자차)는 회색 칸 + 선 아이콘입니다 — 격자인지 행 목록인지는 가게 전체 메뉴로 한 번 정해, 만두·음료를 골라도 격자 그대로입니다. 아래 세 화면(고객 관리·내 작업·채용 공고)은 데스크톱 업무 도구 부품입니다 — 강조색은 거의 검정 그대로, 색 대신 밀도·정렬·글자 위계로 가르고, 빨강은 화면마다 한 자리(탈퇴 요청·N일 지남·D-3 이하)에만 씁니다. 틀 폭을 바꾸면 격자 열·입력칸·표가 창이 아니라 틀의 폭을 따라 바뀝니다(컨테이너 쿼리). 대시보드를 넓게 두면 사이트 머리와 두 열 판, 휴대폰 틀이면 표가 행마다 "메뉴 + 금액 / 나머지 한 줄" 목록이 됩니다. 네 화면(학습 홈·코스 상세·커뮤니티 목록·글 상세)은 학습·커뮤니티 부품입니다 — 강조색으로 채우는 덩어리는 이어서 하기 카드 하나, 연속 기록 불꽃은 동 보상 색, 아바타는 받은 사진이 없어 회색 원 + 사람 선 아이콘, 빨강은 내가 누른 공감에만 씁니다. 강의 표지와 글 사진은 받은 것만 두고, 없으면 자리를 두지 않습니다. 마지막 화면(랜딩)은 서비스 소개 페이지 부품입니다 — 상단 내비 · 히어로 제품 화면 그림(안쪽은 비상호작용, 좁은 틀에서는 한 열 요약) · 기능 교차 구역 · 월간/연간 요금제(추천 1개 테두리) · 자주 묻는 질문 · 마지막 행동 띠 · 푸터(예시 안내).',
-    homeCaption: '홈·메뉴 목록 — 앱 머리 · 검색칸 · 사진 분류 줄 · 채운 칩 줄 · 구역 머리 · 둥근 사진 상품 칸(순위·품절 칩, 꼬리표) · 주문 바 · 하단 탭 바',
-    ordersCaption: '주문 내역 — 회색 바탕 · 칩 줄 · 흰 둥근 카드 · 큰 상태 글자 · 진행 단계 막대 · 사진 줄 · 상태 칩 · 작은 윤곽선 버튼',
+    note: '열아홉 화면 모두 이 패턴의 CSS만으로 그렸습니다(스위치는 switch, 수량은 quantity-stepper, 하단 탭 바는 bottom-nav 패턴). 같은 종류의 실제 앱 화면과 나란히 재서 고친 꼴입니다 — 글자는 400이 바탕이고 제목·금액·주 버튼·고른 것만 600입니다. 묶음은 띄운 카드가 아니라 폭 가득한 흰 구역을 8px 회색 띠로 가르고, 하위 화면은 뒤로 + 가운데 제목의 상단 바를 씁니다. 강조색은 맑은 파랑이고, 음식 사진이 색을 채우는 홈·메뉴 상세만 거의 검정입니다. 분류 줄의 칸은 그 분류에서 가장 많이 팔린 메뉴의 사진이고, 사진이 없는 음료 칸만 회색 원 + 선 아이콘입니다. 목록에서 사진이 없는 메뉴(김치만두·유자차)는 회색 칸 + 선 아이콘입니다 — 격자인지 행 목록인지는 가게 전체 메뉴로 한 번 정해, 만두·음료를 골라도 격자 그대로입니다. 업무 도구 화면(판매 현황·직원 계정·고객 관리·내 작업·채용 공고)은 밀도·정렬·글자 위계로 가르고, 빨강은 손봐야 할 한 자리에만 씁니다. 틀 폭을 바꾸면 격자 열·입력칸·표가 창이 아니라 틀의 폭을 따라 바뀝니다(컨테이너 쿼리). 네 화면(학습 홈·코스 상세·커뮤니티 목록·글 상세)은 학습·커뮤니티 부품입니다 — 강조색으로 채우는 덩어리는 이어서 하기 카드 하나, 연속 기록 불꽃은 동 보상 색, 아바타는 받은 사진이 없어 회색 원 + 사람 선 아이콘, 빨강은 내가 누른 공감에만 씁니다. 마지막 화면(랜딩)은 서비스 소개 페이지 부품입니다.',
+    homeCaption: '홈·메뉴 목록 — 앱 머리 · 검색칸 · 사진 분류 줄 · 목록 머리(개수와 글자 정렬) · 모서리 6 사진 상품 칸(순위 표, 담은 메뉴는 수량 알약, 특징은 회색 한 줄) · 주문 바 · 하단 탭 바',
+    ordersCaption: '주문 내역 — 칩 줄 · 폭 가득한 흰 구역 + 8px 회색 띠 · 상태 글자 · 진행 단계 막대 · 사진 줄 · 상태 칩 · 작은 윤곽선 버튼',
+    cartCaption: '장바구니 — 상단 바(뒤로 + 가운데 제목) · 가게 줄 · 구역 띠 · 담은 메뉴 행(옵션 변경, 수량, 빼기) · 합계 · 하단 주문 바(담은 수 + 결제할 금액)',
+    bookingsCaption: '내 예약 — 상단 바 · 두 칸 탭 · 폭 가득한 흰 구역 · 날짜 칸(월·일) · 날짜와 시간이 앞줄 · 윤곽선 버튼 두 개(시간 변경만 강조색)',
+    ledgerCaption: '이번 달 장부 — 월 이동 · 쓴 돈 큰 숫자 · 예산 막대 · 번 돈 회색 상자 · 답이 되는 제목 · 분류별 한 줄 막대 · 분류 행(넘은 것만 빨강) · 날짜로 묶은 최근 내역',
     formCaption: '예약 폼 — 사진 카드 · 날짜 띠 · 시간 칸 · 입력칸 묶음 · 요약 패널',
     detailCaption: '메뉴 상세 — 사진 머리 · 이름 묶음 · 옵션 구역 · 하나 고르는 칸 · 체크 행 · 수량 줄 · 하단 고정 바',
-    settingsCaption: '설정 — 회색 바탕 · 뒤로 + 제목 · 프로필 카드 · 묶음 이름 · 흰 둥근 묶음(스위치·현재 값, 행 사이 선 없음) · 글자 링크',
-    dashboardCaption: '매출 대시보드 — 앱 머리 · 기간 칩 · 답 머리 · 목표 막대 · 회색 지표 칸 · 막대 줄(값은 가장 높은 막대와 지금만) · 순위 목록 · 상자 없는 표',
+    settingsCaption: '설정 — 상단 바(뒤로 + 가운데 제목) · 프로필 줄 · 묶음마다 폭 가득한 흰 구역 + 8px 회색 띠(스위치·현재 값, 행 사이 선 없음) · 글자 링크',
+    dashboardCaption: '매출 대시보드 — 앱 머리 · 기간 칩 · 답 머리 · 목표 막대 · 회색 상자 하나를 나눈 지표 넷 · 막대 줄(값은 가장 높은 막대와 지금만) · 순위 목록 · 상자 없는 표',
+    salesCaption: '판매 현황(웹) — 옆 메뉴 · 비교 기준은 제목 줄에 한 번 · 지표 네 칸 한 줄 · 지난주와 견주는 막대 그래프(끝나지 않은 오늘은 옅게) · 최근 주문 표',
+    membersCaption: '직원 계정 — 옆 메뉴 · 제목 + 인원수 · 초대 버튼 하나 · 폭을 정한 표(이름만 500, 초대된 사람만 칩). 휴대폰 틀이면 두 줄 행',
     customersCaption: '고객 관리 — 옆 메뉴 · 상태 탭(개수) · 도구 줄 · 데이터 표(체크·두 줄 이름·정렬 머리·예외만 표시하는 상태·행 메뉴) · 일괄 처리 줄 · 옆 패널 · 쪽 넘김. 이름을 누르면 옆 패널, 체크하면 머리 줄이 일괄 처리 줄로',
     tasksCaption: '내 작업 — 프로젝트 탭 · 묶음 머리(접기·개수·더하기) · 작업 행(완료 원 · 이름 글자 · 우선순위 글자 · N일 지남 · 윤곽선 상태 선택, 숫자 키 1~4)',
     jobsCaption: '채용 공고 — 거르기 옆 칸(조건마다 개수·접기) · 고른 조건 칩 · 정렬 글자 · 마감 칸이 닻인 공고 행(D-3 이하 빨강) · 쪽 넘김',
@@ -134,10 +149,15 @@ const COPY = defineCopy({
     themeDark: 'Dark',
     homeWidth: 'Home and menu frame',
     ordersWidth: 'Orders frame',
+    cartWidth: 'Cart frame',
+    bookingsWidth: 'My bookings frame',
+    ledgerWidth: 'Monthly books frame',
     formWidth: 'Booking form frame',
     detailWidth: 'Dish detail frame',
     settingsWidth: 'Settings frame',
     dashboardWidth: 'Sales dashboard frame',
+    salesWidth: 'Sales overview (web) frame',
+    membersWidth: 'Staff accounts frame',
     customersWidth: 'Customers frame',
     tasksWidth: 'My tasks frame',
     jobsWidth: 'Jobs frame',
@@ -147,13 +167,18 @@ const COPY = defineCopy({
     postWidth: 'Post detail frame',
     landingWidth: 'Landing page frame',
     widths: { phone: 'Phone 390', wide: 'Wide' },
-    note: 'All fourteen screens are drawn with this pattern’s CSS alone (the switch, the stepper and the tab bar come from the switch, quantity-stepper and bottom-nav patterns). The app screens (home, orders, detail, settings, dashboard) use the approved shape: bold type steps, filled chips, rounded photos, white cards on a gray canvas, and status as filled chips and big text instead of dots. Each category cell shows the photo of that category’s best-selling dish; only the drinks cell, which has no photo, is a gray circle with a line icon. In the grid, dishes without a photo (kimchi dumplings, yuja tea) get a gray box with a line icon; grid or row list is decided once from the whole menu, so picking dumplings or drinks keeps the grid. Three screens (customers, my tasks, jobs) use the desktop work-tool parts: the accent stays near-black, density, alignment and type weight do the separating, and red appears in one place per screen (leaving, days overdue, closing in three days or less). Change the frame width and the grid columns, fields and table follow the frame, not the window (container queries). Put the dashboard in the wide frame for a site header and two-column board; in the phone frame the table turns into a list: items and amount, then the rest on one line. Four screens (learning home, course detail, community list, post detail) use the learning and community parts: the continue card is the only block filled with the accent, the streak flame uses the bronze reward color, avatars without a photo are a gray circle with a person icon, and red is only for your own like. Course covers and post photos appear only where supplied; without them there is no empty slot. The final screen (landing) uses the landing-page parts: top nav, hero product preview (non-interactive picture, single-column summary on narrow frames), alternating feature sections, monthly/annual pricing (one featured border), FAQ, CTA band, and footer with sample notice.',
-    homeCaption: 'Home and menu: app bar, search field, photo category row, filled chips, section head, rounded-photo product cells (rank and sold-out chips, tags), order bar, tab bar',
-    ordersCaption: 'Orders: gray canvas, chip row, white rounded cards, big status text, progress steps, photo row, status chips, small outline buttons',
+    note: 'All nineteen screens are drawn with this pattern’s CSS alone (the switch, the stepper and the tab bar come from the switch, quantity-stepper and bottom-nav patterns). The shape was corrected by measuring it side by side with real app screens of the same kind: text is 400 by default, and only titles, amounts, the main button and the selected item are 600. Groups are full-width white sections separated by 8px gray bands instead of floating cards, and sub-screens use a top bar with a back button and a centered title. The accent is a clear blue; only the home and dish detail screens, where food photos carry the color, stay near-black. Each category cell shows the photo of that category’s best-selling dish; only the drinks cell, which has no photo, is a gray circle with a line icon. In the grid, dishes without a photo (kimchi dumplings, yuja tea) get a gray box with a line icon; grid or row list is decided once from the whole menu, so picking dumplings or drinks keeps the grid. The work-tool screens (sales overview, staff accounts, customers, my tasks, jobs) separate things by density, alignment and type, and red appears only where something needs attention. Change the frame width and the grid columns, fields and table follow the frame, not the window (container queries). Four screens (learning home, course detail, community list, post detail) use the learning and community parts: the continue card is the only block filled with the accent, the streak flame uses the bronze reward color, avatars without a photo are a gray circle with a person icon, and red is only for your own like. The final screen is a landing page.',
+    homeCaption: 'Home and menu: app bar, search field, photo category row, list head (count and text sort), product cells with 6px photo corners (rank mark, a quantity pill once added, traits as one gray line), order bar, tab bar',
+    ordersCaption: 'Orders: chip row, full-width white sections with 8px gray bands, status text, progress steps, photo row, status chips, small outline buttons',
+    cartCaption: 'Cart: top bar (back and centered title), shop line, section bands, item rows (change options, quantity, remove), totals, sticky order bar (count and amount due)',
+    bookingsCaption: 'My bookings: top bar, two equal tabs, full-width white sections, date tile, date and time as the lead line, two outline buttons (only “Change time” in the accent)',
+    ledgerCaption: 'Monthly books: month switcher, big spent amount, budget bar, gray income box, a heading that states the answer, one stacked bar, category rows (red only when over), recent entries grouped by day',
     formCaption: 'Booking form: photo cards, date strip, time slots, field group, summary panel',
     detailCaption: 'Dish detail: photo header, name block, option sections, single-choice cells, check rows, quantity row, bottom action bar',
-    settingsCaption: 'Settings: gray canvas, back and title, profile card, group labels, white rounded groups (switches, current values, no row lines), text links',
-    dashboardCaption: 'Sales dashboard: app bar, period chips, answer head, goal bar, gray metric tiles, bar row (values only on the highest and current bars), ranked list, boxless table',
+    settingsCaption: 'Settings: top bar (back and centered title), profile row, one full-width white section per group with 8px gray bands (switches, current values, no row lines), text links',
+    dashboardCaption: 'Sales dashboard: app bar, period chips, answer head, goal bar, four metrics in one gray box, bar row (values only on the highest and current bars), ranked list, boxless table',
+    salesCaption: 'Sales overview (web): side nav, comparison basis stated once by the title, four metrics in one row, bar chart against last week (today is lighter because it is not over), recent orders table',
+    membersCaption: 'Staff accounts: side nav, title with head count, one invite button, a table with a set width (only names at 500, only invited people get a chip). Two-line rows in the phone frame',
     customersCaption: 'Customers: side nav, status tabs with counts, toolbar, data table (checkboxes, two-line names, sortable headers, status shown only for exceptions, row menu), bulk bar, side panel, pagination. Click a name for the side panel; tick rows and the header turns into the bulk bar',
     tasksCaption: 'My tasks: project tabs, group heads (collapse, count, add), task rows (done circle, names as text, priority as text, days overdue, outlined status select with number keys 1–4)',
     jobsCaption: 'Jobs: filter rail (counts per option, collapsible), chosen filter chips, text sort, rows anchored by the deadline tile (red at three days or less), pagination',
@@ -353,7 +378,7 @@ const BookingForm = () => {
                   onChange={(event) => setPhone(event.target.value)}
                   error={phoneError ? t.phoneError : undefined}
                 />
-                <Field label={t.request} name="request" placeholder={t.requestHint} />
+                <Field label={t.request} name="request" placeholder={t.requestHint} multiline rows={2} />
               </FieldGroup>
             </section>
           </div>
@@ -401,23 +426,28 @@ const BookingForm = () => {
 /* ---------------- 데모 ---------------- */
 
 type ToneMode = 'recommended' | TonePresetId
-const PRESET_IDS: TonePresetId[] = ['warm-everyday', 'clean-product', 'editorial-calm', 'crisp-commerce']
+const PRESET_IDS: TonePresetId[] = ['clean-product', 'editorial-calm', 'crisp-commerce']
 
-/** 화면 성격과 사진 유무에 맞춘 추천 톤 — 사진이 주인공인 홈·상세만 흑백, 나머지는 온기와 신뢰가 살아나는 프리셋 */
+/** 화면 성격과 사진 유무에 맞춘 추천 톤 — 사진이 주인공인 홈·상세만 거의 검정, 학습은 차분한 파랑, 나머지는 맑은 파랑 */
 const RECOMMENDED_TONE = {
   home: 'crisp-commerce',
-  orders: 'warm-everyday',
-  form: 'warm-everyday',
+  orders: 'clean-product',
+  cart: 'clean-product',
+  bookings: 'clean-product',
+  ledger: 'clean-product',
+  form: 'clean-product',
   detail: 'crisp-commerce',
-  settings: 'warm-everyday',
+  settings: 'clean-product',
   dashboard: 'clean-product',
+  sales: 'clean-product',
+  members: 'clean-product',
   customers: 'clean-product',
   tasks: 'clean-product',
   jobs: 'clean-product',
   learn: 'editorial-calm',
   course: 'editorial-calm',
-  community: 'warm-everyday',
-  post: 'warm-everyday',
+  community: 'clean-product',
+  post: 'clean-product',
   landing: 'clean-product',
 } as const satisfies Record<string, TonePresetId>
 
@@ -428,10 +458,15 @@ export const ScreenKitDemo = () => {
   const [surfaceTheme, setSurfaceTheme] = useState<'light' | 'dark'>('light')
   const [homeWidth, setHomeWidth] = useState<FrameWidth>('phone')
   const [ordersWidth, setOrdersWidth] = useState<FrameWidth>('phone')
+  const [cartWidth, setCartWidth] = useState<FrameWidth>('phone')
+  const [bookingsWidth, setBookingsWidth] = useState<FrameWidth>('phone')
+  const [ledgerWidth, setLedgerWidth] = useState<FrameWidth>('phone')
   const [formWidth, setFormWidth] = useState<FrameWidth>('wide')
   const [detailWidth, setDetailWidth] = useState<FrameWidth>('phone')
   const [settingsWidth, setSettingsWidth] = useState<FrameWidth>('phone')
   const [dashboardWidth, setDashboardWidth] = useState<FrameWidth>('phone')
+  const [salesWidth, setSalesWidth] = useState<FrameWidth>('wide')
+  const [membersWidth, setMembersWidth] = useState<FrameWidth>('wide')
   const [customersWidth, setCustomersWidth] = useState<FrameWidth>('wide')
   const [tasksWidth, setTasksWidth] = useState<FrameWidth>('wide')
   const [jobsWidth, setJobsWidth] = useState<FrameWidth>('wide')
@@ -501,10 +536,15 @@ export const ScreenKitDemo = () => {
 
         {widthControl({ legend: t.homeWidth, name: 'skd-home-width', value: homeWidth, onChange: setHomeWidth })}
         {widthControl({ legend: t.ordersWidth, name: 'skd-orders-width', value: ordersWidth, onChange: setOrdersWidth })}
+        {widthControl({ legend: t.cartWidth, name: 'skd-cart-width', value: cartWidth, onChange: setCartWidth })}
+        {widthControl({ legend: t.bookingsWidth, name: 'skd-bookings-width', value: bookingsWidth, onChange: setBookingsWidth })}
+        {widthControl({ legend: t.ledgerWidth, name: 'skd-ledger-width', value: ledgerWidth, onChange: setLedgerWidth })}
         {widthControl({ legend: t.formWidth, name: 'skd-form-width', value: formWidth, onChange: setFormWidth })}
         {widthControl({ legend: t.detailWidth, name: 'skd-detail-width', value: detailWidth, onChange: setDetailWidth })}
         {widthControl({ legend: t.settingsWidth, name: 'skd-settings-width', value: settingsWidth, onChange: setSettingsWidth })}
         {widthControl({ legend: t.dashboardWidth, name: 'skd-dashboard-width', value: dashboardWidth, onChange: setDashboardWidth })}
+        {widthControl({ legend: t.salesWidth, name: 'skd-sales-width', value: salesWidth, onChange: setSalesWidth })}
+        {widthControl({ legend: t.membersWidth, name: 'skd-members-width', value: membersWidth, onChange: setMembersWidth })}
         {widthControl({ legend: t.customersWidth, name: 'skd-customers-width', value: customersWidth, onChange: setCustomersWidth })}
         {widthControl({ legend: t.tasksWidth, name: 'skd-tasks-width', value: tasksWidth, onChange: setTasksWidth })}
         {widthControl({ legend: t.jobsWidth, name: 'skd-jobs-width', value: jobsWidth, onChange: setJobsWidth })}
@@ -539,10 +579,40 @@ export const ScreenKitDemo = () => {
 
       <figure className="skd-figure">
         <figcaption>
+          {t.cartCaption}
+          {toneTag('cart')}
+        </figcaption>
+        <div className="skd-frame" data-width={cartWidth} data-screen="cart" data-suta-tone={toneFor('cart')}>
+          <CartScreen />
+        </div>
+      </figure>
+
+      <figure className="skd-figure">
+        <figcaption>
+          {t.bookingsCaption}
+          {toneTag('bookings')}
+        </figcaption>
+        <div className="skd-frame" data-width={bookingsWidth} data-screen="bookings" data-suta-tone={toneFor('bookings')}>
+          <BookingsScreen />
+        </div>
+      </figure>
+
+      <figure className="skd-figure">
+        <figcaption>
+          {t.ledgerCaption}
+          {toneTag('ledger')}
+        </figcaption>
+        <div className="skd-frame" data-width={ledgerWidth} data-screen="ledger" data-suta-tone={toneFor('ledger')}>
+          <LedgerScreen />
+        </div>
+      </figure>
+
+      <figure className="skd-figure">
+        <figcaption>
           {t.formCaption}
           {toneTag('form')}
         </figcaption>
-        <div className="skd-frame" data-width={formWidth} data-suta-tone={toneFor('form')}>
+        <div className="skd-frame" data-width={formWidth} data-screen="form" data-suta-tone={toneFor('form')}>
           <BookingForm />
         </div>
       </figure>
@@ -574,6 +644,26 @@ export const ScreenKitDemo = () => {
         </figcaption>
         <div className="skd-frame" data-width={dashboardWidth} data-screen="dashboard" data-suta-tone={toneFor('dashboard')}>
           <DashboardScreen frame={dashboardWidth} />
+        </div>
+      </figure>
+
+      <figure className="skd-figure">
+        <figcaption>
+          {t.salesCaption}
+          {toneTag('sales')}
+        </figcaption>
+        <div className="skd-frame" data-width={salesWidth} data-desk="" data-screen="sales" data-suta-tone={toneFor('sales')}>
+          <SalesScreen />
+        </div>
+      </figure>
+
+      <figure className="skd-figure">
+        <figcaption>
+          {t.membersCaption}
+          {toneTag('members')}
+        </figcaption>
+        <div className="skd-frame" data-width={membersWidth} data-desk="" data-screen="members" data-suta-tone={toneFor('members')}>
+          <MembersScreen />
         </div>
       </figure>
 

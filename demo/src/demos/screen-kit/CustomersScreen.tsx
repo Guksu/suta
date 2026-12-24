@@ -9,8 +9,8 @@ import { defineCopy, useDemoLang } from '../../demoLang'
 /* 고객 관리 — 국수집 단체 주문 고객(웨딩홀 잔치국수·회사 점심·학교 행사). 데스크톱 업무 도구 부품으로만 그린다:
  * 옆 메뉴 · 쪽 머리(+ 개수·행동) · 상태 탭 줄(개수) · 도구 줄(검색 36·등급 거르기·정렬) · 데이터 표(체크·두 줄 이름·정렬 머리·
  * 예외만 표시하는 상태·행 메뉴) · 일괄 처리 줄 · 옆 패널 · 쪽 넘김. 좁은 틀(390)이면 두 줄 행과 고르기 모드·아래 행동 줄.
- * 이름 첫 글자 원을 두지 않는다 — 이름(14/600) + 회사(12/500) 두 줄만(사용자 결정 2026-12-01, 정보 없는 꾸밈 칸).
- * 등급은 글자(VIP만 굵게), 상태는 정상 값 "활성"은 회색 글자, 휴면은 회색 칩, 탈퇴 요청만 빨강(이 화면의 빨강 자리).
+ * 이름 첫 글자 원을 두지 않는다 — 이름(14/500) + 회사(12/400) 두 줄만(사용자 결정 2026-12-01, 정보 없는 꾸밈 칸).
+ * 등급은 글자(VIP만 한 단계 진하게), 상태는 정상 값 "활성"은 회색 글자, 휴면은 회색 칩, 탈퇴 요청만 빨강(이 화면의 빨강 자리).
  * 견본 숫자는 이 한곳에서 센다 — 탭 개수·"30명 중 1–12"·패널의 평균 주문은 같은 데이터에서 계산한다 */
 
 type Grade = 'vip' | 'gold' | 'basic'
@@ -20,11 +20,11 @@ type Status = 'active' | 'dormant' | 'leaving'
 const RAW: [string, string, string | null, string | null, Grade, string, number, Status, number, number][] = [
   ['강도현', 'Kang Do-hyun', null, null, 'basic', '2026-11-30', 54000, 'active', 4, 2025],
   ['김서연', 'Kim Seo-yeon', '플로라디자인', 'Flora Design', 'vip', '2026-11-28', 4820000, 'active', 18, 2023],
-  ['서유나', 'Seo Yu-na', '호텔 리안', 'Hotel Rian', 'vip', '2026-11-27', 6240000, 'active', 21, 2022],
-  ['이준호', 'Lee Jun-ho', null, null, 'gold', '2026-11-25', 1240000, 'active', 9, 2024],
+  ['서유경', 'Seo Yu-kyung', '호텔 리안', 'Hotel Rian', 'vip', '2026-11-27', 6240000, 'active', 21, 2022],
+  ['이경준', 'Lee Kyung-jun', null, null, 'gold', '2026-11-25', 1240000, 'active', 9, 2024],
   ['박지아', 'Park Ji-a', '한빛웨딩홀', 'Hanbit Wedding Hall', 'vip', '2026-11-21', 9350000, 'active', 22, 2023],
   ['정하은', 'Jung Ha-eun', '스튜디오 온', 'Studio On', 'gold', '2026-11-19', 2015000, 'active', 11, 2024],
-  ['한소희', 'Han So-hee', '소희네 카페', "Sohee's Cafe", 'gold', '2026-11-11', 1460000, 'active', 10, 2024],
+  ['한정임', 'Han Jung-im', '정임네 카페', "Jungim's Cafe", 'gold', '2026-11-11', 1460000, 'active', 10, 2024],
   ['박시우', 'Park Si-woo', null, null, 'basic', '2026-10-26', 522000, 'active', 6, 2025],
   ['윤채원', 'Yoon Chae-won', '그린오피스', 'Green Office', 'gold', '2026-10-14', 1780000, 'active', 12, 2023],
   ['최민재', 'Choi Min-jae', null, null, 'basic', '2026-08-02', 86000, 'dormant', 4, 2025],
@@ -34,7 +34,7 @@ const RAW: [string, string, string | null, string | null, Grade, string, number,
   ['임태윤', 'Lim Tae-yoon', null, null, 'basic', '2026-11-26', 132000, 'leaving', 5, 2024],
   ['장미정', 'Jang Mi-jung', '성수초등학교', 'Seongsu Elementary', 'gold', '2026-11-26', 2380000, 'active', 8, 2024],
   ['노현우', 'Noh Hyun-woo', '연무장 공방', 'Yeonmujang Workshop', 'basic', '2026-11-20', 412000, 'active', 5, 2025],
-  ['배수빈', 'Bae Su-bin', null, null, 'basic', '2026-11-17', 96000, 'active', 4, 2026],
+  ['배수민', 'Bae Su-min', null, null, 'basic', '2026-11-17', 96000, 'active', 4, 2026],
   ['문지호', 'Moon Ji-ho', '뚝섬 요가', 'Ttukseom Yoga', 'basic', '2026-11-09', 365000, 'active', 5, 2025],
   ['홍예린', 'Hong Ye-rin', '서울숲 교회', 'Seoul Forest Church', 'gold', '2026-11-02', 1920000, 'active', 9, 2023],
   ['송다인', 'Song Da-in', null, null, 'basic', '2026-10-30', 78000, 'active', 4, 2026],

@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { auditLayout, formatFindings, summarize } from '@skills/layout-audit/assets/auditLayout'
+import { restorePlan, type Bundle } from '../../../scripts/lib/runArchive'
 
 type Findings = ReturnType<typeof auditLayout>
 const rules = (findings: Findings) => findings.map((f) => f.rule)
@@ -120,6 +122,30 @@ describe('auditLayout — 상자 안 상자 (nested-card)', () => {
     expect(rules(audit('C.tsx', tsx))).not.toContain('nested-card')
   })
 
+  it('최소 높이로 정한 글자 옆 작은 칩(inline-flex, 24px)도 상자가 아니다 — 예약 카드 안의 상태 칩', () => {
+    const css = (display: string) =>
+      ['.card { border-radius: 12px; background: #fff; }', `.card .state { display: ${display}; min-block-size: 24px; padding: 0 8px; border-radius: 6px; background: #f2f2f2; }`].join('\n')
+    expect(rules(audit('a.css', css('inline-flex')))).not.toContain('nested-card')
+    // 블록으로 놓인 것은 최소 높이가 작아도 안의 내용만큼 자란다 — 패널이다
+    expect(rules(audit('b.css', css('grid')))).toContain('nested-card')
+  })
+
+  it('변수로 켜고 끄는 가상 요소의 흰 판(content: var())은 바깥 상자로 세지 않는다 — 회색 바탕 화면에서는 그려지지 않는다', () => {
+    const page = (content: string) =>
+      [
+        '<style>',
+        `  .column::before { position: absolute; border-radius: 12px; background: #fff; content: ${content}; }`,
+        '  .card { padding: 20px; border-radius: 12px; background: #fff; }',
+        '</style>',
+        '<div class="column">',
+        '  <section class="card">잔치국수</section>',
+        '</div>',
+      ].join('\n')
+    expect(rules(audit('index.html', page('var(--column-panel, none)')))).not.toContain('nested-card')
+    // 늘 그려지는 가상 요소의 판은 상자다
+    expect(rules(audit('index.html', page("''")))).toContain('nested-card')
+  })
+
   it('작지 않은 안쪽 상자는 여전히 잡는다 — 카드 안 회색 패널·높이가 있는 둥근 상자', () => {
     const css = [
       '.card { border-radius: 16px; background: #fff; }',
@@ -197,16 +223,16 @@ describe('auditLayout — 강조와 효과 (effect-overuse·gradient-text)', () 
 })
 
 describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing 척도)', () => {
-  it('토큰 밖 값이 둘 이상 섞인 글자 크기 9종 이상, 굵기 5종 이상, 토큰 밖 값이 섞인 반경 4종 이상(0·50%·알약 제외)이면 파일마다 한 번 warn — 앱 화면의 기본 꼴은 글자 8단계(12·13·14·15·16·17·20·24)·굵기 4단계(500·600·700·800)다', () => {
-    const sizes = [12, 13, 14, 15, 16, 18, 20, 24, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`)
-    const weights = [400, 500, 600, 700, 800].map((w, i) => `.w${i} { font-weight: ${w}; }`)
+  it('토큰 밖 값이 둘 이상 섞인 글자 크기 9종 이상, 굵기 4종 이상, 토큰 밖 값이 섞인 반경 4종 이상(0·50%·알약 제외)이면 파일마다 한 번 warn — 앱 화면의 굵기는 400·500·600 세 단계다', () => {
+    const sizes = [12, 13, 14, 15, 16, 19, 21, 24, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+    const weights = [400, 500, 600, 700].map((w, i) => `.w${i} { font-weight: ${w}; }`)
     const radii = ['4px', '8px', '12px', '16px', '50%', '999px', '0'].map((r, i) => `.r${i} { border-radius: ${r}; }`)
     const found = rules(audit('a.css', [...sizes, ...weights, ...radii].join('\n')))
     expect(found.filter((r) => r === 'font-size-variety')).toHaveLength(1)
     expect(found.filter((r) => r === 'font-weight-variety')).toHaveLength(1)
     expect(found.filter((r) => r === 'radius-variety')).toHaveLength(1)
 
-    const fewer = rules(audit('b.css', [...sizes.slice(0, 8), ...weights.slice(1), ...radii.slice(1)].join('\n')))
+    const fewer = rules(audit('b.css', [...sizes.slice(0, 8), ...weights.slice(0, 3), ...radii.slice(1)].join('\n')))
     expect(fewer).not.toContain('font-size-variety')
     expect(fewer).not.toContain('font-weight-variety')
     expect(fewer).not.toContain('radius-variety')
@@ -247,6 +273,16 @@ describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing
     expect(rules(audit('a.css', css))).not.toContain('radius-variety')
   })
 
+  it('그래프 막대의 4px 이하 모서리는 상자의 반경이 아니다 — 승인된 가계부 초안의 막대(높이 14·16, 모서리 4)', () => {
+    const roles = ['6px', '8px', '12px'].map((r, i) => `.r${i} { border-radius: ${r}; }`)
+    const thin = '.ledger-stack { block-size: 14px; border-radius: 4px; }'
+    const column = '.chart-bar { inline-size: 28px; block-size: calc(var(--value) * 100%); border-radius: 4px 4px 0 0; }'
+    expect(rules(audit('a.css', [...roles, thin, column].join('\n')))).not.toContain('radius-variety')
+    // 막대가 아닌 상자의 4px와, 막대라도 4px를 넘는 척도 밖 값은 그대로 센다
+    expect(rules(audit('b.css', [...roles, '.card { border-radius: 4px; }'].join('\n')))).toContain('radius-variety')
+    expect(rules(audit('c.css', [...roles, '.chart-bar { border-radius: 10px; }'].join('\n')))).toContain('radius-variety')
+  })
+
   it('4px 격자 밖 간격은 파일마다 한 번 요약하고 가까운 척도를 제안한다', () => {
     const text = `.a { padding: 10px 16px; margin: 0 auto; }\n.b { gap: 0.35rem; }\n.c { padding: 1px 2px; margin: -4px; gap: var(--space-2); }`
     const findings = audit('a.css', text).filter((f) => f.rule === 'spacing-off-scale')
@@ -260,15 +296,22 @@ describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing
   it('파일 단위 요약 지적은 관여한 줄 전체를 lines로 준다', () => {
     const text = `.a { padding: 10px; }\n.b { color: red; }\n.c { gap: 6px; }`
     expect(audit('a.css', text).find((f) => f.rule === 'spacing-off-scale')?.lines).toEqual([1, 3])
-    const sizes = [12, 13, 14, 15, 16, 18, 20, 24, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`).join('\n')
+    const sizes = [12, 13, 14, 15, 16, 19, 21, 24, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`).join('\n')
     expect(audit('b.css', sizes).find((f) => f.rule === 'font-size-variety')?.lines).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
   })
 
-  it('글자 크기 토큰(12·14·15·16·17·20·24·32·40)만 쓰거나 토큰 밖 값이 하나뿐이면 9종이어도 조용하다 — 부품의 분류 이름 13처럼 이유 있는 예외 하나는 역할로 본다', () => {
-    const tokens = [12, 14, 15, 16, 17, 20, 24, 32, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+  it('글자 크기 토큰(12·13·14·15·16·17·18·20·24·30·40)만 쓰거나 토큰 밖 값이 하나뿐이면 9종을 넘어도 조용하다', () => {
+    const tokens = [12, 13, 14, 15, 16, 17, 18, 20, 24, 30, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`)
     expect(rules(audit('a.css', tokens.join('\n')))).not.toContain('font-size-variety')
-    const oneOff = [12, 13, 14, 15, 16, 17, 20, 24, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`)
-    expect(rules(audit('b.css', oneOff.join('\n')))).not.toContain('font-size-variety')
+    expect(rules(audit('b.css', [...tokens, '.off { font-size: 56px; }'].join('\n')))).not.toContain('font-size-variety')
+  })
+
+  it('지표 칸의 값 22px은 토큰 밖으로 세지 않는다 — 네 칸이 한 줄에 서는 자리의 정해 둔 크기다', () => {
+    const sizes = [12, 13, 14, 15, 16, 17, 20, 22, 24].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+    expect(rules(audit('a.css', [...sizes, '.off { font-size: 32px; }'].join('\n')))).not.toContain('font-size-variety')
+    const finding = audit('b.css', [...sizes, '.off { font-size: 32px; }', '.off2 { font-size: 26px; }'].join('\n')).find((f) => f.rule === 'font-size-variety')
+    expect(finding?.message).toContain('토큰 밖 32px·26px')
+    expect(finding?.fix).toContain('32px → 30px')
   })
 
   it('글자 크기를 아무렇게나 쓴 화면은 여전히 잡는다 — 메시지는 토큰 밖 값을, 고칠 방법은 가까운 토큰을 든다', () => {
@@ -276,18 +319,19 @@ describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing
     const sizes = [20, 17, 11, 14, 44, 15, 48, 12, 72, 18, 13, 16].map((px, i) => `.s${i} { font-size: ${px}px; }`).join('\n')
     const finding = audit('a.css', sizes).find((f) => f.rule === 'font-size-variety')
     expect(finding?.message).toContain('12종')
-    expect(finding?.message).toContain('토큰 밖 11px·44px·48px·72px·18px·13px')
+    expect(finding?.message).toContain('토큰 밖 11px·44px·48px·72px이')
     expect(finding?.fix).toContain('11px → 12px')
     expect(finding?.fix).toContain('44px → 40px')
-    expect(finding?.fix).toContain('12·14·15·16·17·20·24·32·40')
-    // Tailwind 기본 크기 열 가지 — 18·30·36·48·60이 토큰 밖
+    expect(finding?.fix).toContain('12·13·14·15·16·17·18·20·24·30·40')
+    // Tailwind 기본 크기 열 가지 — 36·48·60이 토큰 밖
     const tw = `const P = () => (\n  <div>\n${['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'].map((s) => `    <p className="text-${s}">국수</p>`).join('\n')}\n  </div>\n)`
     expect(rules(audit('P.tsx', tw))).toContain('font-size-variety')
   })
 
   it('대체값 없는 토큰 참조(var(--text-body)·var(--weight-medium))는 그 토큰 값으로 센다 — 16px·500과 같은 종류다', () => {
-    const sizes = [11, 13, 14, 15, 16, 17, 18, 20].map((px, i) => `.s${i} { font-size: ${px}px; }`)
-    const weights = [400, 500, 600, 700].map((w, i) => `.w${i} { font-weight: ${w}; }`)
+    // 토큰 밖 값(11·19)이 둘이라 아홉 번째 종류로 세면 바로 걸린다
+    const sizes = [11, 13, 14, 15, 16, 17, 19, 20].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+    const weights = [400, 500, 600].map((w, i) => `.w${i} { font-weight: ${w}; }`)
     const css = [...sizes, ...weights, '.t { font-size: var(--text-body); font-weight: var(--weight-medium); }'].join('\n')
     const found = rules(audit('a.css', css))
     expect(found).not.toContain('font-size-variety')
@@ -295,7 +339,7 @@ describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing
   })
 
   it('같은 블록에서 정의한 내부 변수(var(--_size))는 그 정의를 따라 값으로 센다 — 넓은 화면의 다시 정의는 같은 자리의 값이라 따로 세지 않는다', () => {
-    const sizes = [11, 13, 14, 15, 16, 17, 18, 24].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+    const sizes = [11, 13, 14, 15, 16, 17, 19, 24].map((px, i) => `.s${i} { font-size: ${px}px; }`)
     const css = [
       ...sizes,
       '.kit-title { --_size: var(--kit-title-size, var(--text-title, 24px)); font-size: var(--_size); }',
@@ -306,15 +350,16 @@ describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing
   })
 
   it('값을 알 수 없는 변수(대체값도 정의도 없는 var(--x))는 종류로 세지 않는다', () => {
-    const sizes = [11, 13, 14, 15, 16, 17, 18, 20].map((px, i) => `.s${i} { font-size: ${px}px; }`)
-    const weights = [400, 500, 600, 700].map((w, i) => `.w${i} { font-weight: ${w}; }`)
+    // 토큰 밖 값(11·19)이 둘이라 아홉 번째 종류로 세면 바로 걸린다
+    const sizes = [11, 13, 14, 15, 16, 17, 19, 20].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+    const weights = [400, 500, 600].map((w, i) => `.w${i} { font-weight: ${w}; }`)
     const css = [...sizes, ...weights, '.u { font-size: var(--project-size); font-weight: var(--project-weight); }'].join('\n')
     const found = rules(audit('a.css', css))
     expect(found).not.toContain('font-size-variety')
     expect(found).not.toContain('font-weight-variety')
   })
 
-  it('SKILL.md가 시킨 대로 토큰 두 파일과 화면 바탕 부품을 한 파일에 이어 붙여도 글자 크기·굵기 종류 warn이 없다 — 0.26.0 시험 실행', () => {
+  it('SKILL.md가 시킨 대로 토큰 두 파일과 화면 바탕 부품을 한 파일에 이어 붙여도 글자 크기·굵기 종류·굵은 글자 과다 warn이 없다 — 0.26.0 시험 실행', () => {
     const patterns = resolve(process.cwd(), '../skills/suta/patterns')
     const read = (path: string) => readFileSync(join(patterns, path), 'utf8')
     const base = ['layout-principles/assets/layout-tokens.css', 'motion-principles/assets/motion-tokens.css', 'screen-kit/assets/screen-kit.css', 'screen-kit/assets/screen-kit-app.css'].map(read)
@@ -326,14 +371,177 @@ describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing
       form: ['screen-kit/assets/screen-kit-form.css'],
     }
     for (const [screen, files] of Object.entries(screens)) {
-      const found = audit(`${screen}.css`, [...base, ...files.map(read)].join('\n')).filter((f) => /^font-(size|weight)-variety$/.test(f.rule))
+      const found = audit(`${screen}.css`, [...base, ...files.map(read)].join('\n')).filter((f) => /^(font-(size|weight)-variety|bold-overuse)$/.test(f.rule))
       expect({ screen, found: found.map((f) => f.message) }).toEqual({ screen, found: [] })
     }
+  })
+
+  it('굵기 4종은 알리되, 40px 이상 큰 제목에만 쓴 700·800은 세지 않는다 — 랜딩·매체의 히어로 자리다', () => {
+    const base = ['.name { font-weight: 500; }', '.body { font-weight: 400; }', '.title { font-size: 20px; font-weight: 600; }']
+    const small = audit('a.css', [...base, '.price { font-size: 17px; font-weight: 800; }'].join('\n')).find((f) => f.rule === 'font-weight-variety')
+    expect(small?.message).toContain('굵기 4종')
+    expect(rules(audit('b.css', [...base, '.hero { font-size: 56px; font-weight: 700; }', '.hero-2 { font-size: var(--text-hero); font-weight: 800; }'].join('\n')))).not.toContain('font-weight-variety')
+  })
+
+  it('넓은 화면에서 내부 변수로 40px까지 키운 제목의 700도 큰 제목이다 — 쪽 제목이 --_size만 바꾸고 굵기를 올리는 꼴', () => {
+    const head = (wide: number) =>
+      [
+        '.body { font-weight: 400; }',
+        '.name { font-weight: 500; }',
+        '.title { --_size: var(--title-size, 24px); font-size: var(--_size); font-weight: 600; }',
+        `@container kit (min-width: 768px) { .title { --_size: var(--title-size-wide, ${wide}px); font-weight: 700; } }`,
+      ].join('\n')
+    expect(rules(audit('a.css', head(40)))).not.toContain('font-weight-variety')
+    expect(rules(audit('b.css', head(28)))).toContain('font-weight-variety')
+    const tsx = (size: string) => `const H = () => (\n  <div>\n    <h1 className="${size} font-bold">국수</h1>\n    <p className="font-normal">바탕</p>\n    <p className="font-medium">이름</p>\n    <b className="font-semibold">금액</b>\n  </div>\n)`
+    expect(rules(audit('H.tsx', tsx('text-5xl')))).not.toContain('font-weight-variety')
+    expect(rules(audit('H.tsx', tsx('text-2xl')))).toContain('font-weight-variety')
+  })
+
+  it('같은 블록에서 정한 변수가 대체값보다 앞선다 — 랜딩 제목이 내부 변수만 40px로 바꾸고 700을 쓰는 꼴', () => {
+    const hero = (wide: number) =>
+      [
+        '.body { font-weight: 400; }',
+        '.name { font-weight: 500; }',
+        '.hero { font-size: var(--hero-size, var(--_hero-size, var(--text-display, 30px))); font-weight: 600; }',
+        `@container kit (min-width: 768px) { .hero { --_hero-size: var(--text-hero, ${wide}px); font-weight: 700; } }`,
+      ].join('\n')
+    expect(rules(audit('a.css', hero(40)))).not.toContain('font-weight-variety')
+    expect(rules(audit('b.css', hero(36)))).toContain('font-weight-variety')
+  })
+
+  it('clamp()로 화면 폭을 따라 커지는 제목은 가장 큰 값으로 본다 — 랜딩 히어로의 흔한 꼴', () => {
+    const page = (max: number) => ['.body { font-weight: 400; }', '.name { font-weight: 500; }', '.sub { font-weight: 600; }', `.hero { font-size: clamp(30px, 8vw, ${max}px); font-weight: 800; }`].join('\n')
+    expect(rules(audit('a.css', page(60)))).not.toContain('font-weight-variety')
+    expect(rules(audit('b.css', page(32)))).toContain('font-weight-variety')
+  })
+
+  it('굵기 종류의 고칠 방법은 새 단계를 든다 — 옛 네 단계(500·600·700·800)를 권하면 모델이 굵은 화면으로 되돌아간다', () => {
+    const css = [400, 500, 600, 700, 800].map((w, i) => `.w${i} { font-weight: ${w}; }`).join('\n')
+    const fix = audit('a.css', css).find((f) => f.rule === 'font-weight-variety')?.fix ?? ''
+    expect(fix).toContain('바탕 400')
+    expect(fix).toContain('이름·보조 버튼 500')
+    expect(fix).toContain('600')
+    expect(fix).toContain('40px 이상')
+    expect(fix).not.toContain('500·600·700·800')
   })
 
   it('Tailwind 간격의 반 단계(1.5·2.5)와 임의값도 척도 밖으로 센다', () => {
     const text = `const C = () => <div className="px-2.5 py-0.5 gap-1.5 mt-[13px] p-4">국수</div>`
     expect(audit('C.tsx', text).find((f) => f.rule === 'spacing-off-scale')?.message).toContain('3곳')
+  })
+})
+
+describe('auditLayout — 굵은 글자 과다 (bold-overuse)', () => {
+  /** 글자 규칙 목록 → CSS. [선택자, 크기, 굵기(없으면 적지 않는다)] */
+  const cssOf = (rows: Array<[string, number, number?]>) => rows.map(([selector, size, weight]) => `${selector} { font-size: ${size}px;${weight == null ? '' : ` font-weight: ${weight};`} }`).join('\n')
+  // 고치기 전 suta 장바구니의 굵기 구조 — 이름·가격·수량·버튼·꼬리표가 모두 600 이상이다
+  const heavy: Array<[string, number, number?]> = [
+    ['.title', 24, 800],
+    ['.group h2', 18, 700],
+    ['.name', 16, 600],
+    ['.option', 14],
+    ['.price', 17, 800],
+    ['.stepper output', 15, 700],
+    ['.stock', 12, 600],
+    ['.sum dt', 14],
+    ['.sum dd', 14, 600],
+    ['.total', 20, 800],
+    ['.order', 17, 700],
+  ]
+  // 승인된 초안 장바구니의 굵기 구조 — 바탕 400, 이름 500, 제목·금액·주 버튼만 600
+  const calm: Array<[string, number, number?]> = [
+    ['.title', 24, 600],
+    ['.group h2', 18, 600],
+    ['.name', 15],
+    ['.option', 13],
+    ['.price', 15, 600],
+    ['.stepper output', 14, 500],
+    ['.stock', 12, 500],
+    ['.sum dt', 14],
+    ['.sum dd', 14],
+    ['.total', 20, 600],
+    ['.order', 17, 600],
+  ]
+  const bold = (findings: ReturnType<typeof audit>) => findings.filter((f) => f.rule === 'bold-overuse')
+
+  it('글자 규칙 대부분이 600 이상이고 700·800이 여러 곳이면 파일마다 한 번 warn — 굵은 줄과 바로 고칠 방법을 준다', () => {
+    const findings = bold(audit('cart.css', cssOf(heavy)))
+    expect(findings).toHaveLength(1)
+    expect(findings[0].severity).toBe('warn')
+    expect(findings[0].message).toContain('글자 규칙 11개 중 9개')
+    expect(findings[0].message).toContain('700 이상 6곳')
+    expect(findings[0].lines).toEqual([1, 2, 3, 5, 6, 7, 9, 10, 11])
+    for (const part of ['바탕 400', '이름·보조 버튼 500', '제목·금액·주 버튼·고른 것만 600', '40px 이상']) expect(findings[0].fix).toContain(part)
+  })
+
+  it('바탕 400·이름 500·제목과 금액만 600인 화면은 조용하다', () => {
+    expect(bold(audit('cart.css', cssOf(calm)))).toEqual([])
+  })
+
+  it('700이 없어도 거의 모든 글자가 600이면 알린다 — 모두 굵으면 아무것도 앞에 서지 않는다', () => {
+    const flat = heavy.map(([selector, size, weight]) => [selector, size, weight == null ? undefined : 600] as [string, number, number?])
+    expect(bold(audit('cart.css', cssOf(flat)))).toHaveLength(1)
+  })
+
+  it('글자 규칙이 몇 개뿐인 부품 파일은 판단하지 않는다 — 버튼·배지 하나는 굵은 것이 맞다', () => {
+    expect(bold(audit('button.css', cssOf(heavy.slice(0, 5))))).toEqual([])
+  })
+
+  it('토큰 사슬(var(--weight-bold, 700)·var(--weight-semibold))과 font 단축 속성도 값으로 푼다', () => {
+    const token = heavy.map(([selector, , weight]) => `${selector} { font-size: 15px;${weight == null ? '' : ` font-weight: var(--weight-${weight === 600 ? 'semibold' : 'bold'}${weight === 600 ? '' : `, ${weight}`});`} }`).join('\n')
+    expect(bold(audit('a.css', token))).toHaveLength(1)
+    const short = heavy.map(([selector, size, weight]) => `${selector} { font: ${weight ?? 400} ${size}px/1.4 sans-serif; }`).join('\n')
+    expect(bold(audit('b.css', short))).toHaveLength(1)
+  })
+
+  it('넓은 화면에서 같은 선택자를 다시 적은 것은 한 번만 센다', () => {
+    const wide = `@media (min-width: 900px) {\n${calm.filter(([, , weight]) => weight === 600).map(([selector]) => `  ${selector} { font-size: 24px; font-weight: 600; }\n  ${selector} { font-weight: 700; }`).join('\n')}\n}`
+    expect(bold(audit('cart.css', `${cssOf(calm)}\n${wide}`))).toEqual([])
+  })
+
+  it('크기 없이 굵기만 400·500으로 되돌린 규칙은 글자 규칙 수에 넣지 않는다 — 이미 센 글자의 한 조각이다', () => {
+    const resets = Array.from({ length: 6 }, (_, i) => `.sub-${i} span { font-weight: 400; }`).join('\n')
+    expect(bold(audit('cart.css', `${cssOf(heavy)}\n${resets}`))[0]?.message).toContain('글자 규칙 11개 중 9개')
+  })
+
+  it('40px 이상 큰 제목의 700·800은 무거운 글자로 세지 않는다 — 랜딩·매체의 히어로', () => {
+    const landing: Array<[string, number, number?]> = [['.hero', 56, 800], ['.band', 40, 700], ['.end', 40, 700], ['.feature', 24, 600], ['.cta', 17, 600], ['.lead', 18], ['.text', 16], ['.nav', 15, 500], ['.foot', 13]]
+    expect(bold(audit('landing.css', cssOf(landing)))).toEqual([])
+  })
+
+  it('아이콘 글꼴의 굵기는 글자가 아니라 세지 않는다', () => {
+    const icons = Array.from({ length: 8 }, (_, i) => [`.icon-${i}`, 20, 700] as [string, number, number?])
+    expect(bold(audit('cart.css', cssOf([...calm, ...icons])))).toEqual([])
+  })
+
+  it('Tailwind는 글자 크기·굵기 클래스가 있는 요소 하나를 글자 규칙 하나로 센다', () => {
+    const rows = [['xl', 'extrabold'], ['lg', 'bold'], ['base', 'semibold'], ['sm', ''], ['base', 'bold'], ['sm', 'bold'], ['xs', 'semibold'], ['sm', ''], ['sm', 'semibold'], ['xl', 'bold']]
+    const tsx = (weightOf: (weight: string) => string) => `const C = () => (\n  <div>\n${rows.map(([size, weight]) => `    <p className="text-${size}${weightOf(weight)}">국수</p>`).join('\n')}\n  </div>\n)`
+    expect(bold(audit('C.tsx', tsx((weight) => (weight ? ` font-${weight}` : ''))))).toHaveLength(1)
+    expect(bold(audit('C.tsx', tsx((weight) => (weight === 'extrabold' ? ' font-semibold' : weight === 'bold' ? ' font-medium' : ''))))).toEqual([])
+  })
+
+  it('React Native StyleSheet도 스타일 이름 하나를 규칙 하나로 센다', () => {
+    const rn = `const styles = StyleSheet.create({\n${heavy.map(([, size, weight], i) => `  s${i}: { fontSize: ${size},${weight == null ? '' : ` fontWeight: '${weight}',`} color: '#181818' },`).join('\n')}\n})`
+    expect(bold(audit('cart.ts', rn))).toHaveLength(1)
+  })
+
+  it('보존한 산출물 — 고치기 전 suta 화면 다섯(장바구니·예약·홈·대시보드·가계부)을 잡고, 굵은 글자가 15%뿐인 업무 표는 조용하다', () => {
+    const screens = ['product-hero', 'interaction-v0350'].flatMap((name) => {
+      const bundle = JSON.parse(gunzipSync(readFileSync(resolve(process.cwd(), `../evals/benchmark/artifacts/${name}.json.gz`))).toString('utf8')) as Bundle
+      return restorePlan(bundle).filter(({ path }) => /suta\/.*index\.html$/.test(path))
+    })
+    const caught = screens.filter(({ content }) => bold(audit('index.html', content)).length > 0).map(({ path }) => path.match(/suta\/([a-z-]+?)-\d/)?.[1])
+    expect(caught.sort()).toEqual(['budget-month', 'cart-edit', 'dashboard', 'my-bookings', 'noodle-home-full'])
+    expect(screens).toHaveLength(6)
+  })
+
+  it('예외 주석을 단 줄은 규칙 수에서 빠지고, 파일 예외도 듣는다', () => {
+    const lines = cssOf(heavy).split('\n')
+    const noted = lines.map((line) => (/800|700/.test(line) ? `${line} /* layout-audit-ignore: bold-overuse — 매체 제목 */` : line)).join('\n')
+    expect(bold(audit('a.css', noted))).toEqual([])
+    expect(bold(audit('b.css', `/* layout-audit-ignore-file: bold-overuse — 고치기 전 예시 */\n${cssOf(heavy)}`))).toEqual([])
   })
 })
 
@@ -437,7 +645,7 @@ describe('auditLayout — 옅은 색 면 (tinted-surface)', () => {
     expect(audit('a.css', css).find((f) => f.rule === 'tinted-surface')?.lines).toEqual([8])
   })
 
-  it('suta 토큰 파일(무채색 + 강조색 거의 검정 + 오류 빨강 + 등락 색 짝)은 조용하다', () => {
+  it('suta 토큰 파일(무채색 + 강조색 거의 검정 + 오류 빨강 + 등락 색 짝 + 분류 색 일곱)은 조용하다', () => {
     const tokens = readFileSync(resolve(process.cwd(), '../skills/suta/patterns/layout-principles/assets/layout-tokens.css'), 'utf8')
     expect(audit('layout-tokens.css', tokens).filter((f) => f.rule === 'tinted-surface' || f.rule === 'hue-count')).toEqual([])
   })
@@ -524,6 +732,47 @@ describe('auditLayout — 유채색 계열 수 (hue-count)', () => {
     expect(audit('a.css', css).filter((f) => f.rule === 'hue-count')).toEqual([])
   })
 
+  const CHART_TOKENS = ['  --chart-1: #257de0;', '  --chart-2: #f47230;', '  --chart-3: #00b894;', '  --chart-4: #f2a600;', '  --chart-other: #8d949b;']
+
+  it('분류 색(이름에 chart·category·series)은 몫을 보이는 그림의 색이라 강조색 + 오류 빨강과 따로 센다', () => {
+    const css = [
+      ':root {',
+      '  --color-accent: #0270ef;',
+      '  --color-danger: #cf2626;',
+      ...CHART_TOKENS,
+      '  --category-food: #f47230;',
+      '  --series-2: #6a4ce2;',
+      '}',
+      '.bar i:nth-child(1) { background: var(--chart-1, #257de0); }',
+      '.bar i:nth-child(2) { background-color: var(--chart-2, #f47230); }',
+      '.legend-dot { background: var(--chart-3, #00b894); }',
+      '.donut circle { stroke: var(--chart-4, #f2a600); }',
+      '.row { --_color: var(--chart-5, #ee7fac); }',
+    ].join('\n')
+    expect(audit('a.css', css).filter((f) => f.rule === 'hue-count')).toEqual([])
+    const tsx = `const B = () => (\n  <div>\n    <i style={{ background: 'var(--chart-2, #f47230)' }} />\n    <i style={{ background: 'var(--chart-3, #00b894)' }} />\n    <i style={{ background: 'var(--chart-6, #008a17)' }} />\n  </div>\n)`
+    expect(audit('B.tsx', tsx).filter((f) => f.rule === 'hue-count')).toEqual([])
+  })
+
+  it('분류 색을 글자나 버튼에 쓰면 체계 색으로 센다 — 그림 밖으로 나오면 화면의 색이 그만큼 는다', () => {
+    const css = [
+      ':root {',
+      '  --color-accent: #0270ef;',
+      '  --color-danger: #cf2626;',
+      ...CHART_TOKENS,
+      '}',
+      '.amount { color: var(--chart-2); }',
+      '.btn-save { background: var(--chart-3, #00b894); }',
+      '.row-icon { color: var(--chart-4); }',
+    ].join('\n')
+    const finding = audit('a.css', css).find((f) => f.rule === 'hue-count')
+    expect(finding?.lines).toEqual([2, 3, 10, 11])
+    expect(finding?.fix).toContain('--chart-1')
+    // 정의가 다른 파일(layout-tokens.css)에 있어도 토큰 이름으로 안다
+    const apart = [':root { --color-accent: #0270ef; --color-danger: #cf2626; }', '.amount { color: var(--chart-2); }'].join('\n')
+    expect(audit('b.css', apart).filter((f) => f.rule === 'hue-count')).toHaveLength(1)
+  })
+
   it('보상 색(이름에 reward·gold·silver·bronze·medal·coin)은 메달·코인 그림의 색이라 강조색 + 오류 빨강과 따로 센다', () => {
     const css = [
       ':root {',
@@ -538,6 +787,20 @@ describe('auditLayout — 유채색 계열 수 (hue-count)', () => {
       '.badge.earned .medal { fill: var(--color-reward); }',
     ].join('\n')
     expect(audit('a.css', css).filter((f) => f.rule === 'hue-count')).toEqual([])
+  })
+
+  it('등락·보상·시맨틱 상태 변수를 대체값과 함께 읽는 자리도 정의한 자리와 같이 따로 센다 — 부품을 한 파일에 합치면 별점·늘고 줄음의 색이 계열 수를 켰다', () => {
+    const css = [
+      '.error { color: var(--color-danger, #cf2626); }',
+      '.link { color: var(--color-accent, #0270ef); }',
+      '.star { color: var(--kit-star, var(--color-reward, #ffc233)); }',
+      '.trend { color: var(--kit-trend-up, var(--color-success, #0a7d4b)); }',
+      '.rise { color: var(--color-rise, #e8590c); }',
+    ].join('\n')
+    expect(audit('a.css', css).filter((f) => f.rule === 'hue-count')).toEqual([])
+    // 직접 쓴 값과 다른 이름의 변수는 그대로 센다
+    const literal = css.replace('var(--kit-trend-up, var(--color-success, #0a7d4b))', 'var(--mint, #0a7d4b)')
+    expect(audit('b.css', literal).find((f) => f.rule === 'hue-count')?.message).toContain('3종')
   })
 
   it('보상 잉크 변수(--color-reward-ink 등)도 보상 색으로 따로 센다 — 원판 위 아이콘·숫자의 색이다', () => {
@@ -801,6 +1064,24 @@ describe('auditLayout — 색 조합 (muddy-accent·neutral-temperature)', () =>
     const blue = ':root { --color-accent: #3182f6; --color-text: #191f28; --color-canvas: #f2f4f6; }'
     expect(audit('a.css', pure).filter((f) => f.rule === 'neutral-temperature')).toEqual([])
     expect(audit('b.css', blue).filter((f) => f.rule === 'neutral-temperature')).toEqual([])
+  })
+
+  it('초록·파랑 강조색 옆의 베이지 바탕을 잡는다 — 무채색은 순수 회색이거나 강조색 쪽으로만 기운다', () => {
+    // 없앤 톤 프리셋(베이지 #f5f2ed + 초록 #008451) — 실제 앱 화면 46장에 베이지 바탕은 한 장도 없었다
+    const css = [':root {', '  --color-accent: #008451;', '  --color-canvas: #f5f2ed;', '  --color-surface: #ffffff;', '  --color-surface-subtle: #f0ece5;', '  --color-text: #1b1b19;', '}'].join('\n')
+    const findings = audit('tokens.css', css).filter((f) => f.rule === 'neutral-temperature')
+    expect(findings).toHaveLength(1)
+    expect(findings[0].lines).toEqual([3, 5])
+    expect(findings[0].message).toContain('베이지')
+    expect(findings[0].message).toContain('#008451')
+    expect(findings[0].fix).toContain('#f4f4f4')
+  })
+
+  it('베이지 바탕이라도 따뜻한 강조색이나 거의 검정 옆이면 조용하다 — 받은 브랜드의 종이색일 수 있다', () => {
+    const cream = (accent: string) => `:root { --color-accent: ${accent}; --color-canvas: #faf6f1; --color-text: #1b1b19; }`
+    for (const accent of ['#c2410c', '#181818']) expect(audit('a.css', cream(accent)).filter((f) => f.rule === 'neutral-temperature')).toEqual([])
+    // 눈에 보이지 않을 만큼만 기운 회색(채도 0.003 안팎)은 순수 회색과 같다
+    expect(audit('b.css', ':root { --color-accent: #0270ef; --color-canvas: #f6f6f4; }').filter((f) => f.rule === 'neutral-temperature')).toEqual([])
   })
 
   it('Tailwind의 따뜻한 강조색 채움 + slate·gray 글자도 잡는다(zinc·neutral·stone은 조용하다)', () => {
@@ -1727,6 +2008,9 @@ describe('auditLayout — 상태·등급 값의 강조색 채움 (filled-status)
     expect(found('.order-state { background: var(--color-primary); color: var(--color-on-primary); }')).toHaveLength(1)
     expect(found('.member-tier { background-color: var(--brand, #5b5bd6); color: white; }')).toHaveLength(1)
     expect(found('.grade-badge { background: #111; color: #fafafa; }')).toHaveLength(1)
+    // 기본 톤의 강조색은 파랑이다 — 안내가 거의 검정만 말하면 파란 칩을 만든 사람이 자기 화면 이야기로 읽지 않는다
+    const [blue] = found(':root { --color-accent: #0270ef; }\n.order-status { background: var(--color-accent); color: #fff; }')
+    expect(blue.message).toMatch(/강조색이나 거의 검정으로 채우고/)
   })
 
   it('행 안의 상태 선택(select)을 검정으로 채우면 알린다', () => {

@@ -132,7 +132,7 @@
 
 /* 오류 — 필수 동의를 빼고 제출했을 때. 고르지 않은 박스의 테두리만 물들인다(고른 것은 이미 문제가 아니다) */
 .check-input[aria-invalid='true']:not(:checked) + .check-box {
-  border-color: var(--check-error, var(--color-danger, #b61e2a));
+  border-color: var(--check-error, var(--color-danger, #cf2626));
 }
 
 /* 누르는 동안 살짝 움츠린다 — 눌림 피드백 */
@@ -148,7 +148,7 @@
 /* 잠김 — 라벨 글자는 흐리게(불투명도) 하지 않고 잠김 색으로 바꾼다. 흐리면 주 글자가 3.3:1이 된다.
  * 박스는 글자 없는 그림이라 불투명도로 흐린다 — 고른 채로 잠긴 칸도 강조색이 옅어질 뿐 모양이 그대로 남는다 */
 .check:has(.check-input:disabled) {
-  color: var(--check-disabled-text, var(--disabled-text, var(--color-text-tertiary, #636363)));
+  color: var(--check-disabled-text, var(--disabled-text, var(--color-text-tertiary, #6a6a6a)));
   cursor: not-allowed;
 }
 

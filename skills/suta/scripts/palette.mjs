@@ -18,7 +18,7 @@ import { TONE_PRESETS, formatPresetBlock } from '../patterns/layout-principles/a
 
 const args = process.argv.slice(2)
 
-// --preset <이름> [--dark|--both]: 편안한 디자인 비주얼 톤 프리셋 4종 중 하나의 CSS 블록을 출력한다
+// --preset <이름> [--dark|--both]: 비주얼 톤 프리셋 3종 중 하나의 CSS 블록을 출력한다
 if (args.includes('--presets')) {
   for (const preset of Object.values(TONE_PRESETS)) {
     console.log(`${preset.id} — ${preset.label.ko}: ${preset.fit.ko}`)
@@ -62,7 +62,8 @@ if (args.includes('--check')) {
 }
 const accent = args.find((a) => /^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(a))
 if (!accent) {
-  console.error("사용: node palette.mjs '<강조색 hex>' [--tint] [--dark|--both] [--json]  |  node palette.mjs --preset <warm-everyday|clean-product|editorial-calm|crisp-commerce> [--dark|--both]  |  node palette.mjs --check ['<색>' '<색>']")
+  // 프리셋 이름은 정본에서 읽는다 — 손으로 적은 목록은 프리셋을 없앤 뒤에도 옛 이름을 권한다
+  console.error(`사용: node palette.mjs '<강조색 hex>' [--tint] [--dark|--both] [--json]  |  node palette.mjs --preset <${Object.keys(TONE_PRESETS).join('|')}> [--dark|--both]  |  node palette.mjs --check ['<색>' '<색>']`)
   process.exit(2)
 }
 const theme = args.includes('--both') ? 'both' : args.includes('--dark') ? 'dark' : 'light'

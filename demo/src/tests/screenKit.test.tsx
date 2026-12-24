@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fireEvent, render, screen } from '@testing-library/react'
+import { DemoLangContext } from '../demoLang'
+import { HomeScreen } from '../demos/screen-kit/HomeScreen'
 import { Field, FieldGroup, NoPhoto, PageHead, PhotoFrame, ProductCell, SummaryPanel } from '@skills/screen-kit/assets/ScreenKit'
 
 const assetsDir = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
@@ -19,7 +21,7 @@ describe('사진 틀과 콘텐츠 그림(.art)을 같은 요소에 쓴다', () =
   // .art(content-art.css)가 그리는 데 쓰는 속성 — 틀이 이 속성을 덮으면 접시·그림이 사라지거나 가운데에서 벗어난다
   const ART_OWNED = ['display', 'background', 'background-color', 'background-image', 'aspect-ratio', 'border-radius', 'overflow', 'position']
 
-  it.each(['screen-kit.css', 'screen-kit-app.css', 'screen-kit-list.css', 'screen-kit-form.css', 'screen-kit-detail.css', 'screen-kit-settings.css', 'screen-kit-dashboard.css', 'screen-kit-landing.css'])('%s — .art에도 걸리는 틀 규칙은 .art가 그리는 속성을 건드리지 않는다', (file) => {
+  it.each(['screen-kit.css', 'screen-kit-app.css', 'screen-kit-list.css', 'screen-kit-form.css', 'screen-kit-detail.css', 'screen-kit-settings.css', 'screen-kit-dashboard.css', 'screen-kit-landing.css', 'screen-kit-cart.css'])('%s — .art에도 걸리는 틀 규칙은 .art가 그리는 속성을 건드리지 않는다', (file) => {
     const css = readFileSync(resolve(assetsDir, file), 'utf8')
     const offenders = rulesOf(css).flatMap(({ selectors, properties }) =>
       selectors
@@ -117,19 +119,21 @@ describe('ProductCell layout="rows" — 사진 없는 항목이 많을 때의 �
     const { container } = render(<ProductCell layout="rows" name="유자차" price="4,000원" rank={2} />)
     const name = container.querySelector('.kit-cell-name') as HTMLElement
     expect(name.firstElementChild).toHaveClass('kit-cell-rank')
-    expect(name).toHaveTextContent('2인기 2위유자차')
+    expect(name).toHaveTextContent('인기 2위유자차')
   })
 
-  it('사진이 있는 행의 품절은 썸네일 위 알약, 사진이 없는 행의 품절은 꼬리표 줄 맨 앞의 굵은 꼬리표다(채우지 않는다)', () => {
-    const withPhoto = render(<ProductCell layout="rows" name="메밀국수" price="9,000원" media={photo} soldOut tags={['내일 다시 팔아요']} />)
+  it('사진이 있는 행의 품절은 썸네일 위 알약, 사진이 없는 행의 품절은 이름 아래 굵은 꼬리표 하나다(채우지 않는다)', () => {
+    const withPhoto = render(<ProductCell layout="rows" name="메밀국수" price="9,000원" media={photo} soldOut note="내일 다시 팔아요" />)
     expect(withPhoto.container.querySelector('.kit-cell-media .kit-cell-flag')).toHaveTextContent('품절')
+    expect(withPhoto.container.querySelector('.kit-tag')).toBeNull()
     withPhoto.unmount()
-    const { container } = render(<ProductCell layout="rows" name="유자차" price="4,000원" soldOut tags={['내일 다시 팔아요']} />)
+    const { container } = render(<ProductCell layout="rows" name="유자차" price="4,000원" soldOut note="내일 다시 팔아요" />)
     expect(container.querySelector('.kit-cell-flag')).toBeNull()
     const tags = container.querySelectorAll('.kit-tag')
+    expect(tags).toHaveLength(1)
     expect(tags[0]).toHaveTextContent('품절')
     expect(tags[0]).toHaveAttribute('data-tone', 'strong')
-    expect(tags[1]).toHaveTextContent('내일 다시 팔아요')
+    expect(container.querySelector('.kit-cell-note')).toHaveTextContent('품절 내일 다시 팔아요')
   })
 
   it('사진이 없는 행의 담기 버튼은 행의 오른쪽 끝에 그대로 있다', () => {
@@ -203,5 +207,67 @@ describe('PageHead·SummaryPanel', () => {
     expect(panel).toHaveClass('kit-summary')
     expect(panel.querySelector('.kit-summary-answer')).toHaveAttribute('data-empty')
     expect(panel).toHaveTextContent('시간을 골라 주세요')
+  })
+})
+
+/* ---------------- 옮겨 쓴 화면에서만 드러나던 것 — 창 전체·키보드·고대비·전역 CSS ---------------- */
+
+describe('부품 CSS — 창 전체 화면과 다른 전역 CSS 위에서', () => {
+  const read = (file: string) => readFileSync(resolve(assetsDir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const kit = read('screen-kit.css')
+  const rule = (css: string, selector: string) => css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{[^}]*\\}`))?.[0] ?? ''
+
+  it('앱 화면은 창 높이를 채우고 하단 바는 끝으로 밀린다(내용이 짧아도 바가 중간에 뜨지 않게)', () => {
+    expect(kit).toMatch(/min-block-size: var\(--kit-app-min, 100dvh\)/)
+    expect(rule(kit, '.kit-actionbar')).toMatch(/margin-block-start: auto/)
+  })
+
+  it.each(['.kit-topbar', '.kit-actionbar'])('%s가 있으면 문서의 scroll-padding을 준다(초점이 바 뒤에 숨지 않게)', (bar) => {
+    expect(kit).toMatch(new RegExp(`html:has\\(\\${bar}\\) \\{\\s*scroll-padding-block-`))
+  })
+
+  it('붙은 댓글 입력 바에도 같은 여백이 있다', () => {
+    expect(read('screen-kit-community.css')).toMatch(/html:has\(\.kit-comm-composer\[data-docked\]\) \{\s*scroll-padding-block-end/)
+  })
+
+  it('탭 줄의 선은 안쪽 그림자다 — 테두리면 현재 칸 밑줄 2px의 아래 1px이 잘린다', () => {
+    expect(rule(kit, '.kit-tabs')).toMatch(/box-shadow: inset 0 -1px 0/)
+    expect(rule(kit, '.kit-tabs')).not.toMatch(/border-block-end|border-bottom/)
+    expect(rule(kit, '.kit-tab')).not.toMatch(/margin-block-end: -1px/)
+  })
+
+  it('고대비 모드에서 버튼·현재 탭·고른 시간과 날짜가 색 말고도 구별된다', () => {
+    const forced = (css: string) => css.slice(css.indexOf('@media (forced-colors: active)'))
+    expect(kit).toContain('@media (forced-colors: active)')
+    for (const name of ['.kit-button', '.kit-tab']) expect(forced(kit), name).toContain(name)
+    for (const name of ['.kit-slot', '.kit-day-date']) expect(forced(read('screen-kit-form.css')), name).toContain(name)
+  })
+
+  it('사진 틀은 img의 height 속성에 늘어나지 않는다', () => {
+    expect(kit).toMatch(/\.kit-frame:not\(\.art\) \{[^}]*block-size: auto/)
+  })
+
+  it('전역 a{font-weight}·button{min-height}가 상품 이름과 작은 버튼에 새어 들지 않는다', () => {
+    const list = read('screen-kit-list.css')
+    expect(rule(list, '.kit-cell-link')).toMatch(/font-weight: inherit/)
+    expect(rule(list, '.kit-cell-add')).toMatch(/min-block-size: 0/)
+    expect(rule(read('screen-kit-cart.css'), '.kit-cart-remove')).toMatch(/min-block-size: 0/)
+  })
+
+  it('한국어 연속 기록은 숫자와 단위를 붙인다("23일")', () => {
+    expect(read('screen-kit-learn.css')).toMatch(/\.kit-learn-streak-unit:lang\(ko\) \{[^}]*margin-inline-start: calc\(var\(--space-1, 4px\) \* -1\)/)
+  })
+})
+
+describe('HomeScreen 데모 — 검색 결과 없음', () => {
+  it('검색어가 있으면 분류가 아니라 검색 결과가 없다고 말한다', () => {
+    render(
+      <DemoLangContext.Provider value="ko">
+        <HomeScreen />
+      </DemoLangContext.Provider>,
+    )
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '없는메뉴' } })
+    expect(screen.getByText(/없는메뉴/)).toBeInTheDocument()
+    expect(screen.queryByText('이 분류에는 아직 메뉴가 없어요')).toBeNull()
   })
 })

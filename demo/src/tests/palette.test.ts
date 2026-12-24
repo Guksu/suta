@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { COLOR, contrastRatio } from '@skills/layout-principles/assets/layoutTokens'
+import { TONE_PRESETS } from '@skills/layout-principles/assets/tonePresets'
 import { accentIssues, buildPalette, buildPaletteTheme, contrastExact, CVD_MIN_DISTANCE, CVD_MIN_LIGHTNESS, cvdPairCheck, formatCss, formatThemeCss, hexOfOklch, NORMAL_MIN_DISTANCE, oklchOf, simulateCvd } from '@skills/layout-principles/assets/palette'
 
 // 색 조합 — 강조색 하나에서 한 벌(강조·강조 글자·선택 바탕·무채색)을 만든다. 기준은 레퍼런스 31곳 실측(tone.md 3·4절)
@@ -106,6 +109,17 @@ describe('palette — 한 벌 만들기', () => {
     for (const name of ['--color-text', '--color-text-secondary', '--color-canvas']) expect(oklchOf(tokens[name]).c).toBeLessThan(0.002)
   })
 
+  it('옅은 테두리(--color-line-control)도 라이트·다크 한 벌에 든다 — 빠지면 어두운 화면의 버튼·표에 밝은 기본 테두리가 그대로 남는다', () => {
+    for (const tint of ['pure', 'accent'] as const) {
+      const { tokens, darkTokens } = buildPaletteTheme({ accent: '#fe6e0c', tint })
+      for (const t of [tokens, darkTokens]) {
+        const against = (name: string) => contrastExact(t[name], t['--color-surface'])
+        expect(against('--color-line-control'), tint).toBeGreaterThan(against('--color-line'))
+        expect(against('--color-line-control'), tint).toBeLessThan(against('--color-line-strong'))
+      }
+    }
+  })
+
   it('tint: accent면 무채색을 강조색 색상각으로 아주 살짝 기울이고 대비는 지킨다', () => {
     for (const accent of ['#3182f6', '#fe6e0c']) {
       const { tokens } = buildPalette({ accent, tint: 'accent' })
@@ -126,6 +140,20 @@ describe('palette — 한 벌 만들기', () => {
   it('탁한 강조색이면 고칠 방향을 알려 준다', () => {
     const { notes } = buildPalette({ accent: '#0e7a56' })
     expect(notes.join(' ')).toMatch(/탁/)
+  })
+
+  it('무채색 강조색이면 사진 없는 화면의 기본(맑은 파랑 프리셋)을 알려 주고, 업종에서 떠올린 색은 권하지 않는다', () => {
+    const note = buildPalette({ accent: '#181818' }).notes.find((line) => line.includes('무채색')) ?? ''
+    expect(note).toContain('clean-product')
+    expect(note).toContain('업종에서 떠올린 색은 근거가 아니다')
+  })
+
+  it('palette.mjs의 사용법·목록은 지금 있는 톤 프리셋 3종만 댄다 — 없앤 베이지 프리셋을 권하지 않는다', () => {
+    const cli = readFileSync(resolve(process.cwd(), '../skills/suta/scripts/palette.mjs'), 'utf8')
+    expect(cli).not.toContain('warm-everyday')
+    expect(cli).not.toContain('4종')
+    expect(Object.keys(TONE_PRESETS)).toEqual(['clean-product', 'editorial-calm', 'crisp-commerce'])
+    expect(cli).toContain('<${Object.keys(TONE_PRESETS).join(\'|\')}>')
   })
 
   it('formatCss는 :root 한 블록으로 낸다', () => {

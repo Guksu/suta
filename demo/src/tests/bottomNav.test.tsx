@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { BottomNav } from '@skills/bottom-nav/assets/BottomNav'
 
@@ -105,5 +107,17 @@ describe('BottomNav — 하단 탭 바', () => {
       </>,
     )
     expect(container.querySelector('nav')).toHaveAttribute('data-hidden', 'true')
+  })
+})
+
+describe('bottom-nav.css — 바 뒤와 어두운 바탕', () => {
+  const css = readFileSync(resolve(process.cwd(), '../skills/suta/patterns/bottom-nav/assets/bottom-nav.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+
+  it('보이는 바가 있으면 문서의 scroll-padding을 준다(초점이 바 뒤에 숨지 않게)', () => {
+    expect(css).toMatch(/html:has\(\.bottom-nav:not\(\[data-hidden='true'\]\)\) \{\s*scroll-padding-block-end/)
+  })
+
+  it('채운 아이콘의 안쪽 선은 바의 면 색이다(어두운 바에서도 문·줄이 보이게)', () => {
+    expect(css).toMatch(/--icon-cutout: var\(--bottom-nav-bg, var\(--color-surface, #fff\)\)/)
   })
 })

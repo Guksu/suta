@@ -63,7 +63,7 @@
   overscroll-behavior: contain;
   margin: 0;
   padding: 0.25rem;
-  border: 1px solid var(--lpm-menu-border, var(--color-line, #e6e6e6));
+  border: 1px solid var(--lpm-menu-border, var(--color-line, #ededed));
   border-radius: var(--lpm-radius, 16px);
   background: var(--lpm-menu-bg, color-mix(in srgb, var(--color-surface-elevated, var(--color-surface, #fff)) 94%, transparent));
   color: var(--lpm-menu-color, var(--color-text, #181818));
@@ -123,12 +123,12 @@
 
 /* 되돌리기 어려운 항목(삭제·숨기기) — 붉은 글자 */
 .lpm-menu-item[data-destructive='true'] {
-  color: var(--lpm-destructive, var(--color-danger, #b61e2a));
+  color: var(--lpm-destructive, var(--color-danger, #cf2626));
 }
 
 /* 쓸 수 없는 항목 — 포커스는 받지만 흐리게 보이고 눌리지 않는다 */
 .lpm-menu-item[aria-disabled='true'] {
-  color: var(--lpm-disabled-color, var(--disabled-text, var(--color-text-tertiary, #636363)));
+  color: var(--lpm-disabled-color, var(--disabled-text, var(--color-text-tertiary, #6a6a6a)));
   cursor: default;
 }
 

@@ -13,20 +13,21 @@
  *  gradient-text       warn — background-clip: text·bg-clip-text                                            P3
  *  glow-shadow         warn — 유채색이 번지는 바깥 그림자(흐림 8px 이상) — 빛나는 효과로 읽힌다. 포커스 링·안쪽 그림자는 뺀다   층
  *  shadow-variety      warn — 한 파일의 바깥 그림자 값 4종 이상(링·안쪽·투명·토큰 참조는 뺀다)                       층·P10
- *  font-size-variety   warn — 한 파일의 글자 크기 9종 이상이고 토큰(12·14·15·16·17·20·24·32·40) 밖 값이 2종 이상 섞임(토큰 사슬 var(--x, var(--text-*, 값))·내부 변수는 값으로 푼다)  P2·P10
- *  font-weight-variety warn — 굵기 5종 이상(앱 화면 기본 500·600·700·800 네 단계까지는 조용하다, var(--weight-*)는 값으로 푼다)  P2
+ *  font-size-variety   warn — 한 파일의 글자 크기 9종 이상이고 토큰(12·13·14·15·16·17·18·20·24·30·40) 밖 값이 2종 이상 섞임(지표 칸의 22는 뺀다, 토큰 사슬 var(--x, var(--text-*, 값))·내부 변수는 값으로 푼다)  P2·P10
+ *  font-weight-variety warn — 굵기 4종 이상(앱 화면은 바탕 400·500·600 세 단계, 40px 이상 큰 제목에만 쓴 700·800은 세지 않는다, var(--weight-*)는 값으로 푼다)  P2
+ *  bold-overuse        warn — 글자 규칙(글자 크기나 굵기를 적은 규칙)의 대부분이 굵기 600 이상 — 이름·값·버튼이 모두 굵은 화면. 규칙 수만 보므로 실제 글자 비율과 다를 수 있다  P2
  *  radius-variety      warn — 모서리 반경 4종 이상이고 토큰(6·8·12·16·24) 밖 값이 섞임(0·원·알약 제외)          P10
  *  spacing-off-scale   warn — 4px 격자 밖 margin·padding·gap. 파일마다 한 번 요약                           P4·P10
  *  centered-text-block warn — 문단(여러 줄 글)의 가운데 정렬                                                P6
  *  image-distort       warn — object-fit: fill·object-fill (사진이 늘어난다)                                 P9
  *  tinted-surface      warn — 연노랑·살구·연파랑 같은 옅은 유채색 바탕(배경·면 변수 정의 포함, 시맨틱 연한 안내 면 예외). 파일마다 한 번 요약          P5·tone
- *  hue-count           warn — 한 파일에 유채색 계열 3종 이상(강조색 + 오류 빨강을 넘는다). 등락·보상·표준 시맨틱 상태(--color-info·success·warning, danger 파생, on-*) 변수는 뺀다   tone
+ *  hue-count           warn — 한 파일에 유채색 계열 3종 이상(강조색 + 오류 빨강을 넘는다). 등락·보상·분류 색(--chart-*·--category-*·--series-*, 글자·버튼에 쓰면 센다)·표준 시맨틱 상태(--color-info·success·warning, danger 파생, on-*) 변수는 뺀다   tone
  *  emoji-icon          warn — 아이콘·사진 자리의 이모지(그림 문자). 글자 기호(★ ✓ ×)와 주석은 뺀다. 파일마다 한 번 요약       tone
  *  viewport-height     warn — 100vh·h-screen에 dvh·svh 짝이 없다(모바일 브라우저·웹뷰에서 아래가 잘린다)          웹뷰
  *  input-zoom          warn — 16px 미만 글자 입력칸(iOS가 초점을 받을 때 화면을 확대한다)                       웹뷰
  *  zoom-disabled       warn — viewport의 user-scalable=no·maximum-scale=1(확대를 막는다, WCAG 1.4.4)            접근성
  *  muddy-accent        warn — 어둡고 탁한 강조색 변수(OKLCH 밝기 0.28 이상 0.55 미만·채도 0.03~0.12) — 극저명도 다크 잉크는 빼고 탁한 중간톤만 잡는다     tone
- *  neutral-temperature warn — 따뜻한 강조색 옆의 푸른 회색(slate) 글자·면 — 무채색은 순수 회색이거나 강조색 쪽으로    tone
+ *  neutral-temperature warn — 따뜻한 강조색 옆의 푸른 회색(slate) 글자·면, 초록·파랑 강조색 옆의 베이지 바탕 — 무채색은 순수 회색이거나 강조색 쪽으로    tone
  *  accent-contrast     warn — 같은 선택자 스코프(라이트·다크·톤 프리셋 블록)에 정의되거나 상속된 강조색과 그 위 글자, 강조 글자와 바탕의 대비가 4.5:1 미만(반올림 없이)   tone·접근성
  *  meta-copy           warn — 화면에 남은 개발·데모 문구((데모)·테스트 계정·Lorem ipsum·예시 데이터)                 copy
  *  mixed-tone          warn — 짧은 UI 문구에 해요체와 합쇼체가 둘 이상씩 섞였다(약관·긴 설명 문단은 뺀다)             copy
@@ -50,7 +51,7 @@
 
 import { cvdPairCheck, CVD_MIN_DISTANCE, CVD_MIN_LIGHTNESS, NORMAL_MIN_DISTANCE } from './cvd.ts'
 import { blank, blankComments, callsOf, codeWithoutComments, cssBlocks, declarationsOf, ignoredLines, lineOf, matchingClose, sortFindings, splitTopLevelCode, type CssBlock, type Finding, type Severity, type Source } from './auditCore.ts'
-import { RADIUS, TEXT, WEIGHT, isOnGrid, nearestSpace, toPx } from './layoutTokens.ts'
+import { CHART, CHART_OTHER, RADIUS, TEXT, WEIGHT, isOnGrid, nearestSpace, toPx } from './layoutTokens.ts'
 
 // 결과 형식은 공통 코어(auditCore.ts)가 정본이다 — motion-audit와 결과를 합칠 수 있게 같은 형식을 쓴다
 export type { Finding, Severity } from './auditCore.ts'
@@ -63,15 +64,30 @@ const JSX_FILE = /\.(tsx|jsx)$/i
 const TINY_ERROR_PX = 11
 const MIN_TEXT_PX = 12
 const SIZE_VARIETY = 9
-/** 글자 크기 토큰(px) — 이 값만 쓰면 9종이어도 역할로 고른 단계다 */
+/** 글자 크기 토큰(px) — 이 값만 쓰면 9종을 넘어도 역할로 고른 단계다 */
 const TEXT_SCALE: number[] = Object.values(TEXT)
-/** 토큰 밖 글자 크기가 이만큼 섞여야 종류 수를 알린다 — 이유 있는 예외 하나(부품의 분류 이름 13px)는 역할로 본다 */
+/** 지표 칸의 값 — 네 칸이 한 줄에 서는 자리에 정해 둔 크기라 토큰 밖으로 세지 않는다(screen-kit 지표 칸) */
+const METRIC_SIZE_PX = 22
+/** 토큰 밖 글자 크기가 이만큼 섞여야 종류 수를 알린다 — 이유 있는 예외 하나(매체의 큰 제목 56px 등)는 역할로 본다 */
 const SIZE_OFF_SCALE = 2
-const WEIGHT_VARIETY = 5
+/** 앱 화면의 굵기는 400·500·600 세 단계다 — 네 번째 굵기부터 알린다 */
+const WEIGHT_VARIETY = 4
+/** 이 크기부터는 랜딩·매체의 큰 제목이다 — 여기에만 쓴 700·800은 굵기 종류와 굵은 글자 과다에서 뺀다 */
+const DISPLAY_TITLE_PX = 40
+/* 굵은 글자 과다(bold-overuse)의 문턱 — 보존한 산출물 57개와 승인된 초안 6개를 렌더해 잰 굵은 글자 비율로 정했다(PATTERN.md "굵은 글자 과다의 문턱") */
+const BOLD_WEIGHT = 600
+const HEAVY_WEIGHT = 700
+/** 글자 규칙이 이보다 적은 파일은 부품 하나다 — 버튼·배지 하나는 굵은 것이 맞다 */
+const BOLD_MIN_RULES = 8
+const BOLD_SHARE = 0.6
+const HEAVY_SHARE = 0.38
+const HEAVY_MIN = 2
+/** 700이 없어도 이만큼이 600 이상이면 모두 굵은 화면이다 */
+const FLAT_BOLD_SHARE = 0.75
 const RADIUS_VARIETY = 4
-/** 반경 토큰 — 이 값만 쓰면 다섯 종이어도 역할로 고른 것이다(앱 화면은 꼬리표 6·사진·버튼 12·카드 16, 상세·폼 8, 시트 24) */
+/** 반경 토큰 — 이 값만 쓰면 다섯 종이어도 역할로 고른 것이다(사진·꼬리표 6, 입력칸·버튼 8, 하단 큰 주 버튼·회색 상자 12, 띄운 카드 16, 시트 24) */
 const RADIUS_SCALE: number[] = Object.values(RADIUS).filter((px) => px < 999)
-/** 이 높이 이하는 글자 한 마디를 담은 표시(개수 배지·꼬리표·순위 칩)다 — 카드가 아니다. 앱 화면의 상태 칩이 28이다 */
+/** 이 높이 이하는 글자 한 마디를 담은 표시(개수 배지·꼬리표·순위 칩)다 — 카드가 아니다. 앱 화면의 상태 칩이 28 이하다 */
 const SMALL_MARK_PX = 28
 const EFFECT_LIMIT = 3
 const HUE_LIMIT = 3
@@ -490,9 +506,13 @@ const markShapeOf = (decls: { prop: string; value: string }[]) => {
     .filter((d) => RADIUS_PROP.test(d.prop))
     .flatMap((d) => splitValues(d.value).map((part) => toPx(unwrapVar(part).toLowerCase())))
     .filter((px): px is number => px != null && px > 0)
-  const small = fixed != null && fixed <= SMALL_MARK_PX
+  // 최소 높이만 적은 칩은 글자 옆에 놓였을 때(inline-*)만 작다고 본다 — 블록은 안의 내용만큼 자란다
+  const inline = decls.some((d) => d.prop === 'display' && /^inline-(?:flex|block|grid)$/i.test(d.value.trim()))
+  const smallest = fixed ?? (inline ? min : null)
+  const small = smallest != null && smallest <= SMALL_MARK_PX
+  const thin = fixed != null && fixed <= THIN_BAR_PX
   const pill = height != null && radii.length > 0 && Math.max(...radii) * 2 >= height
-  return { small, pill }
+  return { small, thin, pill }
 }
 
 const factsOf = (block: CssBlock): BlockFacts => {
@@ -503,7 +523,9 @@ const factsOf = (block: CssBlock): BlockFacts => {
   const shadowed = has(/^box-shadow$/, (v) => !/^none$/i.test(v.trim()))
   const filled = has(/^background(-color|-image)?$/, (v) => !/^(none|transparent|inherit|initial|unset|currentcolor)$/i.test(unwrapVar(v)))
   const mark = markShapeOf(decls)
-  return { block, decls, isBox: rounded && (bordered || shadowed || filled) && !mark.small && !mark.pill }
+  // content를 변수로 켜고 끄는 가상 요소(넓은 화면에서만 뜨는 흰 판) — 그려지는지 정적 검사로는 알 수 없어 상자로 세지 않는다
+  const switched = decls.some((d) => d.prop === 'content' && /^var\(/i.test(d.value.trim()))
+  return { block, decls, isBox: rounded && (bordered || shadowed || filled) && !mark.small && !mark.pill && !switched }
 }
 
 const isVisuallyHidden = (facts: BlockFacts) =>
@@ -603,7 +625,10 @@ type Push = (finding: Omit<Finding, 'file'>) => void
 /** 파일 단위로 모으는 값 — 종류 수·척도 밖 간격·효과 개수는 파일마다 한 번 요약한다 */
 type Tally = {
   sizes: Map<string, number[]>
+  /** 굵기의 종류 — 40px 이상 큰 제목의 700·800은 넣지 않는다 */
   weights: Map<string, number[]>
+  /** 글자 규칙 — 글자 크기나 굵기를 적은 선택자(Tailwind는 요소) 하나가 하나다. 굵은 글자 과다와 큰 제목의 굵기를 본다 */
+  typeRules: Map<string, TypeRule>
   radii: Map<string, number[]>
   offScale: Array<{ line: number; px: number }>
   effects: number[]
@@ -616,24 +641,65 @@ type Tally = {
   warmAccent: string | null
   /** 푸른 회색 글자·면·선이 정의된 줄 */
   coolNeutrals: number[]
+  /** 초록·파랑 강조색 — 처음 본 값 */
+  coolAccent: string | null
+  /** 베이지 바탕이 정의된 줄 */
+  warmGrounds: number[]
 }
 
-const newTally = (): Tally => ({ sizes: new Map(), weights: new Map(), radii: new Map(), offScale: [], effects: [], shadows: new Map(), tints: [], hues: new Map(), emoji: new Map(), warmAccent: null, coolNeutrals: [] })
+/** 글자 규칙 하나 — 크기·굵기를 적지 않았으면 null, 크기를 적었는데 값을 모르면(em·%) 0 */
+type TypeRule = { line: number; size: number | null; weight: number | null; weightLine: number | null; narrowed: boolean }
+
+/** 랜딩·매체의 큰 제목(40px 이상)의 700·800 — 굵기 종류와 무거운 글자에서 뺀다 */
+const isDisplayTitle = ({ size, weight }: { size: number | null; weight: number | null }) => size != null && size >= DISPLAY_TITLE_PX && weight != null && weight >= HEAVY_WEIGHT
+
+const newTally = (): Tally => ({ sizes: new Map(), weights: new Map(), typeRules: new Map(), radii: new Map(), offScale: [], effects: [], shadows: new Map(), tints: [], hues: new Map(), emoji: new Map(), warmAccent: null, coolNeutrals: [], coolAccent: null, warmGrounds: [] })
 
 /** 등락 색 짝을 정의하는 변수 — 시세·손익의 상승·하락 색은 강조색·오류 빨강과 따로 센다(tone.md 2절) */
 const TREND_VAR = /^--(?:[\w-]*-)?(rise|fall|up|down|gain|loss|bull|bear)(?:-[\w-]*)?$/
 /** 보상 색을 정의하는 변수 — 메달·트로피·코인·순위 1~3위 표시·축하의 보상 그림·연속 학습 불꽃의 색도 따로 센다(tone.md 2절). 직접 쓴 값은 그대로 센다 */
 const REWARD_VAR = /^--(?:[\w-]*-)?(reward|medal|trophy|coin|gold|silver|bronze|flame|streak)(?:-[\w-]*)?$/
+/** 분류 색을 정의하는 변수 — 지출·시간처럼 몫을 보이는 그림(누적 막대·분류 원·도넛)의 색도 따로 센다(layout-tokens.css --chart-*) */
+const CHART_NAME = '--(?:[\\w-]*-)?(?:chart|category|categories|series)(?:-[\\w-]*)?'
+const CHART_VAR = new RegExp(`^${CHART_NAME}$`)
+/** 값 안의 분류 색 참조 — var(--chart-2, #f47230). 괄호 두 겹까지 */
+const CHART_REF = new RegExp(`var\\(\\s*(${CHART_NAME})\\s*(?:,\\s*((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*))?\\)`, 'g')
+/** 그래프 막대·조각 — 끝 모서리 4px는 상자의 반경이 아니라 데이터 표식의 모양이다 */
+const BAR_WORD = /^(?:bar|bars|slice|segment)$/
+const BAR_RADIUS_PX = 4
+/** 이 높이 이하에는 글자가 들어가지 않는다 — 진행·몫을 보이는 막대다 */
+const THIN_BAR_PX = 16
+/** 몫을 보이는 그림이나 그 옆의 표식 — 이 이름의 요소는 color로 칠해도 글자가 아니라 그림이다 */
+const GRAPHIC_WORD = /^(?:icon|dot|swatch|legend|bar|bars|slice|segment|donut|ring|mark|marker|chart|graph|arc)$/
+const BUTTON_WORD = /^(?:btn|button|cta)$/
+/** 분류 색 토큰 이름 → 값. 정의가 다른 파일(layout-tokens.css)에 있을 때 쓴다 */
+const chartTokenOf = (name: string): string | null => (name === '--chart-other' ? CHART_OTHER : (CHART[Number(name.match(/^--chart-([1-7])$/)?.[1] ?? 0) - 1] ?? null))
+
+/** 분류 색이 그림 밖으로 나왔는가 — 글자색이거나 버튼의 바탕 */
+const isChartInk = ({ prop, tag, words, paintsShape }: { prop: string; tag: string | null; words: string[]; paintsShape: boolean }) => {
+  if (paintsShape || words.some((word) => GRAPHIC_WORD.test(word)) || (tag != null && /^(?:svg|i|path|circle|rect|line|polyline)$/.test(tag))) return false
+  return prop === 'color' || (/^background(-color)?$/.test(prop) && (tag === 'button' || words.some((word) => BUTTON_WORD.test(word))))
+}
+
 /** 표준 시맨틱 상태 변수 — 정보·성공·주의와 오류의 연한 면·전경 글자 파생 변수는 강조색 + 오류 빨강과 따로 센다.
  *  기본 `--color-danger`는 기존 규칙(강조색 1 + 오류 빨강 1 = 2종 이하)과 회귀 테스트를 위해 계속 유채색으로 센다 */
 const SEMANTIC_STATUS_VAR = /^--color-(?:(?:info|success|warning)(?:-(?:soft|tint|subtle))?|danger-(?:soft|tint|subtle)|on-(?:info|success|warning|danger))$/
 
-/** 선언 하나의 색 — 계열은 모든 색 속성·변수에서(등락·보상·시맨틱 상태 변수는 빼고), 옅은 면은 바탕과 배경/면 변수 정의에서 센다 */
-const tallyColors = ({ prop, value, line, tally }: { prop: string; value: string; line: number; tally: Tally }) => {
-  const colors = colorsIn(value)
+/** 강조색·오류 빨강과 따로 세는 색을 담은 변수 */
+const isOwnFamily = (name: string) => [TREND_VAR, REWARD_VAR, CHART_VAR, SEMANTIC_STATUS_VAR].some((family) => family.test(name))
+
+const VAR_WITH_FALLBACK = /var\(\s*(--[\w-]+)\s*(?:,\s*((?:[^()]|\((?:[^()]|\([^()]*\))*\))*))?\)/g
+/** 따로 세는 변수를 읽는 자리를 지운다 — 정의한 자리를 세지 않으므로 대체값(var(--color-reward, #ffc233))도 세지 않아야 같은 색이 같은 답을 받는다 */
+const withoutOwnFamily = (value: string): string => value.replace(VAR_WITH_FALLBACK, (_, name: string, fallback?: string) => (isOwnFamily(name) || fallback == null ? ' ' : withoutOwnFamily(fallback)))
+
+/** 선언 하나의 색 — 계열은 모든 색 속성·변수에서(등락·보상·분류·시맨틱 상태 변수는 빼고), 옅은 면은 바탕과 배경/면 변수 정의에서 센다.
+ *  분류 색 참조는 그림에 쓰면 세지 않고, 글자·버튼에 쓰면(chartInk) 정의를 따라 센다 */
+const tallyColors = ({ prop, value, line, tally, chartInk = false, defs }: { prop: string; value: string; line: number; tally: Tally; chartInk?: boolean; defs?: Map<string, string> }) => {
+  const chartColors = chartInk ? [...value.matchAll(CHART_REF)].flatMap(([, name, fallback]) => colorsIn(defs?.get(name) ?? fallback ?? chartTokenOf(name) ?? '')) : []
+  const colors = [...colorsIn(value.replace(CHART_REF, ' ')), ...chartColors]
   if (colors.length === 0 || ART_VAR.test(prop)) return
-  const ownFamily = TREND_VAR.test(prop) || REWARD_VAR.test(prop) || SEMANTIC_STATUS_VAR.test(prop)
-  for (const color of colors) if (!ownFamily && color.a >= 0.05 && isChromatic(color)) remember({ map: tally.hues, key: familyOf(color), line })
+  const hues = isOwnFamily(prop) ? [] : [...colorsIn(withoutOwnFamily(value)), ...chartColors]
+  for (const color of hues) if (color.a >= 0.05 && isChromatic(color)) remember({ map: tally.hues, key: familyOf(color), line })
   const surfaceProp = /^background(-color|-image)?$/.test(prop) || (isSurfaceColorVar(prop) && !ACCENT_SOFT_VAR.test(prop))
   const surface = surfaceProp && !SOFT_SURFACE_REF.test(value.trim())
   if (surface && colors.some(isTint)) tally.tints.push(line)
@@ -641,6 +707,15 @@ const tallyColors = ({ prop, value, line, tally }: { prop: string; value: string
 /** 값마다 나온 줄을 모은다 — 요약 지적의 첫 줄과 관여 줄 전체(편집 후 훅용)를 함께 낸다 */
 const remember = ({ map, key, line }: { map: Map<string, number[]>; key: string; line: number }) => {
   map.set(key, [...(map.get(key) ?? []), line])
+}
+
+/** 글자 규칙 하나에 크기·굵기를 더한다. 같은 선택자를 다시 적으면 뒤의 값이 이기되, 화면 폭 쿼리 안의 값은 바탕 값을 바꾸지 않는다 —
+ *  React Native는 선언마다 블록이 나뉘고, 넓은 화면은 같은 글자를 다시 적을 뿐이라 선택자로 묶어야 한 번만 센다 */
+const rememberType = ({ rules, key, line, narrowed = false, size, weight }: { rules: Map<string, TypeRule>; key: string; line: number; narrowed?: boolean; size?: number | null; weight?: number | null }) => {
+  const known = rules.get(key)
+  if (known && narrowed && !known.narrowed) return
+  const base = known && known.narrowed === narrowed ? known : { line, size: null, weight: null, weightLine: null, narrowed }
+  rules.set(key, { ...base, size: size ?? base.size, weight: weight ?? base.weight, weightLine: weight == null ? base.weightLine : line })
 }
 
 const checkTinyText = ({ px, line, push }: { px: number; line: number; push: Push }) => {
@@ -665,6 +740,12 @@ const pxOf = ({ value, remBase }: { value: string; remBase: number }) => {
 const sizePx = ({ value, remBase }: { value: string; remBase: number }) => {
   const raw = unwrapVar(value)
   return /(px|rem)$/i.test(raw) ? pxOf({ value: raw, remBase }) : null
+}
+
+/** 큰 제목인지 볼 때의 크기 — clamp()는 가장 큰 값으로 본다(랜딩 히어로는 화면 폭을 따라 커진다) */
+const titlePx = ({ value, remBase }: { value: string; remBase: number }) => {
+  const clamp = value.trim().match(/^clamp\(([\s\S]+)\)$/i)?.[1]
+  return sizePx({ value: clamp ? (splitTopLevel(clamp).at(-1) ?? '').trim() : value, remBase })
 }
 
 /** html·:root의 font-size — 없으면 브라우저 기본 16px */
@@ -738,18 +819,19 @@ const typeTokenOf = (name: string): string | null => {
 }
 
 /**
- * 글자 크기·굵기 값의 변수 사슬 → 값. var(--x, 대체값)은 대체값(unwrapVar), 대체값 없는 var(--x)는
- * 같은 블록의 정의 → 파일에서 한 가지 값으로만 정의한 변수 → 토큰 이름 순으로 푼다. 끝내 모르면 null — 종류로 세지 않는다.
+ * 글자 크기·굵기 값의 변수 사슬 → 값. 같은 블록에서 정의한 변수가 가장 앞서고, 없으면 var(--x, 대체값)은 대체값,
+ * 대체값 없는 var(--x)는 파일에서 한 가지 값으로만 정의한 변수 → 토큰 이름 순으로 푼다. 끝내 모르면 null — 종류로 세지 않는다.
  * 부품을 한 파일에 이어 붙이면 --_size 같은 내부 변수가 블록마다 다른 값으로 정의된다 — 파일 전체에서 한 값을 고르면 엉뚱한 크기를 센다
  */
 const resolveTypeValue = ({ value, own, locals, depth = 0 }: { value: string; own: Map<string, string>; locals: Map<string, string | null>; depth?: number }): string | null => {
-  const raw = unwrapVar(value)
-  const name = raw.match(/^var\(\s*(--[\w-]+)\s*\)$/)?.[1]
-  if (!name) return raw
-  if (depth > 4) return null
-  const defined = own.get(name) ?? locals.get(name)
+  const reference = value.trim().match(/^var\(\s*(--[\w-]+)\s*(?:,\s*([\s\S]+))?\)$/)
+  if (!reference) return value.trim()
+  // 서로를 가리키는 변수는 끝나지 않는다 — 부품의 사슬은 세 겹이 가장 깊다
+  if (depth > 8) return null
+  const [, name, fallback] = reference
+  const defined = own.get(name) ?? (fallback == null ? locals.get(name) : null)
   if (defined != null) return resolveTypeValue({ value: defined, own: new Map(), locals, depth: depth + 1 })
-  return typeTokenOf(name)
+  return fallback == null ? typeTokenOf(name) : resolveTypeValue({ value: fallback, own, locals, depth: depth + 1 })
 }
 
 /** var(--x) 한 겹을 값으로 — 같은 묶음에서 정의한 변수, 없으면 반경 토큰 이름(--radius-card → 12px). 모르면 그대로 */
@@ -772,6 +854,14 @@ const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockF
       typeLocals.set(d.prop, typeLocals.has(d.prop) && typeLocals.get(d.prop) !== value ? null : value)
     }
   }
+  const defs = customPropsOf(facts)
+  const typeKeyOf = (block: CssBlock) => block.fullSelector.replace(/\s+/g, ' ').trim()
+  // 선택자마다 적은 글자 크기 — 굵기만 다시 적은 블록(넓은 화면 쿼리, React Native의 선언마다 나뉜 블록)의 크기를 여기서 찾는다
+  const sizeOfSelector = new Map<string, string>()
+  for (const { block, decls } of facts) {
+    const size = decls.filter((d) => d.prop === 'font-size').at(-1)?.value
+    if (size != null && !sizeOfSelector.has(typeKeyOf(block))) sizeOfSelector.set(typeKeyOf(block), size)
+  }
   for (const fact of facts) {
     const { block, decls } = fact
     const hidden = isVisuallyHidden(fact)
@@ -785,6 +875,12 @@ const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockF
     let backdropCounted = false
     const mark = markShapeOf(decls)
     const own = new Map(decls.filter((d) => d.prop.startsWith('--')).map((d) => [d.prop, d.value] as const))
+    const typeRule = { rules: tally.typeRules, key: typeKeyOf(block), narrowed: /@(?:media|container)\b/i.test(block.selector) }
+    const ownSize = decls.filter((d) => d.prop === 'font-size').at(-1)?.value ?? sizeOfSelector.get(typeRule.key)
+    const resolvedSize = ownSize == null ? null : resolveTypeValue({ value: ownSize, own, locals: typeLocals })
+    const blockSize = resolvedSize == null ? null : titlePx({ value: resolvedSize, remBase })
+    const { last } = anatomyOf(splitTopLevel(block.fullSelector)[0] ?? '')
+    const inkOf = { tag: last.tag, words: last.classes.flatMap(wordsOf), paintsShape: /::?(?:before|after|marker)\b/i.test(block.fullSelector) || decls.some((d) => /^(?:background(?:-color)?|fill|stroke)$/.test(d.prop) && /currentcolor/i.test(d.value)) }
 
     for (const { prop, value, line } of decls) {
       if (prop === 'font-size') {
@@ -793,7 +889,10 @@ const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockF
         if (px != null && !hidden) checkTinyText({ px, line, push })
         if (px != null && input && px < INPUT_ZOOM_PX) push(inputZoomFinding({ line, px }))
         const resolved = resolveTypeValue({ value, own, locals: typeLocals })
-        if (resolved != null && !RESET_VALUES.test(resolved) && resolved !== '0') remember({ map: tally.sizes, key: lengthKey(resolved), line })
+        if (resolved != null && !RESET_VALUES.test(resolved) && resolved !== '0') {
+          remember({ map: tally.sizes, key: lengthKey(resolved), line })
+          if (!hidden) rememberType({ ...typeRule, line, size: titlePx({ value: resolved, remBase }) ?? 0 })
+        }
       } else if (prop === 'font') {
         const size = value.match(/(?:^|\s)(\d*\.?\d+(?:px|rem))(?=\s*\/|\s)/i)?.[1]
         if (size && !icon) {
@@ -801,12 +900,18 @@ const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockF
           if (px != null && !hidden) checkTinyText({ px, line, push })
           if (px != null && input && px < INPUT_ZOOM_PX) push(inputZoomFinding({ line, px }))
           remember({ map: tally.sizes, key: lengthKey(size), line })
+          const weight = value.slice(0, value.indexOf(size)).match(/(?:^|\s)(bold|normal|[1-9]\d{1,2})(?=\s|$)/i)?.[1]?.toLowerCase()
+          if (!hidden) rememberType({ ...typeRule, line, size: px, weight: weight == null ? 400 : (WEIGHT_NAMES[weight] ?? Number(weight)) })
         }
       } else if (HEIGHT_PROP.test(prop) && FULL_VIEWPORT.test(value.trim())) {
         if (!dynamicHeights.has(prop)) push(viewportHeightFinding(line))
       } else if (prop === 'font-weight') {
         const raw = resolveTypeValue({ value, own, locals: typeLocals })?.toLowerCase()
-        if (raw != null && !RESET_VALUES.test(raw) && !/^(bolder|lighter)$/.test(raw)) remember({ map: tally.weights, key: String(WEIGHT_NAMES[raw] ?? raw), line })
+        if (raw != null && !RESET_VALUES.test(raw) && !/^(bolder|lighter)$/.test(raw)) {
+          const weight = WEIGHT_NAMES[raw] ?? Number(raw)
+          if (!isDisplayTitle({ size: blockSize, weight })) remember({ map: tally.weights, key: String(WEIGHT_NAMES[raw] ?? raw), line })
+          if (!hidden && !icon && Number.isFinite(weight)) rememberType({ ...typeRule, line, weight })
+        }
       } else if (RADIUS_PROP.test(prop)) {
         // 알약·원(반경이 높이의 절반 이상)은 '완전 둥근 것'이다 — 높이 36의 반경 18, 배지 24의 반경 12
         if (art || mark.pill) continue
@@ -815,6 +920,7 @@ const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockF
           if (raw === '0' || raw === '50%' || raw === '100%' || /^(inherit|initial|unset|revert|revert-layer)$/.test(raw) || /full|pill|round|circle|^calc\(/.test(raw)) continue
           const px = toPx(raw)
           if (px != null && (px === 0 || px >= 999)) continue
+          if (px != null && px <= BAR_RADIUS_PX && (mark.thin || inkOf.words.some((word) => BAR_WORD.test(word)))) continue
           remember({ map: tally.radii, key: lengthKey(raw), line })
         }
       } else if (/^(margin|padding)(-(top|right|bottom|left|inline|block)(-(start|end))?)?$|^(row-|column-)?gap$/.test(prop)) {
@@ -850,7 +956,7 @@ const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockF
       } else if (prop === 'filter' || prop === '-webkit-filter') {
         if ([...value.matchAll(DROP_SHADOW)].some((match) => shadowLayersOf(match[1]).some(isGlowLayer))) push(glowFinding(line))
       }
-      tallyColors({ prop, value, line, tally })
+      tallyColors({ prop, value, line, tally, defs, chartInk: isChartInk({ prop, ...inkOf }) })
     }
 
     // 상자 안 상자 — 이 블록이 상자이고, 선택자의 조상 중에 상자가 있다
@@ -921,6 +1027,11 @@ const auditMarkup = ({ markup, boxKeys, tally, push, remBase }: { markup: string
       if (px != null && px < INPUT_ZOOM_PX) push(inputZoomFinding({ line, px }))
     }
 
+    // 글자 규칙 — 접두사 없는 크기·굵기 클래스가 있는 요소 하나가 규칙 하나다(md:text-xl은 같은 글자를 다시 적은 것)
+    const twSizes = plain.map((c) => (/^text-\[/.test(c) ? twArbitraryPx(c.slice(6, -1)) : /^text-(xs|sm|base|lg|[2-9]?xl)$/.test(c) ? TW_SIZE[c.slice(5)] : null)).filter((size): size is number => size != null)
+    const twWeights = plain.map((c) => WEIGHT_NAMES[c.match(/^font-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)$/)?.[1] ?? '']).filter((weight): weight is number => weight != null)
+    if (twSizes.length > 0 || twWeights.length > 0) rememberType({ rules: tally.typeRules, key: `<${tag.start}>`, line, size: twSizes.at(-1), weight: twWeights.at(-1) })
+
     // 글자 크기
     for (const base of bases) {
       const arbitrary = base.match(/^text-\[([^\]]+)\]$/)
@@ -932,7 +1043,7 @@ const auditMarkup = ({ markup, boxKeys, tally, push, remBase }: { markup: string
         }
       } else if (/^text-(xs|sm|base|lg|[2-9]?xl)$/.test(base)) remember({ map: tally.sizes, key: `${TW_SIZE[base.slice(5)]}px`, line })
       const weight = base.match(/^font-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)$/)
-      if (weight) remember({ map: tally.weights, key: String(WEIGHT_NAMES[weight[1]]), line })
+      if (weight && !isDisplayTitle({ size: twSizes.at(-1) ?? null, weight: WEIGHT_NAMES[weight[1]] })) remember({ map: tally.weights, key: String(WEIGHT_NAMES[weight[1]]), line })
       const radius = base.match(/^rounded(?:-(?:t|r|b|l|tl|tr|br|bl|s|e|ss|se|es|ee))?(?:-(xs|sm|md|lg|xl|2xl|3xl|\[[^\]]+\]))?$/)
       if (radius && twIsRounded(base)) {
         const size = radius[1] ?? ''
@@ -963,6 +1074,7 @@ const auditMarkup = ({ markup, boxKeys, tally, push, remBase }: { markup: string
 
     // 인라인 스타일 — JSX 객체({{ fontSize: 9 }})와 HTML 문자열(style="font-size: 10px")
     let inlineAlign: 'center' | 'start' | null = null
+    const inlineInk = { tag: lowerTag, words: [...plain, tag.name].flatMap(wordsOf), paintsShape: false }
     if (isJsxStyle) {
       const size = style.match(/fontSize\s*:\s*(?:(\d*\.?\d+)(?![\w.])|(["'])(\d*\.?\d+(?:px|rem))\2)/)
       if (size) {
@@ -971,12 +1083,12 @@ const auditMarkup = ({ markup, boxKeys, tally, push, remBase }: { markup: string
         if (px != null && isTextInput && px < INPUT_ZOOM_PX) push(inputZoomFinding({ line, px }))
       }
       if (/(?:height|minHeight|maxHeight)\s*:\s*(["'])100vh\1/.test(style) && !/\d(?:dvh|svh|lvh)/.test(style)) push(viewportHeightFinding(line))
-      for (const match of style.matchAll(/(background(?:Color)?|color|borderColor)\s*:\s*(["'])([^"']+)\2/g)) tallyColors({ prop: match[1].startsWith('background') ? 'background' : 'color', value: match[3], line, tally })
+      for (const match of style.matchAll(/(background(?:Color)?|color|borderColor)\s*:\s*(["'])([^"']+)\2/g)) tallyColors({ prop: match[1].startsWith('background') ? 'background' : 'color', value: match[3], line, tally, chartInk: match[1] !== 'borderColor' && isChartInk({ prop: match[1].startsWith('background') ? 'background' : 'color', ...inlineInk }) })
       const align = style.match(/textAlign\s*:\s*(["'])(\w+)\1/)?.[2]
       if (align) inlineAlign = align === 'center' ? 'center' : 'start'
     } else if (style) {
       for (const { prop, value } of declarationsOf({ body: style, line })) {
-        tallyColors({ prop, value, line, tally })
+        tallyColors({ prop, value, line, tally, chartInk: isChartInk({ prop, ...inlineInk }) })
         if (prop === 'font-size') {
           const px = sizePx({ value, remBase })
           if (px != null) checkTinyText({ px, line, push })
@@ -1229,27 +1341,41 @@ const auditFrameOverflow = ({ facts, allFacts, text, markup, script, push }: { f
   visit(tree)
 }
 
+/** 굵기를 고르는 기준 — 두 규칙이 같은 말을 한다. 옛 단계(500·600·700·800)를 권하면 모델이 굵은 화면으로 되돌아간다 */
+const WEIGHT_ROLES = '바탕 400, 이름·보조 버튼 500, 제목·금액·주 버튼·고른 것만 600(--weight-regular·medium·semibold). 700·800은 랜딩·매체의 40px 이상 큰 제목에만'
+
 const summarizeTally = ({ tally, push }: { tally: Tally; push: Push }) => {
   const allLines = (lines: number[]) => [...new Set(lines)].sort((a, b) => a - b)
   const linesOf = (map: Map<string, number[]>) => allLines([...map.values()].flat())
   const firstLine = (map: Map<string, number[]>) => linesOf(map)[0]
   const list = (map: Map<string, number[]>) => [...map.keys()].join('·')
-  // 토큰 단계만 쓰면 역할로 고른 것이다 — 토큰 밖 값(눈대중 13·18·22px)이 둘 이상 섞여 9종 이상일 때만 알린다. 값을 모르는 종류(clamp 등)는 종류로만 센다
-  const offSizes = [...tally.sizes.keys()].map((key) => toPx(key)).filter((px): px is number => px != null && !TEXT_SCALE.includes(px))
+  // 토큰 단계만 쓰면 역할로 고른 것이다 — 토큰 밖 값(눈대중 11·19·26px)이 둘 이상 섞여 9종 이상일 때만 알린다. 값을 모르는 종류(clamp 등)는 종류로만 센다
+  const offSizes = [...tally.sizes.keys()].map((key) => toPx(key)).filter((px): px is number => px != null && px !== METRIC_SIZE_PX && !TEXT_SCALE.includes(px))
   if (tally.sizes.size >= SIZE_VARIETY && offSizes.length >= SIZE_OFF_SCALE) {
     const nearestSize = (px: number) => TEXT_SCALE.reduce((best, step) => (Math.abs(step - px) < Math.abs(best - px) ? step : best))
     const examples = offSizes.slice(0, 3).map((px) => `${formatPx(px)} → ${formatPx(nearestSize(px))}`)
     push({ line: firstLine(tally.sizes), lines: linesOf(tally.sizes), rule: 'font-size-variety', severity: 'warn', message: `글자 크기 ${tally.sizes.size}종(${list(tally.sizes)}) — 토큰 밖 ${offSizes.map(formatPx).join('·')}이 섞여 단계가 역할보다 많다`, fix: `--text-* 토큰(${TEXT_SCALE.join('·')}px)에서 역할로 고른다 — ${examples.join(', ')} (P2·P10)` })
   }
   if (tally.weights.size >= WEIGHT_VARIETY) {
-    push({ line: firstLine(tally.weights), lines: linesOf(tally.weights), rule: 'font-weight-variety', severity: 'warn', message: `굵기 ${tally.weights.size}종(${list(tally.weights)}) — 한 화면에 4종이면 충분하다`, fix: '앱 화면은 500·600·700·800 네 단계(--weight-medium·semibold·bold·extrabold), 긴 글 본문만 400. 한 화면에 4종까지 (P2)' })
+    push({ line: firstLine(tally.weights), lines: linesOf(tally.weights), rule: 'font-weight-variety', severity: 'warn', message: `굵기 ${tally.weights.size}종(${list(tally.weights)}) — 앱 화면은 세 단계면 충분하다`, fix: `${WEIGHT_ROLES} (P2)` })
+  }
+  // 글자 규칙의 대부분이 굵은가 — 바탕 글자는 굵기를 적지 않으므로 굵기 선언 수가 아니라 글자 규칙 수로 나눈다.
+  // 크기 없이 굵기만 400·500으로 되돌린 규칙은 이미 센 글자의 한 조각이라, 빼야 실제 비율과 더 맞았다
+  const textRules = [...tally.typeRules.values()].filter(({ size, weight }) => size != null || (weight != null && weight >= BOLD_WEIGHT))
+  const boldRules = textRules.filter(({ weight }) => weight != null && weight >= BOLD_WEIGHT)
+  const heavyRules = boldRules.filter((rule) => rule.weight != null && rule.weight >= HEAVY_WEIGHT && !isDisplayTitle(rule))
+  const boldShare = boldRules.length / Math.max(textRules.length, 1)
+  const heavyAndBold = boldShare >= BOLD_SHARE && heavyRules.length >= HEAVY_MIN && heavyRules.length / textRules.length >= HEAVY_SHARE
+  if (textRules.length >= BOLD_MIN_RULES && (heavyAndBold || boldShare >= FLAT_BOLD_SHARE)) {
+    const lines = allLines(boldRules.map((rule) => rule.weightLine ?? rule.line))
+    push({ line: lines[0], lines, rule: 'bold-overuse', severity: 'warn', message: `글자 규칙 ${textRules.length}개 중 ${boldRules.length}개가 굵기 600 이상${heavyRules.length > 0 ? `(700 이상 ${heavyRules.length}곳)` : ''} — 이름·값·버튼이 모두 굵으면 아무것도 앞에 서지 않는다. 실제 앱 화면은 글자의 16~33%만 굵었다`, fix: `${WEIGHT_ROLES}. 먼저 목록의 이름·값과 보조 버튼에서 굵기를 뺀다 (P2)` })
   }
   // 토큰 값만 쓰면 역할로 고른 것이다 — 토큰 밖 값(눈대중 10·14·20px)이 섞여 4종 이상일 때만 알린다. 값을 모르는 변수는 종류로만 센다
   const offRadii = [...tally.radii.keys()].map((key) => toPx(key)).filter((px): px is number => px != null && !RADIUS_SCALE.includes(px))
   if (tally.radii.size >= RADIUS_VARIETY && offRadii.length > 0) {
     const nearestRadius = (px: number) => RADIUS_SCALE.reduce((best, step) => (Math.abs(step - px) < Math.abs(best - px) ? step : best))
     const examples = offRadii.slice(0, 3).map((px) => `${formatPx(px)} → ${formatPx(nearestRadius(px))}`)
-    push({ line: firstLine(tally.radii), lines: linesOf(tally.radii), rule: 'radius-variety', severity: 'warn', message: `모서리 반경 ${tally.radii.size}종(${list(tally.radii)}) — 토큰 밖 ${offRadii.map(formatPx).join('·')}이 섞여 같은 역할이 화면마다 달라 보인다`, fix: `반경 토큰(${RADIUS_SCALE.join('·')}px) + 완전 둥근 것에서 역할로 고른다 — ${examples.join(', ')}. 앱 화면은 꼬리표·상태 칩 6·사진·버튼 12·카드 16 (P10)` })
+    push({ line: firstLine(tally.radii), lines: linesOf(tally.radii), rule: 'radius-variety', severity: 'warn', message: `모서리 반경 ${tally.radii.size}종(${list(tally.radii)}) — 토큰 밖 ${offRadii.map(formatPx).join('·')}이 섞여 같은 역할이 화면마다 달라 보인다`, fix: `반경 토큰(${RADIUS_SCALE.join('·')}px) + 완전 둥근 것에서 역할로 고른다 — ${examples.join(', ')}. 사진·꼬리표·상태 칩 6, 입력칸·버튼 8, 하단 큰 주 버튼·회색 상자 12, 띄운 카드 16, 시트 24 (P10)` })
   }
   if (tally.offScale.length > 0) {
     const sorted = [...tally.offScale].sort((a, b) => a.line - b.line)
@@ -1262,7 +1388,7 @@ const summarizeTally = ({ tally, push }: { tally: Tally; push: Push }) => {
     push({ line: lines[0], lines, rule: 'tinted-surface', severity: 'warn', message: `옅은 색 면 ${lines.length}곳(${lines.slice(0, 8).join('·')}줄) — 연노랑·살구·연파랑 같은 바탕은 잘 만든 앱 화면의 87%에 없다`, fix: '면은 흰 면과 옅은 회색(--color-canvas)으로 나누고, 상태는 글자·아이콘 색으로. 옅은 색 바탕은 선택 상태 하나에 강조색으로만 (tone.md)' })
   }
   if (tally.hues.size >= HUE_LIMIT) {
-    push({ line: firstLine(tally.hues), lines: linesOf(tally.hues), rule: 'hue-count', severity: 'warn', message: `유채색 계열 ${tally.hues.size}종(${list(tally.hues)}) — 잘 만든 서비스의 81%는 UI에 체계 색을 2종 이하로 쓴다`, fix: '무채색 + 강조색 하나(브랜드색) + 오류 빨강. 성공·주의·정보는 글자와 아이콘 모양으로 구분한다. 시세의 상승·하락 색은 --color-rise·--color-fall, 메달·코인 같은 보상 그림의 색은 --color-reward 변수로 두면 따로 센다 (tone.md)' })
+    push({ line: firstLine(tally.hues), lines: linesOf(tally.hues), rule: 'hue-count', severity: 'warn', message: `유채색 계열 ${tally.hues.size}종(${list(tally.hues)}) — 잘 만든 서비스의 81%는 UI에 체계 색을 2종 이하로 쓴다`, fix: '무채색 + 강조색 하나(브랜드색) + 오류 빨강. 성공·주의·정보는 글자와 아이콘 모양으로 구분한다. 시세의 상승·하락 색은 --color-rise·--color-fall, 메달·코인 같은 보상 그림의 색은 --color-reward, 지출 분류처럼 몫을 보이는 그림의 색은 --chart-1~7 변수로 두면 따로 센다(분류 색을 글자·버튼에 쓰면 센다) (tone.md)' })
   }
   if (tally.emoji.size > 0) {
     const lines = linesOf(tally.emoji)
@@ -1278,7 +1404,11 @@ const summarizeTally = ({ tally, push }: { tally: Tally; push: Push }) => {
   }
   if (tally.warmAccent && tally.coolNeutrals.length > 0) {
     const lines = [...new Set(tally.coolNeutrals)].sort((a, b) => a - b)
-    push({ line: lines[0], lines, rule: 'neutral-temperature', severity: 'warn', message: `따뜻한 강조색(${tally.warmAccent}) 옆에 푸른 회색 ${lines.length}곳(${lines.slice(0, 8).join('·')}줄) — 잘 만든 앱 29곳 중 24곳은 글자·면이 순수 회색이고, 기운 곳은 강조색 쪽으로만 기울었다`, fix: "무채색을 순수 회색(--color-text #1c1c1c·--color-canvas #f3f3f3)으로. 기울이려면 강조색 색상각으로 채도 0.01 안팎 — node <스킬 폴더>/scripts/palette.mjs '<강조색>' --tint (tone.md 4절)" })
+    push({ line: lines[0], lines, rule: 'neutral-temperature', severity: 'warn', message: `따뜻한 강조색(${tally.warmAccent}) 옆에 푸른 회색 ${lines.length}곳(${lines.slice(0, 8).join('·')}줄) — 잘 만든 앱 29곳 중 24곳은 글자·면이 순수 회색이고, 기운 곳은 강조색 쪽으로만 기울었다`, fix: "무채색을 순수 회색(--color-text #181818·--color-canvas #f4f4f4)으로. 기울이려면 강조색 색상각으로 채도 0.01 안팎 — node <스킬 폴더>/scripts/palette.mjs '<강조색>' --tint (tone.md 4절)" })
+  }
+  if (tally.coolAccent && tally.warmGrounds.length > 0) {
+    const lines = allLines(tally.warmGrounds)
+    push({ line: lines[0], lines, rule: 'neutral-temperature', severity: 'warn', message: `초록·파랑 강조색(${tally.coolAccent}) 옆에 베이지 바탕 ${lines.length}곳(${lines.slice(0, 8).join('·')}줄) — 바탕과 강조색의 온도가 반대라 색이 탁해 보인다. 실제 앱 화면 46장에 베이지 바탕은 한 장도 없었다`, fix: "바탕을 순수 회색(--color-canvas #f4f4f4)이나 강조색 쪽으로 아주 옅게 기운 회색으로 — node <스킬 폴더>/scripts/palette.mjs '<강조색>' --tint. 받은 브랜드의 종이색이면 이유를 주석으로 (tone.md 4절)" })
   }
 }
 
@@ -1304,6 +1434,12 @@ const toneOf = (value: string): Tone | null => {
 const isMuddy = ({ L, C }: Tone) => L >= 0.28 && L < 0.55 && C >= 0.03 && C < 0.12
 const isWarm = ({ C, h }: Tone) => C >= 0.08 && (h < 110 || h >= 330)
 const isCoolGray = ({ C, h }: Tone) => C >= 0.005 && C < 0.05 && h >= 220 && h <= 290
+/** 초록·청록·파랑 강조색 */
+const isCool = ({ C, h }: Tone) => C >= 0.05 && h >= 130 && h <= 290
+/** 바탕 역할 변수 — 글자·선의 따뜻한 기운은 눈에 띄지 않아 바탕만 본다 */
+const GROUND_VAR = /^--(?:color-)?(?:canvas|bg|background|surface|paper|page|band)(?:-[\w-]+)?$/
+/** 베이지·종이색 바탕 — 채도 0.003 안팎(#f3f3f1·#f6f6f4)은 순수 회색으로 보인다 */
+const isBeige = ({ L, C, h }: Tone) => L >= 0.9 && C >= 0.0045 && C < 0.05 && h >= 40 && h <= 110
 
 const muddyFinding = ({ line, hex, tone }: { line: number; hex: string; tone: Tone }): Omit<Finding, 'file'> => ({
   line,
@@ -1313,17 +1449,20 @@ const muddyFinding = ({ line, hex, tone }: { line: number; hex: string; tone: To
   fix: `같은 색상각에서 채도를 올린다(레퍼런스 강조색 밝기 0.58~0.76·채도 0.16~0.22). node <스킬 폴더>/scripts/palette.mjs '${hex}'가 제안값과 한 벌을 낸다. 브랜드색이면 이유를 주석으로 (tone.md 3절)`,
 })
 
-/** 강조색·무채색 변수를 읽어 탁한 강조색은 바로 알리고, 따뜻한 강조색과 푸른 회색은 파일 요약용으로 모은다 */
+/** 강조색·무채색 변수를 읽어 탁한 강조색은 바로 알리고, 강조색과 온도가 반대인 무채색(푸른 회색·베이지 바탕)은 파일 요약용으로 모은다 */
 const tallyColorRole = ({ prop, value, line, tally, push }: { prop: string; value: string; line: number; tally: Tally; push: Push }) => {
   const accent = ACCENT_VAR.test(prop)
-  if (!accent && !NEUTRAL_VAR.test(prop)) return
+  if (!accent && !NEUTRAL_VAR.test(prop) && !GROUND_VAR.test(prop)) return
   const tone = toneOf(value)
   if (!tone) return
   if (accent) {
     if (isMuddy(tone)) push(muddyFinding({ line, hex: value.trim(), tone }))
     if (isWarm(tone) && !tally.warmAccent) tally.warmAccent = value.trim()
-  } else if (isCoolGray(tone)) {
+    if (isCool(tone) && !tally.coolAccent) tally.coolAccent = value.trim()
+  } else if (NEUTRAL_VAR.test(prop) && isCoolGray(tone)) {
     tally.coolNeutrals.push(line)
+  } else if (GROUND_VAR.test(prop) && isBeige(tone)) {
+    tally.warmGrounds.push(line)
   }
 }
 
@@ -1473,7 +1612,7 @@ const auditColorRoles = ({ facts, text, markup, script, tally, push }: { facts: 
   if (script) {
     const code = codeWithoutComments(text)
     for (const match of code.matchAll(JS_COLOR_TOKEN)) {
-      const role = /^(accent|primary|brand)$/.test(match[1]) ? '--color-accent' : '--color-text'
+      const role = /^(accent|primary|brand)$/.test(match[1]) ? '--color-accent' : /^(canvas|background|surface)$/.test(match[1]) ? '--color-canvas' : '--color-text'
       tallyColorRole({ prop: role, value: match[3], line: lineOf(code, match.index ?? 0), tally, push })
     }
   }
@@ -1744,6 +1883,7 @@ const withoutIgnored = ({ tally, ignored }: { tally: Tally; ignored: Set<number>
   return {
     sizes: keepMap(tally.sizes),
     weights: keepMap(tally.weights),
+    typeRules: new Map([...tally.typeRules].filter(([, rule]) => !ignored.has(rule.weightLine ?? rule.line))),
     radii: keepMap(tally.radii),
     offScale: tally.offScale.filter((o) => !ignored.has(o.line)),
     effects: keep(tally.effects),
@@ -1753,6 +1893,8 @@ const withoutIgnored = ({ tally, ignored }: { tally: Tally; ignored: Set<number>
     emoji: keepMap(tally.emoji),
     warmAccent: tally.warmAccent,
     coolNeutrals: keep(tally.coolNeutrals),
+    coolAccent: tally.coolAccent,
+    warmGrounds: keep(tally.warmGrounds),
   }
 }
 
@@ -2061,7 +2203,7 @@ const auditStatusDotMarkup = ({ markup, dots, push }: { markup: string; dots: Do
 }
 
 /* ---------------- 상태·등급 값의 강조색 채움 ----------------
- * 강조색(기본 거의 검정) 채움은 주 행동 버튼·고른 것·순위·개수 같은 작은 표식에만 쓴다. 상태·등급 같은 데이터 값을 같은 채움으로 그리면
+ * 강조색 채움은 주 행동 버튼·고른 것·순위·개수 같은 작은 표식에만 쓴다. 상태·등급 같은 데이터 값을 같은 채움으로 그리면
  * 행동과 값이 같은 무게로 읽힌다 — 커머스 밖 진단(2026-12-01)에서 목록 행의 상태 선택 "진행 중"이 화면에서 가장 무거운 요소가 됐고,
  * 고객 표의 VIP 등급이 검정 칩이 됐다. 이름(상태·등급)과 값(채움 + 흰 글자)이 함께 있을 때만 알린다 — 둘 중 하나만으로는 뜻을 모른다 */
 
@@ -2106,7 +2248,7 @@ const filledStatusFinding = (line: number): Omit<Finding, 'file'> => ({
   line,
   rule: 'filled-status',
   severity: 'warn',
-  message: '상태·등급 같은 데이터 값을 강조색(거의 검정)으로 채우고 흰 글자를 얹었다 — 주 버튼과 같은 무게라 행동과 값이 구별되지 않고, 화면에서 가장 무거운 요소가 상태가 된다',
+  message: '상태·등급 같은 데이터 값을 강조색이나 거의 검정으로 채우고 흰 글자를 얹었다 — 주 버튼과 같은 무게라 행동과 값이 구별되지 않고, 화면에서 가장 무거운 요소가 상태가 된다',
   fix: '강조색 채움은 주 행동 버튼·고른 것(칩·탭·날짜·켜진 스위치)·순위·개수 표식에만. 상태·등급은 글자(굵기)·옅은 회색 칩·윤곽선으로, 행 안의 상태 선택은 윤곽선 꼴로. 관리 표·긴 목록은 정상 값은 글자, 손봐야 할 예외(연체·휴면·실패)만 칩이나 빨강 글자 (screen-kit .kit-state·.kit-status)',
 })
 

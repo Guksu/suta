@@ -26,6 +26,8 @@
   --qty-accent: var(--color-accent);
   --qty-height: 2.75rem;
   --bottom-nav-active: var(--color-accent-text, var(--color-accent));
+  /* 틀은 창이 아니다 — 앱 화면이 창 높이만큼 늘어나지 않게 */
+  --kit-app-min: 0;
 }
 
 .skd-tone-bar {
@@ -112,6 +114,23 @@
   overscroll-behavior: contain;
 }
 
+/* 스크롤하는 것이 창이 아니라 이 틀이라, 초점이 붙어 있는 바 뒤에 숨지 않게 하는 여백도 틀이 가진다(부품은 html에만 준다) */
+.skd-frame[data-width='phone']:has(.kit-topbar, .kit-ledger-month) {
+  scroll-padding-block-start: 64px;
+}
+
+.skd-frame[data-width='phone']:has(.bottom-nav) {
+  scroll-padding-block-end: calc(var(--bottom-nav-height, 52px) + var(--space-4));
+}
+
+.skd-frame[data-width='phone']:has(.kit-actionbar, .kit-comm-composer) {
+  scroll-padding-block-end: calc(75px + var(--space-4));
+}
+
+.skd-frame[data-width='phone']:has(.skd-over-tabs) {
+  scroll-padding-block-end: calc(75px + var(--bottom-nav-height, 52px) + var(--space-4));
+}
+
 /* 넓은 틀 — 넓은 창에서는 데모 본문 열(880) 밖으로 넓혀 실제 데스크톱 폭(최대 1120)을 보인다 */
 .skd-frame[data-width='wide'] {
   --skd-wide: min(1120px, calc(100vw - 256px - var(--space-8)));
@@ -131,11 +150,17 @@
  * 주문 바는 탭 바 바로 위에 붙는다 */
 .skd-app .bottom-nav {
   position: sticky;
+  inline-size: 100%; /* 주문 바가 있으면 화면이 세로로 쌓인다 — 좌우 여백 auto인 탭 바가 내용 폭으로 줄지 않게 */
 }
 
 .skd-app .kit-actionbar.skd-over-tabs {
-  inset-block-end: var(--bottom-nav-height, 60px);
-  border-block-start: 0;
+  inset-block-end: var(--bottom-nav-height, 52px);
+}
+
+/* 주문 바 위에 선이 있으면 바로 아래 탭 바에는 선을 겹쳐 긋지 않는다 */
+.skd-over-tabs + .bottom-nav,
+.skd-app:has(.skd-over-tabs) .bottom-nav {
+  border-block-start-color: transparent;
 }
 
 /* 넓은 틀의 앱 화면 — 열 폭(560)에 맞춰 탭 바도 열 안에 */
@@ -163,11 +188,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* 줄어든 값의 화살표 — 같은 아이콘을 뒤집는다 */
-.skd-flip {
-  rotate: 180deg;
-}
-
 /* ---------------- 웹 페이지의 사이트 머리(로고 + 주 메뉴) ---------------- */
 .skd-site-inner {
   max-inline-size: var(--content-max);
@@ -185,11 +205,12 @@
   align-items: center;
   gap: 0 var(--space-8);
   min-block-size: 64px;
+  padding-block: var(--space-2);
 }
 
 .skd-logo {
   font-size: var(--text-heading);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.02em;
 }
 
@@ -289,7 +310,7 @@
   border-block-end: 2px solid transparent;
   color: var(--color-text-secondary);
   font-size: var(--text-name);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -297,7 +318,7 @@
 .skd-jobs-nav a[aria-current='page'] {
   border-block-end-color: currentColor;
   color: var(--color-text);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
 }
 
 .skd-jobs-nav a:focus-visible {
@@ -335,10 +356,6 @@
   padding-block: var(--space-6) var(--space-12);
 }
 
-.skd-jobs .kit-desk-list-head .kit-head-title {
-  --kit-title-size-wide: var(--text-title);
-}
-
 @container kit (min-width: 900px) {
   .skd-jobs-nav,
   .skd-jobs-tools {
@@ -355,7 +372,8 @@
 }
 
 /* ---------------- 랜딩(성수면옥 정기배송·단체 주문) 데모 전용 시각물 ----------------
- * 안쪽은 비상호작용 그림(role="img")이고, 색은 모두 --color-* 토큰만 써서 4종 톤·다크 모드와 함께 바뀐다 */
+ * 안쪽은 비상호작용 그림(role="img")이고, 색은 모두 --color-* 토큰만 써서 3종 톤·다크 모드와 함께 바뀐다.
+ * 상태 값은 글자로 — 정상은 보조 글자, 진행 중은 강조 글자, 예외(건너뜀)만 회색 칩이다. 줄마다 색 배지를 달지 않는다 */
 .skd-land-win {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-surface);
@@ -453,14 +471,12 @@
 .skd-land-win-stat-label {
   color: var(--color-text-tertiary);
   font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
 }
 
 .skd-land-win-stat-value {
   color: var(--color-text);
   font-size: var(--text-name);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
 }
 
 .skd-land-win-table {
@@ -471,7 +487,7 @@
 .skd-land-win-thead,
 .skd-land-win-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.45fr) auto auto;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.45fr) 60px 72px; /* 줄마다 격자가 따로라 폭을 정해야 세로 선이 맞는다 */
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
@@ -481,7 +497,7 @@
 .skd-land-win-thead {
   color: var(--color-text-tertiary);
   font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .skd-land-win-row {
@@ -496,7 +512,7 @@
 .skd-land-win-who {
   min-inline-size: 0;
   color: var(--color-text);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .skd-land-win-menu {
@@ -512,32 +528,24 @@
 }
 
 .skd-land-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-block-size: 22px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-tag);
-  background: var(--color-canvas);
   color: var(--color-text-secondary);
   font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
 
-.skd-land-badge[data-tone='accent'] {
-  background: var(--color-accent-soft);
+.skd-land-badge[data-tone='active'] {
   color: var(--color-accent-text);
+  font-weight: var(--weight-medium);
 }
 
-.skd-land-badge[data-tone='success'] {
-  background: color-mix(in srgb, var(--color-success) 14%, transparent);
-  color: var(--color-success);
-}
-
-.skd-land-badge[data-tone='muted'] {
-  background: var(--color-canvas);
-  color: var(--color-text-tertiary);
+.skd-land-badge[data-tone='exception'] {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-block-size: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-tag);
+  background: var(--color-surface-subtle);
 }
 
 /* 720px 미만 모바일 전용 한 열 요약 */
@@ -609,7 +617,7 @@
 .skd-land-mini-title {
   color: var(--color-text);
   font-size: var(--text-small);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
 }
 
 .skd-land-mini-sub {
@@ -640,7 +648,7 @@
 .skd-land-mini-day {
   color: var(--color-text);
   font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .skd-land-mini-dish {

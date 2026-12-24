@@ -60,6 +60,9 @@
 
 /* 모달 — 네이티브 <dialog>에 붙인다. 열기·닫기·포커스는 modal-dialog 패턴 몫이고 여기서는 겉모습만 */
 .glass-modal {
+  /* .glass의 position: relative가 창을 문서 흐름으로 끌어내려, 스크롤된 페이지에서 열면 맨 위로 튄다 */
+  position: fixed;
+  inset: 0;
   width: var(--glass-modal-width, min(420px, calc(100vw - 32px)));
   margin: auto;
   padding: 24px;

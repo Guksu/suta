@@ -84,7 +84,8 @@ button.addEventListener('pointercancel', held.stop)
 | 범위·눈금 | `min`·`max`·`step` | 1 / 99 / 1 |
 | 반복 시작까지 | `delayMs` (코어) | 400ms |
 | 반복 간격·가속 | `intervalMs`·`acceleration`·`minIntervalMs` (코어) | 160ms / 0.82배 / 45ms |
-| 높이·색 | `--qty-height`·`--qty-bg`·`--qty-border`·`--qty-accent` | 2.5rem / 면 토큰 `--color-surface`(없으면 흰색) / 회색 / 거의 검정(#1c1c1c) |
+| 높이·모서리·색 | `--qty-height`·`--qty-radius`·`--qty-bg`·`--qty-border`·`--qty-accent` | 2.5rem / 6px(`--radius-tag`) / 면 토큰 `--color-surface`(없으면 흰색) / 옅은 테두리 `--color-line-control` / 거의 검정(#181818) |
+| −·+ 색, 칸 사이 선 | `--qty-glyph`·`--qty-divider` | 보조 글자색 / 없음(색을 주면 선이 생긴다). −·+·휴지통은 같은 선 아이콘(16, 선 1.75)이라 글자 크기로 커지지 않는다 |
 | 누름·호버 배경 | `--qty-hover`·`--qty-active` | 검정 5% / 10% (어두운 바탕에서는 밝은 색으로 바꾼다) |
 | 숫자 칸 너비 | `--qty-value-width` | 3rem |
 | 버튼 이름 | `buttonLabels` — `{ decrease, remove, increase }`, 각각 그룹 이름(label)을 받는다 | "{label} 줄이기·삭제·늘리기" |

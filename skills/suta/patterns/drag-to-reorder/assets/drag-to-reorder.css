@@ -44,7 +44,7 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0.25rem 0.5rem;
-  color: var(--reorder-handle-color, var(--color-icon-muted, #717171));
+  color: var(--reorder-handle-color, var(--color-icon-muted, #767676));
   font: inherit;
   line-height: 1;
   cursor: grab;

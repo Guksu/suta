@@ -1,0 +1,218 @@
+/* screen-kit — 내 예약(예약 목록) 부품: 날짜 칸(월·일) · 날짜와 시간이 앞줄인 예약 하나 · 지난·취소된 예약 · 예약 없음.
+ * screen-kit.css(바탕 — 상단 바·탭 줄·버튼)·screen-kit-app.css(회색 바탕·흰 구역·상태 칩·행동 버튼 줄)와 함께 쓴다.
+ * 예약을 넣는 폼은 screen-kit-form.css다. 이 파일은 넣은 예약을 확인하고 바꾸는 화면이다(병원·미용실·식당·수업·숙소의 내 예약).
+ *
+ * 왜 이 꼴인가: 내 예약을 여는 까닭은 "언제 가면 되나"다. 그래서 가게 이름이 아니라 날짜와 시간이 가장 앞에 선다(승인된 초안, 2026-12-24).
+ *   - 왼쪽 날짜 칸 56×64: 옅은 강조 바탕에 월 12/500, 일 24/600. 목록을 훑을 때 날짜가 먼저 걸린다.
+ *   - 오른쪽 앞줄 17/600 "토요일 오후 2:30" + 남은 날 13 강조 글자(오늘·내일·모레·9일 뒤). 장소 15, 내용·담당 14 회색, 금액만 15/500.
+ *   - 예약마다 폭 가득한 흰 구역 하나(.kit-card)이고, 사이는 8px 회색 띠다. 테두리·그림자 상자를 씌우지 않는다.
+ *   - 버튼은 윤곽선 둘, 먼저 권할 쪽(시간 변경)만 강조 글자색이다. 채운 버튼을 예약마다 반복하지 않는다.
+ *   - 다가오는 예약에 "예약 확정" 같은 칩을 달지 않는다 — 정상 상태다. 취소처럼 예외만 칩 하나로 알린다.
+ *
+ * 화면 하나를 통째로 조립하면(아래 마크업 그대로 — 예약 한 건이 article 하나):
+ *   <main data-suta-tone="clean-product" class="kit-screen kit-app kit-canvas">
+ *     <header class="kit-topbar">
+ *       <a class="kit-icon-button" href="/my" aria-label="뒤로">(chevron-left 24)</a>
+ *       <h1 class="kit-topbar-title">내 예약</h1>
+ *     </header>
+ *     <div class="kit-tabs" role="tablist" aria-label="예약" data-fill>
+ *       <button type="button" role="tab" id="tab-next" class="kit-tab" aria-selected="true" aria-controls="list">다가오는 예약 2</button>
+ *       <button type="button" role="tab" id="tab-past" class="kit-tab" aria-selected="false" aria-controls="list" tabindex="-1">지난 예약 4</button>
+ *     </div>
+ *     <div class="kit-bookings" role="tabpanel" id="list" aria-labelledby="tab-next">
+ *       <article class="kit-card kit-booking" data-state="upcoming" aria-labelledby="b1">
+ *         <div class="kit-booking-date" aria-hidden="true"><span class="kit-booking-month">12월</span><span class="kit-booking-day">26</span></div>
+ *         <div class="kit-booking-text">
+ *           <h2 class="kit-booking-when" id="b1"><span class="kit-sr">12월 26일 </span><span>토요일 오후 2:30</span> <span class="kit-booking-left">모레</span></h2>
+ *           <p class="kit-booking-place">성수 국수집</p>
+ *           <p class="kit-booking-content">손칼국수 면 뽑기 수업, 2명</p>
+ *           <p class="kit-booking-meta"><span class="kit-booking-person">한소면 강사</span><span class="kit-booking-price">90,000원</span></p>
+ *         </div>
+ *         <div class="kit-actions">
+ *           <button type="button" class="kit-button kit-button-outline kit-button-small" data-tone="accent" aria-describedby="b1">시간 변경</button>
+ *           <button type="button" class="kit-button kit-button-outline kit-button-small" aria-describedby="b1">예약 취소</button>
+ *         </div>
+ *       </article>
+ *     </div>
+ *   </main>
+ * 지난 예약은 data-state="past"(남은 날 문구 없음, 버튼은 "다시 예약"·"후기 쓰기"), 취소된 예약은 data-state="canceled" +
+ *   앞줄에 <span class="kit-state" data-tone="danger">취소됨</span>, 금액 줄 자리에 <p class="kit-booking-note">가게 사정으로 취소돼 90,000원을 환불했어요</p>.
+ * 탭은 좌우 화살표로 옮긴다(ScreenKitBooking.tsx의 BookingTabs). 넓은 창에서는 전체를 <div class="kit-column">으로 한 번 감싼다.
+ * 날짜 글자('2026-12-26')를 new Date()로 풀면 UTC 자정이라 시간대에 따라 하루가 밀린다 — 글자를 나눠 읽는다(ScreenKitBooking.tsx의 dateParts). */
+
+/* ---------------- 목록 — 탭 아래. 첫 구역 위에도 띠 하나 ---------------- */
+.kit-bookings {
+  padding-block-start: var(--kit-card-gap, var(--band, 8px));
+}
+
+/* ---------------- 예약 하나 — 날짜 칸 | 글, 아래에 버튼 줄(폭 가득) ----------------
+ * 바탕 면·안쪽 여백 20·아래 띠 8은 .kit-card가 정한다 */
+.kit-booking {
+  display: grid;
+  grid-template-columns: var(--kit-booking-date-width, 56px) minmax(0, 1fr);
+  column-gap: var(--space-4, 16px);
+  align-items: start;
+}
+
+/* 날짜 칸 — 옅은 강조 바탕. 지난·취소된 예약은 회색이라 다가오는 것만 눈에 띈다 */
+.kit-booking-date {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  block-size: var(--kit-booking-date-height, 64px);
+  border-radius: var(--radius-card, 12px);
+  background: var(--kit-booking-date-bg, var(--color-accent-soft, #ebebeb));
+  color: var(--kit-booking-date-text, var(--color-accent-text, var(--color-accent, #181818)));
+}
+
+.kit-booking[data-state='past'] .kit-booking-date,
+.kit-booking[data-state='canceled'] .kit-booking-date {
+  background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-booking-month {
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.2;
+}
+
+.kit-booking-day {
+  font-size: var(--text-title, 24px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.kit-booking-text {
+  min-inline-size: 0;
+}
+
+/* 앞줄 — 요일과 시각. 남은 날이 길거나 화면이 좁으면 다음 줄로 내려간다 */
+.kit-booking-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1, 4px) var(--space-2, 8px);
+  margin: 0;
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-body, 1.45);
+}
+
+/* 남은 날 — 오늘·내일·모레·9일 뒤. 채운 배지가 아니라 강조 글자다 */
+.kit-booking-left {
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-regular, 400);
+  color: var(--color-accent-text, var(--color-accent, #181818));
+}
+
+/* 취소됨 칩은 글자의 기준선이 아니라 줄 가운데에 */
+.kit-booking-when > .kit-state {
+  align-self: center;
+}
+
+.kit-booking-place {
+  margin: 2px 0 0;
+  font-size: var(--text-name, 15px);
+}
+
+.kit-booking-content {
+  margin: var(--space-2, 8px) 0 0;
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+/* 담당 왼쪽, 금액 오른쪽 — 내용 바로 아래 줄이라 띄우지 않는다. 내용이 없으면 8 띄운다 */
+.kit-booking-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3, 12px);
+  margin: 0;
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-booking-person {
+  min-inline-size: 0;
+}
+
+.kit-booking-place + .kit-booking-meta {
+  margin-block-start: var(--space-2, 8px);
+}
+
+.kit-booking-price {
+  margin-inline-start: auto; /* 담당이 없거나 줄이 바뀌어도 금액은 오른쪽 끝 */
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-text, #181818);
+}
+
+/* 취소·변경 사유 한 줄 — 금액 줄 자리. 얼마를 어떻게 돌려줬는지까지 적는다 */
+.kit-booking-note {
+  margin: var(--space-2, 8px) 0 0;
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-secondary, #575757);
+}
+
+/* 버튼 줄 — 둘이면 똑같이 반씩. 이름이 길어 반 칸에 들어가지 않으면 한 줄에 하나씩 쌓인다(글자를 자르지 않는다.
+ * 폭 가득으로도 넘칠 만큼 길 때만 두 줄로 접히고, 그때 글자가 테두리에 닿지 않게 위아래 8을 둔다) */
+.kit-booking > .kit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+}
+
+.kit-booking > .kit-actions > * {
+  flex: 1 1 calc(50% - var(--space-2, 8px));
+  min-inline-size: fit-content;
+  padding-block: var(--space-2, 8px);
+  text-align: center;
+}
+
+/* ---------------- 예약 없음 — 탭은 그대로 두고 목록 자리에: 아이콘 하나 + 한 줄 + 설명 + 버튼 0~1개 ---------------- */
+.kit-bookings-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1, 4px);
+  padding: var(--space-16, 64px) var(--kit-inline, var(--page-inline, 16px));
+  text-align: center;
+}
+
+.kit-bookings-empty > svg {
+  margin-block-end: var(--space-3, 12px);
+  color: var(--color-icon-muted, #767676);
+}
+
+.kit-bookings-empty-title {
+  margin: 0;
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-tight, 1.3);
+}
+
+.kit-bookings-empty-sub {
+  margin: 0;
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-bookings-empty > .kit-button {
+  margin-block-start: var(--space-4, 16px);
+}
+
+/* 움직임이 없는 부품이다(버튼의 눌림과 그 동작 줄이기는 screen-kit.css가 맡는다). 탭을 바꿀 때 전환을 더하면 여기서 끈다 */
+@media (prefers-reduced-motion: reduce) {
+  .kit-booking {
+    transition: none;
+  }
+}
+
+/* 고대비(forced-colors)에서는 배경이 지워져 날짜 칸이 글자만 남는다 — 테두리로 다시 묶는다 */
+@media (forced-colors: active) {
+  .kit-booking-date {
+    border: 1px solid CanvasText;
+  }
+}

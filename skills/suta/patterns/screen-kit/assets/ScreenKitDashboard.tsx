@@ -1,20 +1,21 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import './screen-kit.css'
 import './screen-kit-app.css'
 import './screen-kit-dashboard.css'
 
 /* screen-kit 대시보드 부품의 얇은 React 래퍼 — 마크업과 접근성 연결만 한다. 모양은 CSS가 정한다.
  * 표·상태 표시·순위 목록·두 열 판은 마크업이 짧고 데이터 모양이 프로젝트마다 달라 래퍼 없이 클래스로 쓴다(PATTERN.md).
- * 막대 줄은 차트 라이브러리가 아니다 — 값 몇 개를 막대로 보이는 데까지만. 축·눈금·툴팁·여러 계열이 필요하면 차트 라이브러리를 쓴다. */
+ * 막대는 둘이다 — 시간대별처럼 한 계열이면 BarChart(값 글자 두 곳), 앞 기간과 견주면 CompareBars(축·범례·칸마다 설명·낭독 표).
+ * 계열이 셋 이상이거나 선 그래프·확대가 필요하면 차트 라이브러리를 쓴다. */
 
 /* ---------------- 답 머리 ---------------- */
 
 type AnswerHeadProps = {
   /** 무엇의 값인가 — 화면의 제목(h1)이 된다. "오늘 매출 · 11월 27일 금요일" */
   label: ReactNode
-  /** 화면이 답하는 값 하나 — 40/800(넓은 화면 56) */
+  /** 화면이 답하는 값 하나 — 30/600(넓은 화면 40) */
   value: ReactNode
-  /** 비교 한 줄 — 무엇과 비교했는지 + 차이. 차이는 <b data-trend="up|down">으로(늘면 초록·줄면 빨강, 부호·화살표를 함께) */
+  /** 비교 한 줄 — 무엇과 비교했는지 + 차이(<Trend>). "지난주 금요일 같은 시각보다 ▲ 96,000원" */
   compare?: ReactNode
   /** 오른쪽 — 기간 고르기(Periods) 등 */
   aside?: ReactNode
@@ -48,7 +49,7 @@ type PeriodsProps = {
   className?: string
 }
 
-/** 채운 칩 줄 — 고른 것은 aria-pressed + 검정 채움 + 흰 글자(screen-kit-app.css .kit-chip) */
+/** 채운 칩 줄 — 고른 것은 aria-pressed + 강조색 채움(screen-kit-app.css .kit-chip) */
 export const Periods = ({ label, options, value, onChange, className }: PeriodsProps) => (
   <div className={className ? `kit-chips kit-periods ${className}` : 'kit-chips kit-periods'} role="group" aria-label={label}>
     {options.map((option) => (
@@ -83,15 +84,35 @@ export const Goal = ({ label, value, ratio, name, className }: GoalProps) => (
   </div>
 )
 
-/* ---------------- 지표 칸 ---------------- */
+/* ---------------- 앞 기간 대비 — ▲ 5.3% ---------------- */
+
+type TrendProps = {
+  /** 화살표 방향 — 늘었으면 up. 0이면 이 부품 대신 "지난주와 같아요"처럼 글자로 쓴다 */
+  dir: 'up' | 'down'
+  /** 좋은 변화인가 — 기본은 늘면 좋다. 취소·환불처럼 줄어야 좋은 지표는 good을 준다(색만 바뀌고 화살표는 그대로) */
+  good?: boolean
+  /** 화살표 대신 읽을 말 — "늘어남"·"줄어듦" */
+  spoken: string
+  children: ReactNode
+}
+
+/** 업무 숫자의 증감 — 좋아지면 완료 초록, 나빠지면 빨강. 시세의 등락 색(--color-rise·fall)이 아니다 */
+export const Trend = ({ dir, good = dir === 'up', spoken, children }: TrendProps) => (
+  <span className="kit-trend" data-trend={good ? 'up' : 'down'}>
+    <span aria-hidden="true">{dir === 'up' ? '▲' : '▼'}</span>
+    <span className="kit-sr">{spoken}</span> {children}
+  </span>
+)
+
+/* ---------------- 지표 ---------------- */
 
 type MetricsProps = {
-  /** tone="danger" — 손봐야 할 보조 줄만 빨강 굵게(대기 초과 등) */
+  /** sub — 앞 기간 값이나 <Trend>. tone="danger"는 손봐야 할 보조 줄만 빨강(대기 초과 등) */
   items: { label: ReactNode; value: ReactNode; sub?: ReactNode; tone?: 'danger' }[]
   className?: string
 }
 
-/** 정의 목록 — 칸마다 라벨(dt) → 값 → 보조(dd 둘). 회색 채움 칸이다 */
+/** 정의 목록 — 칸마다 라벨(dt) → 값 → 보조(dd 둘). 그대로 두면 회색 상자 하나, <Panel> 안에 두면 흰 칸 하나를 1px 선으로 나눈 한 줄 */
 export const Metrics = ({ items, className }: MetricsProps) => (
   <dl className={className ? `kit-metrics ${className}` : 'kit-metrics'}>
     {items.map((item, index) => (
@@ -134,7 +155,7 @@ type BarChartProps = {
   /** 그림의 이름 — 값을 말하는 문장. "시간대별 매출, 단위 천 원. 11시 98, 12시 236, …, 18시 350이 가장 많다" */
   label: string
   data: { label: ReactNode; value: number | null }[]
-  /** 주 글자색으로 칠할 칸 하나(지금·오늘·고른 값)의 위치 */
+  /** 강조색으로 칠할 칸 하나(지금·오늘·고른 값)의 위치 */
   emphasis?: number
   /** 막대 위 값 글자 — 기본은 숫자 그대로 */
   format?: (value: number) => string
@@ -167,6 +188,226 @@ export const BarChart = ({ label, data, emphasis, format = String, values = 'key
           </div>
         )
       })}
+    </div>
+  )
+}
+
+/* ---------------- 웹 판매 현황 — 제목 줄 · 흰 칸 ---------------- */
+
+type DashHeadProps = {
+  title: ReactNode
+  /** 집계 범위 + 비교 기준 한 줄. 비교 기준은 화면에서 여기 한 번만 적는다 — 지표마다 되풀이하지 않는다 */
+  basis?: ReactNode
+  level?: 1 | 2
+}
+
+export const DashHead = ({ title, basis, level = 1 }: DashHeadProps) => {
+  const Heading = level === 1 ? 'h1' : 'h2'
+  return (
+    <div className="kit-dash-head">
+      <Heading className="kit-dash-title">{title}</Heading>
+      {basis && <p className="kit-dash-basis">{basis}</p>}
+    </div>
+  )
+}
+
+type PanelProps = {
+  /** 구역의 이름 — 없으면 이름 없는 칸이다(지표 한 줄) */
+  title?: ReactNode
+  /** 제목 아래 한 줄 */
+  sub?: ReactNode
+  /** 제목 오른쪽 — 범례(CompareLegend)나 "전체 보기" 링크(a.kit-block-aside) */
+  aside?: ReactNode
+  level?: 2 | 3
+  children: ReactNode
+  className?: string
+}
+
+/** 옅은 바탕 위 흰 칸 — 1px 옅은 테두리·모서리 8. 폰 폭이면 테두리 없는 폭 가득한 구역이 된다 */
+export const Panel = ({ title, sub, aside, level = 2, children, className }: PanelProps) => {
+  const id = useId()
+  const name = className ? `kit-panel ${className}` : 'kit-panel'
+  if (!title) return <div className={name}>{children}</div>
+  const Heading = level === 2 ? 'h2' : 'h3'
+  return (
+    <section className={name} aria-labelledby={id}>
+      <div className="kit-panel-head">
+        <Heading id={id} className="kit-panel-title">
+          {title}
+        </Heading>
+        {aside}
+        {sub && <p className="kit-panel-sub">{sub}</p>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/* ---------------- 비교 막대 — 앞 기간(얇은 회색) + 이번 기간(굵은 강조색) ---------------- */
+
+/**
+ * 축의 위 끝과 눈금(위에서 0까지) — 1·2·2.5·5 × 10ⁿ 단계로 가장 큰 값을 덮는다. 눈금은 3~5개.
+ * 값이 모두 정수면(주문 수) 단계도 정수만 고른다 — "0.5건" 같은 눈금이 생기지 않게.
+ */
+export const axisScale = ({ values }: { values: (number | null)[] }) => {
+  const known = values.filter((value): value is number => value !== null)
+  const max = Math.max(0, ...known)
+  if (max === 0) return { top: 0, ticks: [0] }
+  const whole = known.every(Number.isInteger)
+  const raw = max / 4
+  const unit = 10 ** Math.floor(Math.log10(raw))
+  // 곱셈의 부동소수 찌꺼기(0.6000000000000001)를 지운다
+  const clean = (value: number) => Number(value.toPrecision(12))
+  const steps = [1, 2, 2.5, 5, 10, 20, 50, 100].map((factor) => clean(factor * unit))
+  const step = steps.find((value) => value >= clean(raw) && (!whole || Number.isInteger(value))) ?? Math.ceil(raw)
+  const count = Math.ceil(clean(max / step))
+  return { top: clean(step * count), ticks: Array.from({ length: count + 1 }, (_, index) => clean(step * (count - index))) }
+}
+
+/** 막대 칸 사이의 키보드 이동 — 옮겨 갈 칸, 모르는 키면 null. rtl이면 칸이 오른쪽부터 놓여 좌우가 바뀐다 */
+export const chartKey = ({ key, index, count, rtl = false }: { key: string; index: number; count: number; rtl?: boolean }) => {
+  if (count === 0) return null
+  if (key === (rtl ? 'ArrowLeft' : 'ArrowRight')) return Math.min(count - 1, index + 1)
+  if (key === (rtl ? 'ArrowRight' : 'ArrowLeft')) return Math.max(0, index - 1)
+  if (key === 'Home') return 0
+  if (key === 'End') return count - 1
+  return null
+}
+
+type SeriesNames = {
+  /** 앞 기간 — "지난주" */
+  base: string
+  /** 이번 기간 — "이번 주" */
+  now: string
+}
+
+/** 범례 — 그래프 구역 제목 오른쪽에 둔다. 끝나지 않은 칸이 있으면 partial("오늘(14:30까지)")도 적는다 */
+export const CompareLegend = ({ names }: { names: SeriesNames & { partial?: string } }) => (
+  <ul className="kit-legend">
+    <li data-series="base">{names.base}</li>
+    <li data-series="now">{names.now}</li>
+    {names.partial && <li data-series="partial">{names.partial}</li>}
+  </ul>
+)
+
+type CompareBarsProps = {
+  /** 그래프의 이름 — "요일별 매출 막대 그래프" */
+  label: string
+  /** label은 축 글자("월"), name은 설명 상자·낭독에 쓸 온전한 이름("월요일"). now가 null이면 아직 오지 않은 칸.
+   * 칸이 12개를 넘으면(한 달 30일) label은 몇 칸만 채우고 나머지는 비운다 — 설명 상자와 낭독에는 name이 다 있다 */
+  data: { label: ReactNode; name: string; now: number | null; base: number | null }[]
+  names: SeriesNames
+  /** 아직 끝나지 않은 칸(오늘)의 위치 — 옅은 강조색 + 강조색 테두리 */
+  partial?: number
+  /** 설명 상자·낭독 표의 값 */
+  format: (value: number) => string
+  /** 축 눈금 — 짧게("200만") */
+  axisFormat: (value: number) => string
+  /** 같은 값의 낭독 표 — 표 이름, 첫 열 머리("요일"), 값이 없는 칸의 글자("아직 없음") */
+  table: { caption: string; head: string; none: string }
+  className?: string
+}
+
+/**
+ * 칸마다 마우스·키보드·손가락으로 두 값이 뜬다. 탭 정지점은 하나이고 좌우 화살표로 옮긴다. Esc는 포커스를 두고 설명만 닫는다.
+ * 설명 상자를 띄우고 감추는 일은 CSS(:hover·:focus)가 한다 — 스크립트가 없는 HTML이면 칸마다 tabindex="0"으로 둔다.
+ */
+export const CompareBars = ({ label, data, names, partial, format, axisFormat, table, className }: CompareBarsProps) => {
+  const lastKnown = data.reduce((found, item, index) => (item.now === null ? found : index), 0)
+  const [current, setCurrent] = useState(partial ?? lastKnown)
+  const [tipClosed, setTipClosed] = useState(false)
+  const plotRef = useRef<HTMLDivElement>(null)
+
+  useEffect(function 설명닫기() {
+    // 마우스로 띄운 설명은 포커스가 그래프 밖에 있다 — 그래서 문서에서 듣는다
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setTipClosed(true)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  const { top, ticks } = axisScale({ values: data.flatMap((item) => [item.now, item.base]) })
+  const nowShares = barShare({ values: data.map((item) => item.now), max: top })
+  const baseShares = barShare({ values: data.map((item) => item.base), max: top })
+  const text = (value: number | null) => (value === null ? table.none : format(value))
+  // 자료가 줄어 지금 칸이 사라져도 탭으로 들어올 칸은 늘 하나 있다
+  const stop = Math.min(current, data.length - 1)
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    const rtl = plotRef.current !== null && getComputedStyle(plotRef.current).direction === 'rtl'
+    const next = chartKey({ key: event.key, index: stop, count: data.length, rtl })
+    if (next === null) return
+    event.preventDefault()
+    plotRef.current?.querySelectorAll<HTMLElement>('.kit-compare-col')[next]?.focus()
+  }
+
+  return (
+    <div className={className ? `kit-compare ${className}` : 'kit-compare'}>
+      <div className="kit-compare-axis" aria-hidden="true">
+        {ticks.map((tick) => (
+          <span key={tick}>{axisFormat(tick)}</span>
+        ))}
+      </div>
+      <div className="kit-compare-lines" aria-hidden="true">
+        {ticks.map((tick) => (
+          <span key={tick} />
+        ))}
+      </div>
+      <div ref={plotRef} className="kit-compare-plot" role="group" aria-label={label} data-tip-closed={tipClosed ? '' : undefined} onKeyDown={onKeyDown}>
+        {data.map((item, index) => (
+          <div
+            key={index}
+            className="kit-compare-col"
+            role="img"
+            aria-label={`${item.name}, ${names.now} ${text(item.now)}, ${names.base} ${text(item.base)}`}
+            tabIndex={index === stop ? 0 : -1}
+            data-partial={index === partial ? '' : undefined}
+            // 가운데 칸부터는 왼쪽에 띄운다 — 오른쪽 끝의 칸에서 상자가 화면 밖으로 나가지 않게
+            data-tip={index * 2 >= data.length - 1 ? 'start' : undefined}
+            onFocus={() => {
+              setCurrent(index)
+              setTipClosed(false)
+            }}
+            onPointerEnter={() => setTipClosed(false)}
+          >
+            <span className="kit-compare-bars">
+              <span className="kit-compare-bar" data-series="base" style={{ '--kit-chart-value': String(baseShares[index] ?? 0) } as CSSProperties} />
+              <span className="kit-compare-bar" data-series={index === partial ? 'partial' : 'now'} style={{ '--kit-chart-value': String(nowShares[index] ?? 0) } as CSSProperties} />
+            </span>
+            <span className="kit-compare-label">{item.label}</span>
+            <span className="kit-compare-tip" aria-hidden="true">
+              <span className="kit-compare-tip-name">{item.name}</span>
+              <span>{names.now}</span>
+              <b>{text(item.now)}</b>
+              <span>{names.base}</span>
+              <span>{text(item.base)}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="kit-sr">
+        <table>
+          <caption>{table.caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{table.head}</th>
+              <th scope="col">{names.now}</th>
+              <th scope="col">{names.base}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((item, index) => (
+              <tr key={index}>
+                <th scope="row">{item.name}</th>
+                <td>{text(item.now)}</td>
+                <td>{text(item.base)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }

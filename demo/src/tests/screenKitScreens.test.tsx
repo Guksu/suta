@@ -107,17 +107,22 @@ describe('ActionBar — 하단 고정 바', () => {
 /* ---------------- 설정 ---------------- */
 
 describe('ProfileRow — 프로필 줄', () => {
-  it('행 전체가 링크이고, 이름은 보이는 글자(이름 + 보조)다. 첫 글자 원은 장식이다', () => {
-    const { container } = render(<ProfileRow name="김국수" sub="noodle@example.com" href="#/me" />)
-    const link = screen.getByRole('link', { name: '김국수 noodle@example.com' })
-    expect(link).toHaveClass('kit-profile')
-    expect(container.querySelector('.kit-profile-avatar')).toHaveTextContent('김')
-    expect(container.querySelector('.kit-profile-avatar')).toHaveAttribute('aria-hidden', 'true')
+  it('행 전체가 링크이고, 이름은 보이는 글자(이름 + 보조)다', () => {
+    render(<ProfileRow name="김국수" sub="noodle@example.com" href="#/me" />)
+    expect(screen.getByRole('link', { name: '김국수 noodle@example.com' })).toHaveClass('kit-profile')
   })
 
-  it('initial로 원 안 글자를 바꾼다', () => {
-    const { container } = render(<ProfileRow name="Alex Kim" initial="A" href="#/me" />)
-    expect(container.querySelector('.kit-profile-avatar')).toHaveTextContent('A')
+  it('사진이 없으면 회색 원 + 사람 선 아이콘이다 — 이름 첫 글자를 넣지 않는다(사용자 결정 2026-12-02)', () => {
+    const { container } = render(<ProfileRow name="Alex Kim" href="#/me" />)
+    const avatar = container.querySelector('.kit-profile-avatar')
+    expect(avatar).toHaveAttribute('aria-hidden', 'true')
+    expect(avatar).toHaveTextContent('')
+    expect(avatar?.querySelector('svg')).not.toBeNull()
+  })
+
+  it('사진이 있으면 원 안에 사진을 넣는다(이름이 옆 글자로 있어 alt는 비운다)', () => {
+    const { container } = render(<ProfileRow name="김국수" photo="/me.webp" href="#/me" />)
+    expect(container.querySelector('.kit-profile-avatar img')).toHaveAttribute('alt', '')
   })
 })
 
@@ -153,6 +158,40 @@ describe('SettingsGroup·SettingsRow — 폭 가득 행', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: '테마 기기 설정 따름' }))
     expect(onClick).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('screen-kit-settings.css — 새 값(2026-12-24)', () => {
+  const raw = readFileSync(resolve(assetsDir, 'screen-kit-settings.css'), 'utf8')
+  const css = raw.replace(/\/\*[\s\S]*?\*\//g, '')
+  const rule = (selector: string) => css.match(new RegExp(`(?:^|\\})\\s*${selector.replace(/\./g, '\\.')}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
+
+  it('행 이름은 16/400, 현재 값은 회색 400, 묶음 이름은 14/500 회색이다', () => {
+    for (const selector of ['.kit-row-label', '.kit-row-switch .switch-label']) {
+      expect(rule(selector), selector).toMatch(/font-size:\s*var\(--text-body, 16px\);\s*font-weight:\s*var\(--weight-regular, 400\)/)
+    }
+    expect(rule('.kit-row-value')).toMatch(/--color-text-secondary/)
+    expect(rule('.kit-row-value')).not.toMatch(/--weight-(?:medium|semibold|bold)/)
+    expect(rule('.kit-group-label')).toMatch(/font-size:\s*var\(--text-small, 14px\);\s*font-weight:\s*var\(--weight-medium, 500\)/)
+  })
+
+  it('700·800을 쓰지 않는다', () => {
+    expect(css).not.toMatch(/--weight-(?:bold|extrabold)/)
+  })
+
+  it('묶음과 프로필은 폭 가득한 흰 구역이고 사이는 8 띠다 — 넓은 화면의 열 안에서만 둥글다', () => {
+    for (const selector of ['.kit-group', '.kit-profile']) {
+      expect(rule(selector), selector).toMatch(/margin:\s*0 var\(--kit-card-inline, 0px\) var\(--kit-card-gap, var\(--band, 8px\)\)/)
+      expect(rule(selector), selector).toMatch(/border-radius:\s*var\(--kit-rows-radius, var\(--kit-card-radius, var\(--_card-wide, 0px\)\)\)/)
+      expect(rule(selector), selector).toMatch(/background:\s*var\(--color-surface, #fff\)/)
+    }
+  })
+
+  it('파일 머리 주석에 화면 하나를 통째로 조립하는 마크업이 있다', () => {
+    const head = raw.slice(0, raw.indexOf('*/'))
+    for (const part of ['kit-canvas', 'kit-topbar', 'kit-topbar-title', 'kit-profile', 'kit-group', 'kit-rows', 'switch kit-row-switch', 'kit-row-value', 'kit-text-links']) {
+      expect(head, part).toContain(part)
+    }
   })
 })
 
@@ -226,10 +265,10 @@ describe('BarChart — CSS 막대 줄', () => {
 
 describe('AnswerHead·Periods·Metrics', () => {
   it('답 머리 — 라벨이 제목이고 큰 수치·비교 한 줄이 이어진다', () => {
-    const { container } = render(<AnswerHead label="오늘 매출" value="1,284,000원" compare="지난주보다 +96,000원" />)
+    const { container } = render(<AnswerHead label="오늘 매출" value="1,284,000원" compare="지난주보다 ▲ 96,000원" />)
     expect(screen.getByRole('heading', { level: 1, name: '오늘 매출' })).toHaveClass('kit-answer-label')
     expect(container.querySelector('.kit-answer-value')).toHaveTextContent('1,284,000원')
-    expect(container.querySelector('.kit-answer-compare')).toHaveTextContent('지난주보다 +96,000원')
+    expect(container.querySelector('.kit-answer-compare')).toHaveTextContent('지난주보다 ▲ 96,000원')
   })
 
   it('기간 고르기 — 이름 있는 묶음 안의 글자 버튼, 고른 것은 aria-pressed', () => {
@@ -251,7 +290,7 @@ describe('AnswerHead·Periods·Metrics', () => {
     expect(onChange).toHaveBeenCalledWith('week')
   })
 
-  it('지표 줄 — 정의 목록(라벨 → 값 → 보조)이다', () => {
+  it('지표 — 정의 목록(라벨 → 값 → 보조)이다', () => {
     const { container } = render(
       <Metrics
         items={[
@@ -270,10 +309,57 @@ describe('AnswerHead·Periods·Metrics', () => {
 
 /* ---------------- CSS 규약 ---------------- */
 
+describe('screen-kit-dashboard.css — 승인된 꼴의 값(2026-12-24)', () => {
+  const css = readFileSync(resolve(assetsDir, 'screen-kit-dashboard.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  /** 쿼리 밖(좁은 화면이 기본)의 규칙 한 덩어리 — 같은 선택자가 쿼리 안에 또 있어도 첫 번째가 기본값이다 */
+  const rule = (selector: string) => css.match(new RegExp(`^${selector.replace(/[.[\]()*+?^$|]/g, '\\$&')} \\{[^}]*\\}`, 'm'))?.[0] ?? ''
+
+  it('굵기는 400·500·600만 — 700·800이 없다', () => {
+    expect(css).not.toMatch(/--weight-(?:bold|extrabold)|font-weight:\s*[789]00/)
+  })
+
+  it('답 숫자는 30/600(넓으면 40), 라벨은 14/400이다', () => {
+    expect(rule('.kit-answer-value')).toMatch(/--kit-answer-size, var\(--text-display, 30px\)/)
+    expect(rule('.kit-answer-value')).toMatch(/font-weight: var\(--weight-semibold, 600\)/)
+    expect(css).toMatch(/--kit-answer-size-wide, var\(--text-hero, 40px\)/)
+    expect(rule('.kit-answer-label')).toMatch(/font-size: var\(--text-small, 14px\);[^}]*font-weight: var\(--weight-regular, 400\)/)
+  })
+
+  it('지표 값은 22/600, 라벨은 13/400 — 띄운 상자 넷이 아니라 회색 상자 하나 안에서 나눈다', () => {
+    expect(rule('.kit-metric-value')).toMatch(/--kit-metric-value-size, clamp\([^)]*22px\)/)
+    expect(rule('.kit-metric-value')).toMatch(/font-weight: var\(--weight-semibold, 600\)/)
+    expect(css).toMatch(/\.kit-metric dt,\s*\.kit-metric-label \{[^}]*var\(--text-meta, 13px\)[^}]*var\(--weight-regular, 400\)/)
+    // dd 초기화가 값·보조 줄의 위 간격(4·2)을 이기면 세 줄이 붙는다 — 초기화는 명시도를 더하지 않는다
+    expect(css).not.toMatch(/^\.kit-metric dd \{/m)
+    expect(css).toMatch(/^:where\(\.kit-metric\) dd \{\s*margin: 0/m)
+    expect(rule('.kit-metric-value')).toMatch(/margin-block-start: var\(--space-1, 4px\)/)
+    expect(rule('.kit-metrics')).toMatch(/background:/)
+    expect(rule('.kit-metric')).not.toMatch(/background|border-radius/)
+  })
+
+  it('왼쪽에 놓인 큰 금액·지표에는 자릿수 맞춤(tabular-nums)을 쓰지 않는다 — 자간이 벌어져 보인다. 오른쪽 정렬 금액 열에만 쓴다', () => {
+    for (const selector of ['.kit-answer-value', '.kit-metric-value', '.kit-goal-line', '.kit-rank-sub']) expect(rule(selector), selector).not.toMatch(/tabular-nums/)
+    for (const selector of ['.kit-table .kit-table-num', '.kit-rank-value']) expect(rule(selector), selector).toMatch(/tabular-nums/)
+  })
+
+  it('폰에서는 판의 구역을 8px 회색 띠로 가르고, 넓으면 간격으로 바꾼다', () => {
+    expect(rule('.kit-board > *')).toMatch(/border-block-start: var\(--kit-band, var\(--band, 8px\)\) solid var\(--color-canvas/)
+    const wide = css.slice(css.indexOf('@container kit (min-width: 768px)'))
+    expect(wide).toMatch(/\.kit-board > \* \{[^}]*border: 0/)
+  })
+})
+
 describe('표 — 좁은 화면에서 목록으로 바뀐다', () => {
+  const css = readFileSync(resolve(assetsDir, 'screen-kit-dashboard.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+
   it('screen-kit-dashboard.css가 화면 틀(컨테이너) 쿼리 안에서 표의 display를 바꾼다(검사 규칙 table-squeeze)', () => {
-    const css = readFileSync(resolve(assetsDir, 'screen-kit-dashboard.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     const query = css.slice(css.indexOf('@container kit'))
     expect(query).toMatch(/\.kit-table[^{]*\{[^}]*display\s*:/)
+  })
+
+  it('둘째 줄의 상태는 금액 아래 오른쪽 끝에 서고, 앞에 가운뎃점을 두지 않는다', () => {
+    const narrow = css.slice(css.indexOf('@container kit (width < 600px)'))
+    expect(narrow).toMatch(/td:has\(> \.kit-status\) \{[^}]*--_dot: none;[^}]*margin-inline-start: auto/)
+    expect(narrow).toMatch(/content: var\(--_dot, '·'\)/)
   })
 })

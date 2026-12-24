@@ -1,0 +1,297 @@
+import { useId, useState } from 'react'
+import {
+  answerOf,
+  BudgetBar,
+  budgetedSpent,
+  budgetState,
+  categoryRows,
+  CategoryStack,
+  compareLastMonth,
+  DayGroup,
+  dayLabel,
+  earnedIn,
+  firstDays,
+  groupByDay,
+  IncomeBox,
+  LedgerRow,
+  MonthBar,
+  monthLabel,
+  monthNav,
+  MoreButton,
+  shares,
+  slotOf,
+  spentIn,
+  SpentSummary,
+  totalBudget,
+  withParticle,
+  type CategoryRow,
+  type LedgerEntry,
+  type MonthCompare,
+} from '@skills/screen-kit/assets/ScreenKitLedger'
+import { Icon } from '@skills/layout-principles/assets/Icon'
+import type { IconName } from '@skills/layout-principles/assets/icons'
+import { defineCopy, useDemoLang } from '../../demoLang'
+import { OwnerTabs } from './AppTabs'
+
+/* 이번 달 장부 — 달 옮기기 · 쓴 돈 큰 숫자 · 예산 막대 · 번 돈 상자 · 답이 되는 제목 + 한 줄 막대 + 분류 행 · 날짜로 묶은 내역 · 하단 탭 바.
+ * 숫자는 모두 아래 내역에서 센다(ledgerMath) — 총액·분류 합·몫·지난달 비교가 서로 맞는다.
+ * 세 달이 저마다 다른 상태다: 12월은 두 분류가 예산을 넘었고, 11월은 모두 예산 안, 10월은 장부를 쓰기 시작한 달이라 견줄 달도 예산도 없다 */
+
+type CategoryId = 'food' | 'wage' | 'rent' | 'utility' | 'delivery' | 'card' | 'supply' | 'other'
+type PlaceId = 'produce' | 'flour' | 'meat' | 'dried' | 'cook' | 'weekend' | 'rent' | 'power' | 'gas' | 'water' | 'app' | 'cardFee' | 'bowls' | 'soap' | 'purifier' | 'insurance' | 'cardIn' | 'appIn'
+
+const TODAY = '2026-12-18'
+
+/** 분류의 색 자리 순서 — 한 번 정해 두고 달마다 순위가 바뀌어도 그대로 쓴다. 기타는 늘 회색이다 */
+const ORDER: CategoryId[] = ['food', 'wage', 'rent', 'utility', 'delivery', 'card', 'supply', 'other']
+const ICON: Record<CategoryId, IconName> = { food: 'shopping-basket', wage: 'users', rent: 'home', utility: 'receipt', delivery: 'truck', card: 'credit-card', supply: 'package', other: 'more' }
+const PLACE: Record<PlaceId, CategoryId | null> = {
+  produce: 'food', flour: 'food', meat: 'food', dried: 'food', cook: 'wage', weekend: 'wage', rent: 'rent', power: 'utility', gas: 'utility', water: 'utility',
+  app: 'delivery', cardFee: 'card', bowls: 'supply', soap: 'supply', purifier: 'other', insurance: 'other', cardIn: null, appIn: null,
+}
+
+/** 분류 예산은 11월부터 정했다 */
+const BUDGET: Record<CategoryId, number> = { food: 4000000, wage: 3400000, rent: 1800000, utility: 560000, delivery: 350000, card: 180000, supply: 150000, other: 100000 }
+const BUDGET_FROM = '2026-11'
+
+/** 내역 — [날, 곳, 금액]. 새 날짜부터 */
+const BOOK: Record<string, [number, PlaceId, number][]> = {
+  '2026-12': [
+    [18, 'produce', 186000], [17, 'cardIn', 5126000], [17, 'flour', 540000], [17, 'cardFee', 40900], [16, 'appIn', 1414000], [16, 'app', 141400], [15, 'power', 286400],
+    [14, 'meat', 468000], [13, 'weekend', 216000], [13, 'produce', 214000], [12, 'gas', 148700], [11, 'dried', 632000], [10, 'cook', 2300000], [10, 'cardIn', 4918000],
+    [10, 'flour', 540000], [10, 'cardFee', 41600], [9, 'appIn', 1324000], [9, 'app', 132400], [9, 'water', 42300], [7, 'produce', 178000], [7, 'bowls', 68000], [6, 'weekend', 216000],
+    [6, 'meat', 452000], [5, 'rent', 1800000], [4, 'dried', 386000], [4, 'soap', 24500], [3, 'cardIn', 4552000], [3, 'flour', 405000], [3, 'cardFee', 38200],
+    [3, 'purifier', 32900], [2, 'appIn', 1186000], [2, 'app', 118600], [2, 'produce', 192000], [2, 'insurance', 28000],
+  ],
+  '2026-11': [
+    [29, 'weekend', 216000], [28, 'produce', 202000], [26, 'cardIn', 4478000], [26, 'cardFee', 41000], [25, 'appIn', 849000], [25, 'app', 84900], [23, 'produce', 156000],
+    [22, 'weekend', 216000], [20, 'soap', 24500], [19, 'cardIn', 4604000], [19, 'cardFee', 39400], [18, 'appIn', 786000], [18, 'app', 78600], [18, 'meat', 446000],
+    [16, 'flour', 405000], [15, 'weekend', 216000], [15, 'power', 231800], [14, 'produce', 174000], [13, 'flour', 405000], [12, 'cardIn', 4512000], [12, 'meat', 430000],
+    [12, 'cardFee', 40100], [12, 'gas', 96400], [11, 'appIn', 812000], [11, 'app', 81200], [11, 'dried', 402000], [10, 'cook', 2300000], [9, 'water', 40100], [8, 'weekend', 216000],
+    [8, 'produce', 168000], [7, 'flour', 405000], [6, 'bowls', 54000], [5, 'cardIn', 4386000], [5, 'cardFee', 38200], [5, 'rent', 1800000], [4, 'appIn', 724000], [4, 'app', 72400],
+    [4, 'meat', 438000], [3, 'purifier', 32900], [2, 'produce', 182000], [2, 'insurance', 28000], [1, 'weekend', 216000],
+  ],
+  '2026-10': [
+    [30, 'produce', 171000], [29, 'cardIn', 4312000], [29, 'cardFee', 37800], [28, 'appIn', 753000], [28, 'app', 75300], [26, 'flour', 405000], [25, 'weekend', 216000],
+    [23, 'dried', 386000], [22, 'cardIn', 4406000], [22, 'cardFee', 38400], [21, 'appIn', 708000], [21, 'app', 70800], [19, 'meat', 424000], [18, 'weekend', 216000],
+    [16, 'produce', 164000], [15, 'cardIn', 4264000], [15, 'cardFee', 36900], [15, 'power', 224600], [14, 'appIn', 642000], [14, 'app', 64200], [14, 'flour', 405000], [12, 'gas', 72100],
+    [11, 'weekend', 216000], [10, 'cook', 2300000], [9, 'water', 39800], [8, 'cardIn', 4188000], [8, 'cardFee', 36300], [7, 'dried', 374000], [5, 'rent', 1800000], [4, 'weekend', 216000],
+    [3, 'purifier', 32900], [2, 'produce', 158000], [1, 'insurance', 28000],
+  ],
+}
+
+type Entry = LedgerEntry & { id: string; place: PlaceId }
+const ENTRIES: Entry[] = Object.entries(BOOK).flatMap(([month, list]) =>
+  list.map(([day, place, amount]) => ({ id: `${month}-${day}-${place}`, date: `${month}-${String(day).padStart(2, '0')}`, category: PLACE[place], amount, place })),
+)
+const FIRST = ENTRIES.reduce((first, entry) => (entry.date < first ? entry.date : first), TODAY)
+
+/** 처음 보이는 분류 수, 처음 보이는 내역 수(하루를 중간에서 자르지 않는다) */
+const SHOWN_CATEGORIES = 5
+const SHOWN_ENTRIES = 7
+
+const COPY = defineCopy({
+  ko: {
+    locale: 'ko-KR',
+    days: { today: '오늘', yesterday: '어제' },
+    won: (n: number) => `${n.toLocaleString('ko-KR')}원`,
+    show: (month: string) => `${month} 보기`,
+    noPrev: '이전 달 없음',
+    noNext: '다음 달 없음',
+    spent: (month: string | null) => (month ? `${month}에 쓴 돈` : '이번 달 쓴 돈'),
+    compare: ({ kind, basis, amount, lastMonth }: { kind: MonthCompare['kind']; basis: MonthCompare['basis']; amount: string; lastMonth: string }) => {
+      const than = basis === 'sofar' ? '지난달 이맘때' : lastMonth
+      return kind === 'same' ? `${than}만큼 썼어요` : <>{than}보다 <b>{amount}</b> {kind === 'more' ? '더' : '덜'} 썼어요</>
+    },
+    firstMonth: '장부를 쓰기 시작한 달이에요',
+    budgetLabel: (percent: number) => `예산의 ${percent}%를 썼어요`,
+    budget: (amount: string) => `예산 ${amount}`,
+    rest: { none: () => '', under: (amount: string) => `${amount} 남음`, exact: () => '딱 맞게 썼어요', over: (amount: string) => `${amount} 넘었어요` },
+    earned: '번 돈',
+    earnedSub: (count: number) => `매출 입금 ${count}번`,
+    answer: ({ kind, names }: { kind: ReturnType<typeof answerOf>['kind']; names: string[] }) => {
+      if (kind === 'empty') return '아직 쓴 돈이 없어요'
+      if (kind === 'within') return '모든 분류가 예산 안이에요'
+      if (kind === 'withinSome') return '예산 정한 분류는 모두 예산 안이에요'
+      if (kind === 'most') return `${names[0]}에 가장 많이 썼어요`
+      const subject = names.length === 2 ? `${withParticle({ word: names[0], pair: ['과', '와'] })} ${names[1]}` : names.length === 1 ? names[0] : `${names[0]} 외 ${names.length - 1}개 분류`
+      return `${withParticle({ word: subject, pair: ['이', '가'] })} 예산을 넘었어요`
+    },
+    stack: (list: string) => `분류별 쓴 돈: ${list}`,
+    ofBudget: (percent: number) => `예산의 ${percent}%`,
+    ofSpent: (percent: number) => `쓴 돈의 ${percent}%`,
+    moreCategories: (count: number) => `분류 ${count}개 더 보기`,
+    lessCategories: '분류 접기',
+    recent: '최근 내역',
+    entriesOf: (month: string) => `${month} 내역`,
+    moreEntries: (count: number) => `내역 ${count}개 더 보기`,
+    lessEntries: '내역 접기',
+    category: { food: '재료비', wage: '인건비', rent: '가게세', utility: '공과금', delivery: '배달 수수료', card: '카드 수수료', supply: '소모품', other: '기타' } as Record<CategoryId, string>,
+    sales: '매출',
+    place: {
+      produce: ['청과 도매', '대파, 애호박'], flour: ['제분 도매', '밀가루'], meat: ['정육 도매', '만두소 고기'], dried: ['건어물 도매', '멸치, 다시마'], cook: ['주방 직원 월급', ''], weekend: ['주말 아르바이트', '홀 서빙'],
+      rent: ['가게 월세', ''], power: ['전기 요금', ''], gas: ['도시가스 요금', ''], water: ['수도 요금', ''], app: ['배달앱 수수료', '지난 한 주'], cardFee: ['카드 수수료', '지난 한 주'], bowls: ['포장 용기', '국수 그릇'],
+      soap: ['주방 세제', ''], purifier: ['정수기 대여', ''], insurance: ['가게 보험', ''], cardIn: ['카드 매출 입금', '지난 한 주'], appIn: ['배달 매출 입금', '지난 한 주'],
+    } as Record<PlaceId, [string, string]>,
+  },
+  en: {
+    locale: 'en-US',
+    days: { today: 'Today', yesterday: 'Yesterday' },
+    won: (n: number) => `₩${n.toLocaleString('en-US')}`,
+    show: (month: string) => `Show ${month}`,
+    noPrev: 'No earlier month',
+    noNext: 'No later month',
+    spent: (month: string | null) => (month ? `Spent in ${month}` : 'Spent this month'),
+    compare: ({ kind, basis, amount, lastMonth }: { kind: MonthCompare['kind']; basis: MonthCompare['basis']; amount: string; lastMonth: string }) => {
+      const than = basis === 'sofar' ? 'this time last month' : lastMonth
+      return kind === 'same' ? `Same as ${than}` : <><b>{amount}</b> {kind === 'more' ? 'more' : 'less'} than {than}</>
+    },
+    firstMonth: 'This is the first month in your books',
+    budgetLabel: (percent: number) => `${percent}% of budget spent`,
+    budget: (amount: string) => `Budget ${amount}`,
+    rest: { none: () => '', under: (amount: string) => `${amount} left`, exact: () => 'Right on budget', over: (amount: string) => `${amount} over` },
+    earned: 'Money in',
+    earnedSub: (count: number) => `${count} sales deposits`,
+    answer: ({ kind, names }: { kind: ReturnType<typeof answerOf>['kind']; names: string[] }) => {
+      if (kind === 'empty') return 'Nothing spent yet'
+      if (kind === 'within') return 'Every category is within budget'
+      if (kind === 'withinSome') return 'Every category with a budget is within it'
+      if (kind === 'most') return `${names[0]} cost the most`
+      return names.length === 1 ? `${names[0]} went over budget` : names.length === 2 ? `${names[0]} and ${names[1].toLowerCase()} went over budget` : `${names[0]} and ${names.length - 1} more went over budget`
+    },
+    stack: (list: string) => `Spending by category: ${list}`,
+    ofBudget: (percent: number) => `${percent}% of budget`,
+    ofSpent: (percent: number) => `${percent}% of spending`,
+    moreCategories: (count: number) => `Show ${count} more categories`,
+    lessCategories: 'Show fewer categories',
+    recent: 'Recent entries',
+    entriesOf: (month: string) => `${month} entries`,
+    moreEntries: (count: number) => `Show ${count} more entries`,
+    lessEntries: 'Show fewer entries',
+    category: { food: 'Ingredients', wage: 'Wages', rent: 'Rent', utility: 'Utilities', delivery: 'Delivery fees', card: 'Card fees', supply: 'Supplies', other: 'Other' } as Record<CategoryId, string>,
+    sales: 'Sales',
+    place: {
+      produce: ['Produce wholesaler', 'scallions, zucchini'], flour: ['Flour wholesaler', 'flour'], meat: ['Meat wholesaler', 'dumpling filling'], dried: ['Dried fish wholesaler', 'anchovies, kelp'], cook: ['Cook’s monthly pay', ''],
+      weekend: ['Weekend server', 'hall'], rent: ['Shop rent', ''], power: ['Electricity', ''], gas: ['Gas', ''], water: ['Water', ''], app: ['Delivery app fee', 'past week'], cardFee: ['Card fee', 'past week'],
+      bowls: ['Takeout bowls', 'noodle bowls'], soap: ['Kitchen soap', ''], purifier: ['Water purifier', ''], insurance: ['Shop insurance', ''], cardIn: ['Card sales deposit', 'past week'], appIn: ['Delivery sales deposit', 'past week'],
+    } as Record<PlaceId, [string, string]>,
+  },
+})
+
+/** 분류 원의 아이콘 — 분류 행과 내역 행이 같은 것을 쓴다 */
+const iconOf = (id: string) => <Icon name={ICON[id as CategoryId]} size={20} strokeWidth={2} />
+
+const LedgerMonth = ({ month }: { month: string }) => {
+  const t = COPY[useDemoLang()]
+  const ids = useId()
+  const [allCategories, setAllCategories] = useState(false)
+  const [allEntries, setAllEntries] = useState(false)
+
+  const entries = ENTRIES.filter((entry) => entry.date.startsWith(month))
+  const label = (value: string) => monthLabel({ month: value, today: TODAY, locale: t.locale })
+  const current = TODAY.startsWith(month)
+  const budgets = month >= BUDGET_FROM ? BUDGET : undefined
+
+  const spent = spentIn({ entries, month })
+  const earned = earnedIn({ entries, month })
+  const budget = totalBudget(budgets)
+  // 예산 막대는 예산을 정한 분류에 쓴 돈만 견준다 — 여기서는 모든 분류에 예산이 있어 쓴 돈과 같다
+  const budgeted = budgetedSpent({ entries, budgets })
+  const state = budgetState({ spent: budgeted, budget })
+  const compare = compareLastMonth({ entries: ENTRIES, month, today: TODAY, startedOn: FIRST })
+  const lastMonth = monthNav({ month, today: TODAY, first: FIRST }).prev
+
+  const rows = categoryRows({ entries, order: ORDER, budgets })
+  const parts = shares(rows.map((row) => row.amount))
+  const nameOf = (id: string) => t.category[id as CategoryId]
+  const answer = answerOf(rows)
+  const hidden = rows.length - SHOWN_CATEGORIES
+  const subOf = (row: CategoryRow, index: number) =>
+    row.state.kind === 'none' ? t.ofSpent(parts[index]) : row.state.kind === 'over' ? t.rest.over(t.won(row.state.diff)) : t.ofBudget(row.state.percent)
+
+  const days = groupByDay(entries)
+  const shownDays = allEntries ? days : firstDays({ days, count: SHOWN_ENTRIES })
+  const hiddenEntries = entries.length - firstDays({ days, count: SHOWN_ENTRIES }).reduce((sum, day) => sum + day.entries.length, 0)
+
+  return (
+    <>
+      <SpentSummary
+        label={t.spent(current ? null : label(month))}
+        amount={t.won(spent)}
+        compare={compare && lastMonth ? t.compare({ kind: compare.kind, basis: compare.basis, amount: t.won(compare.diff), lastMonth: label(lastMonth) }) : t.firstMonth}
+      >
+        <BudgetBar spent={budgeted} budget={budget} label={t.budgetLabel(state.percent ?? 0)} budgetText={t.budget(t.won(budget ?? 0))} restText={t.rest[state.kind](t.won(state.diff))} />
+      </SpentSummary>
+      <IncomeBox title={t.earned} sub={t.earnedSub(entries.filter((entry) => entry.category == null).length)} amount={`+${t.won(earned)}`} />
+
+      <div className="kit-band" />
+      <section className="kit-ledger-section" aria-labelledby={`${ids}-answer`}>
+        <h2 id={`${ids}-answer`} className="kit-block-title" data-size="answer">
+          {t.answer({ kind: answer.kind, names: answer.ids.map(nameOf) })}
+        </h2>
+        <CategoryStack label={t.stack(rows.map((row, index) => `${nameOf(row.id)} ${parts[index]}%`).join(', '))} parts={rows} />
+        <ul id={`${ids}-categories`} className="kit-ledger-rows" data-list="categories">
+          {rows.slice(0, allCategories ? undefined : SHOWN_CATEGORIES).map((row, index) => (
+            <LedgerRow key={row.id} slot={row.slot} icon={iconOf(row.id)} name={nameOf(row.id)} sub={subOf(row, index)} subTone={row.state.kind === 'over' ? 'over' : undefined} value={t.won(row.amount)} />
+          ))}
+        </ul>
+        {hidden > 0 && (
+          <MoreButton expanded={allCategories} controls={`${ids}-categories`} onToggle={() => setAllCategories(!allCategories)}>
+            {allCategories ? t.lessCategories : t.moreCategories(hidden)}
+          </MoreButton>
+        )}
+      </section>
+
+      <div className="kit-band" />
+      <section className="kit-ledger-section" aria-labelledby={`${ids}-recent`}>
+        <h2 id={`${ids}-recent`} className="kit-block-title">
+          {current ? t.recent : t.entriesOf(label(month))}
+        </h2>
+        <div id={`${ids}-entries`} data-list="entries">
+          {shownDays.map((day) => (
+            <DayGroup key={day.date} label={dayLabel({ date: day.date, today: TODAY, locale: t.locale, words: t.days })}>
+              {day.entries.map((entry) => {
+                const [name, note] = t.place[entry.place]
+                const kind = entry.category == null ? t.sales : nameOf(entry.category)
+                // 이름이 분류와 같은 말이면("카드 수수료") 보조 줄은 덧붙는 말만 남긴다
+                const sub = [kind === name ? '' : kind, note].filter(Boolean).join(' · ')
+                return entry.category == null ? (
+                  <LedgerRow key={entry.id} slot="income" icon={<Icon name="wallet" size={20} strokeWidth={2} />} name={name} sub={sub} value={`+${t.won(entry.amount)}`} valueTone="in" />
+                ) : (
+                  <LedgerRow key={entry.id} slot={slotOf({ id: entry.category, order: ORDER })} icon={iconOf(entry.category)} name={name} sub={sub} value={t.won(entry.amount)} />
+                )
+              })}
+            </DayGroup>
+          ))}
+        </div>
+        {hiddenEntries > 0 && (
+          <MoreButton expanded={allEntries} controls={`${ids}-entries`} onToggle={() => setAllEntries(!allEntries)}>
+            {allEntries ? t.lessEntries : t.moreEntries(hiddenEntries)}
+          </MoreButton>
+        )}
+      </section>
+    </>
+  )
+}
+
+export const LedgerScreen = () => {
+  const t = COPY[useDemoLang()]
+  const [month, setMonth] = useState(TODAY.slice(0, 7))
+  const nav = monthNav({ month, today: TODAY, first: FIRST })
+  const label = (value: string) => monthLabel({ month: value, today: TODAY, locale: t.locale })
+
+  return (
+    <div className="kit-screen kit-app skd-app">
+      <MonthBar
+        title={label(month)}
+        prevLabel={nav.prev ? t.show(label(nav.prev)) : t.noPrev}
+        nextLabel={nav.next ? t.show(label(nav.next)) : t.noNext}
+        onPrev={nav.prev ? () => setMonth(nav.prev ?? month) : undefined}
+        onNext={nav.next ? () => setMonth(nav.next ?? month) : undefined}
+      />
+      {/* 달마다 새로 펼친다 — 지난 달에서 펼친 목록이 다음 달까지 이어지지 않게 */}
+      <LedgerMonth key={month} month={month} />
+      <OwnerTabs current="sales" />
+    </div>
+  )
+}

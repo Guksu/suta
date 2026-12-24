@@ -105,7 +105,7 @@ const [agreed, setAgreed] = useState<string[]>([])
 | 대상 | 방법 |
 |------|------|
 | 크기 | `--check-size` (22px — 마크·도트는 비율로 따라온다) |
-| 색 | `--check-accent`(선택 색), `--check-border`(미선택 테두리), `--check-mark`(체크 표시·도트·가로줄, 기본 흰색), `--check-error`(오류 테두리, 기본은 `--color-danger` 토큰, 없으면 #c8341f) |
+| 색 | `--check-accent`(선택 색), `--check-border`(미선택 테두리), `--check-mark`(체크 표시·도트·가로줄, 기본 흰색), `--check-error`(오류 테두리, 기본은 `--color-danger` 토큰, 없으면 #cf2626) |
 | 속도 | `--check-duration` (200ms — 마크 그리기는 박스 채움보다 30% 늦게 시작한다) |
 | 체크마크 모양 | `Checkbox.tsx`의 `path d` — 바꾸면 `stroke-dasharray` 값도 path 길이(`getTotalLength()`)에 맞춘다 |
 

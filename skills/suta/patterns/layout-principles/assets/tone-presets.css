@@ -1,95 +1,58 @@
-/* layout-principles — v0.32.0 비주얼 톤 프리셋 4종.
+/* layout-principles — 비주얼 톤 프리셋 3종. 값의 정본은 tonePresets.ts이고 테스트가 두 파일을 비교한다.
  * layout-tokens.css 뒤에 불러오고, 루트(html·body·화면 틀)에 data-suta-tone="..."을 붙인다.
- * 표면 4단계(canvas·surface·surface-elevated·surface-subtle)·선/아이콘 3단계·상태(hover·active)·
- * TDS 2025식 균일 명도 시맨틱 4종 + 등락 색까지 라이트·다크 440쌍 모두 기준 대비를 통과한다. */
+ * 표면 4단계(canvas·surface·surface-elevated·surface-subtle)·선 4단계·상태(hover·active)·시맨틱 4종 + 등락 색까지
+ * 라이트·다크 모든 쌍이 기준 대비를 통과한다. */
+/* layout-audit-ignore-file: hue-count — 한 파일에 프리셋 정의를 모아 두었으며, 화면에는 하나만 적용된다 */
 
-/* 1. 따뜻한 일상 — 예약·생활·동네 커뮤니티·가계부·건강처럼 사진이 적고 친근해야 하는 앱.
- * 면적 비중: 중립면 85~90%, 강조색 채움은 주 CTA·선택·진행 지표(3~8%)에만 집중한다 */
-[data-suta-tone="warm-everyday"] {
-  --color-canvas: #f5f2ed;
-  --color-surface: #ffffff;
-  --color-surface-elevated: #ffffff;
-  --color-surface-subtle: #f0ece4;
-  --color-line: #e5dfd5;
-  --color-line-elevated: transparent;
-  --color-line-strong: #8c8477;
-  --color-icon-muted: #756d62;
-  /* layout-audit-ignore: tinted-surface — 따뜻한 일상 톤의 린넨 호버 면(채도 극저, 글자 대비 4.5:1 이상) */
-  --color-surface-hover: #ebe6dd;
-  --color-text: #1f1c18;
-  --color-text-secondary: #524c44;
-  --color-text-tertiary: #635c52;
-  /* layout-audit-ignore-file: hue-count — 한 파일에 4개 프리셋 정의를 모아 두었으며, 화면에는 하나만 적용된다 */
-  --color-accent: #008451;
-  --color-on-accent: #ffffff;
-  --color-accent-text: #006e43;
-  --color-accent-soft: #e6f4ec;
-  --color-accent-hover: #007246;
-  --color-accent-active: #00603b;
-  --color-info: #0061bf;
-  --color-info-soft: #e7f1ff;
-  --color-on-info: #ffffff;
-  --color-success: #007749;
-  --color-success-soft: #e4f5ea;
-  --color-on-success: #ffffff;
-  --color-warning: #8c5600;
-  --color-warning-soft: #ffedda;
-  --color-on-warning: #ffffff;
-  --color-danger: #b61e2a;
-  --color-danger-soft: #ffebe9;
-  --color-on-danger: #ffffff;
-  --color-rise: #bc0021;
-  --color-fall: #005dcb;
-  --disabled-surface: #f0ece4;
-  --disabled-text: #635c52;
-}
-
-/* 2. 깔끔한 업무 도구 — SaaS·대시보드·관리 표·작업 목록·채용처럼 정보 밀도와 신뢰가 중요한 도구 */
+/* 1. 맑은 파랑 — 예약·생활·가계부·커뮤니티 앱과 SaaS·대시보드·관리 표처럼 사진이 주인공이 아닌 화면 대부분.
+ * 강조색은 흰 글자 4.5:1을 지키며 낼 수 있는 가장 맑은 파랑 언저리다. 주 버튼·고른 것·진행 막대(화면의 3~8%)에만 쓴다 */
 [data-suta-tone="clean-product"] {
-  --color-canvas: #f2f4f6;
+  --color-canvas: #f3f4f6;
   --color-surface: #ffffff;
   --color-surface-elevated: #ffffff;
-  --color-surface-subtle: #eef1f4;
-  --color-line: #e5e8eb;
+  --color-surface-subtle: #f1f2f4;
+  --color-line: #eceef0;
+  --color-line-control: #dfe2e5;
   --color-line-elevated: transparent;
-  --color-line-strong: #7c8796;
-  --color-icon-muted: #6f7a87;
-  --color-surface-hover: #e9edf1;
-  /* layout-audit-ignore: neutral-temperature — clean-product 프리셋의 쿨 블루-그레이 뉴트럴이며 editorial-calm과 별도 적용된다 */
-  --color-text: #191f28;
-  --color-text-secondary: #4e5968;
-  --color-text-tertiary: #616b78;
-  --color-accent: #1d68e0;
+  --color-line-strong: #858b92;
+  --color-icon-muted: #7d838a;
+  --color-surface-hover: #e9ecef;
+  /* layout-audit-ignore: neutral-temperature — 파랑 강조색 쪽으로 아주 옅게 기운 무채색이다(채도 0.011 이하) */
+  --color-text: #1b1d1f;
+  --color-text-secondary: #54585d;
+  --color-text-tertiary: #666b71;
+  --color-accent: #0270ef;
   --color-on-accent: #ffffff;
-  --color-accent-text: #1960d4;
-  --color-accent-soft: #e7f0fe;
-  --color-accent-hover: #185bc8;
-  --color-accent-active: #144fae;
-  --color-info: #0061bf;
-  --color-info-soft: #e7f1ff;
+  --color-accent-text: #0062d6;
+  --color-accent-soft: #e8f2ff;
+  --color-accent-hover: #0163d8;
+  --color-accent-active: #0057c0;
+  --color-info: #0062d6;
+  --color-info-soft: #e8f2ff;
   --color-on-info: #ffffff;
-  --color-success: #007749;
+  --color-success: #0a7d4b;
   --color-success-soft: #e4f5ea;
   --color-on-success: #ffffff;
-  --color-warning: #8c5600;
+  --color-warning: #945a00;
   --color-warning-soft: #ffedda;
   --color-on-warning: #ffffff;
-  --color-danger: #b61e2a;
+  --color-danger: #cf2626;
   --color-danger-soft: #ffebe9;
   --color-on-danger: #ffffff;
   --color-rise: #bc0021;
   --color-fall: #005dcb;
-  --disabled-surface: #eef1f4;
-  --disabled-text: #616b78;
+  --disabled-surface: #f1f2f4;
+  --disabled-text: #666b71;
 }
 
-/* 3. 차분한 읽기·학습 — 기사·리뷰·문서·어학 학습·코스처럼 오래 읽고 집중하는 화면 */
+/* 2. 차분한 읽기·학습 — 기사·리뷰·문서·어학 학습·코스처럼 오래 읽고 집중하는 화면 */
 [data-suta-tone="editorial-calm"] {
   --color-canvas: #f4f6f8;
   --color-surface: #ffffff;
   --color-surface-elevated: #ffffff;
   --color-surface-subtle: #eef2f5;
   --color-line: #e3e8ed;
+  --color-line-control: #d9dfe5;
   --color-line-elevated: transparent;
   --color-line-strong: #7b8794;
   --color-icon-muted: #6d7987;
@@ -103,16 +66,16 @@
   --color-accent-soft: #e7f3fc;
   --color-accent-hover: #0067ad;
   --color-accent-active: #005894;
-  --color-info: #0061bf;
-  --color-info-soft: #e7f1ff;
+  --color-info: #0062d6;
+  --color-info-soft: #e8f2ff;
   --color-on-info: #ffffff;
-  --color-success: #007749;
+  --color-success: #0a7d4b;
   --color-success-soft: #e4f5ea;
   --color-on-success: #ffffff;
-  --color-warning: #8c5600;
+  --color-warning: #945a00;
   --color-warning-soft: #ffedda;
   --color-on-warning: #ffffff;
-  --color-danger: #b61e2a;
+  --color-danger: #cf2626;
   --color-danger-soft: #ffebe9;
   --color-on-danger: #ffffff;
   --color-rise: #bc0021;
@@ -121,86 +84,48 @@
   --disabled-text: #5f6977;
 }
 
-/* 4. 사진이 주인공 — 음식 주문·커머스·숙소·갤러리처럼 실제 사진이 화면의 색을 채우는 화면 */
+/* 3. 사진이 주인공 — 음식 주문·커머스·숙소·갤러리처럼 실제 사진이 화면의 색을 채우는 화면 */
 [data-suta-tone="crisp-commerce"] {
   --color-canvas: #f4f4f4;
   --color-surface: #ffffff;
   --color-surface-elevated: #ffffff;
-  --color-surface-subtle: #efefef;
-  --color-line: #e6e6e6;
+  --color-surface-subtle: #f2f2f2;
+  --color-line: #ededed;
+  --color-line-control: #e0e0e0;
   --color-line-elevated: transparent;
   --color-line-strong: #858585;
-  --color-icon-muted: #717171;
+  --color-icon-muted: #767676;
   --color-surface-hover: #ebebeb;
   --color-text: #181818;
-  --color-text-secondary: #505050;
-  --color-text-tertiary: #636363;
+  --color-text-secondary: #575757;
+  --color-text-tertiary: #6a6a6a;
   --color-accent: #181818;
   --color-on-accent: #ffffff;
   --color-accent-text: #181818;
-  --color-accent-soft: #eaeaea;
+  --color-accent-soft: #ebebeb;
   --color-accent-hover: #2e2e2e;
   --color-accent-active: #404040;
-  --color-info: #0061bf;
-  --color-info-soft: #e7f1ff;
+  --color-info: #0062d6;
+  --color-info-soft: #e8f2ff;
   --color-on-info: #ffffff;
-  --color-success: #007749;
+  --color-success: #0a7d4b;
   --color-success-soft: #e4f5ea;
   --color-on-success: #ffffff;
-  --color-warning: #8c5600;
+  --color-warning: #945a00;
   --color-warning-soft: #ffedda;
   --color-on-warning: #ffffff;
-  --color-danger: #b61e2a;
+  --color-danger: #cf2626;
   --color-danger-soft: #ffebe9;
   --color-on-danger: #ffffff;
   --color-rise: #bc0021;
   --color-fall: #005dcb;
-  --disabled-surface: #efefef;
-  --disabled-text: #636363;
+  --disabled-surface: #f2f2f2;
+  --disabled-text: #6a6a6a;
 }
 
 /* ---------------- 다크 모드 (data-theme="dark") ----------------
  * canvas < surface < surface-elevated < surface-subtle 순서로 단계적으로 밝아져
  * 카드 안 칩·입력칸이 어두운 구멍처럼 꺼지지 않는다. */
-
-[data-suta-tone="warm-everyday"][data-theme="dark"],
-[data-theme="dark"] [data-suta-tone="warm-everyday"] {
-  color-scheme: dark;
-  --color-canvas: #141210;
-  --color-surface: #1e1b18;
-  --color-surface-elevated: #26221e;
-  --color-surface-subtle: #2c2722;
-  --color-line: #312c27;
-  --color-line-elevated: rgb(255 255 255 / 0.12);
-  --color-line-strong: #7c756b;
-  --color-icon-muted: #938b80;
-  --color-surface-hover: #292520;
-  --color-text: #f3efe9;
-  --color-text-secondary: #c2bab0;
-  --color-text-tertiary: #9e968b;
-  --color-accent: #49c892;
-  --color-on-accent: #0a1b13;
-  --color-accent-text: #5cd39f;
-  --color-accent-soft: #173025;
-  --color-accent-hover: #60d4a2;
-  --color-accent-active: #3ab682;
-  --color-info: #6dadff;
-  --color-info-soft: #1a2b42;
-  --color-on-info: #081321;
-  --color-success: #6cbf91;
-  --color-success-soft: #182f23;
-  --color-on-success: #07170e;
-  --color-warning: #e19a3d;
-  --color-warning-soft: #342412;
-  --color-on-warning: #1c1205;
-  --color-danger: #ff7e79;
-  --color-danger-soft: #3b1f1e;
-  --color-on-danger: #240808;
-  --color-rise: #ff7974;
-  --color-fall: #74acff;
-  --disabled-surface: #2c2722;
-  --disabled-text: #9e968b;
-}
 
 [data-suta-tone="clean-product"][data-theme="dark"],
 [data-theme="dark"] [data-suta-tone="clean-product"] {
@@ -210,6 +135,7 @@
   --color-surface-elevated: #232833;
   --color-surface-subtle: #272d38;
   --color-line: #2d323b;
+  --color-line-control: #3a404b;
   --color-line-elevated: rgb(255 255 255 / 0.12);
   --color-line-strong: #6e7786;
   --color-icon-muted: #8a94a5;
@@ -249,6 +175,7 @@
   --color-surface-elevated: #212730;
   --color-surface-subtle: #262d36;
   --color-line: #2c333c;
+  --color-line-control: #39414b;
   --color-line-elevated: rgb(255 255 255 / 0.12);
   --color-line-strong: #6e7885;
   --color-icon-muted: #8a96a4;
@@ -288,6 +215,7 @@
   --color-surface-elevated: #242424;
   --color-surface-subtle: #292929;
   --color-line: #2f2f2f;
+  --color-line-control: #3d3d3d;
   --color-line-elevated: rgb(255 255 255 / 0.12);
   --color-line-strong: #747474;
   --color-icon-muted: #919191;

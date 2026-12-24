@@ -96,7 +96,7 @@ document.querySelectorAll('.accordion-trigger').forEach((trigger) => {
 | 대상 | 방법 |
 |------|------|
 | 펼침 속도 | `--accordion-duration` (기본 300ms — 내용이 길수록 체감이 느려지므로 400ms를 넘기지 않는다) |
-| 구분선 색 | `--accordion-border` (색 토큰 `--color-line`, 없으면 #e6e6e6) |
+| 구분선 색 | `--accordion-border` (색 토큰 `--color-line`, 없으면 #ededed) |
 | 열림 모드 | `Accordion`의 `type` — `single`(기본)·`multiple` |
 | 제목 단계 | `Accordion`의 `headingLevel` — 2~6, 기본 3(h3). 아코디언 위 제목보다 한 단계 아래로 맞춘다 |
 

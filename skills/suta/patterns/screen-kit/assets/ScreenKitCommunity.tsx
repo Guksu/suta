@@ -171,6 +171,8 @@ export const PhotoStrip = ({ photos, label, rtl = false, className }: PhotoStrip
   if (layout === 'none') return null
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // 수식 키와 함께 누른 화살표는 브라우저 것이다(Alt+왼쪽 = 뒤로 가기)
+    if (event.altKey || event.ctrlKey || event.metaKey) return
     const next = photoKey({ key: event.key, index: active, count: photos.length, rtl })
     if (next === null || !trackRef.current) return
     event.preventDefault()

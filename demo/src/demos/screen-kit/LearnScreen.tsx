@@ -46,7 +46,7 @@ const COPY = defineCopy({
     streakUnit: '일',
     streakLabel: (days: number) => `연속 학습 ${days}일, 이번 주 기록 보기`,
     goalLabel: '오늘 목표',
-    minutes: (n: number) => `${n}분`,
+    ringDone: (n: number) => `${n}분`,
     ringGoal: (n: number) => `/ ${n}분`,
     ringLabel: (goal: number, done: number) => `오늘 목표 ${goal}분 중 ${done}분`,
     goalTitle: (left: number, reached: boolean) => (reached ? '오늘 목표를 채웠어요' : `${left}분 더 하면 오늘 목표 달성`),
@@ -112,7 +112,7 @@ const COPY = defineCopy({
     streakUnit: 'days',
     streakLabel: (days: number) => `${days}-day streak, see this week`,
     goalLabel: 'Today’s goal',
-    minutes: (n: number) => `${n} min`,
+    ringDone: (n: number) => `${n}`, // 링 안지름이 76이라 단위는 아랫줄(/ 20 min)에만 쓴다
     ringGoal: (n: number) => `/ ${n} min`,
     ringLabel: (goal: number, done: number) => `${done} of ${goal} minutes today`,
     goalTitle: (left: number, reached: boolean) => (reached ? 'Today’s goal is done' : `${left} more minutes to today’s goal`),
@@ -209,7 +209,8 @@ export const LearnScreen = () => {
         />
         <div className="kit-learn-board">
           <div className="kit-learn-main">
-            <div data-order="2">
+            {/* 머리·오늘 목표와 이어지는 흰 구역 — 카드를 회색 바탕에 띄우지 않는다 */}
+            <div className="kit-learn-lead" data-order="2">
               <ContinueCard
                 surface="soft"
                 label={t.continueLabel}
@@ -270,7 +271,7 @@ export const LearnScreen = () => {
                 label={t.goalLabel}
                 done={TODAY_MINUTES}
                 goal={GOAL}
-                doneText={t.minutes(TODAY_MINUTES)}
+                doneText={t.ringDone(TODAY_MINUTES)}
                 goalText={t.ringGoal(GOAL)}
                 ringLabel={t.ringLabel(GOAL, TODAY_MINUTES)}
                 title={t.goalTitle(GOAL_STATE.remaining, GOAL_STATE.reached)}

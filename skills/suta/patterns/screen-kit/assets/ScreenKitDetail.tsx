@@ -60,7 +60,7 @@ type PickGroupProps = {
   className?: string
 }
 
-/** 숨긴 네이티브 라디오 + 회색 채움 칸 — 화살표 키로 옮기고, 고른 칸은 주 글자색 채움 + 굵게 */
+/** 숨긴 네이티브 라디오 + 회색 채움 칸 — 화살표 키로 옮기고, 고른 칸은 강조색 채움 + 600 */
 export const PickGroup = ({ name, options, value, onChange, label, labelledBy, className }: PickGroupProps) => (
   <div className={className ? `kit-picks ${className}` : 'kit-picks'} role="radiogroup" aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy}>
     {options.map((option) => (

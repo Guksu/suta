@@ -79,7 +79,7 @@ document.querySelector('.switch-input').addEventListener('change', (e) => {
 | 대상 | 방법 |
 |------|------|
 | 크기 | `--switch-width`(44px)·`--switch-height`(26px) — 썸 크기·이동 거리가 함께 계산된다 |
-| 켜짐/꺼짐 색 | `--switch-on-bg`(기본은 강조색 토큰 `--color-accent`, 토큰이 없으면 #1c1c1c)·`--switch-off-bg`(#e5e5e5 옅은 트랙)·`--switch-off-border`(#8a8a8a 1px — 흰 바탕 대비 3.45:1, 비텍스트 기준 3:1 이상). 켜짐은 받은 브랜드색이나 고른 4종 비주얼 톤 프리셋의 `--color-accent`를 그대로 따른다 — 스위치만 다른 색을 따로 두지 않는다. 꺼짐과는 손잡이 위치와 테두리로도 갈린다 |
+| 켜짐/꺼짐 색 | `--switch-on-bg`(기본은 강조색 토큰 `--color-accent`, 토큰이 없으면 #181818)·`--switch-off-bg`(`--color-surface-subtle`, 없으면 #f2f2f2 옅은 트랙)·`--switch-off-border`(`--color-line-strong`, 없으면 #858585 1px — 흰 바탕 대비 3.69:1, 비텍스트 기준 3:1 이상). 켜짐은 받은 브랜드색이나 고른 톤 프리셋(3종)의 `--color-accent`를 그대로 따른다 — 스위치만 다른 색을 따로 두지 않는다. 꺼짐과는 손잡이 위치와 테두리로도 갈린다 |
 | 속도 | `--switch-duration` (기본 200ms — 하루 수십 번 누르는 컨트롤이라 짧게) |
 
 어두운 바탕에서는 `--switch-off-bg`·`--switch-off-border`를 바탕에 맞춰 바꾼다. 포커스 링은 켜짐 색(`--switch-on-bg`, 없으면 링 토큰 `--focus-ring-color`)을 따르므로, 켜짐 색이 바탕과 3:1 이상 차이 나야 링이 보인다.
