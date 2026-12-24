@@ -37,7 +37,8 @@ const COPY = defineCopy({
 export const SwipeDismissViewerDemo = () => {
   const lang = useDemoLang()
   const t = COPY[lang]
-  const [openId, setOpenId] = useState<PhotoId | null>(null)
+  // 누를 때마다 turn이 달라진다 — 닫히는 중에 같은 사진을 다시 눌러도 새 뷰어로 열린다
+  const [opened, setOpened] = useState<{ id: PhotoId; turn: number } | null>(null)
   const [log, setLog] = useState<Log>({ kind: 'start' })
   const thumbs = useRef<Record<string, HTMLImageElement | null>>({})
   const nameOf = (id: PhotoId) => dishName({ id, lang })
@@ -57,7 +58,7 @@ export const SwipeDismissViewerDemo = () => {
               type="button"
               className="dismiss-thumb"
               onClick={() => {
-                setOpenId(id)
+                setOpened({ id, turn: (opened?.turn ?? 0) + 1 })
                 setLog({ kind: 'open', id })
               }}
             >
@@ -79,15 +80,16 @@ export const SwipeDismissViewerDemo = () => {
         </p>
       </div>
 
-      {openId && (
+      {opened && (
         <SwipeDismissViewer
-          src={photoSrc(openId)}
-          alt={nameOf(openId)}
-          returnTo={{ current: thumbs.current[openId] }}
+          key={opened.turn}
+          src={photoSrc(opened.id)}
+          alt={nameOf(opened.id)}
+          returnTo={{ current: thumbs.current[opened.id] }}
           closeLabel={t.close}
           onClose={() => {
-            setOpenId(null)
-            setLog({ kind: 'close', id: openId })
+            setOpened(null)
+            setLog({ kind: 'close', id: opened.id })
           }}
         />
       )}

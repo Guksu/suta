@@ -17,6 +17,7 @@ description: 햄버거 버튼(≡, 삼선 아이콘)이 X로 모핑하며 옆에
 |------|-----|----------|
 | `assets/hamburger-menu.css` | 아이콘 모핑·드로어 슬라이드·백드롭 정의 | 모든 프로젝트 |
 | `assets/HamburgerMenu.tsx` | React 래퍼 (버튼 + 드로어: Esc·백드롭·뒤로 가기·포커스 가두기·스크롤 잠금) | React 프로젝트만 |
+| `assets/createPressGuard.ts` | 코어 — 창을 닫은 자리의 두 번째 누름 막기(`patterns/modal-dialog`와 같은 파일) | 모든 프로젝트 |
 | `assets/createBackDismiss.ts` | 코어 — 뒤로 가기로 닫기(history 항목 쌓고 걷기). `patterns/bottom-sheet`와 같은 파일 | React 래퍼를 쓰거나 뒤로 가기로 닫을 프로젝트 |
 
 TS가 아닌 프로젝트에 복사할 때는 타입 표기를 벗겨 .jsx로 저장한다 — 로직은 그대로다.
@@ -64,6 +65,8 @@ const Header = () => {
 ```
 
 ```js
+import { createPressGuard } from './createPressGuard.js'
+
 const button = document.querySelector('.hamburger')
 const drawer = document.querySelector('.drawer')
 const backdrop = document.querySelector('.drawer-backdrop')
@@ -80,6 +83,8 @@ const setOpen = (open) => {
 const isOpen = () => button.getAttribute('aria-expanded') === 'true'
 button.addEventListener('click', () => setOpen(!isOpen()))
 backdrop.addEventListener('click', () => setOpen(false))
+// 링크·백드롭을 두 번 누른 사람의 두 번째 누름이 뒤 화면의 버튼을 누르지 않게
+createPressGuard({ targets: [drawer, backdrop], isOpen })
 window.addEventListener('keydown', (e) => e.key === 'Escape' && isOpen() && !e.defaultPrevented && setOpen(false))
 // 햄버거 버튼이 사라지는 폭에서 열린 채 남지 않게
 window.matchMedia('(min-width: 768px)').addEventListener('change', (e) => e.matches && isOpen() && setOpen(false))
@@ -95,7 +100,9 @@ Tab을 드로어 안에 가두기와 뒤로 가기로 닫기는 React 래퍼가 
 |---|---|---|
 | 닫혀 있다 | 드로어는 DOM에 남지만 `visibility: hidden`이라 안의 링크가 Tab 순서와 스크린 리더에서 빠진다. 닫힘 이동이 끝난 뒤(`--drawer-duration`)에 감춰진다 | `assets` |
 | 열리고 닫힌다 | 열리면 포커스가 드로어 자신(`tabindex="-1"`)으로 가고 Tab은 드로어 안에서만 돈다. 첫 링크에 주지 않는 것은 열자마자 누른 Enter가 그 링크를 실행하지 않게 하려는 것이다. 닫히면 열었던 버튼으로 돌아간다 | `assets`(React) |
-| 드로어를 닫는 버튼을 빠르게 두 번 누른다 | 두 번째 누름이 같은 버튼을 한 번 더 실행할 수 있다. 동작 줄이기에서는 드로어가 제자리에서 옅어지는 150ms 동안 어디서나, 보통 모션에서는 드로어가 나온 쪽 가장자리 근처에서 0.1초쯤 그렇다. 한 번만 돌아야 하는 동작은 첫 누름에서 잠근다 | 알려진 한계 / 잠그기는 프로젝트 |
+| 드로어 안 링크나 백드롭을 두 번 누른다 | 첫 누름에 닫히고, 같은 자리(24px 안)의 다음 누름은 0.5초 동안 삼킨다. 링크가 두 번 실행되지도, 드로어가 비켜난 자리의 버튼이 눌리지도 않는다. 제자리에서 옅어지는 동작 줄이기에서도 같다 | `assets` — `createPressGuard` |
+| 닫히는 동안 다른 자리를 누른다 | 드로어는 닫히기 시작하면 아직 보여도 누름을 받지 않는다(`pointer-events: none`). 사라지는 드로어의 다른 링크가 실행되지 않고, 그 자리의 뒤 화면이 바로 눌린다 | `assets` |
+| 드로어 안 검색칸의 Enter로 닫는다, 햄버거 버튼을 더블클릭한다 | Enter는 `keydown`에서 `preventDefault()`를 부르고 닫는다. 부르지 않으면 포커스를 돌려받은 햄버거 버튼을 같은 Enter가 눌러 다시 열린다. 더블클릭의 두 번째는 방금 열린 드로어나 백드롭에 떨어져 그 자리의 링크가 눌리거나 바로 닫힌다 | 프로젝트, 더블클릭은 알려진 한계 |
 | 드로어 안에 검색창·펼침 메뉴가 있다 | 안쪽 요소가 이미 쓴 Esc(`defaultPrevented`)로는 드로어를 닫지 않는다. 다음 Esc에 닫는다 | `assets`(React) |
 | 열린 채 화면이 넓어진다(창 넓히기·태블릿 회전) | 햄버거 버튼이 사라지는 폭에서는 드로어가 닫을 버튼 없이 남고 뒤 화면은 잠긴 채다. `closeAboveWidth`에 그 중단점을 적으면 그 폭이 되는 순간 닫는다 | `assets`(React) — `closeAboveWidth` |
 | 뒤로 가기를 누른다 | `closeOnBack`이면 드로어만 닫히고 페이지는 그대로다. 버튼·Esc·백드롭으로 닫으면 쌓아 둔 history 항목을 걷는다 | `assets` — `createBackDismiss` |

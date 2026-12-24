@@ -1,4 +1,5 @@
 import { animateSpring, type SpringHandle } from './animateSpring'
+import { createPressGuard } from './createPressGuard'
 import type { SpringConfig } from './spring'
 import { dismissProgress, dismissScale, frameFromRect, interpolateFrame, isEdgeStart, shouldDismiss, type Frame } from './dismissCore'
 
@@ -18,6 +19,9 @@ type CreateSwipeDismissOptions = {
   image: HTMLElement
   /** 닫을 때 돌아갈 썸네일 — 없으면 끌던 방향으로 빠져나간다 */
   returnTo?: () => HTMLElement | null
+  /** 닫기가 정해진 순간 — 뒤 화면은 이때부터 눌린다. 포커스는 여기서 돌려보낸다 */
+  onDismissStart?: () => void
+  /** 복귀 애니메이션이 끝난 뒤 — 뷰어를 지운다 */
   onDismiss: () => void
   thresholdPx?: number
   velocityThreshold?: number
@@ -33,6 +37,7 @@ export const createSwipeDismiss = ({
   viewer,
   image,
   returnTo,
+  onDismissStart,
   onDismiss,
   thresholdPx,
   velocityThreshold,
@@ -73,14 +78,14 @@ export const createSwipeDismiss = ({
     return frameFromRect({ rect: target.getBoundingClientRect(), image: imageRect })
   }
 
-  /** from→to 프레임을 스프링 t(0→1)로 보간. progress는 progressFrom→progressTo */
+  /** from→to 프레임을 스프링 t(0→1)로 보간. progress는 progressFrom→progressTo. to가 함수면 프레임마다 다시 묻는다(움직이는 목표) */
   const animateTo = ({
     to,
     progressTo,
     velocity = 0,
     onComplete,
   }: {
-    to: Frame
+    to: Frame | (() => Frame)
     progressTo: number
     velocity?: number
     onComplete?: () => void
@@ -94,7 +99,7 @@ export const createSwipeDismiss = ({
       velocity,
       config: { restDelta: 0.001, restVelocity: 0.01, ...spring },
       onUpdate: (t) =>
-        write({ next: interpolateFrame({ from, to, t }), progress: progressFrom + (progressTo - progressFrom) * t }),
+        write({ next: interpolateFrame({ from, to: typeof to === 'function' ? to() : to, t }), progress: progressFrom + (progressTo - progressFrom) * t }),
       onComplete: () => {
         handle = null
         onComplete?.()
@@ -105,10 +110,21 @@ export const createSwipeDismiss = ({
   const dismiss = () => {
     if (closed) return
     closed = true
+    // 돌아가는 움직임이 끝날 때까지 뷰어가 화면을 덮고 있다 — 그동안 누른 것이 사라지지 않게 뒤 화면으로 넘긴다
+    viewer.style.pointerEvents = 'none'
     const target = thumbnailFrame() ?? { x: frame.x, y: frame.y + Math.sign(frame.y || 1) * window.innerHeight, scale: 0.5 }
+    // 누름과 함께 스크롤도 뒤 화면에 닿는다 — 썸네일이 움직인 만큼 목표를 옮겨 빈자리로 돌아가지 않게 한다
+    const thumbnail = returnTo?.()
+    const startRect = thumbnail?.getBoundingClientRect()
+    const followThumbnail = (): Frame => {
+      if (!thumbnail?.isConnected || !startRect) return target
+      const { left, top } = thumbnail.getBoundingClientRect()
+      return { ...target, x: target.x + left - startRect.left, y: target.y + top - startRect.top }
+    }
     // 세로 속도를 t 속도로 환산 — 남은 거리 대비 초당 몇 배 진행하는가
     const remaining = Math.max(1, Math.abs(target.y - frame.y))
-    animateTo({ to: target, progressTo: 1, velocity: Math.abs(velocityY) / remaining, onComplete: onDismiss })
+    animateTo({ to: followThumbnail, progressTo: 1, velocity: Math.abs(velocityY) / remaining, onComplete: onDismiss })
+    onDismissStart?.()
   }
 
   const cancel = () => {
@@ -168,6 +184,7 @@ export const createSwipeDismiss = ({
     cancel()
   }
 
+  const stopPressGuard = createPressGuard({ targets: [viewer], isOpen: () => !closed })
   viewer.addEventListener('pointerdown', onPointerDown)
   viewer.addEventListener('pointermove', onPointerMove)
   viewer.addEventListener('pointerup', onPointerUp)
@@ -188,6 +205,7 @@ export const createSwipeDismiss = ({
     },
     destroy: () => {
       handle?.stop()
+      stopPressGuard()
       viewer.removeEventListener('pointerdown', onPointerDown)
       viewer.removeEventListener('pointermove', onPointerMove)
       viewer.removeEventListener('pointerup', onPointerUp)
