@@ -299,7 +299,7 @@ node scripts/benchmark/run.mjs --out ../suta-bench --repeats 2 --concurrency 4  
 node scripts/benchmark/measure.mjs --out ../suta-bench                          # measure
 node scripts/benchmark/judge.mjs --out ../suta-bench                            # blind judgment (optional)
 node scripts/benchmark/judge.mjs --out ../suta-bench --mode rubric              # per-criterion judgment (optional) → judgments-rubric.json
-node scripts/benchmark/report.mjs --out ../suta-bench                           # aggregate → evals/benchmark/results.json (--name changes the file name)
+node scripts/benchmark/report.mjs --out ../suta-bench                           # aggregate → evals/benchmark/results.json (--name changes the file name, --about the description)
 node scripts/benchmark/archive.mjs --out ../suta-bench --name <name>             # keep the output → evals/benchmark/artifacts/<name>.json.gz
 node scripts/benchmark/fidelity.mjs --out ../suta-bench                          # request fidelity (fidelity prompt set only, optional) → fidelity-summary.json
 node scripts/benchmark/interact.mjs --out ../suta-bench                          # interaction checks (interaction prompt set only, optional) → interactions.json, before report.mjs
@@ -309,7 +309,7 @@ node scripts/benchmark/interact.mjs --out ../suta-bench                         
 
 `interact.mjs` operates the generated pages in a real browser and judges 20 checks. The checks and requests are in `evals/benchmark/interaction-prompts.json`. They cover whether focus moves into a dialog and returns, whether it reopens right after closing, whether repeated taps are handled once, whether a drag that pauses before release stays put, whether a 60-character name without spaces overflows, and so on.
 
-The judging code is the same for every page. Only the selectors and the way to open each part differ, and those are in `evals/benchmark/interaction-adapters.mjs`. Generated pages have a different structure on every run, so new runs need their adapters written first. Keep the new adapters in another file and point to it with `--adapters <file>` (for example `evals/benchmark/interaction-adapters-v0360.mjs`). Use `--only cart-edit` (a request), `--only suta/cart-edit-1` (a run) or `--checks esc,undo` (checks) to run a part. It stops without measuring if any run's output is missing. Results are kept, broken, not applicable or tool error, and `report.mjs` refuses to aggregate while any tool error remains.
+The judging code is the same for every page. Only the selectors and the way to open each part differ, and those are in `evals/benchmark/interaction-adapters.mjs`. Generated pages have a different structure on every run, so new runs need their adapters written first. Keep the new adapters in another file and point to it with `--adapters <file>` (for example `evals/benchmark/interaction-adapters-v0360.mjs` or `interaction-adapters-v0360-modal.mjs`). Use `--only cart-edit` (a request), `--only suta/cart-edit-1` (a run) or `--checks esc,undo` (checks) to run a part. It stops without measuring if any run's output is missing. Results are kept, broken, not applicable or tool error, and `report.mjs` refuses to aggregate while any tool error remains.
 
 ### Provided files and earlier versions (since 2026-11)
 

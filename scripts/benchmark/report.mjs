@@ -16,11 +16,12 @@ const option = (name, fallback) => {
 }
 const outDir = option('out')
 if (!outDir) {
-  console.error('사용: node scripts/benchmark/report.mjs --out <폴더> [--date YYYY-MM-DD]')
+  console.error('사용: node scripts/benchmark/report.mjs --out <폴더> [--date YYYY-MM-DD] [--prompts <요청문 JSON>] [--about <이 측정의 설명>]')
   process.exit(1)
 }
 const rows = JSON.parse(readFileSync(join(resolve(outDir), 'metrics.json'), 'utf8')).filter((r) => r.measured)
-const conditions = ['baseline', 'suta']
+// 돌리지 않은 조건은 뺀다 — 빈 목록의 평균 0이 잰 값처럼 실린다
+const conditions = ['baseline', 'suta'].filter((condition) => rows.some((r) => r.condition === condition))
 
 const mean = (values) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0)
 const median = (values) => {
@@ -144,18 +145,19 @@ const interactionsOf = () => {
 const interactions = interactionsOf()
 
 const cell = (metric, value) => (metric.kind === 'share' ? `${value.count}/${value.of}` : String(value))
+const column = (condition, group, metric) => (summary[condition] ? cell(metric, summary[condition][group][metric.key]) : '–')
 for (const [lang, head] of [['ko', '| 지표 (낮을수록 좋다) | 일반 Claude Code | suta 설치 |'], ['en', '| Metric (lower is better) | Plain Claude Code | With suta |']]) {
   const table = [head, '|---|---|---|']
   for (const metric of METRICS) {
     const label = lang === 'ko' ? metric.label : metric.en
-    table.push(`| ${label}${metric.self ? ' ※' : ''}${metric.descriptive ? ' †' : ''} | ${cell(metric, summary.baseline.metrics[metric.key])} | ${cell(metric, summary.suta.metrics[metric.key])} |`)
+    table.push(`| ${label}${metric.self ? ' ※' : ''}${metric.descriptive ? ' †' : ''} | ${column('baseline', 'metrics', metric)} | ${column('suta', 'metrics', metric)} |`)
   }
   console.log(table.join('\n') + '\n')
 }
 if (hasTone) {
   for (const [lang, head] of [['ko', '| 톤 지표 | 레퍼런스 웹사이트 | 일반 Claude Code | suta 설치 |'], ['en', '| Tone metric | Reference websites | Plain Claude Code | With suta |']]) {
     const table = [head, '|---|---|---|---|']
-    for (const metric of TONE) table.push(`| ${lang === 'ko' ? metric.label : metric.en} | ${metric.ref} | ${cell(metric, summary.baseline.tone[metric.key])} | ${cell(metric, summary.suta.tone[metric.key])} |`)
+    for (const metric of TONE) table.push(`| ${lang === 'ko' ? metric.label : metric.en} | ${metric.ref} | ${column('baseline', 'tone', metric)} | ${column('suta', 'tone', metric)} |`)
     console.log(table.join('\n') + '\n')
   }
 }
@@ -193,7 +195,7 @@ console.log('\n요청별', JSON.stringify(perPrompt))
 
 const results = {
   date: option('date', new Date().toISOString().slice(0, 10)),
-  about: '같은 요청문을 일반 Claude Code와 suta 플러그인을 설치한 Claude Code에 주고, 만든 index.html을 브라우저로 열어 잰 결과. 모델·설정·도구 권한은 두 조건이 같다. 방법은 docs/benchmark.md',
+  about: option('about') ?? '같은 요청문을 일반 Claude Code와 suta 플러그인을 설치한 Claude Code에 주고, 만든 index.html을 브라우저로 열어 잰 결과. 모델·설정·도구 권한은 두 조건이 같다. 방법은 docs/benchmark.md',
   prompts: JSON.parse(readFileSync(resolve(root, option('prompts', 'evals/benchmark/prompts.json')), 'utf8')).prompts.map((p) => p.id),
   metrics: METRICS.map(({ key, label, en, kind, self, descriptive }) => ({ key, label, en, kind, ...(self ? { self: true } : {}), ...(descriptive ? { descriptive: true } : {}) })),
   ...(hasTone ? { tone: TONE.map(({ key, label, en, ref, kind }) => ({ key, label, en, ref, kind: kind ?? 'median' })) } : {}),

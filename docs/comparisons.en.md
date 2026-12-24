@@ -6,23 +6,60 @@
 
 We gave Claude Code the requests below. One side had nothing installed. The other side had only suta installed. Model and settings were the same.
 
-### After reworking color, type and layout: suta up to 0.35 vs suta 0.36.0 (Claude Opus 5.6, December 2026)
+### Three screens rebuilt after the modal fix: no suta vs suta 0.36.0 (Claude Opus 5.6, December 2026)
+
+In the measurement right below, screens built with a development build of suta 0.36.0 passed only 61 of 67 interaction checks. We fixed the modal pattern, finished 0.36.0 and ran the three interaction-heavy requests again: cart, my bookings and team members. The requests and the checks are the same as in the [earlier measurement](#three-interaction-heavy-screens-no-suta-vs-suta-0350-claude-opus-56-december-2026). Only the suta side was run, once per request. The screens without suta are the ones built back then.
+
+![Results for the same three requests. Top: no suta (AS-IS). Bottom: suta 0.36.0 (TO-BE)](assets/modal-remeasure-as-is-to-be.jpg)
+
+From left: cart, my bookings (390px), team members (1280px).
+
+| Interaction checks passed | No suta | suta 0.35.0 | 0.36.0 development build | suta 0.36.0 |
+|---|---|---|---|---|
+| Cart | 17/19 | 19/19 | 19/19 | 18/19 |
+| My bookings | 23/25 | 25/25 | 23/25 | 23/25 |
+| Team members | 23/23 | 23/23 | 19/23 | 23/23 |
+| **Total** | **63/67** | **67/67** | **61/67** | **64/67** |
+
+| Three screens | No suta | suta 0.36.0 |
+|---|---|---|
+| Accessibility violations (axe) | 0 | 0 |
+| Pages that scroll sideways at 320px | 0/3 | 0/3 |
+| Card-like boxes (per page) † | 2.67 | 1.67 |
+| Distinct font sizes (per page) | 5.67 | 6 |
+| suta audit warnings (per page) ※ | 5.33 | 1.33 |
+| Generation time (median) | 248 s | 264 s |
+| Generation cost (total) | $3.43 | $4.72 |
+
+† More or fewer is not better or worse by itself. ※ suta's own rules, for reference only. The page metrics without suta were measured again with the same tools as this run.
+
+- **The modal fix worked.** All four failures on the team members page are gone: two dialogs that did not reopen right after closing, and two that let the page behind scroll. This run read the modal pattern's document and copied the fixed approach.
+- **Three checks still failed.** In my bookings, the reschedule sheet and the cancel confirmation do not reopen when pressed within 0.2 seconds of closing. In the cart, a 60-character name without spaces pushes the close button of the options sheet off screen. The screens without suta failed the same checks in the same places.
+- **We cannot say suta is better at interactions.** The score is 64 to 63, and the only difference is reopening the cart's options sheet. The 67/67 for 0.35.0 was also a single run. Three versions, one run each, gave 67, 61 and 64. This cannot tell a version effect from run-to-run variation.
+- **Each miss has its own cause.** The my bookings run wrote its own backdrop and left it catching presses for the 0.3 seconds it takes to fade. The bottom sheet pattern has a line that prevents this, but nothing explained why it was there, and the model did not copy it. The cart left its title cell unable to shrink. The checklist that covers both (`references/stress-check.md`) was read by all three 0.35.0 runs and by none of these three. Reading it is not enough by itself: the development build's my bookings run read it and still failed the same two checks.
+- **So we changed the entry document, and have not measured since.** It now tells the model to read that checklist and try it on any screen with dialogs, sheets, swipes or submits, and it states both rules where they are always read. No newly generated screen confirms the effect yet.
+
+Limits: each request was run once. The first three runs were cut off by a usage limit and are not in the tables (total spend including them was $7.12). The interrupted cart run did leave a page behind, and it passed 19 of 19 when we checked it for reference. The 18/19 in the table is the same version and the same request. The cart and my bookings runs went in parallel, and their screenshot folders briefly overlapped. The runs without suta used Claude Code 2.1.357 and these used 2.1.358. The people who make suta chose the checks. Measured in Chromium only.
+
+Totals are in `evals/benchmark/interaction-v0360-results.json`, the generated output is in `evals/benchmark/artifacts/interaction-v0360.json.gz`, and the per-page selectors are in `evals/benchmark/interaction-adapters-v0360-modal.mjs`. You can try the six screens in the image above on the front page of the [demo site](https://guksu.github.io/suta/?lang=en). [Work log](worklog/2026-12-24-modal-remeasure.md) (in Korean)
+
+### After reworking color, type and layout: suta up to 0.35 vs a suta 0.36.0 development build (Claude Opus 5.6, December 2026)
 
 In the two measurements below, the screens suta produced looked different from real apps when placed side by side: beige backgrounds with green buttons, too much bold text, and figures pushed to opposite edges. We measured 46 real app screens and 24 admin tools, [wrote down the differences](research/2026-12-24-real-app-gap.md) (in Korean), changed the tokens, components and conventions, and ran the same six requests again.
 
 The requests are word for word the same as in the two sections below. This time only the suta side was run, once per request. AS-IS shows the suta screens from the earlier measurements: 0.35.0 for the cart, my bookings and team members, and a development build after 0.32.0 (commit 9a35aa4) for the order home, budget and dashboard. The model was the same in all three measurements.
 
-![Five of the requests at 390px. Top: earlier suta (AS-IS). Bottom: suta 0.36.0 (TO-BE)](assets/real-app-as-is-to-be.jpg)
+![Five of the requests at 390px. Top: earlier suta (AS-IS). Bottom: a suta 0.36.0 development build (TO-BE)](assets/real-app-as-is-to-be.jpg)
 
 From left: cart, my bookings, budget, order home, seller dashboard.
 
-![Two of the requests at 1280px. Top: earlier suta (AS-IS). Bottom: suta 0.36.0 (TO-BE)](assets/real-app-web-as-is-to-be.jpg)
+![Two of the requests at 1280px. Top: earlier suta (AS-IS). Bottom: a suta 0.36.0 development build (TO-BE)](assets/real-app-web-as-is-to-be.jpg)
 
 Left: team members. Right: seller dashboard.
 
 Share of text set in bold (600 or heavier), counted over the characters visible on the page:
 
-| Screen | No suta | suta up to 0.35 | suta 0.36.0 |
+| Screen | No suta | suta up to 0.35 | suta 0.36.0 development build |
 |---|---|---|---|
 | Cart (390px) | 67% | 69% | 38% |
 | My bookings (390px) | 76% | 69% | 27% |
@@ -31,7 +68,7 @@ Share of text set in bold (600 or heavier), counted over the characters visible 
 | Team members (1280px) | 11% | 18% | 3% |
 | Seller dashboard (1280px) | 49% | 51% | 13% |
 
-| Six screens | No suta | suta up to 0.35 | suta 0.36.0 |
+| Six screens | No suta | suta up to 0.35 | suta 0.36.0 development build |
 |---|---|---|---|
 | **Interaction checks passed (cart, my bookings, team members)** | 63/67 | 67/67 | **61/67** |
 | Accessibility violations (axe, per page) | 0 | 0 | 0 |
@@ -49,7 +86,7 @@ Share of text set in bold (600 or heavier), counted over the characters visible 
 - **The look changed as intended.** Beige backgrounds and weights of 700 or more are gone from all six screens. Sections separated by gray bands, a delete button that is always visible, date blocks, a bar with one color per category and a dashboard with a side menu all appeared in the screens the model built.
 - **Interaction checks got worse.** They went from 67 of 67 to 61, which is also below the side without suta (63). Four failures are dialogs that do not reopen when pressed 0.1 seconds after closing. Two are dialogs on the team members page that let the page behind scroll when the wheel turns. The cart passed all 19 of its checks.
 - **The cause is closing a dialog only after its exit motion ends.** The browser blocks the page behind until the dialog is closed, so presses during that time are lost. suta's modal pattern worked this way, and the team members run read its document and copied it. The pattern did not stop the wheel either. The my bookings run did not read the pattern document and wrote the same approach on its own. The earlier cart and my bookings screens built without suta used it too, which is where three of their four failures came from. The three earlier suta screens were built another way and did not hit it.
-- **We fixed the modal pattern but have not measured again.** A page made from the example in its document passes all nine checks we ran (eight on the dialog, one on the page). The example before the fix fails two. No generated screen has used the fixed pattern yet.
+- **We fixed the modal pattern.** A page made from the example in its document passes all nine checks we ran (eight on the dialog, one on the page). The example before the fix fails two. The screens in this table come from the 0.36.0 development build before the fix. The section above has the screens rebuilt after it (64/67).
 - **The number of font sizes went up**, from 6.17 to 7.17 per page.
 
 Limits: each request was run once. There was no blind judgment, so "looks better" is our own reading of the captures. The problems were found in these same six screens, so the gain may not carry over to other requests. Measured in Chromium only.
@@ -58,7 +95,7 @@ Totals are in `evals/benchmark/real-app-results.json` and `real-app-before-resul
 
 ### Three interaction-heavy screens: no suta vs suta 0.35.0 (Claude Opus 5.6, December 2026)
 
-The "Three product screens" set below only measured the first screen as it loads and basic keyboard movement. This time the screens have bottom sheets, confirmation dialogs, menus, swipe to delete, undo notices and slow server responses, and we operated them in a real browser. You can try all six screens yourself in ["One request, two results"](https://guksu.github.io/suta/?lang=en) on the demo site.
+The "Three product screens" set below only measured the first screen as it loads and basic keyboard movement. This time the screens have bottom sheets, confirmation dialogs, menus, swipe to delete, undo notices and slow server responses, and we operated them in a real browser. You can try the three screens without suta in ["One request, two results"](https://guksu.github.io/suta/?lang=en) on the demo site. The suta side there now shows the screens rebuilt with 0.36.0. The 0.35.0 screens from this section are kept only in the archived output.
 
 - `cart-edit`: the cart of a side-dish shop's pickup app, mobile. Changing quantities, swiping a row to delete, undo, an options sheet, and an order that takes 1.5 seconds.
 - `team-members`: the team management table of an internal work tool, desktop and mobile. A "more" menu per row, a removal confirmation and an invite dialog.

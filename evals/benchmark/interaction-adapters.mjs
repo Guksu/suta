@@ -1,7 +1,7 @@
 /**
  * 조작 벤치마크 어댑터 — 화면마다 다른 DOM에서 "무엇을 눌러 여는가"만 적는다. 판정은 모두 scripts/benchmark/interact.mjs에 있다.
  * 대상 화면은 evals/benchmark/artifacts/interaction-v0350.json.gz의 첫 실행이다. 다른 실행에는 맞지 않는다 — 같은 요청의 새 실행은
- * 아래 cart·team·bookings를 가져다 새 파일로 적고 interact.mjs에 --adapters로 준다(예: interaction-adapters-v0360.mjs).
+ * 아래 cart·team·bookings를 가져다 새 파일로 적고 interact.mjs에 --adapters로 준다(예: interaction-adapters-v0360.mjs, interaction-adapters-v0360-modal.mjs).
  *
  * overlays  창. sel 창 본체, opener 여는 버튼, sheet 끌어내려 닫는 시트인가, prepare 여는 버튼까지 가는 길,
  *           returnTo 메뉴에서 연 창이 돌아갈 더보기 버튼, nameless 팀원 이름이 나오지 않는 창(긴 이름 점검에 해당 없음), reopen 닫은 뒤 다시 열 때 차례로 누를 것(없으면 opener 하나)
@@ -78,11 +78,12 @@ export const team = ({ longName, inviteOpen, send, more, remove, confirm, confir
   }
 }
 
-export const bookings = ({ longName, sheet, confirm, cancelOk, changed, save = '#save', act = 'act' }) => {
+/** change는 시간 변경 버튼의 data 값, slot은 고를 수 있는 다른 시간 — 시간 칸이 라디오인 화면도 버튼인 화면도 있다 */
+export const bookings = ({ longName, sheet, confirm, cancelOk, changed, save = '#save', act = 'act', change = 'change', slot = 'input[name="time"]:not(:disabled):not(:checked)' }) => {
   const pickTime = async (page) => {
-    await page.locator(`[data-${act}="change"]`).first().click()
+    await page.locator(`[data-${act}="${change}"]`).first().click()
     await page.waitForTimeout(600)
-    await press(page.locator('input[name="time"]:not(:disabled):not(:checked)').first())
+    await press(page.locator(slot).first())
   }
   const askCancel = async (page) => {
     await page.locator(`[data-${act}="cancel"]`).first().click()
@@ -92,7 +93,7 @@ export const bookings = ({ longName, sheet, confirm, cancelOk, changed, save = '
     mobile: true,
     longName,
     overlays: [
-      { name: '시간 변경 시트', sel: sheet, sheet: true, opener: (page) => page.locator(`[data-${act}="change"]`).first() },
+      { name: '시간 변경 시트', sel: sheet, sheet: true, opener: (page) => page.locator(`[data-${act}="${change}"]`).first() },
       { name: '예약 취소 확인 창', sel: confirm, opener: (page) => page.locator(`[data-${act}="cancel"]`).first() },
     ],
     submits: [

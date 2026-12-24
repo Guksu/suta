@@ -177,17 +177,21 @@ export const CompareRuns = ({ lang }: { lang: Lang }) => {
         </div>
         <div className="compare-about">
           {facts.baseline.checks && <p>{t.checksNote}</p>}
-          {text.missed && (
-            <div>
-              <p>{t.missedLabel}</p>
-              <ul>
-                {text.missed.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <p>{t.limits(t.versions[item.archive])}</p>
+          {CONDITIONS.map((condition) => {
+            const missed = text.missed?.[condition]
+            return missed ? (
+              <div key={condition}>
+                <p>{t.missedLabel[condition]}</p>
+                <ul>
+                  {missed.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null
+          })}
+          <p>{t.limits(t.versions[item.archives.suta])}</p>
+          {t.remade[item.archives.suta] && <p>{t.remade[item.archives.suta]}</p>}
           <p>
             <a href={t.sourceHref} target="_blank" rel="noreferrer">
               {t.sourceLink}

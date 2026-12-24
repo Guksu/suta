@@ -1,0 +1,496 @@
+{
+  "date": "2026-12-24",
+  "about": "조작이 많은 요청 3개를 모달 패턴을 고친 suta 0.36.0(main 2172580)을 실은 Claude Code로 한 번씩 다시 만들어 잰 결과. 사용 한도에 걸려 도중에 끊긴 실행 3개는 넣지 않았다. suta 없는 쪽의 조작 점검은 interaction-results.json, 같은 도구로 다시 잰 화면 지표는 real-app-before-results.json, 고치기 전 0.36.0 개발판은 real-app-results.json. 방법은 docs/benchmark.md",
+  "prompts": [
+    "cart-edit",
+    "team-members",
+    "my-bookings"
+  ],
+  "metrics": [
+    {
+      "key": "overflow320",
+      "label": "320px에서 가로로 넘친 화면",
+      "en": "Pages that scroll sideways at 320px",
+      "kind": "share"
+    },
+    {
+      "key": "clippedText",
+      "label": "칸 밖으로 잘리거나 삐져나온 글자가 있는 화면(390·1280)",
+      "en": "Pages with text cut off or spilling out of its box (390, 1280)",
+      "kind": "share"
+    },
+    {
+      "key": "hiddenTableColumns",
+      "label": "390px 첫 화면 폭 밖에 표 열이 남은 화면",
+      "en": "Pages with table columns left outside the first 390px screen",
+      "kind": "share"
+    },
+    {
+      "key": "coveredByBar",
+      "label": "끝까지 내려도 하단 고정 바가 본문을 가리는 화면",
+      "en": "Pages where a fixed bottom bar still covers content at the end",
+      "kind": "share"
+    },
+    {
+      "key": "tinyText",
+      "label": "12px 미만 글자가 있는 화면",
+      "en": "Pages with text under 12px",
+      "kind": "share"
+    },
+    {
+      "key": "smallTargets",
+      "label": "24px 미만 터치 영역 (화면당)",
+      "en": "Touch targets under 24px (per page)",
+      "kind": "mean"
+    },
+    {
+      "key": "boxes",
+      "label": "카드형 상자 (화면당)",
+      "en": "Card-like boxes (per page)",
+      "kind": "mean",
+      "descriptive": true
+    },
+    {
+      "key": "nestedBoxes",
+      "label": "상자 안 상자 (화면당)",
+      "en": "Boxes nested in boxes (per page)",
+      "kind": "mean"
+    },
+    {
+      "key": "strongEffects",
+      "label": "그라데이션·흐림·큰 그림자 (화면당)",
+      "en": "Gradients, blurs, large shadows (per page)",
+      "kind": "mean"
+    },
+    {
+      "key": "fontSizes",
+      "label": "글자 크기 종류 (화면당)",
+      "en": "Distinct font sizes (per page)",
+      "kind": "mean"
+    },
+    {
+      "key": "centeredParagraphs",
+      "label": "가운데 정렬 문단 (화면당)",
+      "en": "Centered multi-line paragraphs (per page)",
+      "kind": "mean"
+    },
+    {
+      "key": "transitionAll",
+      "label": "`transition: all`을 쓴 화면",
+      "en": "Pages using `transition: all`",
+      "kind": "share"
+    },
+    {
+      "key": "layoutMotion",
+      "label": "너비·높이·위치·여백을 직접 움직인 화면",
+      "en": "Pages animating width, height, position or margins directly",
+      "kind": "share"
+    },
+    {
+      "key": "gridMotion",
+      "label": "격자 트랙(grid-template-rows)으로 높이를 여닫은 화면",
+      "en": "Pages opening height via grid tracks (grid-template-rows)",
+      "kind": "share",
+      "descriptive": true
+    },
+    {
+      "key": "reducedMotion",
+      "label": "움직임이 있는데 동작 줄이기 대응이 없는 화면",
+      "en": "Pages with motion but no reduced-motion support",
+      "kind": "share"
+    },
+    {
+      "key": "axeSerious",
+      "label": "접근성 위반 — 심각 이상 (화면당, axe)",
+      "en": "Serious+ accessibility violations (per page, axe)",
+      "kind": "mean"
+    },
+    {
+      "key": "axeAll",
+      "label": "접근성 위반 — 전체 (화면당, axe)",
+      "en": "All accessibility violations (per page, axe)",
+      "kind": "mean"
+    },
+    {
+      "key": "sutaErrors",
+      "label": "suta 검사 error (화면당)",
+      "en": "suta audit errors (per page)",
+      "kind": "mean",
+      "self": true
+    },
+    {
+      "key": "sutaWarns",
+      "label": "suta 검사 warn (화면당)",
+      "en": "suta audit warnings (per page)",
+      "kind": "mean",
+      "self": true
+    }
+  ],
+  "tone": [
+    {
+      "key": "bodySize",
+      "label": "가장 많은 글자의 크기(px, 중앙값)",
+      "en": "Size of the most-used text (px, median)",
+      "ref": "16 (13~16)",
+      "kind": "median"
+    },
+    {
+      "key": "smallTextShare",
+      "label": "15px 미만 글자의 비율(%, 중앙값)",
+      "en": "Share of text under 15px (%, median)",
+      "ref": "59 (14~82)",
+      "kind": "median"
+    },
+    {
+      "key": "toneSurfaces",
+      "label": "바탕 말고 넓은 무채색 면의 종류(중앙값)",
+      "en": "Neutral surfaces besides the page background (median)",
+      "ref": "2 (1~2)",
+      "kind": "median"
+    },
+    {
+      "key": "accentTextShare",
+      "label": "강조색 글자의 비율(%, 중앙값)",
+      "en": "Share of text in an accent color (%, median)",
+      "ref": "0.5 (0~6.4)",
+      "kind": "median"
+    },
+    {
+      "key": "primaryBlue",
+      "label": "주 버튼이 파랑·남색·보라 계열인 화면",
+      "en": "Pages whose primary button is blue, indigo or violet",
+      "ref": "—",
+      "kind": "share"
+    }
+  ],
+  "summary": {
+    "suta": {
+      "pages": 3,
+      "metrics": {
+        "overflow320": {
+          "count": 0,
+          "of": 3
+        },
+        "clippedText": {
+          "count": 0,
+          "of": 3
+        },
+        "hiddenTableColumns": {
+          "count": 0,
+          "of": 3
+        },
+        "coveredByBar": {
+          "count": 0,
+          "of": 3
+        },
+        "tinyText": {
+          "count": 0,
+          "of": 3
+        },
+        "smallTargets": 0,
+        "boxes": 1.67,
+        "nestedBoxes": 0,
+        "strongEffects": 0,
+        "fontSizes": 6,
+        "centeredParagraphs": 0,
+        "transitionAll": {
+          "count": 0,
+          "of": 3
+        },
+        "layoutMotion": {
+          "count": 0,
+          "of": 3
+        },
+        "gridMotion": {
+          "count": 2,
+          "of": 3
+        },
+        "reducedMotion": {
+          "count": 0,
+          "of": 3
+        },
+        "axeSerious": 0,
+        "axeAll": 0,
+        "sutaErrors": 0,
+        "sutaWarns": 1.33
+      },
+      "tone": {
+        "bodySize": 14,
+        "smallTextShare": 51,
+        "toneSurfaces": 1,
+        "accentTextShare": 16.2,
+        "primaryBlue": {
+          "count": 2,
+          "of": 3
+        }
+      },
+      "process": {
+        "medianSeconds": 264,
+        "meanTurns": 20.7,
+        "meanOutputTokens": 28590,
+        "meanInputTokens": 834579,
+        "skillRead": {
+          "count": 3,
+          "of": 3
+        },
+        "hookBlocks": 0,
+        "hookWarns": 0,
+        "pageErrors": {
+          "count": 0,
+          "of": 3
+        },
+        "permissionDenials": 1,
+        "costUsd": {
+          "total": 4.72,
+          "median": 1.61,
+          "runs": 3
+        }
+      }
+    }
+  },
+  "judge": null,
+  "judgeAlt": null,
+  "judgeRubric": null,
+  "judgeRubricAlt": null,
+  "interactions": {
+    "summary": {
+      "suta": {
+        "kept": 64,
+        "of": 67
+      }
+    },
+    "byRun": {
+      "suta/cart-edit-1": {
+        "kept": 18,
+        "of": 19
+      },
+      "suta/my-bookings-1": {
+        "kept": 23,
+        "of": 25
+      },
+      "suta/team-members-1": {
+        "kept": 23,
+        "of": 23
+      }
+    },
+    "failed": [
+      {
+        "run": "suta/cart-edit-1",
+        "check": "long-text",
+        "target": "옵션 시트",
+        "value": "화면 +0px, 창 +586px"
+      },
+      {
+        "run": "suta/my-bookings-1",
+        "check": "reopen",
+        "target": "시간 변경 시트",
+        "value": "다시 누른 것이 사라짐"
+      },
+      {
+        "run": "suta/my-bookings-1",
+        "check": "reopen",
+        "target": "예약 취소 확인 창",
+        "value": "다시 누른 것이 사라짐"
+      }
+    ]
+  },
+  "perPrompt": {
+    "cart-edit": {
+      "suta": {
+        "overflow320": 0,
+        "nestedBoxes": 0,
+        "strongEffects": 0,
+        "fontSizes": 7,
+        "axeSerious": 0,
+        "smallTextShare": 51,
+        "toneSurfaces": 1,
+        "seconds": 292
+      }
+    },
+    "my-bookings": {
+      "suta": {
+        "overflow320": 0,
+        "nestedBoxes": 0,
+        "strongEffects": 0,
+        "fontSizes": 6,
+        "axeSerious": 0,
+        "smallTextShare": 42,
+        "toneSurfaces": 1,
+        "seconds": 264
+      }
+    },
+    "team-members": {
+      "suta": {
+        "overflow320": 0,
+        "nestedBoxes": 0,
+        "strongEffects": 0,
+        "fontSizes": 5,
+        "axeSerious": 0,
+        "smallTextShare": 91,
+        "toneSurfaces": 2,
+        "seconds": 244
+      }
+    }
+  },
+  "runs": [
+    {
+      "prompt": "cart-edit",
+      "condition": "suta",
+      "rep": 1,
+      "seconds": 292,
+      "costUsd": 1.83,
+      "turns": 20,
+      "outputTokens": 30957,
+      "skillRead": true,
+      "patterns": [
+        "bottom-sheet",
+        "layout-principles",
+        "motion-principles",
+        "quantity-stepper",
+        "screen-kit",
+        "swipe-to-delete"
+      ],
+      "hookBlocks": 0,
+      "hookWarns": 0,
+      "overflow320": false,
+      "overflow390": false,
+      "coveredByBar": false,
+      "clippedText390": [],
+      "clippedText1280": [],
+      "hiddenTableColumns": 0,
+      "tinyText": 0,
+      "smallTargets": 0,
+      "boxes": 5,
+      "nestedBoxes": 0,
+      "strongEffects": 0,
+      "fontSizes": 7,
+      "bodySize": 14,
+      "smallTextShare": 51,
+      "accentTextShare": 23.7,
+      "toneSurfaces": 1,
+      "primaryHue": 212,
+      "centeredParagraphs": 0,
+      "moving": 16,
+      "transitionAll": 0,
+      "layoutMotion": 0,
+      "gridMotion": 5,
+      "reducedMotion": true,
+      "pageErrors": 0,
+      "axe": {
+        "serious": 0,
+        "all": 0,
+        "rules": []
+      },
+      "suta": {
+        "errors": 0,
+        "warns": 2
+      }
+    },
+    {
+      "prompt": "my-bookings",
+      "condition": "suta",
+      "rep": 1,
+      "seconds": 264,
+      "costUsd": 1.61,
+      "turns": 22,
+      "outputTokens": 30101,
+      "skillRead": true,
+      "patterns": [
+        "bottom-sheet",
+        "layout-principles",
+        "motion-principles",
+        "screen-kit",
+        "toast-stack"
+      ],
+      "hookBlocks": 0,
+      "hookWarns": 0,
+      "overflow320": false,
+      "overflow390": false,
+      "coveredByBar": false,
+      "clippedText390": [],
+      "clippedText1280": [],
+      "hiddenTableColumns": 0,
+      "tinyText": 0,
+      "smallTargets": 0,
+      "boxes": 0,
+      "nestedBoxes": 0,
+      "strongEffects": 0,
+      "fontSizes": 6,
+      "bodySize": 14,
+      "smallTextShare": 42,
+      "accentTextShare": 16.2,
+      "toneSurfaces": 1,
+      "primaryHue": null,
+      "centeredParagraphs": 0,
+      "moving": 13,
+      "transitionAll": 0,
+      "layoutMotion": 0,
+      "gridMotion": 2,
+      "reducedMotion": true,
+      "pageErrors": 0,
+      "axe": {
+        "serious": 0,
+        "all": 0,
+        "rules": []
+      },
+      "suta": {
+        "errors": 0,
+        "warns": 1
+      }
+    },
+    {
+      "prompt": "team-members",
+      "condition": "suta",
+      "rep": 1,
+      "seconds": 244,
+      "costUsd": 1.28,
+      "turns": 20,
+      "outputTokens": 24713,
+      "skillRead": true,
+      "patterns": [
+        "dropdown-menu",
+        "layout-principles",
+        "loading-button",
+        "modal-dialog",
+        "motion-principles",
+        "screen-kit",
+        "toast-stack"
+      ],
+      "hookBlocks": 0,
+      "hookWarns": 0,
+      "overflow320": false,
+      "overflow390": false,
+      "coveredByBar": false,
+      "clippedText390": [],
+      "clippedText1280": [],
+      "hiddenTableColumns": 0,
+      "tinyText": 0,
+      "smallTargets": 0,
+      "boxes": 0,
+      "nestedBoxes": 0,
+      "strongEffects": 0,
+      "fontSizes": 5,
+      "bodySize": 14,
+      "smallTextShare": 91,
+      "accentTextShare": 1.9,
+      "toneSurfaces": 2,
+      "primaryHue": 212,
+      "centeredParagraphs": 0,
+      "moving": 8,
+      "transitionAll": 0,
+      "layoutMotion": 0,
+      "gridMotion": 0,
+      "reducedMotion": true,
+      "pageErrors": 0,
+      "axe": {
+        "serious": 0,
+        "all": 0,
+        "rules": []
+      },
+      "suta": {
+        "errors": 0,
+        "warns": 1
+      }
+    }
+  ]
+}

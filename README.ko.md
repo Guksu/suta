@@ -54,7 +54,7 @@ Claude Code·Codex 같은 코딩 에이전트가 쓰는 UI 엔지니어링 키�
 
 - **이 모델에서는 suta 없이 만든 화면에도 측정한 결함이 거의 없었습니다.** 아래 0.14 측정은 이전 모델로 쟀고, suta 없는 쪽의 접근성 위반이 16개였습니다. 이번에는 0개입니다.
 - **달라진 것은 디자인 선택입니다.** suta 쪽은 상자와 강조색을 덜 썼습니다. 그쪽이 더 보기 좋은지는 취향입니다. 이 묶음은 블라인드 판정을 하지 않았습니다.
-- **조작은 따로 쟀고 대부분 같았습니다.** 시트, 확인 창, 메뉴, 밀어서 삭제가 있는 다른 요청 세 개를 만들게 하고 실제 브라우저에서 눌러 봤습니다. suta 없이 67개 가운데 63개, suta(0.35.0)로 67개를 모두 지켰습니다. 점검 기준은 suta를 만드는 쪽이 정했습니다. 여섯 화면을 [데모 사이트](https://guksu.github.io/suta/)에서 직접 눌러 볼 수 있습니다.
+- **조작은 따로 쟀고 대부분 같았습니다.** 시트, 확인 창, 메뉴, 밀어서 삭제가 있는 다른 요청 세 개를 만들게 하고 실제 브라우저에서 눌러 봤습니다. suta 없이 67개 가운데 63개, suta로는 0.35.0이 67개, 0.36.0이 64개를 지켰습니다(한 번씩 실행). 이만한 차이로는 조작에서 suta가 낫다고 말할 수 없습니다. 점검 기준은 suta를 만드는 쪽이 정했습니다. suta 없는 화면 셋과 0.36.0으로 만든 화면 셋을 [데모 사이트](https://guksu.github.io/suta/)에서 직접 눌러 볼 수 있습니다.
 - **한계:** 조건마다 한 번 실행했습니다. 실행한 클라우드 환경에는 다른 스킬이 함께 들어 있고, 대시보드 요청에서는 두 조건 모두 그중 하나(`dataviz`)를 불렀습니다.
 
 [요청문·화면별 수치·방법](docs/comparisons.md)
@@ -134,7 +134,7 @@ npx skills add Guksu/suta --skill suta
 
 [![Deploy demo](https://github.com/Guksu/suta/actions/workflows/deploy-demo.yml/badge.svg)](https://github.com/Guksu/suta/actions/workflows/deploy-demo.yml)
 ![Patterns](https://img.shields.io/badge/suta-58%20patterns-1b1e24)
-![Tests](https://img.shields.io/badge/tests-2176%20passing-555555)
+![Tests](https://img.shields.io/badge/tests-2180%20passing-555555)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555555)](LICENSE)
 
 ## 라이선스

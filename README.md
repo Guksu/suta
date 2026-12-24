@@ -54,7 +54,7 @@ Three requests taken from this repository's benchmark sets: a monthly budget sum
 
 - **With this model, the screens made without suta had almost no measured defects.** In the 0.14 measurement below, made with an earlier model, the side without suta had 16 accessibility violations. Here it had none.
 - **What differed was design choice.** The suta screens used fewer boxes and less accent color. Whether that looks better is a matter of taste. No blind judgment was run for this set.
-- **We measured interactions separately, and most were the same.** We had three other requests built, with sheets, confirmation dialogs, menus and swipe to delete, and operated them in a real browser. Without suta, 63 of 67 checks passed. With suta (0.35.0), all 67 did. The people who make suta chose the checks. You can try all six screens on the [demo site](https://guksu.github.io/suta/?lang=en).
+- **We measured interactions separately, and most were the same.** We had three other requests built, with sheets, confirmation dialogs, menus and swipe to delete, and operated them in a real browser. Without suta, 63 of 67 checks passed. With suta, all 67 passed on 0.35.0 and 64 on 0.36.0, one run each. That is too close to say suta is better at interactions. The people who make suta chose the checks. You can try the three screens without suta and the three built with 0.36.0 on the [demo site](https://guksu.github.io/suta/?lang=en).
 - **Limits:** one run per condition. The runs used a cloud environment that bundles other skills, and on the dashboard request both conditions also called one of them (`dataviz`).
 
 [Requests, per-screen numbers and method](docs/comparisons.en.md)
@@ -134,7 +134,7 @@ I use suta in my own work and will keep fixing issues and updating the guideline
 
 [![Deploy demo](https://github.com/Guksu/suta/actions/workflows/deploy-demo.yml/badge.svg)](https://github.com/Guksu/suta/actions/workflows/deploy-demo.yml)
 ![Patterns](https://img.shields.io/badge/suta-58%20patterns-1b1e24)
-![Tests](https://img.shields.io/badge/tests-2176%20passing-555555)
+![Tests](https://img.shields.io/badge/tests-2180%20passing-555555)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555555)](LICENSE)
 
 ## License
