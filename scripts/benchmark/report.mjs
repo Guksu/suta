@@ -2,6 +2,7 @@
 /**
  * 퍼블리싱 벤치마크 3단계 — 집계. measure.mjs의 metrics.json을 조건별로 모아 비교한다.
  * 결과: evals/benchmark/<이름>.json(저장소에 남기는 요약 + 실행별 지표, 기본 이름 results)과 표준 출력의 마크다운 표
+ * interact.mjs의 interactions.json이 있으면 조작 점검의 지킴 수와 어긴 항목도 싣는다
  * 사용: node scripts/benchmark/report.mjs --out <폴더> [--date YYYY-MM-DD] [--name results]
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -126,6 +127,22 @@ const rubricOf = (file) => {
 const judgeRubric = rubricOf('judgments-rubric.json')
 const judgeRubricAlt = rubricOf('judgments-rubric-alt.json')
 
+// 조작 점검(interact.mjs) — 있으면 함께 싣는다. 해당 없는 항목(null)은 세지 않고, 도구 오류가 남아 있으면 집계하지 않는다
+const interactionsOf = () => {
+  const path = join(resolve(outDir), 'interactions.json')
+  if (!existsSync(path)) return null
+  const checks = JSON.parse(readFileSync(path, 'utf8'))
+  const broken = checks.filter((c) => c.pass === 'error')
+  if (broken.length) throw new Error(`조작 점검에 도구 오류가 ${broken.length}건 남아 있다 — interact.mjs를 고치고 다시 잰다`)
+  const count = (list) => ({ kept: list.filter((c) => c.pass === true).length, of: list.filter((c) => c.pass !== null).length })
+  return {
+    summary: Object.fromEntries(conditions.map((condition) => [condition, count(checks.filter((c) => c.run.startsWith(`${condition}/`)))])),
+    byRun: Object.fromEntries([...new Set(checks.map((c) => c.run))].sort().map((run) => [run, count(checks.filter((c) => c.run === run))])),
+    failed: checks.filter((c) => c.pass === false).map(({ run, check, target, value }) => ({ run, check, target, value })),
+  }
+}
+const interactions = interactionsOf()
+
 const cell = (metric, value) => (metric.kind === 'share' ? `${value.count}/${value.of}` : String(value))
 for (const [lang, head] of [['ko', '| 지표 (낮을수록 좋다) | 일반 Claude Code | suta 설치 |'], ['en', '| Metric (lower is better) | Plain Claude Code | With suta |']]) {
   const table = [head, '|---|---|---|']
@@ -152,6 +169,8 @@ for (const [label, rubric] of [['항목별 판정', judgeRubric], ['다른 모�
   const { reasons: _reasons, ...numbers } = rubric
   console.log(label, JSON.stringify(numbers))
 }
+
+if (interactions) console.log('조작 점검', JSON.stringify(interactions))
 
 // 요청별 — 화면 유형마다 어느 지표가 갈렸는지 본다
 const perPrompt = {}
@@ -183,6 +202,7 @@ const results = {
   judgeAlt,
   judgeRubric,
   judgeRubricAlt,
+  ...(interactions ? { interactions } : {}),
   perPrompt,
   runs: rows.map((r) => ({
     prompt: r.prompt,

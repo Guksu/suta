@@ -14,7 +14,7 @@ An order admin screen for a noodle shop, before and after a remodel that followe
 
 - **Guidelines that follow your project first.** The order is fixed: what you asked for, then the project's existing design system, then real usability problems, then suta's defaults. Keyboard access, focus moving into and back out of dialogs, overflow at 320–390px, text contrast and reduced motion apply even when the project has its own design. Defaults apply only where the project has no standard.
 - **Color that is checked, in light and dark.** For a new screen without a design standard, suta offers 4 tone presets (`warm-everyday`, `clean-product`, `editorial-calm`, `crisp-commerce`). They are built on three layers of color tokens: raw colors, semantic tokens (four surface steps, three text steps, four status colors) and component tokens. Tests check the presets' text, accent and status colors against their surfaces in light and dark, 440 pairs in all. `palette.mjs '<your brand color>' --both` derives a light and a dark palette that keep 4.5:1 text contrast.
-- **58 patterns as code, not as advice.** Modal, bottom sheet, toast, dropdown, select, form inputs, gestures and more. Each pattern is a dependency-free TypeScript core, a React wrapper and CSS, with keyboard and screen-reader handling. 1,821 unit tests cover the patterns and the checkers. `screen-kit` adds base parts for whole screens: lists, detail, settings, dashboards, admin tables, learning, community and landing. [Try them in the demo](https://guksu.github.io/suta/).
+- **58 patterns as code, not as advice.** Modal, bottom sheet, toast, dropdown, select, form inputs, gestures and more. Each pattern is a dependency-free TypeScript core, a React wrapper and CSS, with keyboard and screen-reader handling. 1,885 unit tests cover the patterns and the checkers. `screen-kit` adds base parts for whole screens: lists, detail, settings, dashboards, admin tables, learning, community and landing. [Try them in the demo](https://guksu.github.io/suta/).
 - **A workflow for existing screens.** Before the agent restyles a screen that already works, `preserve.mjs` records its links, form field names, event handlers and referenced ids. After the change it reports anything that went missing. A `DESIGN.md` in the project root keeps the chosen tone, tokens and exceptions, so the next session continues with the same decisions. [Existing screens](docs/guide.en.md#existing-screens)
 - **Three levels of checking.** As a Claude Code or Codex plugin, suta checks each edited file and sends errors and usability warnings back to the agent with file:line. Style warnings stay silent during editing and are available from the `audit.mjs` command. `audit.mjs --url` opens the page in Chromium at 320, 390 and 1280px and measures sideways overflow, text under 12px, touch targets under 24px, clipped text, content covered by a fixed bar or side panel, and low text contrast (under 4.5:1, or 3:1 for large text). [Browser check](docs/guide.en.md#browser-check)
 - **Plain files under MIT.** Markdown, CSS, TypeScript and Node scripts that you can read. There is no compiled binary, no paid tier and no telemetry. Nothing in the installed skill sends data anywhere.
@@ -54,7 +54,7 @@ Three requests taken from this repository's benchmark sets: a monthly budget sum
 
 - **With this model, the screens made without suta had almost no measured defects.** In the 0.14 measurement below, made with an earlier model, the side without suta had 16 accessibility violations. Here it had none.
 - **What differed was design choice.** The suta screens used fewer boxes and less accent color. Whether that looks better is a matter of taste. No blind judgment was run for this set.
-- **This set did not test what a screenshot cannot show.** The three requests have few interactions. Sheets, gestures and focus handling, where the pattern code is meant to help, were not exercised.
+- **We measured interactions separately, and most were the same.** We had three other requests built, with sheets, confirmation dialogs, menus and swipe to delete, and operated them in a real browser. Without suta, 63 of 67 checks passed. With suta (0.35.0), all 67 did. The people who make suta chose the checks. You can try all six screens on the [demo site](https://guksu.github.io/suta/?lang=en).
 - **Limits:** one run per condition. The runs used a cloud environment that bundles other skills, and on the dashboard request both conditions also called one of them (`dataviz`).
 
 [Requests, per-screen numbers and method](docs/comparisons.en.md)
@@ -134,7 +134,7 @@ I use suta in my own work and will keep fixing issues and updating the guideline
 
 [![Deploy demo](https://github.com/Guksu/suta/actions/workflows/deploy-demo.yml/badge.svg)](https://github.com/Guksu/suta/actions/workflows/deploy-demo.yml)
 ![Patterns](https://img.shields.io/badge/suta-58%20patterns-1b1e24)
-![Tests](https://img.shields.io/badge/tests-1863%20passing-555555)
+![Tests](https://img.shields.io/badge/tests-1885%20passing-555555)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555555)](LICENSE)
 
 ## License

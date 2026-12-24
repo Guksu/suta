@@ -1,0 +1,257 @@
+/* "같은 요청, 두 결과" — 요청 고르기, 실제로 눌리는 화면 둘, 잰 값. 셸(styles.css)의 색과 토큰을 쓴다 */
+
+.compare {
+  margin-top: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--border);
+}
+
+.compare h2 {
+  margin: 0;
+  font-size: var(--text-heading);
+  line-height: var(--leading-tight);
+}
+
+.compare h3 {
+  margin: 0;
+  font-size: var(--text-body);
+}
+
+.compare-lead {
+  margin: var(--space-2) 0 0;
+  max-width: var(--measure);
+  color: var(--text-dim);
+}
+
+.compare-cases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+.compare-request {
+  margin: var(--space-4) 0 0;
+  max-width: var(--measure);
+}
+
+.compare-request figcaption {
+  font-size: var(--text-small);
+  color: var(--text-dim);
+}
+
+.compare-request blockquote {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--border);
+}
+
+.compare-request details {
+  margin-top: var(--space-2);
+  padding-left: var(--space-4);
+}
+
+.compare-request summary {
+  min-height: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+  color: var(--text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.compare-request summary:focus-visible,
+.compare-pane a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 목록이 줄바꿈으로 나뉜 요청문을 그대로 보인다 */
+.compare-request details p {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-small);
+  white-space: pre-line;
+}
+
+.compare-tries {
+  margin-top: var(--space-6);
+  max-width: var(--measure);
+}
+
+.compare-stage {
+  position: relative;
+  margin-top: var(--space-6);
+}
+
+/* 키보드로 왔을 때만 보인다 — 만든 화면 안에는 눌러 볼 것이 수십 개라 그 뒤의 글까지 가는 길이 길다 */
+.compare-skip:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.compare-scaled {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-small);
+}
+
+.compare-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  /* 셸은 어두운 면이라 나눔 버튼의 밝은 기본 면을 셸 색으로 잇는다 */
+  --segment-track-bg: var(--surface);
+  --segment-thumb-bg: var(--border);
+  --segment-color: var(--text-dim);
+  --segment-active-color: var(--text);
+  --segment-padding-block: 11px;
+}
+
+.compare-reset {
+  min-height: var(--control-height);
+  font-size: var(--text-small);
+  align-self: center;
+}
+
+.compare-panes[data-side-by-side='true'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.compare-pane {
+  margin: 0;
+  min-width: 0;
+}
+
+.compare-pane figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.compare-pane a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--text-dim);
+  font-size: var(--text-small);
+}
+
+/* 만든 화면의 창 — 밝은 바탕을 미리 깔아 불러오는 동안 셸의 어두운 면이 비치지 않게 한다 */
+.compare-screen {
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: #fff;
+  color-scheme: light;
+}
+
+.compare-screen iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  transform-origin: 0 0;
+}
+
+.compare-screen[data-view='phone'] {
+  height: 680px;
+  /* 휴대폰에서는 창 위아래로 바깥 화면을 끌 자리를 남긴다 — 창이 화면을 다 채우면 쪽을 넘길 수 없다 */
+  max-height: 72vh;
+  max-height: 72svh;
+}
+
+.compare-panes[data-side-by-side='true'] .compare-screen[data-view='phone'] {
+  max-height: none;
+}
+
+.compare-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
+
+.compare-try {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-6);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.compare-facts {
+  width: 100%;
+  margin-top: var(--space-1);
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-facts th,
+.compare-facts td {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  font-weight: var(--weight-regular);
+  vertical-align: baseline;
+}
+
+.compare-facts th[scope='row'] {
+  text-align: left;
+  color: var(--text-dim);
+}
+
+.compare-facts th[scope='col'] {
+  color: var(--text-dim);
+  font-size: var(--text-small);
+}
+
+.compare-facts th[scope='col'],
+.compare-facts td {
+  padding-left: var(--space-3);
+}
+
+.compare-about {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  color: var(--text-dim);
+  font-size: var(--text-small);
+}
+
+.compare-about p {
+  margin: 0;
+}
+
+.compare-about ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.compare-about a {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+/* 좁은 화면에서 하나씩 볼 때는 창을 화면 끝까지 넓힌다(나란히 볼 때 넓히면 두 창이 겹치고, 데스크톱 화면은 줄이는 비율이 본문 폭 기준이라 옆이 빈다) — 본문 여백을 빼면 320px 휴대폰에서 창이 288px이 되어,
+ * 만든 화면이 지키기로 한 가장 좁은 폭보다 좁게 보인다 */
+@media (max-width: 720px) {
+  .compare-panes[data-side-by-side='false'] .compare-screen[data-view='phone'] {
+    margin-inline: calc(-1 * var(--page-inline));
+    border-radius: 0;
+  }
+}
