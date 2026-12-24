@@ -1,5 +1,10 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { Glass } from '@skills/glass-surface/assets/Glass'
+
+// CSS를 import하면 테스트 환경이 빈 글자로 바꾼다 — 파일로 읽는다
+const glassCss = readFileSync(resolve(__dirname, '../../../skills/suta/patterns/glass-surface/assets/glass.css'), 'utf8')
 
 describe('Glass — 유리판 래퍼가 CSS 훅(클래스·data 속성·변수)을 올바르게 찍는다', () => {
   it('기본값은 흰 유리 카드다', () => {
@@ -60,5 +65,18 @@ describe('Glass — 유리판 래퍼가 CSS 훅(클래스·data 속성·변수)�
       </Glass>,
     )
     expect(container.querySelector('a')).toHaveAttribute('href', '/menu')
+  })
+})
+
+describe('glass.css — 유리 모달', () => {
+  const ruleOf = (selector: string) => glassCss.split(`\n${selector} {`)[1]?.split('}')[0] ?? ''
+
+  it('판과 어두운 배경 모두에서 휠이 뒤 화면으로 이어지지 않는다', () => {
+    expect(ruleOf('.glass-modal')).toMatch(/overscroll-behavior: contain;/)
+    expect(ruleOf('.glass-modal::backdrop')).toMatch(/overflow: hidden;\s*overscroll-behavior: contain;/)
+  })
+
+  it('modal-dialog의 창에 더하면 여백을 안쪽 칸에 맡긴다 — 두 겹이면 여백이 두 배가 된다', () => {
+    expect(ruleOf('.modal.glass-modal')).toMatch(/padding: 0;/)
   })
 })

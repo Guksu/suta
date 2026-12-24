@@ -114,6 +114,7 @@ const COPY = defineCopy({
     terms: '이용약관',
     version: '버전 정보',
     settings: '설정',
+    back: '뒤로',
     notification: '알림',
     account: '계정',
     logout: '로그아웃',
@@ -181,7 +182,7 @@ const COPY = defineCopy({
         title: '① 주문 내역',
         principle: 'P5 상자는 마지막 수단 · P4 간격으로 묶는다',
         before: '항목마다 카드, 카드 안에 또 상자. 간격이 모두 같고 전부 굵다.',
-        after: '선 한 줄로 행을 나누고, 이름과 옵션은 8px로 붙인다. 금액은 오른쪽 한 열.',
+        after: '선 한 줄로 행을 나누고, 이름과 옵션은 4px로 붙인다. 굵은 글자는 제목과 합계뿐이고 금액은 오른쪽 한 열이다.',
       },
       intro: {
         title: '② 가게 소개',
@@ -211,19 +212,19 @@ const COPY = defineCopy({
         title: '⑥ 메뉴 상세',
         principle: 'P11 익숙한 구조 · P3 강조는 한 곳 — 상세 화면의 관례',
         before: '담기·바로 주문·찜이 모두 채운 버튼으로 내용 중간에 있다. 스크롤하면 사라지고, 가격은 작은 회색 글자다.',
-        after: '사진 → 이름 → 가격 → 옵션 순. 행동은 화면 아래에 고정한 바 하나에 모으고, 채운 버튼은 담기 하나다. 바 아래에는 홈 표시줄 높이(안전 영역)를 더한다.',
+        after: '사진 → 이름(24) → 가격(20) → 옵션 순. 행동은 화면 아래에 고정한 바 하나에 모으고, 채운 버튼은 담기 하나다. 바 아래에는 홈 표시줄 높이(안전 영역)를 더한다.',
       },
       settings: {
         title: '⑦ 설정',
         principle: 'P11 익숙한 구조 · P2 글자 색 세 단계 · P3 강조색 하나',
-        before: '흰 바탕에 테두리·그림자 카드를 겹치고, 이름과 설명이 같은 연회색이다. 강조색은 기본 파랑이고 채운 버튼이 둘이다.',
-        after: '폭 가득 흰 목록(국내 앱 30곳 중 26곳의 모양). 묶음은 작은 옅은 라벨과 8px 띠로 나누고, 설명 줄은 뜻이 낯선 행(소식 빈도)에만 둔다. 켜진 스위치는 강조색, 꺼진 트랙은 옅은 회색. 테마는 현재 값 + 꺾쇠 행, 고객센터·약관·버전까지 둔다. 탈퇴는 옅은 글자 링크로 낮춘다.',
+        before: '흰 바탕에 테두리·그림자 카드를 겹치고, 이름과 설명이 같은 연회색이다. 가장 눈에 띄는 채운 버튼 둘이 로그아웃과 회원 탈퇴다.',
+        after: '머리는 상단 바(뒤로 + 가운데 제목) 하나, 그 아래는 폭 가득 흰 목록(국내 앱 30곳 중 26곳의 모양). 묶음은 작은 라벨과 8px 띠로 나누고, 설명 줄은 뜻이 낯선 행(소식 빈도)에만 둔다. 켜진 스위치는 강조색, 꺼진 트랙은 옅은 회색. 테마는 현재 값 + 꺾쇠 행, 고객센터·약관·버전까지 둔다. 탈퇴는 옅은 글자 링크로 낮춘다.',
       },
       login: {
         title: '⑧ 로그인',
         principle: 'P3 강조색 하나를 이어 쓴다 · P11 외부 서비스 버튼은 그 서비스의 색',
-        before: '기본 파랑 버튼, 굵은 라벨, 같은 흰 윤곽선 소셜 버튼. 비밀번호 찾기는 링크로 보이지 않는 회색 글자다.',
-        after: '서비스의 강조색 하나로 주 버튼을 채운다. 링크는 밑줄로 링크답게, 소셜 버튼은 그 서비스의 색과 로고(카카오 노랑, 네이버 로고)를 같은 높이로.',
+        before: '라벨과 버튼이 모두 굵어 무엇이 먼저인지 보이지 않는다. 소셜 버튼은 같은 흰 윤곽선이라 구별되지 않고, 비밀번호 찾기는 링크로 보이지 않는 회색 글자다.',
+        after: '강조색 하나로 주 버튼을 채운다 — 받은 브랜드색, 없으면 톤 프리셋 clean-product. 라벨은 가볍게, 링크는 밑줄로 링크답게, 소셜 버튼은 그 서비스의 색과 로고(카카오 노랑, 네이버 로고)를 같은 높이로.',
       },
       chat: {
         title: '⑨ AI 채팅',
@@ -315,6 +316,7 @@ const COPY = defineCopy({
     terms: 'Terms of service',
     version: 'Version',
     settings: 'Settings',
+    back: 'Back',
     notification: 'Notifications',
     account: 'Account',
     logout: 'Log out',
@@ -382,7 +384,7 @@ const COPY = defineCopy({
         title: '① Your order',
         principle: 'P5 Boxes are the last resort · P4 Group with spacing',
         before: 'A card for every item, and another box inside each card. Every gap is the same and everything is bold.',
-        after: 'One line divides the rows, and each name sits 8px above its options. Amounts form one column on the right.',
+        after: 'One line divides the rows, and each name sits 4px above its options. Only the title and the total are semibold, and amounts form one column on the right.',
       },
       intro: {
         title: '② About the shop',
@@ -417,14 +419,14 @@ const COPY = defineCopy({
       settings: {
         title: '⑦ Settings',
         principle: 'P11 Familiar structure · P2 Three text shades · P3 One accent color',
-        before: 'Cards with borders and shadows stack on white, and names and descriptions share the same light gray. The accent is default blue, with two filled buttons.',
-        after: 'A full-width white list, the shape 26 of 30 Korean apps use. Small faint labels and an 8px band separate groups, and only the row whose meaning is unclear (how often news arrives) gets a description. Switches that are on use the accent, and the off track is light gray. Theme is a row with its current value and a chevron, and Help center, Terms and Version are there too. Delete account drops to a faint text link.',
+        before: 'Cards with borders and shadows stack on white, and names and descriptions share the same light gray. The two filled buttons that stand out most are Log out and Delete account.',
+        after: 'One top bar (back plus a centered title), then a full-width white list, the shape 26 of 30 Korean apps use. Small labels and an 8px band separate groups, and only the row whose meaning is unclear (how often news arrives) gets a description. Switches that are on use the accent, and the off track is light gray. Theme is a row with its current value and a chevron, and Help center, Terms and Version are there too. Delete account drops to a faint text link.',
       },
       login: {
         title: '⑧ Log in',
         principle: 'P3 Carry one accent color · P11 Third-party buttons wear their own color',
-        before: 'Default blue button, bold labels and identical white outlined social buttons. Forgot password is gray text that doesn’t look like a link.',
-        after: 'The main button uses the service’s one accent color. Links are underlined so they read as links. Social buttons use each provider’s own color and logo (Kakao’s yellow, Naver’s logo) at the same height.',
+        before: 'Labels and buttons are all bold, so nothing reads first. The social buttons share one white outline and can’t be told apart, and Forgot password is gray text that doesn’t look like a link.',
+        after: 'One accent color fills the main button: the brand color you were given, or the clean-product preset if there is none. Labels stay light, and links are underlined so they read as links. Social buttons use each provider’s own color and logo (Kakao’s yellow, Naver’s logo) at the same height.',
       },
       chat: {
         title: '⑨ AI chat',
@@ -718,7 +720,7 @@ const DetailAfter = () => {
           <div className="lp-a-detail-head">
             <span className="lp-a-sub">{t.shopName}</span>
             <span className="lp-a-detail-name">{t.menuName}</span>
-            <span className="lp-a-display">{t.won(MENU_PRICE)}</span>
+            <span className="lp-a-detail-price">{t.won(MENU_PRICE)}</span>
             <span className="lp-a-sub">{t.detailDesc}</span>
           </div>
           <fieldset className="lp-a-options">
@@ -784,7 +786,12 @@ const SettingsAfter = () => {
 
   return (
     <div className="lp-t-page lp-t-settings">
-      <p className="lp-t-title">{t.settings}</p>
+      <div className="lp-t-topbar">
+        <button type="button" className="lp-t-back" aria-label={t.back}>
+          <LineIcon name="chevron-left" />
+        </button>
+        <p className="lp-t-topbar-title">{t.settings}</p>
+      </div>
       <p className="lp-t-group-label" id="lp-t-notice">
         {t.notification}
       </p>
@@ -1203,7 +1210,8 @@ const EXAMPLES: Example[] = [
 const Pane = ({ label, note, tone, flush = false, light = false, children }: { label: string; note: string; tone: 'before' | 'after'; flush?: boolean; light?: boolean; children: ReactNode }) => (
   <div className="lp-pane" data-tone={tone}>
     <p className="lp-pane-label">{label}</p>
-    <div className="lp-screen" data-flush={flush || undefined} data-light={light || undefined}>
+    {/* 밝은 화면 예시의 고친 쪽은 브랜드색도 받은 사진도 없으니 기본 톤 프리셋을 입힌다 */}
+    <div className="lp-screen" data-flush={flush || undefined} data-light={light || undefined} data-suta-tone={light && tone === 'after' ? 'clean-product' : undefined}>
       {children}
     </div>
     <p className="lp-pane-note">{note}</p>

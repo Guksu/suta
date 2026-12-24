@@ -76,18 +76,20 @@
   color: var(--text-dim);
 }
 
-/* ---------- 고친 뒤: 토큰만 쓴다 ---------- */
+/* ---------- 고친 뒤: 토큰만 쓴다 ----------
+ * 굵기는 셋이다 — 제목·금액·주 버튼·고른 것 600, 행의 이름과 보조 버튼 500, 나머지 400.
+ * 굵은 글자(600)가 화면 글자의 절반을 넘지 않게 한다(tone.md 5절) */
 
 .lp-a-title {
   margin: 0;
   font-size: var(--text-heading);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   line-height: var(--leading-tight);
 }
 
 .lp-a-name {
   font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .lp-a-sub {
@@ -95,7 +97,7 @@
   color: var(--text-dim);
 }
 
-/* 같은 폭 숫자 + 오른쪽 끝 — 금액을 위아래로 비교할 수 있다 */
+/* 같은 폭 숫자 + 오른쪽 끝 — 금액을 위아래로 비교할 수 있다. 같은 폭 숫자는 이런 열에만 쓴다(제목·버튼·문장 속 숫자는 자간이 벌어져 보인다) */
 .lp-a-amount {
   font-variant-numeric: tabular-nums;
   text-align: end;
@@ -134,7 +136,7 @@
   display: flex;
   justify-content: space-between;
   padding-block-start: var(--space-2);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
 }
 
 .lp-a-intro {
@@ -211,9 +213,8 @@
 
 .lp-a-display {
   font-size: var(--text-display);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   line-height: var(--leading-tight);
-  font-variant-numeric: tabular-nums;
 }
 
 .lp-a-receipt {
@@ -255,8 +256,7 @@
 }
 
 .lp-a-price {
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
 }
 
 .lp-a-actions {
@@ -276,14 +276,14 @@
   margin: 0;
 }
 
-/* 비율 틀에 잘라 채운다 — 늘이지 않는다 */
+/* 비율 틀에 잘라 채운다 — 늘이지 않는다. 본문 안 사진의 모서리는 6 */
 .lp-a-photo-img {
   display: block;
   inline-size: 100%;
   block-size: auto;
   aspect-ratio: var(--ratio-photo);
   object-fit: cover;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-tag);
 }
 
 .lp-a-photo-text {
@@ -327,8 +327,14 @@
 
 .lp-a-detail-name {
   font-size: var(--text-title);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   line-height: var(--leading-tight);
+}
+
+/* 상세의 가격은 이름(24) 바로 아래 20 — 이름과 가격이 같은 크기로 겨루지 않는다 */
+.lp-a-detail-price {
+  font-size: var(--text-heading);
+  font-weight: var(--weight-semibold);
 }
 
 .lp-a-options {
@@ -342,7 +348,7 @@
 .lp-a-options-title {
   margin-block-end: var(--space-2);
   padding: 0;
-  font-size: var(--text-small);
+  font-size: var(--text-section);
   font-weight: var(--weight-semibold);
 }
 
@@ -374,11 +380,11 @@
 
 .lp-a-icon-button {
   flex: none;
-  inline-size: var(--control-height);
-  min-block-size: var(--control-height);
+  inline-size: 54px;
+  min-block-size: 54px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-card);
   background: none;
   color: var(--text);
   display: grid;
@@ -390,15 +396,16 @@
   background: none;
 }
 
+/* 하단에 붙은 주 버튼은 54·모서리 12·17/600 — 본문 안 버튼(48·모서리 8)보다 한 단계 크다 */
 .lp-a-buy {
   flex: 1;
-  min-block-size: var(--control-height);
+  min-block-size: 54px;
   border: none;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-card);
   background: var(--accent);
   color: #0f1115;
+  font-size: var(--text-price);
   font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
 }
 
 .lp-a-buy:hover {
@@ -457,7 +464,6 @@
 .lp-space-bar {
   inline-size: var(--bar);
   block-size: 8px;
-  border-radius: 2px;
   background: var(--accent);
 }
 
@@ -484,10 +490,9 @@
 
 /* 폭 가득 흰 목록 — 국내 앱 30곳 중 26곳이 설정 행을 화면 폭 가득 흰 면에 두었다(옅은 바탕 + 흰 둥근 묶음은 3곳).
  * 묶음 사이는 8px 옅은 띠와 작은 라벨로 나눈다.
- * 강조색은 받은 브랜드색이 없어 거의 검정(토큰 기본값)이다. 켜진 스위치도 그 색이다 — "국수집이라 주황"은 업종에서 떠올린 색이고,
- * 스위치 때문에 색을 새로 정하던 예외는 2026-11-27에 없앴다(tone.md 3절) */
+ * 색은 화면 틀의 data-suta-tone="clean-product"에서 온다 — 받은 브랜드색도 사진도 없어 기본 프리셋이다. 켜진 스위치도 그 강조색이다.
+ * "국수집이라 주황"은 업종에서 떠올린 색이라 쓰지 않는다(tone.md 3절) */
 .lp-t-page {
-  --color-accent: #1c1c1c;
   display: grid;
   align-content: start;
   gap: var(--space-2);
@@ -499,29 +504,61 @@
 /* ⑦ 설정만 — 흰 면, 행이 폭 가득(좌우 여백은 행 안쪽으로) */
 .lp-t-settings {
   gap: 0;
+  padding-block-start: 0;
   padding-inline: 0;
   background: var(--color-surface);
 }
 
-.lp-t-settings .lp-t-title {
-  margin-block-end: var(--space-2);
-  padding-inline: var(--page-inline);
+/* 하위 화면의 머리 — 붙박이 52, 왼쪽 뒤로 + 가운데 제목 17/600. 아래에 같은 제목을 크게 다시 두지 않는다 */
+.lp-t-topbar {
+  display: grid;
+  grid-template-columns: var(--tap-min) minmax(0, 1fr) var(--tap-min);
+  align-items: center;
+  min-block-size: 52px;
+  padding-inline: var(--space-1);
+}
+
+.lp-t-topbar-title {
+  margin: 0;
+  font-size: var(--text-price);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+}
+
+/* 데모 셸의 button 기본값(align-self: flex-start·안쪽 여백)이 새어 들어와 머리 줄의 버튼이 위로 붙는다 — 자리를 여기서 정한다 */
+.lp-t-back {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text);
+}
+
+.lp-t-back:hover {
+  border: 0;
+  background: var(--color-surface-hover);
 }
 
 .lp-t-title {
   margin: 0 0 var(--space-4);
   font-size: var(--text-title);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   line-height: var(--leading-tight);
   word-break: keep-all;
 }
 
-/* 구역 이름 — 행과 같은 왼쪽 선에 작게, 옅게 */
+/* 구역 이름 — 행과 같은 왼쪽 선에 작게(14/500) */
 .lp-t-group-label {
   margin: 0;
   padding: var(--space-4) var(--page-inline) var(--space-1);
   font-size: var(--text-small);
-  color: var(--color-text-tertiary);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-secondary);
 }
 
 .lp-t-group {
@@ -577,7 +614,7 @@
 
 .lp-t-desc {
   margin: 0;
-  font-size: var(--text-small);
+  font-size: var(--text-meta);
   color: var(--color-text-tertiary);
 }
 
@@ -585,7 +622,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-body);
+  font-size: var(--text-name);
   color: var(--color-text-secondary);
 }
 
@@ -716,7 +753,7 @@
 
 .lp-t-primary:hover {
   border: 0;
-  background: color-mix(in srgb, var(--color-accent) 88%, var(--color-text));
+  background: var(--color-accent-hover);
 }
 
 .lp-t-links {
@@ -752,7 +789,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .lp-t-social-mark {
@@ -795,7 +832,6 @@
 /* ⑨ AI 채팅 — 범용 채팅 화면의 관례: 머리 한 줄, 가운데 한 열, 아래 입력창 하나.
  * 색은 무채색 + 강조색(보내기) + 오류 빨강뿐이다. 보조 행동은 모두 무채색 아이콘·글자 버튼이다 */
 .lp-t-chat {
-  --color-accent: #1c1c1c; /* 근거(브랜드)가 없는 도우미 화면이라 토큰 기본값 거의 검정 */
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* 열을 적지 않으면 입력칸 기본 폭이 틀을 넓힌다(grid-blowout) */
   grid-template-rows: auto 1fr auto;
@@ -815,6 +851,7 @@
 .lp-t-model {
   display: inline-flex;
   align-items: center;
+  align-self: center;
   gap: var(--space-1);
   min-block-size: var(--tap-min);
   padding-inline: var(--space-2);
@@ -833,8 +870,10 @@
 .lp-t-icon-button {
   display: inline-grid;
   place-items: center;
+  align-self: center;
   inline-size: 36px;
   block-size: 36px;
+  padding: 0;
   border: none;
   border-radius: var(--radius-control);
   background: none;
@@ -911,7 +950,7 @@
   background: none;
   color: var(--color-text);
   font: inherit;
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -978,8 +1017,10 @@
 .lp-t-send {
   display: inline-grid;
   place-items: center;
+  align-self: center;
   inline-size: 36px;
   block-size: 36px;
+  padding: 0;
   border: none;
   border-radius: var(--radius-full);
   background: var(--color-accent);
@@ -989,7 +1030,7 @@
 /* 데모 전역 button:hover(옅은 파랑 바탕)가 덮지 않게 되돌린다 */
 .lp-t-send:hover:not(:disabled) {
   border: none;
-  background: var(--color-text-secondary);
+  background: var(--color-accent-hover);
 }
 
 .lp-t-text-button:hover {
@@ -1041,7 +1082,7 @@
 
 .lp-a-layer-title {
   font-size: var(--text-heading);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
 }
 
 .lp-a-layer-sort {
@@ -1100,10 +1141,11 @@
 }
 
 .lp-a-layer-name {
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .lp-a-layer-price {
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1114,7 +1156,7 @@
   z-index: 2;
   margin: 0;
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-control);
   background: var(--color-text);
   color: var(--color-surface);
   box-shadow: var(--shadow-raised);
@@ -1130,12 +1172,12 @@
 .lp-a-layer-cta {
   display: grid;
   place-items: center;
-  block-size: var(--control-height);
-  border-radius: var(--radius-control);
+  block-size: 54px;
+  border-radius: var(--radius-card);
   background: var(--color-accent);
   color: var(--color-on-accent);
+  font-size: var(--text-price);
   font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ⑩ 분류 바로가기와 글 목록 — 색은 사진이 맡는다. 사진이 없는 자리는 그림으로 지어 채우지 않는다 */
@@ -1200,7 +1242,7 @@
 .lp-a-feed-title {
   margin: 0 0 var(--space-1);
   font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   line-height: 1.4;
   word-break: keep-all;
 }
@@ -1208,10 +1250,10 @@
 .lp-a-feed-meta {
   margin: 0;
   color: var(--color-text-tertiary);
-  font-size: var(--text-caption);
+  font-size: var(--text-meta);
 }
 
-/* 썸네일은 글에 붙은 실제 사진 — 같은 크기·같은 자리(오른쪽 72, 모서리 12). 사진이 없는 글은 이 자리를 두지 않는다 */
+/* 썸네일은 글에 붙은 실제 사진 — 같은 크기·같은 자리(오른쪽 72, 모서리 6). 사진이 없는 글은 이 자리를 두지 않는다 */
 .lp-a-feed-thumb {
   position: relative;
   flex: none;
@@ -1223,7 +1265,7 @@
   inline-size: 100%;
   aspect-ratio: 1;
   object-fit: cover;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-tag);
   background: var(--color-canvas);
 }
 

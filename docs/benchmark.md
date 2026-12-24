@@ -309,7 +309,7 @@ node scripts/benchmark/interact.mjs --out ../suta-bench                         
 
 `interact.mjs`는 만든 화면을 실제 브라우저에서 눌러 보고 기준 20개를 판정합니다. 기준과 요청문은 `evals/benchmark/interaction-prompts.json`에 있습니다. 포커스가 창 안에 들어가고 돌아오는지, 닫고 바로 다시 열리는지, 연타가 한 번만 처리되는지, 끌다 멈추고 놓으면 그대로인지, 공백 없는 60자 이름에 화면이 넘치지 않는지 등입니다.
 
-판정 코드는 모든 화면이 같습니다. 화면마다 다른 것은 `evals/benchmark/interaction-adapters.mjs`에 적은 선택자와 여는 길뿐입니다. 모델이 만든 화면은 실행마다 구조가 다르므로, 새로 실행하면 그 화면의 어댑터를 먼저 써야 합니다. `--only cart-edit`(요청)·`--only suta/cart-edit-1`(실행)·`--checks esc,undo`(기준)로 일부만 돌릴 수 있습니다. 산출물이 빠진 실행이 있으면 재지 않고 멈춥니다. 결과는 지킴·어김·해당 없음·도구 오류로 나뉘고, 도구 오류가 하나라도 있으면 `report.mjs`가 집계하지 않습니다.
+판정 코드는 모든 화면이 같습니다. 화면마다 다른 것은 `evals/benchmark/interaction-adapters.mjs`에 적은 선택자와 여는 길뿐입니다. 모델이 만든 화면은 실행마다 구조가 다르므로, 새로 실행하면 그 화면의 어댑터를 먼저 써야 합니다. 새 어댑터는 다른 파일에 두고 `--adapters <파일>`로 가리킵니다(예: `evals/benchmark/interaction-adapters-v0360.mjs`). `--only cart-edit`(요청)·`--only suta/cart-edit-1`(실행)·`--checks esc,undo`(기준)로 일부만 돌릴 수 있습니다. 산출물이 빠진 실행이 있으면 재지 않고 멈춥니다. 결과는 지킴·어김·해당 없음·도구 오류로 나뉘고, 도구 오류가 하나라도 있으면 `report.mjs`가 집계하지 않습니다.
 
 ### 받은 자료와 지난 버전(2026-11부터)
 

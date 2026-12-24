@@ -138,6 +138,7 @@ const lightNeutralsFor = ({ accent, tint }: { accent: Oklch; tint: Tint }) => {
     textSecondary: COLOR.textSecondary,
     textTertiary: COLOR.textTertiary,
     line: COLOR.line,
+    lineControl: COLOR.lineControl,
     lineElevated: COLOR.lineElevated,
     lineStrong: COLOR.lineStrong,
     iconMuted: COLOR.iconMuted,
@@ -161,6 +162,7 @@ const lightNeutralsFor = ({ accent, tint }: { accent: Oklch; tint: Tint }) => {
     textSecondary: safeText(lean({ hex: base.textSecondary, chroma: 0.014 })),
     textTertiary: safeText(lean({ hex: base.textTertiary, chroma: 0.012 })),
     line: lean({ hex: base.line, chroma: 0.006 }),
+    lineControl: lean({ hex: base.lineControl, chroma: 0.008 }),
     lineElevated: COLOR.lineElevated,
     lineStrong: safeUi(lean({ hex: base.lineStrong, chroma: 0.016 })),
     iconMuted: safeUi(lean({ hex: base.iconMuted, chroma: 0.016 })),
@@ -180,6 +182,7 @@ const darkNeutralsFor = ({ accent, tint }: { accent: Oklch; tint: Tint }) => {
       textSecondary: COLOR_DARK.textSecondary,
       textTertiary: COLOR_DARK.textTertiary,
       line: COLOR_DARK.line,
+      lineControl: COLOR_DARK.lineControl,
       lineElevated: COLOR_DARK.lineElevated,
       lineStrong: COLOR_DARK.lineStrong,
       iconMuted: COLOR_DARK.iconMuted,
@@ -205,6 +208,7 @@ const darkNeutralsFor = ({ accent, tint }: { accent: Oklch; tint: Tint }) => {
     textSecondary: safeText(hexOfOklch({ l: 0.785, c: 0.012, h })),
     textTertiary: safeText(hexOfOklch({ l: 0.690, c: 0.014, h })),
     line: hexOfOklch({ l: 0.310, c: 0.010, h }),
+    lineControl: hexOfOklch({ l: 0.360, c: 0.012, h }),
     lineElevated: 'rgb(255 255 255 / 0.12)',
     lineStrong: safeUi(hexOfOklch({ l: 0.560, c: 0.016, h })),
     iconMuted: safeUi(hexOfOklch({ l: 0.650, c: 0.016, h })),
@@ -305,7 +309,7 @@ export const buildPaletteTheme = ({ accent, tint = 'pure' }: { accent: string; t
     notes.push(`탁한 강조색이다(${fmt(tone)}) — 거의 검정처럼 읽혀 선택 상태·주 버튼이 묻힌다. 브랜드색이 아니면 같은 색상각에서 채도를 올린다(예: ${suggestion}).`)
   }
   if (issues.includes('pastel')) notes.push(`옅은 파스텔이다(${fmt(tone)}) — 채운 버튼이 비활성처럼 보인다. 채도를 올리거나 더 짙은 같은 계열을 쓴다.`)
-  if (issues.includes('neutral')) notes.push('무채색 강조색이다 — 받은 브랜드색·로고·사진의 색이 있을 때만 색으로 바꾼다. 업종에서 떠올린 색은 근거가 아니다(tone.md 3절).')
+  if (issues.includes('neutral')) notes.push('무채색 강조색이다 — 받은 사진이 색을 채우는 상품 화면이면 그대로 쓴다. 사진이 주인공이 아닌 화면(예약·가계부·업무)이고 브랜드색도 없으면 톤 프리셋의 맑은 파랑을 먼저 본다(palette.mjs --preset clean-product). 업종에서 떠올린 색은 근거가 아니다(tone.md 3절).')
 
   const tokens: Record<string, string> = {
     '--color-accent': lFill,
@@ -318,6 +322,7 @@ export const buildPaletteTheme = ({ accent, tint = 'pure' }: { accent: string; t
     '--color-text-secondary': lightN.textSecondary,
     '--color-text-tertiary': lightN.textTertiary,
     '--color-line': lightN.line,
+    '--color-line-control': lightN.lineControl,
     '--color-line-elevated': lightN.lineElevated,
     '--color-line-strong': lightN.lineStrong,
     '--color-icon-muted': lightN.iconMuted,
@@ -339,6 +344,7 @@ export const buildPaletteTheme = ({ accent, tint = 'pure' }: { accent: string; t
     '--color-text-secondary': darkN.textSecondary,
     '--color-text-tertiary': darkN.textTertiary,
     '--color-line': darkN.line,
+    '--color-line-control': darkN.lineControl,
     '--color-line-elevated': darkN.lineElevated,
     '--color-line-strong': darkN.lineStrong,
     '--color-icon-muted': darkN.iconMuted,

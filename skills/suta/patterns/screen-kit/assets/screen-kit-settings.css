@@ -1,27 +1,57 @@
-/* screen-kit — 설정 부품: 프로필 카드·묶음 이름·흰 둥근 묶음 안의 행(현재 값 + 꺾쇠, 또는 스위치)·묶음 아래 안내·
- * 맨 아래 글자 링크. screen-kit.css(바탕)·screen-kit-app.css(회색 바탕 .kit-canvas)와 함께 쓴다.
+/* screen-kit — 설정 부품: 프로필 줄·묶음 이름·폭 가득한 흰 구역 안의 행(현재 값 + 꺾쇠, 또는 스위치)·묶음 아래 안내·
+ * 맨 아래 글자 링크. screen-kit.css(바탕 — 상단 바)·screen-kit-app.css(회색 바탕 .kit-canvas)와 함께 쓴다.
  *
- * 승인된 앱 화면 꼴(2026-11-30) — 회색 바탕 위 흰 둥근 묶음(모서리 16), 묶음 안 행 사이에 선을 긋지 않는다(행 높이 56과 간격이 가른다),
- * 묶음 이름은 15/700 보조색, 행 이름 16/500, 현재 값 15/500 + 꺾쇠. 화면 틀에 .kit-canvas를 함께 붙인다 —
- * 흰 바탕에 두면 묶음이 보이지 않는다.
- * 이전 판은 레퍼런스 앱 30곳 161장에서 가장 흔한 폭 가득 흰 목록 + 선(26곳)이었다. 사용자가 그 꼴을 "탁하다"고 거절하고
- * 흰 둥근 묶음을 승인했다. 폭 가득 목록이 맞는 화면(기존 앱이 그 꼴)은 공개 변수로 되돌린다(--kit-rows-radius: 0 등).
+ * 꼴 — 실제 앱 화면과 나란히 재서 고친 새 단계다(2026-12-24). 앱 화면 공통과 같이 묶음은 띄운 둥근 카드가 아니라
+ * 폭 가득한 흰 구역이고, 구역 사이는 8px 회색 띠다. 행 사이에 선을 긋지 않는다 — 높이 56과 간격이 가른다.
+ *   - 행 이름 16/400, 현재 값 15/400 회색 + 꺾쇠, 묶음 이름 14/500 회색. 600은 화면 제목과 프로필의 이름에만 쓴다.
+ *     설정은 이름이 여덟 줄 넘게 쌓이는 화면이라, 이름을 굵게 하면 모두 굵어져 아무것도 앞에 서지 않는다.
+ *   - 묶음 이름은 흰 구역 안 맨 위, 행 글자와 같은 왼쪽 선에서 시작한다.
+ * 프로젝트의 설정이 띄운 둥근 묶음이면 공개 변수로 바꾼다: --kit-card-inline: 12px; --kit-rows-radius: 16px; --kit-card-gap: 12px
  *
  * 스위치는 이 파일이 그리지 않는다 — switch 패턴(switch.css·Switch.tsx)을 행 안에 넣고, 이 파일은 놓는 자리만 정한다.
- * 켜진 스위치는 강조색 토큰(--color-accent — 받은 브랜드색 또는 고른 톤 프리셋)이다. 꺼짐과는 색만이 아니라 손잡이 위치로도 갈린다. */
+ * 켜진 스위치는 강조색 토큰(--color-accent — 받은 브랜드색 또는 고른 톤 프리셋)이다. 꺼짐과는 색만이 아니라 손잡이 위치로도 갈린다.
+ *
+ * 화면 하나를 통째로 조립하면(switch.css를 함께 불러온다):
+ *   <main data-suta-tone="clean-product" class="kit-screen kit-app kit-canvas">
+ *     <header class="kit-topbar"><a class="kit-icon-button" href="/my" aria-label="뒤로">(chevron-left 24)</a><h1 class="kit-topbar-title">설정</h1></header>
+ *     <div class="kit-profile">
+ *       <span class="kit-profile-avatar" aria-hidden="true">(user 28)</span>
+ *       <span class="kit-profile-text"><span class="kit-profile-name">김국수</span><span class="kit-profile-sub">010-****-2817</span></span>
+ *       <a class="kit-profile-action" href="/my/profile">내 정보 수정</a>
+ *     </div>
+ *     <section class="kit-group" aria-labelledby="g1">
+ *       <h2 class="kit-group-label" id="g1">알림</h2>
+ *       <ul class="kit-rows">
+ *         <li class="kit-row"><label class="switch kit-row-switch"><input type="checkbox" role="switch" class="switch-input" checked>
+ *           <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="switch-label">주문 알림</span></label></li>
+ *         <li class="kit-row"><label class="switch kit-row-switch"><input type="checkbox" role="switch" class="switch-input">
+ *           <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="switch-label">혜택 알림<span class="kit-row-desc">밤 9시부터 아침 8시까지는 보내지 않아요</span></span></label></li>
+ *       </ul>
+ *     </section>
+ *     <section class="kit-group" aria-labelledby="g2">
+ *       <h2 class="kit-group-label" id="g2">앱 설정</h2>
+ *       <ul class="kit-rows">
+ *         <li class="kit-row"><a class="kit-row-link" href="/settings/theme"><span class="kit-row-label">화면 테마</span> <span class="kit-row-value">기기 설정</span><span class="kit-chevron">(chevron-right 18)</span></a></li>
+ *         <li class="kit-row"><div class="kit-row-link" data-static><span class="kit-row-label">앱 버전</span> <span class="kit-row-value">3.2.0 최신</span></div></li>
+ *       </ul>
+ *     </section>
+ *     <div class="kit-text-links"><button type="button" class="kit-text-link">로그아웃</button></div>
+ *   </main>
+ * 넓은 창에서는 전체를 <div class="kit-column">으로 한 번 감싼다. 요청에 없는 묶음(고객센터·약관·버전)은 더하지 않고 보고에 제안한다. */
 
-/* ---------------- 프로필 카드 — 아바타 56 + 이름 17/800 + 보조 + 오른쪽 작은 버튼(내 정보 수정) 또는 꺾쇠 ----------------
- * 행 전체가 링크면 a.kit-profile(꺾쇠), 버튼이 따로 있으면 div.kit-profile + .kit-profile-action */
+/* ---------------- 프로필 줄 — 아바타 56 + 이름 17/600 + 보조 14 + 오른쪽 작은 버튼(내 정보 수정) 또는 꺾쇠 ----------------
+ * 폭 가득한 흰 구역. 상단 바 바로 아래면 띠 없이 이어진다. 행 전체가 링크면 a.kit-profile(꺾쇠),
+ * 버튼이 따로 있으면 div.kit-profile + .kit-profile-action */
 .kit-profile {
   display: flex;
   align-items: center;
   gap: var(--space-4, 16px);
   box-sizing: border-box;
-  inline-size: calc(100% - var(--kit-card-inline, var(--space-3, 12px)) * 2);
-  margin: var(--space-2, 8px) var(--kit-card-inline, var(--space-3, 12px)) 0;
+  inline-size: calc(100% - var(--kit-card-inline, 0px) * 2);
+  margin: 0 var(--kit-card-inline, 0px) var(--kit-card-gap, var(--band, 8px));
   padding: var(--kit-card-padding, 20px);
   border: 0;
-  border-radius: var(--kit-rows-radius, var(--radius-surface, 16px));
+  border-radius: var(--kit-rows-radius, var(--kit-card-radius, var(--_card-wide, 0px)));
   background: var(--color-surface, #fff);
   color: inherit;
   font: inherit;
@@ -34,6 +64,7 @@ button.kit-profile {
   cursor: pointer;
 }
 
+/* 받은 사진이 없으면 회색 원 + 사람 선 아이콘이다. 이름 첫 글자를 넣지 않는다 — 옆에 이름이 있어 더하는 정보가 없다 */
 .kit-profile-avatar {
   display: grid;
   flex: none;
@@ -42,10 +73,8 @@ button.kit-profile {
   block-size: 56px;
   overflow: hidden;
   border-radius: var(--radius-full, 999px);
-  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
-  color: var(--color-text-secondary, #525252);
-  font-size: var(--text-heading, 20px);
-  font-weight: var(--weight-extrabold, 800);
+  background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
+  color: var(--color-icon-muted, #767676);
 }
 
 /* 사진이 있으면 원 안에 img를 넣는다 */
@@ -57,40 +86,43 @@ button.kit-profile {
 
 .kit-profile-text {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
+  gap: 2px;
   min-inline-size: 0;
 }
 
 .kit-profile-name {
   font-size: var(--text-price, 17px);
-  font-weight: var(--weight-extrabold, 800);
+  font-weight: var(--weight-semibold, 600);
   line-height: var(--leading-tight, 1.3);
 }
 
 .kit-profile-sub {
   overflow: hidden;
   font-size: var(--text-small, 14px);
-  font-weight: var(--weight-medium, 500);
-  font-variant-numeric: tabular-nums;
-  line-height: var(--leading-body, 1.5);
-  color: var(--color-text-secondary, #525252);
+  line-height: var(--leading-body, 1.45);
+  color: var(--color-text-tertiary, #6a6a6a);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* 프로필 카드 오른쪽의 작은 버튼 — 옅은 회색 채움 36(누르는 영역 44), 14/700 */
+/* 프로필 줄 오른쪽의 작은 버튼 — 옅은 테두리 36(누르는 영역 44), 14/500 */
 .kit-profile-action {
   position: relative;
+  display: inline-flex;
   flex: none;
+  align-items: center;
   min-block-size: 36px;
   padding: 0 var(--space-3, 12px);
   border: 0;
   border-radius: var(--radius-control, 8px);
-  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
-  color: var(--color-text, #1c1c1c);
+  background: var(--color-surface, #fff);
+  box-shadow: inset 0 0 0 1px var(--kit-button-outline, var(--color-line-control, #e0e0e0));
+  color: var(--color-text, #181818);
   font: inherit;
   font-size: var(--text-small, 14px);
-  font-weight: var(--weight-bold, 700);
+  font-weight: var(--weight-medium, 500);
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
@@ -103,7 +135,7 @@ button.kit-profile {
 }
 
 .kit-profile-action:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
@@ -111,55 +143,68 @@ button.kit-profile {
 .kit-chevron {
   display: grid;
   flex: none;
-  color: var(--kit-chevron, var(--color-icon-muted, #717171));
+  margin-inline-end: calc(var(--space-1, 4px) * -1); /* 글리프가 18 칸 안쪽에 있다 — 당겨서 스위치·읽기만 하는 값의 오른쪽 선에 맞춘다 */
+  color: var(--kit-chevron, var(--color-icon-muted, #767676));
+}
+
+[dir='rtl'] .kit-chevron > svg {
+  transform: scaleX(-1);
 }
 
 /* 행이 링크·버튼이라 포커스 링은 행 안쪽에 — 이웃 행·띠에 걸리지 않게 */
 .kit-profile:focus-visible,
 .kit-row-link:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset-inset, -2px);
 }
 
-/* ---------------- 묶음 — 이름(15/700 보조) + 흰 둥근 묶음 안의 행들 + 아래 안내 한 줄 ----------------
- * 묶음 이름·안내는 묶음 안 글자와 같은 선(바깥 12 + 안쪽 20 = 32)에서 시작한다 */
+/* ---------------- 묶음 — 폭 가득한 흰 구역 하나: 이름(14/500 회색) + 행들 + 아래 안내 한 줄 ----------------
+ * 이름·행·안내가 같은 왼쪽 선(안쪽 20)에서 시작한다. 구역 사이는 8px 띠 */
 .kit-group {
-  --_inline: calc(var(--kit-card-inline, var(--space-3, 12px)) + var(--kit-card-padding, 20px));
+  --_inline: var(--kit-card-padding, 20px);
+  margin: 0 var(--kit-card-inline, 0px) var(--kit-card-gap, var(--band, 8px));
+  overflow: clip; /* 둥글게 바꿨을 때 행의 호버 면이 모서리 밖으로 새지 않게 */
+  border-radius: var(--kit-rows-radius, var(--kit-card-radius, var(--_card-wide, 0px)));
+  background: var(--color-surface, #fff);
+}
+
+/* 넓은 화면의 열 안에서 상단 바에 바로 이어지는 첫 구역은 위를 둥글리지 않는다 — 바와 한 면이다 */
+.kit-topbar + .kit-profile,
+.kit-topbar + .kit-group {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
 }
 
 .kit-group-label {
   margin: 0;
-  padding: var(--space-6, 24px) var(--_inline) var(--space-2, 8px);
-  font-size: var(--text-name, 15px);
-  font-weight: var(--weight-bold, 700);
-  line-height: var(--leading-body, 1.5);
-  color: var(--color-text-secondary, #525252);
+  padding: var(--space-5, 20px) var(--_inline) var(--space-1, 4px);
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-medium, 500);
+  line-height: var(--leading-body, 1.45);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
-/* 흰 둥근 묶음 — 행이 묶음 폭을 가득 채우고, 행 안 글자는 묶음 안쪽 20에서 시작한다 */
+/* 행 목록 — 행이 구역 폭을 가득 채우고, 행 안 글자는 안쪽 20에서 시작한다 */
 .kit-rows {
-  --_inline: var(--kit-card-padding, 20px);
-  margin: 0 var(--kit-card-inline, var(--space-3, 12px));
-  padding: var(--space-1, 4px) 0;
-  overflow: clip;
-  border-radius: var(--kit-rows-radius, var(--radius-surface, 16px));
-  background: var(--color-surface, #fff);
+  margin: 0;
+  padding: 0 0 var(--space-2, 8px);
   list-style: none;
 }
 
-/* 행 — 묶음 폭 가득(누르는 영역도 가득). 행 사이에 선을 긋지 않는다 — 높이 56과 간격이 가른다 */
+/* 행 — 구역 폭 가득(누르는 영역도 가득). 행 사이에 선을 긋지 않는다 — 높이 56과 간격이 가른다 */
 .kit-row {
   position: relative;
+  margin: 0;
 }
 
-/* 링크·버튼 행 — 왼쪽 라벨, 오른쪽 현재 값 + 꺾쇠 */
+/* 링크·버튼 행 — 왼쪽 이름, 오른쪽 현재 값 + 꺾쇠 */
 .kit-row-link {
   display: flex;
   align-items: center;
-  gap: var(--space-3, 12px);
+  gap: var(--space-2, 8px);
   inline-size: 100%;
   min-block-size: var(--kit-row-height, 56px);
-  padding: var(--space-2, 8px) var(--_inline);
+  padding: var(--space-2, 8px) var(--_inline, var(--kit-card-padding, 20px));
   border: 0;
   background: none;
   color: inherit;
@@ -178,16 +223,14 @@ button.kit-profile {
   flex: 1;
   min-inline-size: 0;
   font-size: var(--text-body, 16px);
-  font-weight: var(--weight-medium, 500);
+  font-weight: var(--weight-regular, 400);
 }
 
 .kit-row-value {
   flex: none;
   max-inline-size: 50%;
   font-size: var(--text-name, 15px);
-  font-weight: var(--weight-medium, 500);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
   text-align: end;
 }
 
@@ -202,44 +245,42 @@ button.kit-profile {
   inline-size: 100%;
   min-block-size: var(--kit-row-height, 56px);
   margin: 0;
-  padding: var(--space-2, 8px) var(--_inline);
+  padding: var(--space-2, 8px) var(--_inline, var(--kit-card-padding, 20px));
 }
 
 .kit-row-switch .switch-label {
   flex: 1;
   min-inline-size: 0;
   font-size: var(--text-body, 16px);
-  font-weight: var(--weight-medium, 500);
+  font-weight: var(--weight-regular, 400);
 }
 
-/* 설명 줄 — 결과가 낯선 행에만(스위치 화면 행의 24%). 라벨 아래 14/500 보조 글자 */
+/* 설명 줄 — 결과가 낯선 행에만(스위치 화면 행의 24%). 이름 아래 13 옅은 글자 */
 .kit-row-desc {
   display: block;
   margin-block-start: 2px;
-  font-size: var(--text-small, 14px);
-  font-weight: var(--weight-medium, 500);
-  line-height: var(--leading-body, 1.5);
-  color: var(--color-text-secondary, #525252);
+  font-size: var(--text-meta, 13px);
+  line-height: var(--leading-body, 1.45);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 /* 행 안의 포커스는 트랙에 그려진다(switch.css) — 행 전체를 누를 수 있다는 것은 마우스 커서로 보인다 */
 
 .kit-group-note {
-  margin: var(--space-2, 8px) 0 0;
-  padding: 0 var(--_inline, 32px);
-  font-size: var(--text-small, 14px);
-  font-weight: var(--weight-medium, 500);
-  line-height: var(--leading-body, 1.5);
-  color: var(--color-text-secondary, #525252);
+  margin: 0;
+  padding: 0 var(--_inline, var(--kit-card-padding, 20px)) var(--space-4, 16px);
+  font-size: var(--text-meta, 13px);
+  line-height: var(--leading-body, 1.45);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
-/* ---------------- 맨 아래 글자 링크 — 로그아웃(보조 글자색)·탈퇴(오류 빨강) ---------------- */
+/* ---------------- 맨 아래 글자 링크 — 로그아웃(보조 글자색)·탈퇴(오류 빨강). 회색 바탕 위 14/400 ---------------- */
 .kit-text-links {
-  --_inline: calc(var(--kit-card-inline, var(--space-3, 12px)) + var(--kit-card-padding, 20px));
+  --_inline: calc(var(--kit-card-inline, 0px) + var(--kit-card-padding, 20px));
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--space-5, 20px);
-  padding: var(--space-4, 16px) var(--_inline) var(--space-10, 40px);
+  padding: var(--space-2, 8px) var(--_inline) calc(var(--space-5, 20px) * 2);
 }
 
 .kit-text-link {
@@ -249,33 +290,29 @@ button.kit-profile {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
   font: inherit;
-  font-size: var(--text-name, 15px);
-  font-weight: var(--weight-semibold, 600);
+  font-size: var(--text-small, 14px);
   text-decoration: none;
   cursor: pointer;
 }
 
 .kit-text-link-danger {
-  color: var(--color-danger, #c8341f);
+  color: var(--color-danger, #cf2626);
 }
 
 .kit-text-link:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
 @media (hover: hover) and (pointer: fine) {
   a.kit-profile:hover,
   button.kit-profile:hover,
+  .kit-profile-action:hover,
   .kit-row-link:not([data-static]):hover,
   .kit-row-switch:hover {
     background: var(--kit-row-hover, var(--color-surface-hover, #ebebeb));
-  }
-
-  .kit-profile-action:hover {
-    background: color-mix(in srgb, var(--color-surface-subtle, var(--color-canvas, #efefef)), var(--color-text, #1c1c1c) var(--hover-mix, 5%));
   }
 
   .kit-text-link:hover {

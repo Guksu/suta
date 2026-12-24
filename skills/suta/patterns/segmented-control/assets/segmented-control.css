@@ -33,7 +33,7 @@
   border-radius: calc(var(--_radius) - var(--_pad));
   font-size: 0.875rem;
   line-height: 1.3;
-  color: var(--segment-color, var(--color-text-tertiary, #636363));
+  color: var(--segment-color, var(--color-text-tertiary, #6a6a6a));
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
@@ -96,17 +96,17 @@
 /* 전체 잠금(모든 칸이 disabled): 흐리게(불투명도) 하지 않고 옅은 바탕 + 잠김 글자색. 고른 칸의 글자도 같은 색이 되고,
  * 알약은 그 자리에 남아 지금 값을 보인다. 0.5로 흐리면 고른 칸이 3:1, 다른 칸이 1.9:1이었다 */
 .segmented:not(:has(.segment-input:enabled)) {
-  background: var(--segment-disabled-bg, var(--disabled-surface, var(--color-surface-subtle, #efefef)));
+  background: var(--segment-disabled-bg, var(--disabled-surface, var(--color-surface-subtle, #f2f2f2)));
 }
 
 .segmented:not(:has(.segment-input:enabled)) .segment-label {
-  color: var(--segment-disabled-text, var(--disabled-text, var(--color-text-tertiary, #636363)));
+  color: var(--segment-disabled-text, var(--disabled-text, var(--color-text-tertiary, #6a6a6a)));
 }
 
 /* 일부 칸만 잠금(품절 등): 그 칸의 글자에 잠김 색 + 가로줄 — 고를 수 있는 칸과 알약은 그대로 둔다.
  * 고르지 않은 칸의 글자도 옅은 글자색이라 색만으로는 잠긴 칸이 갈리지 않는다. 0.4로 흐리면 1.7:1이었다 */
 .segmented:has(.segment-input:enabled) .segment-input:disabled + .segment-label {
-  color: var(--segment-disabled-text, var(--disabled-text, var(--color-text-tertiary, #636363)));
+  color: var(--segment-disabled-text, var(--disabled-text, var(--color-text-tertiary, #6a6a6a)));
   text-decoration: line-through;
 }
 

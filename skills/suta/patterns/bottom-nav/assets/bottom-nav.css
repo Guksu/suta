@@ -1,15 +1,18 @@
 /* bottom-nav — 하단 탭 바(GNB). 화면 아래에 붙고, 홈 표시줄(안전 영역)만큼 아래를 더 비운다.
  * 커스터마이즈: --bottom-nav-height, --bottom-nav-bg, --bottom-nav-line, --bottom-nav-color, --bottom-nav-current,
  *              --bottom-nav-badge-bg, --bottom-nav-badge-color, --bottom-nav-max-width, --bottom-nav-z, --bottom-nav-duration.
- * 본문은 탭 바에 가리지 않게 아래를 비운다: padding-bottom: calc(var(--bottom-nav-height, 60px) + env(safe-area-inset-bottom)).
+ * 본문은 탭 바에 가리지 않게 아래를 비운다: padding-bottom: calc(var(--bottom-nav-height, 52px) + env(safe-area-inset-bottom)).
  * env()가 0이 아니려면 viewport 메타에 viewport-fit=cover가 있어야 한다. */
 
 .bottom-nav {
-  --_height: var(--bottom-nav-height, 60px);
-  --_color: var(--bottom-nav-color, var(--color-text-tertiary, #636363));
-  --_current: var(--bottom-nav-current, var(--color-accent-text, var(--color-accent, #181818)));
+  --_height: var(--bottom-nav-height, 52px);
+  --_color: var(--bottom-nav-color, var(--color-text-tertiary, #6a6a6a));
+  /* 현재 탭은 강조색이 아니라 주 글자색 — 강조색은 화면의 주 버튼이 쓴다 */
+  --_current: var(--bottom-nav-current, var(--color-text, #181818));
   --_duration: var(--bottom-nav-duration, var(--motion-duration-base, 250ms));
   --_ease: var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  /* 채운 아이콘의 안쪽 선(집의 문)은 바 바탕색으로 — 어두운 화면에서 흰 선이 흰 채움에 묻히지 않게 */
+  --icon-cutout: var(--bottom-nav-bg, var(--color-surface, #fff));
 
   position: fixed;
   inset-inline: 0;
@@ -22,10 +25,16 @@
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
   background: var(--bottom-nav-bg, var(--color-surface, #fff));
-  border-top: 1px solid var(--bottom-nav-line, var(--color-line, #e6e6e6));
+  border-top: 1px solid var(--bottom-nav-line, var(--color-line, #ededed));
   transition:
     transform var(--_duration) var(--_ease),
     visibility 0s;
+}
+
+/* 키보드로 옮긴 초점이 바 뒤에 숨지 않게 — 스크롤이 바 높이만큼 덜 가서 멈춘다(WCAG 2.4.11).
+ * 화면 안에 따로 스크롤 칸을 만들었으면 그 칸에 같은 scroll-padding을 준다 */
+html:has(.bottom-nav:not([data-hidden='true'])) {
+  scroll-padding-block-end: calc(var(--bottom-nav-height, 52px) + env(safe-area-inset-bottom, 0px) + 16px);
 }
 
 /* 숨김 — 상세·장바구니 같은 하위 화면, 키보드가 올라온 동안. 퇴장은 진입의 3/4 */
@@ -58,18 +67,19 @@
   padding-inline: 2px;
   color: var(--_color);
   font-size: 12px;
-  /* 라벨도 600 — 400 라벨은 아이콘 아래에서 흐려 보인다(승인된 앱 화면 꼴, 2026-11-30) */
-  font-weight: var(--weight-semibold, 600);
+  /* 라벨 500 — 400은 아이콘 아래에서 흐려 보이고, 600은 모든 탭이 고른 것처럼 보인다(승인된 초안, 2026-12-24) */
+  font-weight: var(--weight-medium, 500);
   line-height: 1.2;
   text-decoration: none;
   word-break: keep-all;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 현재 탭 — 색과 굵기를 함께 바꾼다(색만 바꾸면 색을 구별하기 어려운 사람이 알아보지 못한다). 채운 아이콘(currentIcon)을 함께 쓴다 */
+/* 현재 탭 — 색과 굵기를 함께 바꾼다(색만 바꾸면 색을 구별하기 어려운 사람이 알아보지 못한다).
+ * 채운 아이콘(currentIcon)은 모든 탭에 채운 꼴이 있을 때만 — 몇 탭만 채우면 탭을 오갈 때 현재 표시의 규칙이 바뀐다 */
 .bottom-nav-link[aria-current='page'] {
   color: var(--_current);
-  font-weight: var(--weight-bold, 700);
+  font-weight: var(--weight-semibold, 600);
 }
 
 .bottom-nav-link:focus-visible {
@@ -108,12 +118,12 @@
   height: 18px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--bottom-nav-badge-bg, var(--color-danger, #b61e2a));
+  background: var(--bottom-nav-badge-bg, var(--color-danger, #cf2626));
   /* 다크 표면에서 흰 링이 뜨지 않도록 탭 바 배경 변수를 거쳐 --color-surface로 잇는다 */
   box-shadow: 0 0 0 2px var(--bottom-nav-bg, var(--color-surface, #fff));
   color: var(--bottom-nav-badge-color, var(--color-on-danger, #fff));
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--weight-semibold, 600);
   font-variant-numeric: tabular-nums;
   line-height: 18px;
   text-align: center;

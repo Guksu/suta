@@ -20,56 +20,57 @@ export const FONT = {
 } as const
 
 /** 간격 척도(px) — 키의 숫자 × 4 = px. --space-{키} */
-export const SPACE = { 1: 4, 2: 8, 3: 12, 4: 16, 6: 24, 8: 32, 12: 48, 16: 64 } as const
+export const SPACE = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 12: 48, 16: 64 } as const
 
 /** 간격의 역할(px) — 묶음 안 ≤ 묶음 사이의 1/2, 구역 사이는 그보다 넓게. sectionWide는 768px 이상, band는 구역 사이 옅은 띠 높이 */
 export const GAP = { item: 8, group: 24, section: 32, sectionWide: 48, band: 8 } as const
 
-/** 글자 크기(px) — 역할로 고른다. name(15)·price(17)는 앱 화면의 격자 이름·가격·큰 버튼 글자 */
-export const TEXT = { caption: 12, small: 14, name: 15, body: 16, price: 17, heading: 20, title: 24, display: 32, hero: 40 } as const
+/** 글자 크기(px) — 역할로 고른다. meta(13)는 목록의 옅은 보조 줄, name(15)은 격자 이름·버튼, price(17)는 상단 바 제목·큰 주 버튼, section(18)은 구역 제목 */
+export const TEXT = { caption: 12, meta: 13, small: 14, name: 15, body: 16, price: 17, section: 18, heading: 20, title: 24, display: 30, hero: 40 } as const
 
-export const LEADING = { tight: 1.3, body: 1.5 } as const
+export const LEADING = { tight: 1.3, body: 1.45 } as const
 
-/** 굵기 다섯 단계 — 한 화면에 4종까지. 앱 화면은 500·600·700·800, 400은 긴 글 본문 */
+/** 굵기 다섯 단계 — 앱·업무 화면은 400·500·600 세 단계만 쓴다. 700·800은 랜딩·매체의 큰 제목 */
 export const WEIGHT = { regular: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800 } as const
 
-/** 모서리 반경(px) — 역할로 고르고, 이 다섯 값과 완전 둥근 것(full)만 쓴다. 앱 화면은 tag·card·surface + full, 상세·폼에 control, 시트에 sheet */
+/** 모서리 반경(px) — 역할로 고르고, 이 다섯 값과 완전 둥근 것(full)만 쓴다. tag는 사진·꼬리표·웹 버튼, control은 입력칸·작은 버튼, card는 큰 주 버튼·회색 상자·넓은 화면의 카드, surface는 채운 덩어리·랜딩 그림, 시트에 sheet */
 export const RADIUS = { tag: 6, control: 8, card: 12, surface: 16, sheet: 24, full: 999 } as const
 
 /** 이미지 비율 — 사이트 전체에서 2~3개만 */
 export const RATIO = { square: '1 / 1', photo: '4 / 3', wide: '16 / 9' } as const
 
-/** 색 역할 — 글자 3단계·표면 4단계·선/아이콘 3단계·강조·상태 4종·등락·보상. --color-{이름}(camelCase는 하이픈으로) */
+/** 색 역할 — 글자 3단계·표면 4단계·선 4단계·보조 아이콘·강조·상태 4종·등락·보상. --color-{이름}(camelCase는 하이픈으로) */
 export const COLOR = {
   text: '#181818',
-  textSecondary: '#505050',
-  textTertiary: '#636363',
-  line: '#e6e6e6',
+  textSecondary: '#575757',
+  textTertiary: '#6a6a6a',
+  line: '#ededed',
+  lineControl: '#e0e0e0',
   lineElevated: 'transparent',
   lineStrong: '#858585',
-  iconMuted: '#717171',
+  iconMuted: '#767676',
   surface: '#ffffff',
   surfaceElevated: '#ffffff',
-  surfaceSubtle: '#efefef',
+  surfaceSubtle: '#f2f2f2',
   surfaceHover: '#ebebeb',
   canvas: '#f4f4f4',
   accent: '#181818',
   onAccent: '#ffffff',
   accentText: '#181818',
-  accentSoft: '#eaeaea',
+  accentSoft: '#ebebeb',
   accentHover: '#2e2e2e',
   accentActive: '#404040',
-  /* TDS 2025식 균일 명도(L≈0.502) 시맨틱 4종 — 라이트 모든 표면과 각 soft에서 4.5:1 이상 */
-  info: '#0061bf',
-  infoSoft: '#e7f1ff',
+  /* 시맨틱 4종 — 명도를 L≈0.52로 맞추고 빨강만 0.55다(더 어두우면 갈색 기가 돌아 탁하다). 라이트 모든 표면과 각 soft에서 4.5:1 이상 */
+  info: '#0062d6',
+  infoSoft: '#e8f2ff',
   onInfo: '#ffffff',
-  success: '#007749',
+  success: '#0a7d4b',
   successSoft: '#e4f5ea',
   onSuccess: '#ffffff',
-  warning: '#8c5600',
+  warning: '#945a00',
   warningSoft: '#ffedda',
   onWarning: '#ffffff',
-  danger: '#b61e2a',
+  danger: '#cf2626',
   dangerSoft: '#ffebe9',
   onDanger: '#ffffff',
   rise: '#bc0021',
@@ -83,12 +84,23 @@ export const COLOR = {
   rewardBronzeInk: '#4d1f00',
 } as const
 
+/**
+ * 분류 색 — --chart-1..7과 --chart-other. 지출·시간처럼 분류별 몫을 보이는 그림(누적 막대·분류 원·도넛)에만, 이 순서로 쓴다.
+ * 색각 이상에서도 이웃 색이 갈리는 순서다(적·녹색 계열 ΔE 10 이상). 흰 면과 3:1이 안 되는 색이 있어 분류 이름·금액 글자를 늘 함께 둔다.
+ * 강조색·상태색과 따로 센다(검사 규칙 hue-count). 글자·버튼·선택에는 쓰지 않는다.
+ */
+export const CHART = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2'] as const
+export const CHART_OTHER = '#8d949b'
+export const CHART_DARK = ['#4a8fe8', '#e8692c', '#00a886', '#c98a00', '#db6a9b', '#3a9c45', '#8a72ec'] as const
+export const CHART_OTHER_DARK = '#7e858d'
+
 /** 다크 기본 색 역할([data-theme="dark"]) — 프리셋 없이 layout-tokens.css만 써도 표면 계층(canvas < surface < elevated < subtle)과 AA 대비가 유지된다 */
 export const COLOR_DARK = {
   text: '#f3f3f3',
   textSecondary: '#bdbdbd',
   textTertiary: '#9b9b9b',
   line: '#2f2f2f',
+  lineControl: '#3d3d3d',
   lineElevated: 'rgb(255 255 255 / 0.12)',
   lineStrong: '#747474',
   iconMuted: '#919191',

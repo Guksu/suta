@@ -1,11 +1,21 @@
-/* modal-dialog — 네이티브 <dialog> 위에 얹는 모달. 백드롭 페이드 + 패널 스케일·상승 진입, 닫힘은 역재생.
+/* modal-dialog — 네이티브 <dialog> 위에 얹는 모달. 백드롭 페이드 + 패널 스케일·상승 진입, 닫힘은 조금 짧게 되돌아간다.
  * 커스터마이즈: --modal-duration, --modal-width, --modal-bg, --modal-border, --modal-color, --modal-radius, --modal-backdrop.
  * 기본값은 --_ 내부 변수의 폴백으로 둔다 — 요소 자신에 선언하면 조상 설정이 상속되지 못한다.
- * 진입은 transition이 아니라 animation이다 — display:none→block로 바뀌는 순간에는 transition이 걸리지 않는다. */
+ * 여닫이는 transition이다. 열림은 @starting-style이 출발점을 주고, 닫힘은 display·overlay를 allow-discrete로 붙들어
+ * close()가 불린 뒤에도 움직임이 끝날 때까지 보인다. 그래서 JS는 showModal()·close()만 부르고, 닫는 도중 다시 열면 그 자리에서 되돌아온다.
+ * 모르는 브라우저에서는 움직임 없이 바로 열리고 닫힌다. overlay를 모르는 브라우저(사파리·파이어폭스)는 닫힐 때 어두운 배경이 먼저 사라진다. */
 
 .modal {
   --_duration: var(--modal-duration, var(--motion-duration-base, 250ms));
-  --_ease-out: var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  --_exit: calc(var(--_duration) * 0.75); /* 퇴장은 진입보다 짧게 */
+  --_ease-out: var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)); /* 퇴장도 ease-out — ease-in은 첫 순간을 지연시켜 굼뜨게 느껴진다 */
+  /* 브라우저의 dialog:modal 규칙(화면 가운데 고정)은 close()와 함께 풀린다 — 나가는 동안에도 제자리에 있게 직접 적는다 */
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box; /* 전역 초기화가 없는 프로젝트에서도 .modal-body의 끝이 패널 밖으로 잘리지 않게 */
+  z-index: var(--z-overlay, 40); /* 맨 위 층을 붙들지 못하는 브라우저에서 나가는 동안 쓰는 순서 */
+  height: fit-content;
   width: var(--modal-width, min(420px, calc(100vw - 32px)));
   max-height: min(80vh, 640px);
   padding: 0;
@@ -16,31 +26,69 @@
   color: var(--modal-color, inherit);
   box-shadow: var(--shadow-overlay, 0 2px 6px rgb(0 0 0 / 0.1), 0 24px 64px rgb(0 0 0 / 0.24));
   overflow: hidden; /* 둥근 모서리 안으로 내용을 자른다 — 스크롤은 .modal-body가 담당 */
+  /* showModal()은 누름만 막고 휠은 뒤 화면으로 이어진다 — 창과 배경에서 끊는다.
+   * html에 overflow: hidden을 걸지 않는다: body에 overflow-x가 있는 페이지에서 붙은 머리가 사라지고 스크롤 자리가 튄다 */
+  overscroll-behavior: contain;
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition:
+    opacity var(--_exit) var(--_ease-out),
+    transform var(--_exit) var(--_ease-out);
+  transition:
+    opacity var(--_exit) var(--_ease-out),
+    transform var(--_exit) var(--_ease-out),
+    display var(--_exit) allow-discrete,
+    overlay var(--_exit) allow-discrete;
 }
 
 /* 열림 — 패널은 아래에서 살짝 떠오르며 커지고(스케일 0.96→1), 백드롭은 페이드 인 */
 .modal[open] {
-  animation: modal-in var(--_duration) var(--_ease-out);
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--_duration);
+}
+
+.modal::backdrop {
+  background: var(--modal-backdrop, var(--scrim, rgb(0 0 0 / 0.5)));
+  overflow: hidden; /* 스크롤 상자여야 아래 줄이 듣는다 */
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition: opacity var(--_exit) var(--_ease-out);
+  transition:
+    opacity var(--_exit) var(--_ease-out),
+    display var(--_exit) allow-discrete,
+    overlay var(--_exit) allow-discrete;
 }
 
 .modal[open]::backdrop {
-  background: var(--modal-backdrop, var(--scrim, rgb(0 0 0 / 0.5)));
-  animation: modal-backdrop-in var(--_duration) var(--_ease-out);
+  opacity: 1;
+  transition-duration: var(--_duration);
 }
 
-/* 닫힘 — data-closing 동안 역방향 재생, 끝나면 JS가 dialog.close()를 부른다 (Modal.tsx) */
-.modal[data-closing] {
-  animation: modal-out calc(var(--_duration) * 0.75) var(--_ease-out) forwards; /* 퇴장도 ease-out — ease-in은 첫 순간을 지연시켜 굼뜨게 느껴진다 */
-  /* 사라지는 동안에는 누름을 받지 않는다 — 버튼이 한 번 더 눌려 확인 동작이 두 번 돌지 않게.
-   * 뒤 화면은 창이 닫힐 때까지 inert라 누름이 그쪽으로 새지도 않는다 */
+@starting-style {
+  .modal[open] {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+
+  .modal[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* 닫히는 동안 — 창 밖은 바로 눌리고(배경이 누름을 막지 않는다), 사라지는 패널의 버튼은 다시 눌리지 않는다.
+ * 크로뮴은 닫히는 창을 스스로 누름에서 빼고, 다른 브라우저에서는 이 규칙이 확인 버튼이 두 번 눌리는 것을 막는다.
+ * 두 번째 누름이 뒤 화면으로 떨어지는 것은 createModalPress.ts가 막는다 */
+.modal:not([open])::backdrop {
   pointer-events: none;
 }
 
-.modal[data-closing]::backdrop {
-  animation: modal-backdrop-out calc(var(--_duration) * 0.75) var(--_ease-out) forwards;
+.modal:not([open]) .modal-body {
+  pointer-events: none;
 }
 
 .modal-body {
+  box-sizing: border-box;
   padding: 24px;
   overflow-y: auto;
   max-height: inherit;
@@ -53,36 +101,6 @@
   overflow-wrap: anywhere;
 }
 
-@keyframes modal-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes modal-out {
-  to {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-}
-
-@keyframes modal-backdrop-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes modal-backdrop-out {
-  to {
-    opacity: 0;
-  }
-}
-
 /* 고대비: 그림자가 사라지고 배경이 바탕색이 되어 패널의 경계가 보이지 않는다 — 테두리로 다시 긋는다 */
 @media (forced-colors: active) {
   .modal {
@@ -90,32 +108,17 @@
   }
 }
 
-/* 모션 민감 사용자: 이동·스케일 없이 짧은 페이드만 — 애니메이션 자체를 없애면 닫힘 훅(animationend)이 안 오므로 페이드로 대체 */
+/* 모션 민감 사용자: 이동·스케일 없이 짧은 페이드만 */
 @media (prefers-reduced-motion: reduce) {
-  .modal[open],
-  .modal[data-closing] {
-    animation-name: modal-fade-in;
-    animation-duration: 100ms;
+  .modal {
+    --_duration: 100ms;
+    --_exit: 100ms;
+    transform: none;
   }
 
-  .modal[data-closing] {
-    animation-name: modal-fade-out;
-  }
-
-  .modal[open]::backdrop,
-  .modal[data-closing]::backdrop {
-    animation-duration: 100ms;
-  }
-}
-
-@keyframes modal-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes modal-fade-out {
-  to {
-    opacity: 0;
+  @starting-style {
+    .modal[open] {
+      transform: none;
+    }
   }
 }

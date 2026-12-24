@@ -1,9 +1,44 @@
 /* screen-kit — 예약·입력 부품: 본문 + 요약 두 열, 구역 머리, 사진 카드(고르는 큰 칸), 날짜 띠, 시간 칸,
- * 입력칸 묶음, 요약 패널. screen-kit.css(바탕)와 함께 쓴다.
+ * 입력칸 묶음, 요약 패널. screen-kit.css(바탕)와 함께 쓴다. 넣은 예약을 확인하는 목록은 screen-kit-booking.css다.
  *
  * 칸마다 테두리 상자를 씌우지 않는다. 고르는 칸은 옅은 회색 채움(시간)·글자(날짜)·사진(장소)으로, 고른 것은 강조색으로,
  * 입력칸은 한 면에 쌓고 1px 선으로 나눈다. AI 예약 폼은 같은 모양의 테두리 상자가 세 층(장소·날짜·시간)으로 이어져
- * 37개였다. 요약 패널은 테두리 없이 옅은 바탕 면이고, 답(날짜·시간)과 합계를 크게 둔다.
+ * 37개였다. 요약 패널은 테두리 없이 옅은 바탕 면이고, 답(날짜·시간)과 합계만 한 단계 크다.
+ *
+ * 굵기 — 라벨 14/500, 값·칸 16/400, 구역 제목 18/600, 고른 것만 600. 날짜 일곱 개와 시간 열 몇 칸이 모두 굵으면 고른 것이 보이지 않는다.
+ *
+ * 앱의 하위 화면이면 상단 바 + 폭 가득한 흰 구역 + 하단 고정 바다(회색 바탕 .kit-canvas를 붙이면 구역이 그 꼴이 된다. screen-kit-app.css도 불러온다).
+ * 큰 제목을 다시 두지 않는다. 화면 하나를 통째로 조립하면:
+ *   <main data-suta-tone="clean-product" class="kit-screen kit-app kit-canvas">
+ *     <header class="kit-topbar"><a class="kit-icon-button" href="/shop" aria-label="뒤로">(chevron-left 24)</a><h1 class="kit-topbar-title">별실 예약</h1></header>
+ *     <form>
+ *       <section class="kit-section" aria-labelledby="s1">
+ *         <div class="kit-section-head"><h2 class="kit-section-title" id="s1">날짜</h2><p class="kit-section-hint">화요일은 쉬어요</p></div>
+ *         <ul class="kit-days">
+ *           <li><button type="button" class="kit-day" aria-pressed="true"><span class="kit-day-week">오늘</span><span class="kit-day-date">27</span><span class="kit-sr">일</span></button></li>
+ *           <li><button type="button" class="kit-day" aria-pressed="false"><span class="kit-day-week">토</span><span class="kit-day-date">28</span><span class="kit-sr">일</span></button></li>
+ *         </ul>
+ *       </section>
+ *       <section class="kit-section" aria-labelledby="s2">
+ *         <div class="kit-section-head"><h2 class="kit-section-title" id="s2">시간</h2></div>
+ *         <div class="kit-slot-band"><p class="kit-slot-label" id="noon">점심</p>
+ *           <ul class="kit-slots" aria-labelledby="noon">
+ *             <li><button type="button" class="kit-slot" aria-pressed="false">11:00</button></li>
+ *             <li><button type="button" class="kit-slot" disabled aria-label="11:30 예약됨">11:30</button></li>
+ *             <li><button type="button" class="kit-slot" aria-pressed="true">12:00</button></li>
+ *           </ul></div>
+ *       </section>
+ *       <section class="kit-section" aria-labelledby="s3">
+ *         <div class="kit-section-head"><h2 class="kit-section-title" id="s3">예약자</h2></div>
+ *         <div class="kit-fields" role="group" aria-labelledby="s3">
+ *           <div class="kit-field"><label class="kit-field-label" for="name">이름</label><input class="kit-field-input" id="name" autocomplete="name"></div>
+ *           <div class="kit-field"><label class="kit-field-label" for="tel">연락처</label><input class="kit-field-input" id="tel" type="tel" autocomplete="tel" placeholder="010-0000-0000"></div>
+ *         </div>
+ *       </section>
+ *       <div class="kit-actionbar" data-align="center"><button type="submit" class="kit-button">20,000원 예약하기</button></div>
+ *     </form>
+ *   </main>
+ * 웹 페이지면 흰 바탕 그대로 두고 쪽 머리(.kit-head) 아래에 .kit-split(본문 | 요약 패널)을 둔다 — 구역은 1px 선으로 갈린다.
  *
  * 근거의 한계: 입력칸 묶음·요약 패널은 상 받은 공개 화면에서 1쪽(의사 찾기 폼)에서만 봤다. 값은 그 1쪽과 사용자가 승인한
  * 초안에서 왔다 — 프로젝트에 입력칸 모양이 있으면 그것을 쓴다. */
@@ -17,15 +52,31 @@
   align-items: start;
 }
 
-/* ---------------- 구역 — 구역 사이는 선 한 줄 + 간격, 상자로 감싸지 않는다 ---------------- */
+/* ---------------- 구역 — 구역 사이는 선 한 줄 + 간격, 상자로 감싸지 않는다 ----------------
+ * 회색 바탕(.kit-canvas)의 앱 화면에서는 선 대신 폭 가득한 흰 구역과 8px 띠로 갈린다(아래) */
 .kit-section {
   padding-block: var(--space-8, 32px);
-  border-block-start: 1px solid var(--color-line, #e6e6e6);
+  border-block-start: 1px solid var(--color-line, #ededed);
 }
 
 .kit-section:first-child {
   padding-block-start: 0;
   border-block-start: 0;
+}
+
+.kit-canvas .kit-section {
+  margin: 0 0 var(--kit-card-gap, var(--band, 8px));
+  padding: var(--kit-card-padding, 20px);
+  border: 0;
+  border-radius: var(--kit-card-radius, var(--_card-wide, 0px));
+  background: var(--color-surface, #fff);
+}
+
+/* 넓은 화면의 열 안에서 상단 바에 바로 이어지는 첫 구역은 위를 둥글리지 않는다 — 바와 한 면이다 */
+.kit-canvas .kit-topbar + .kit-section,
+.kit-canvas .kit-topbar + form > .kit-section:first-child {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
 }
 
 .kit-section-head {
@@ -39,8 +90,8 @@
 
 .kit-section-title {
   margin: 0;
-  font-size: var(--text-heading, 20px);
-  font-weight: var(--weight-bold, 700);
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
   line-height: var(--leading-tight, 1.3);
   letter-spacing: -0.01em;
 }
@@ -49,7 +100,7 @@
 .kit-section-hint {
   margin: 0;
   font-size: var(--text-small, 14px);
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 /* ---------------- 사진 카드 — 장소·상품처럼 사진으로 고르는 큰 칸 ----------------
@@ -83,13 +134,13 @@
 }
 
 .kit-choice .kit-frame {
-  --kit-frame-radius: var(--kit-choice-radius, var(--radius-control, 8px));
+  --kit-frame-radius: var(--kit-choice-radius, var(--radius-tag, 6px));
   outline: 2px solid transparent;
   outline-offset: 3px;
 }
 
 .kit-choice-input:checked ~ .kit-frame {
-  outline-color: var(--color-accent, #1c1c1c);
+  outline-color: var(--color-accent, #181818);
 }
 
 /* 키보드 포커스는 선택과 다른 모양 — 선택 윤곽선 바깥에 주 글자색 고리를 한 겹 더하고 이름에 밑줄.
@@ -97,7 +148,7 @@
 .kit-choice-input:focus-visible ~ .kit-frame {
   box-shadow:
     0 0 0 7px var(--color-surface, #fff),
-    0 0 0 9px var(--color-text, #1c1c1c);
+    0 0 0 9px var(--color-text, #181818);
 }
 
 .kit-choice-input:focus-visible ~ .kit-choice-name {
@@ -111,6 +162,10 @@
   align-items: baseline;
   gap: 0 var(--space-2, 8px);
   margin-block-start: var(--space-3, 12px);
+  font-weight: var(--weight-medium, 500);
+}
+
+.kit-choice-input:checked ~ .kit-choice-name {
   font-weight: var(--weight-semibold, 600);
 }
 
@@ -118,8 +173,8 @@
 .kit-choice-mark {
   display: none;
   font-size: var(--text-caption, 12px);
-  font-weight: var(--weight-semibold, 600);
-  color: var(--kit-accent-text, var(--color-accent-text, var(--color-accent, #1c1c1c)));
+  font-weight: var(--weight-medium, 500);
+  color: var(--kit-accent-text, var(--color-accent-text, var(--color-accent, #181818)));
 }
 
 .kit-choice-input:checked ~ .kit-choice-name .kit-choice-mark {
@@ -129,8 +184,7 @@
 .kit-choice-meta {
   display: block;
   font-size: var(--text-small, 14px);
-  color: var(--color-text-secondary, #525252);
-  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 /* 고를 수 없는 카드 — 이름·보조 줄은 흐리게(불투명도) 하지 않고 잠김 글자색으로(0.5로 흐리면 2.4~3.3:1).
@@ -141,7 +195,7 @@
 
 .kit-choice-input:disabled ~ .kit-choice-name,
 .kit-choice-input:disabled ~ .kit-choice-meta {
-  color: var(--disabled-text, var(--color-text-tertiary, #686868));
+  color: var(--disabled-text, var(--color-text-tertiary, #6a6a6a));
 }
 
 .kit-choice:has(.kit-choice-input:disabled) {
@@ -155,6 +209,11 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.kit-days > li,
+.kit-slots > li {
+  margin: 0;
 }
 
 .kit-day {
@@ -172,7 +231,7 @@
 
 .kit-day-week {
   font-size: var(--text-caption, 12px);
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 /* 숫자 원 — 44, 좁은 칸(320 폭에서 칸 41)에서는 칸에 맞춰 줄어든다 */
@@ -182,32 +241,29 @@
   inline-size: min(44px, 100%);
   aspect-ratio: 1;
   border-radius: var(--radius-full, 999px);
-  font-size: var(--text-heading, 20px);
-  font-weight: var(--weight-semibold, 600);
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-section, 18px);
 }
 
 .kit-day[aria-pressed='true'] .kit-day-date,
 .kit-day[aria-checked='true'] .kit-day-date {
-  background: var(--color-accent, #1c1c1c);
+  background: var(--color-accent, #181818);
   color: var(--color-on-accent, #fff);
+  font-weight: var(--weight-semibold, 600);
 }
 
 .kit-day[aria-pressed='true'] .kit-day-week,
 .kit-day[aria-checked='true'] .kit-day-week {
   font-weight: var(--weight-semibold, 600);
-  color: var(--kit-accent-text, var(--color-accent-text, var(--color-accent, #1c1c1c)));
+  color: var(--kit-accent-text, var(--color-accent-text, var(--color-accent, #181818)));
 }
 
 /* 쉬는 날 — 옅은 글자 + 줄. 색만으로 알리지 않는다 */
 .kit-day:disabled {
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
   cursor: not-allowed;
 }
 
 .kit-day:disabled .kit-day-date {
-  /* 굵기는 앱 부품과 같은 네 단계(500~800) 안에서 — 400을 더하면 앱 부품과 한 화면에 이어 붙였을 때 5종이 된다 */
-  font-weight: var(--weight-medium, 500);
   text-decoration: line-through;
 }
 
@@ -217,7 +273,7 @@
 }
 
 .kit-day:focus-visible .kit-day-date {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
@@ -237,7 +293,7 @@
 .kit-slot-label {
   margin: 0;
   font-size: var(--text-small, 14px);
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 .kit-slots {
@@ -256,11 +312,10 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-control, 8px);
-  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
-  color: var(--color-text, #1c1c1c);
+  background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
+  color: var(--color-text, #181818);
   font: inherit;
   font-size: var(--text-body, 16px);
-  font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
 
@@ -281,20 +336,20 @@
 
 .kit-slot[aria-pressed='true'],
 .kit-slot[aria-checked='true'] {
-  background: var(--color-accent, #1c1c1c);
+  background: var(--color-accent, #181818);
   color: var(--color-on-accent, #fff);
   font-weight: var(--weight-semibold, 600);
 }
 
 .kit-slot:disabled {
   background: none;
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
   text-decoration: line-through;
   cursor: not-allowed;
 }
 
 .kit-slot:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
@@ -305,7 +360,7 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--kit-fields-line, var(--color-line, #e6e6e6));
+  border: 1px solid var(--kit-fields-line, var(--color-line, #ededed));
   border-radius: var(--kit-fields-radius, var(--radius-control, 8px));
   background: var(--color-surface, #fff);
 }
@@ -320,12 +375,13 @@
 }
 
 .kit-field + .kit-field {
-  border-block-start: 1px solid var(--kit-fields-line, var(--color-line, #e6e6e6));
+  border-block-start: 1px solid var(--kit-fields-line, var(--color-line, #ededed));
 }
 
 .kit-field-label {
   font-size: var(--text-small, 14px);
-  color: var(--color-text-secondary, #525252);
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-text-secondary, #575757);
 }
 
 /* 입력칸 — 16px(이보다 작으면 iOS가 초점을 받을 때 화면을 확대한다), 테두리 없음 */
@@ -343,75 +399,86 @@
   resize: none;
 }
 
+/* 여러 줄 칸 — 넓은 화면에서 라벨이 두 줄 가운데가 아니라 첫 줄에 맞는다(한 줄 칸과 같은 위아래 간격) */
+.kit-field:has(textarea) {
+  align-items: start;
+}
+
+textarea.kit-field-input {
+  display: block;
+  padding-block: var(--space-1, 4px); /* 첫 줄 가운데가 한 줄 칸(높이 32)의 글자 가운데와 같다 */
+  line-height: 24px;
+}
+
 .kit-field-input::placeholder {
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 .kit-field:focus-within {
-  box-shadow: inset 0 0 0 var(--focus-ring-width, 2px) var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  box-shadow: inset 0 0 0 var(--focus-ring-width, 2px) var(--focus-ring-color, var(--color-accent, #181818));
 }
 
 /* 오류 — 라벨·안내가 오류 빨강, 칸 안쪽 1px 빨강 선, 칸 아래 한 줄(무엇을 어떻게 고칠지) */
 .kit-field[data-invalid] {
-  box-shadow: inset 0 0 0 1px var(--color-danger, #c8341f);
+  box-shadow: inset 0 0 0 1px var(--color-danger, #cf2626);
 }
 
 .kit-field[data-invalid]:focus-within {
-  box-shadow: inset 0 0 0 2px var(--color-danger, #c8341f);
+  box-shadow: inset 0 0 0 2px var(--color-danger, #cf2626);
 }
 
 .kit-field[data-invalid] .kit-field-label {
-  color: var(--color-danger, #c8341f);
+  color: var(--color-danger, #cf2626);
 }
 
 .kit-field-message {
   grid-column: 1 / -1;
   margin: 0 0 var(--space-1, 4px);
   font-size: var(--text-small, 14px);
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 .kit-field[data-invalid] .kit-field-message {
-  color: var(--color-danger, #c8341f);
+  color: var(--color-danger, #cf2626);
 }
 
 /* ---------------- 요약 패널 — 테두리 없는 옅은 바탕 면 ----------------
- * 답(날짜·시간)을 24/700, 합계를 32/700. 버튼은 52 높이로 폭 가득 */
+ * 답(날짜·시간)과 합계만 20/600이고 나머지는 14다. 버튼은 폭 가득 하나.
+ * 앱의 하위 화면이면 패널 대신 하단 고정 바(.kit-actionbar)에 합계와 행동을 함께 둔다 */
 .kit-summary {
   --_pad: var(--kit-summary-padding, var(--space-6, 24px));
   padding: var(--_pad);
   border-radius: var(--kit-summary-radius, var(--radius-card, 12px));
-  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
+  background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
 }
 
 .kit-summary-title {
-  margin: 0 0 var(--space-4, 16px);
+  margin: 0 0 var(--space-3, 12px);
   font-size: var(--text-small, 14px);
-  font-weight: var(--weight-semibold, 600);
-  color: var(--color-text-secondary, #525252);
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-text-secondary, #575757);
 }
 
 .kit-summary-answer {
   margin: 0;
-  font-size: var(--text-title, 24px);
-  font-weight: var(--weight-bold, 700);
-  line-height: var(--leading-tight, 1.3);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.4;
+  letter-spacing: -0.015em;
 }
 
 /* 아직 고르지 않았을 때의 답 자리 — 같은 자리·작은 글자로 할 일을 적는다 */
 .kit-summary-answer[data-empty] {
   font-size: var(--text-body, 16px);
-  font-weight: var(--weight-medium, 500);
+  font-weight: var(--weight-regular, 400);
   letter-spacing: 0;
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 .kit-summary-sub {
   margin: var(--space-1, 4px) 0 0;
   font-size: var(--text-small, 14px);
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
 }
 
 /* 항목별 내역 — 라벨 왼쪽, 값 오른쪽 한 열 */
@@ -421,7 +488,7 @@
   gap: var(--space-2, 8px) var(--space-4, 16px);
   margin: var(--space-6, 24px) 0 0;
   padding-block-start: var(--space-4, 16px);
-  border-block-start: 1px solid var(--kit-summary-line, var(--color-line, #e6e6e6));
+  border-block-start: 1px solid var(--kit-summary-line, var(--color-line-control, #e0e0e0)); /* 회색 상자 위의 선 — 흰 면의 선 색(#ededed)은 여기서 보이지 않는다 */
   font-size: var(--text-small, 14px);
 }
 
@@ -431,7 +498,7 @@
 }
 
 .kit-summary-rows dt {
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
 }
 
 .kit-summary-rows dd {
@@ -446,22 +513,20 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0 var(--space-4, 16px);
-  margin: var(--space-4, 16px) 0 var(--space-6, 24px);
-  font-size: var(--text-small, 14px);
-  color: var(--color-text-secondary, #525252);
+  margin: var(--space-4, 16px) 0 var(--space-5, 20px);
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
 }
 
 .kit-summary-total output,
 .kit-summary-total b {
-  font-size: var(--text-display, 32px);
-  font-weight: var(--weight-bold, 700);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text, #1c1c1c);
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums; /* 고를 때마다 값이 제자리에서 바뀐다 */
 }
 
 .kit-summary .kit-button {
-  --kit-button-height: var(--kit-summary-button-height, 52px);
+  --kit-button-height: var(--kit-summary-button-height, var(--control-height, 48px));
   inline-size: 100%;
 }
 
@@ -469,7 +534,7 @@
 .kit-summary-note {
   margin: var(--space-3, 12px) 0 0;
   font-size: var(--text-caption, 12px);
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 /* 움직임이 없는 부품이다. 규칙에 따라 블록을 두고, 앞으로 전환을 더하면 여기서 끈다 */
@@ -500,6 +565,14 @@
     min-block-size: 56px;
   }
 
+  .kit-field:has(textarea) {
+    padding-block: var(--space-3, 12px);
+  }
+
+  .kit-field:has(textarea) .kit-field-label {
+    line-height: 32px;
+  }
+
   .kit-field-message {
     grid-column: 2;
   }
@@ -523,5 +596,28 @@
 
   .kit-summary {
     --_pad: var(--kit-summary-padding-wide, var(--space-8, 32px));
+  }
+}
+
+/* 고대비(forced-colors)에서는 배경이 지워져 고른 날짜·시간이 굵기로만 남는다 — 테두리와 시스템 색으로 */
+@media (forced-colors: active) {
+  .kit-slot,
+  .kit-day-date {
+    border: 1px solid ButtonText;
+  }
+
+  .kit-slot:disabled,
+  .kit-day:disabled .kit-day-date {
+    border-color: GrayText;
+  }
+
+  .kit-slot[aria-pressed='true'],
+  .kit-slot[aria-checked='true'],
+  .kit-day[aria-pressed='true'] .kit-day-date,
+  .kit-day[aria-checked='true'] .kit-day-date {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
   }
 }

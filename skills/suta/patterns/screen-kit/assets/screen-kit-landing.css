@@ -3,12 +3,31 @@
  * 마지막 행동 띠(.kit-land-cta-band)·푸터(.kit-land-footer).
  * screen-kit.css(바탕 — .kit-screen·.kit-button)와 함께 쓴다.
  *
+ * 쪽 하나를 조립하는 최소 마크업. 시각물 자리에는 실제 제품 화면 조각을 넣는다(안쪽은 누를 수 없는 그림이라 role="img" + 이름):
+ *   <div data-suta-tone="clean-product" class="kit-screen">
+ *     <header class="kit-land-nav"><div class="kit-land-nav-inner"><a class="kit-land-brand" href>브랜드</a>
+ *       <nav class="kit-land-nav-menu" aria-label="주요 메뉴"><ul class="kit-land-nav-links"><li><a class="kit-land-nav-link" href>기능</a></li>…</ul></nav>
+ *       <div class="kit-land-nav-cta"><a class="kit-button kit-button-small" href>시작하기</a></div></div></header>
+ *     <main>
+ *       <section class="kit-land-hero" data-layout="center"><div class="kit-land-hero-inner">
+ *         <div class="kit-land-hero-copy"><h1 class="kit-land-hero-title">메시지 하나</h1><p class="kit-land-hero-lead">한두 문장</p><div class="kit-land-hero-actions"><a class="kit-button" href>주 행동</a><a class="kit-button kit-button-outline" href>보조 행동</a></div></div>
+ *         <div class="kit-land-hero-visual" role="img" aria-label="제품 화면 설명"><div class="kit-land-visual-desktop">…</div><div class="kit-land-visual-mobile">…</div></div></div></section>
+ *       <section class="kit-land-feature"><div class="kit-land-feature-inner"><div class="kit-land-feature-copy"><p class="kit-land-eyebrow">기능 이름</p><h2 class="kit-land-section-title">…</h2><p class="kit-land-section-desc">…</p><ul class="kit-land-points">…</ul></div><div class="kit-land-feature-visual" role="img" aria-label="…">…</div></div></section>
+ *       <section class="kit-land-feature" data-flip="true">…</section>
+ *       <section class="kit-land-pricing"><div class="kit-land-pricing-inner">… <div class="kit-land-plans"><article class="kit-land-plan" data-featured="true">…</article>…</div></div></section>
+ *       <section class="kit-land-faq"><div class="kit-land-faq-inner">… <details class="kit-land-faq-item"><summary class="kit-land-faq-q">질문</summary><div class="kit-land-faq-a">답</div></details></div></section>
+ *       <section class="kit-land-cta-band" data-surface="soft">…</section>
+ *     </main><footer class="kit-land-footer">…</footer></div>
+ *
  * 왜 이 꼴인가: 시중 서비스 랜딩 42곳을 재면 히어로는 큰 제품 화면과 메시지 하나, 기능은 좌우 교차와 시각물,
  * 요금은 같은 규격 열에 추천 1개 강조, 하단은 행동 띠와 정돈된 링크 열로 끝난다.
  * 01·02·03 번호 카드나 색 원 아이콘 격자 스타일은 두지 않는다.
  *
+ * 굵기: 700은 40px 이상 제목(넓은 화면의 히어로)에만 쓴다. 구역 제목·요금제 이름·금액·주 버튼은 600, 질문·메뉴·짧은 표식은 500,
+ * 설명·체크포인트는 400이다(승인된 초안, 2026-12-24). 쪽에 굵은 줄이 여럿이면 히어로가 묻힌다.
+ *
  * 값의 사슬: 공개 변수(--kit-land-*) → 내부 폴백(--_land-*) → 프로젝트 토큰(--color-*·--text-*·--space-*·--radius-*).
- * 하드코딩 라이트 hex 대신 토큰과 color-mix만 쓰므로 라이트/다크 4종 톤 프리셋에 그대로 맞는다. */
+ * 하드코딩 라이트 hex 대신 토큰과 color-mix만 쓰므로 라이트/다크 3종 톤 프리셋에 그대로 맞는다(추천 톤은 맑은 파랑 clean-product). */
 
 /* ---------------- 상단 내비 — 로고 · 링크 · 주 CTA ---------------- */
 .kit-land-nav {
@@ -17,7 +36,7 @@
   position: sticky;
   inset-block-start: 0;
   z-index: var(--z-sticky, 30);
-  border-block-end: 1px solid var(--color-line, #e6e6e6);
+  border-block-end: 1px solid var(--color-line, #ededed);
   background: color-mix(in srgb, var(--color-surface, #fff) 92%, transparent);
   backdrop-filter: blur(12px);
 }
@@ -28,7 +47,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2, 8px) var(--space-4, 16px);
-  max-inline-size: var(--_land-max);
+  max-inline-size: calc(var(--_land-max) + 2 * var(--_land-inline)); /* 좌우 여백이 이 상자 안에 있다 — 로고가 본문과 같은 왼쪽 선에서 시작한다 */
   min-block-size: 64px;
   margin-inline: auto;
   padding: var(--space-2, 8px) var(--_land-inline);
@@ -40,23 +59,25 @@
   align-items: center;
   gap: var(--space-2, 8px);
   min-block-size: var(--tap-min, 44px);
-  color: var(--color-text, #1c1c1c);
+  color: var(--color-text, #181818);
   font-size: var(--text-price, 17px);
-  font-weight: var(--weight-bold, 700);
+  font-weight: var(--weight-semibold, 600);
   letter-spacing: -0.02em;
   text-decoration: none;
 }
 
 .kit-land-brand:focus-visible {
   border-radius: var(--radius-control, 8px);
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
+/* 로고 아래 줄 — 링크의 안쪽 여백(12)만큼 바깥으로 밀어 첫 글자가 로고와 같은 왼쪽 선에서 시작한다 */
 .kit-land-nav-menu {
   order: 3;
   flex: 1 1 100%;
   min-inline-size: 0;
+  margin-inline: calc(var(--space-3, 12px) * -1);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -81,7 +102,7 @@
   min-block-size: var(--tap-min, 44px);
   padding-inline: var(--space-3, 12px);
   border-radius: var(--radius-control, 8px);
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
   font-size: var(--text-small, 14px);
   font-weight: var(--weight-medium, 500);
   white-space: nowrap;
@@ -90,13 +111,13 @@
 
 .kit-land-nav-link[aria-current='page'],
 .kit-land-nav-link[aria-current='true'] {
-  color: var(--color-text, #1c1c1c);
+  color: var(--color-text, #181818);
   font-weight: var(--weight-semibold, 600);
 }
 
 /* 넘침을 자르는 모바일 내비 안에서도 포커스 링이 잘리지 않도록 안쪽으로 그린다 */
 .kit-land-nav-link:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset-inset, -2px);
 }
 
@@ -116,17 +137,17 @@
 
 .kit-land-eyebrow {
   margin: 0;
-  color: var(--color-accent-text, var(--color-accent, #1c1c1c));
+  color: var(--color-accent-text, var(--color-accent, #181818));
   font-size: var(--text-small, 14px);
-  font-weight: var(--weight-semibold, 600);
+  font-weight: var(--weight-medium, 500);
   line-height: var(--leading-tight, 1.3);
 }
 
 .kit-land-section-title {
   margin: 0;
-  color: var(--color-text, #1c1c1c);
+  color: var(--color-text, #181818);
   font-size: var(--text-title, 24px);
-  font-weight: var(--weight-bold, 700);
+  font-weight: var(--weight-semibold, 600);
   line-height: var(--leading-tight, 1.3);
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -134,9 +155,9 @@
 
 .kit-land-section-desc {
   margin: 0;
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
   font-size: var(--text-body, 16px);
-  line-height: var(--leading-body, 1.5);
+  line-height: var(--leading-body, 1.45);
   word-break: keep-all;
 }
 
@@ -166,9 +187,9 @@
 
 .kit-land-hero-title {
   margin: 0;
-  color: var(--color-text, #1c1c1c);
-  font-size: var(--kit-land-hero-size, var(--_land-hero-size, var(--text-display, 32px)));
-  font-weight: var(--weight-bold, 700);
+  color: var(--color-text, #181818);
+  font-size: var(--kit-land-hero-size, var(--_land-hero-size, var(--text-display, 30px)));
+  font-weight: var(--weight-semibold, 600);
   line-height: var(--leading-tight, 1.3);
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -178,9 +199,9 @@
 .kit-land-hero-lead {
   margin: 0;
   max-inline-size: var(--measure, 65ch);
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
   font-size: var(--text-body, 16px);
-  line-height: var(--leading-body, 1.5);
+  line-height: var(--leading-body, 1.45);
   word-break: keep-all;
 }
 
@@ -194,9 +215,9 @@
 
 .kit-land-hero-note {
   margin: 0;
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
   font-size: var(--text-small, 14px);
-  line-height: var(--leading-body, 1.5);
+  line-height: var(--leading-body, 1.45);
 }
 
 /* 시각물 슬롯 자체에는 테두리·배경을 덧씌우지 않아 제품 화면 조각과 상자가 겹치지 않게 한다 */
@@ -217,8 +238,7 @@
   display: block;
 }
 
-/* center 배치에서는 제목·한 줄 안내·버튼만 가운데로 맞추고, 리드 문단은 fit-content + 왼쪽 정렬로 두어
- * 한 줄일 때는 가운데에 서고 여러 줄로 접힐 때는 왼쪽 시작선이 흔들리지 않게 한다(P6) */
+/* center 배치는 제목·소개·버튼·한 줄 안내가 모두 가운데 축에 선다. 소개는 한두 줄로 짧게 쓴다(P6 — 그보다 길면 줄마다 시작점이 흔들린다) */
 .kit-land-hero[data-layout='center'] .kit-land-hero-copy {
   justify-items: center;
   margin-inline: auto;
@@ -229,9 +249,10 @@
   text-align: center;
 }
 
+/* 소개만 왼쪽으로 붙이면 제목·버튼과 축이 어긋난다. 세 줄이 넘을 글이면 줄이거나 split 배치를 쓴다 */
 .kit-land-hero[data-layout='center'] .kit-land-hero-lead {
-  inline-size: fit-content;
-  text-align: start;
+  text-align: center; /* layout-audit-ignore: centered-text-block — 히어로의 한두 줄 소개 */
+  text-wrap: balance;
 }
 
 .kit-land-hero[data-layout='center'] .kit-land-hero-actions {
@@ -273,10 +294,9 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-2, 8px);
-  color: var(--color-text, #1c1c1c);
+  color: var(--color-text, #181818);
   font-size: var(--text-name, 15px);
-  font-weight: var(--weight-medium, 500);
-  line-height: var(--leading-body, 1.5);
+  line-height: var(--leading-body, 1.45);
   word-break: keep-all;
 }
 
@@ -287,7 +307,7 @@
   justify-content: center;
   inline-size: 20px;
   block-size: 24px;
-  color: var(--color-accent-text, var(--color-accent, #1c1c1c));
+  color: var(--color-accent-text, var(--color-accent, #181818));
 }
 
 /* ---------------- 요금제 — 결제 주기 토글 + 같은 규격 열 + 추천 1개 ---------------- */
@@ -322,7 +342,7 @@
   gap: var(--space-1, 4px);
   padding: var(--space-1, 4px);
   border-radius: var(--radius-full, 999px);
-  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
+  background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
 }
 
 .kit-land-billing-btn {
@@ -331,7 +351,7 @@
   border: 0;
   border-radius: var(--radius-full, 999px);
   background: transparent;
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
   font: inherit;
   font-size: var(--text-small, 14px);
   font-weight: var(--weight-medium, 500);
@@ -342,7 +362,7 @@
 
 .kit-land-billing-btn[aria-pressed='true'] {
   background: var(--color-surface, #fff);
-  color: var(--color-text, #1c1c1c);
+  color: var(--color-text, #181818);
   font-weight: var(--weight-semibold, 600);
 }
 
@@ -351,7 +371,7 @@
 }
 
 .kit-land-billing-btn:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
@@ -364,7 +384,7 @@
 
 .kit-land-plan {
   --_land-plan-bg: var(--kit-land-plan-bg, var(--color-surface, #fff));
-  --_land-plan-border: var(--kit-land-plan-border, var(--color-line, #e6e6e6));
+  --_land-plan-border: var(--kit-land-plan-border, var(--color-line, #ededed));
   display: flex;
   flex-direction: column;
   gap: var(--space-6, 24px);
@@ -377,8 +397,8 @@
 
 /* 추천 플랜은 면 채움이 아니라 강조색 테두리 + 짧은 표식으로 구분해 위계를 지킨다 */
 .kit-land-plan[data-featured='true'] {
-  border: 2px solid var(--color-accent, #1c1c1c);
-  background: color-mix(in srgb, var(--color-accent-soft, var(--color-canvas, #f3f3f3)) 35%, var(--color-surface, #fff));
+  border: 2px solid var(--color-accent, #181818);
+  background: color-mix(in srgb, var(--color-accent-soft, var(--color-canvas, #f4f4f4)) 35%, var(--color-surface, #fff));
 }
 
 .kit-land-plan-head {
@@ -396,9 +416,9 @@
 
 .kit-land-plan-name {
   margin: 0;
-  color: var(--color-text, #1c1c1c);
+  color: var(--color-text, #181818);
   font-size: var(--text-heading, 20px);
-  font-weight: var(--weight-bold, 700);
+  font-weight: var(--weight-semibold, 600);
   line-height: var(--leading-tight, 1.3);
 }
 
@@ -408,18 +428,18 @@
   min-block-size: 24px;
   padding: 0 var(--space-2, 8px);
   border-radius: var(--radius-tag, 6px);
-  background: var(--color-accent-soft, var(--color-canvas, #f3f3f3));
-  color: var(--color-accent-text, var(--color-accent, #1c1c1c));
+  background: var(--color-accent-soft, var(--color-canvas, #f4f4f4));
+  color: var(--color-accent-text, var(--color-accent, #181818));
   font-size: var(--text-caption, 12px);
-  font-weight: var(--weight-semibold, 600);
+  font-weight: var(--weight-medium, 500);
   white-space: nowrap;
 }
 
 .kit-land-plan-desc {
   margin: 0;
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
   font-size: var(--text-small, 14px);
-  line-height: var(--leading-body, 1.5);
+  line-height: var(--leading-body, 1.45);
   word-break: keep-all;
 }
 
@@ -432,24 +452,22 @@
 
 .kit-land-plan-price {
   margin: 0;
-  color: var(--color-text, #1c1c1c);
-  font-size: var(--text-display, 32px);
-  font-weight: var(--weight-bold, 700);
+  color: var(--color-text, #181818);
+  font-size: var(--text-display, 30px);
+  font-weight: var(--weight-semibold, 600);
   line-height: var(--leading-tight, 1.3);
   letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
 }
 
 .kit-land-plan-unit {
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
   font-size: var(--text-small, 14px);
 }
 
 .kit-land-plan-saving {
-  color: var(--color-accent-text, var(--color-accent, #1c1c1c));
+  color: var(--color-accent-text, var(--color-accent, #181818));
   font-size: var(--text-caption, 12px);
-  font-weight: var(--weight-semibold, 600);
-  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium, 500);
 }
 
 .kit-land-plan-features {
@@ -466,9 +484,9 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-2, 8px);
-  color: var(--color-text, #1c1c1c);
+  color: var(--color-text, #181818);
   font-size: var(--text-small, 14px);
-  line-height: var(--leading-body, 1.5);
+  line-height: var(--leading-body, 1.45);
   word-break: keep-all;
 }
 
@@ -494,11 +512,11 @@
 }
 
 .kit-land-faq-list {
-  border-block-start: 1px solid var(--color-line, #e6e6e6);
+  border-block-start: 1px solid var(--color-line, #ededed);
 }
 
 .kit-land-faq-item {
-  border-block-end: 1px solid var(--color-line, #e6e6e6);
+  border-block-end: 1px solid var(--color-line, #ededed);
 }
 
 .kit-land-faq-q {
@@ -508,10 +526,10 @@
   gap: var(--space-4, 16px);
   min-block-size: var(--tap-min, 44px);
   padding-block: var(--space-4, 16px);
-  color: var(--color-text, #1c1c1c);
+  color: var(--color-text, #181818);
   font-size: var(--text-body, 16px);
-  font-weight: var(--weight-semibold, 600);
-  line-height: var(--leading-body, 1.5);
+  font-weight: var(--weight-medium, 500);
+  line-height: var(--leading-body, 1.45);
   list-style: none;
   cursor: pointer;
   word-break: keep-all;
@@ -523,7 +541,7 @@
 
 .kit-land-faq-q:focus-visible {
   border-radius: var(--radius-control, 8px);
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
@@ -534,7 +552,7 @@
   justify-content: center;
   inline-size: 24px;
   block-size: 24px;
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
 }
 
 .kit-land-faq-chevron svg {
@@ -548,9 +566,9 @@
 .kit-land-faq-a {
   max-inline-size: var(--measure, 65ch);
   padding-block: 0 var(--space-6, 24px);
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
   font-size: var(--text-name, 15px);
-  line-height: var(--leading-body, 1.5);
+  line-height: var(--leading-body, 1.45);
   word-break: keep-all;
 }
 
@@ -558,9 +576,9 @@
 .kit-land-cta-band {
   --_land-max: var(--kit-land-max, var(--content-max, 1120px));
   --_land-inline: var(--kit-land-inline, var(--kit-inline, var(--page-inline, 16px)));
-  --_land-cta-bg: var(--kit-land-cta-bg, var(--color-accent-soft, var(--color-canvas, #f3f3f3)));
-  --_land-cta-fg: var(--kit-land-cta-fg, var(--color-text, #1c1c1c));
-  --_land-cta-desc: var(--color-text-secondary, #525252);
+  --_land-cta-bg: var(--kit-land-cta-bg, var(--color-accent-soft, var(--color-canvas, #f4f4f4)));
+  --_land-cta-fg: var(--kit-land-cta-fg, var(--color-text, #181818));
+  --_land-cta-desc: var(--color-text-secondary, #575757);
   padding: var(--space-12, 48px) var(--_land-inline);
 }
 
@@ -587,7 +605,7 @@
   margin: 0;
   color: inherit;
   font-size: var(--text-title, 24px);
-  font-weight: var(--weight-bold, 700);
+  font-weight: var(--weight-semibold, 600);
   line-height: var(--leading-tight, 1.3);
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -598,7 +616,7 @@
   margin: 0;
   color: var(--_land-cta-desc);
   font-size: var(--text-body, 16px);
-  line-height: var(--leading-body, 1.5);
+  line-height: var(--leading-body, 1.45);
   word-break: keep-all;
 }
 
@@ -609,17 +627,22 @@
   gap: var(--space-3, 12px);
 }
 
+/* 좁은 폭 — 두 버튼이 줄을 나누면 각각 띠의 폭을 채운다(길이가 다른 버튼이 계단처럼 쌓이지 않게) */
+.kit-land-cta-actions .kit-button {
+  flex: 1 1 auto;
+}
+
 /* solid 변형은 강조색 면 위에 on-accent 글자를 올리고 버튼과 포커스 링 색을 반전한다 */
 .kit-land-cta-band[data-surface='solid'] {
-  --_land-cta-bg: var(--color-accent, #1c1c1c);
+  --_land-cta-bg: var(--color-accent, #181818);
   --_land-cta-fg: var(--color-on-accent, #fff);
-  --_land-cta-desc: color-mix(in srgb, var(--color-on-accent, #fff) 88%, transparent);
+  --_land-cta-desc: var(--color-on-accent, #fff); /* 옅게 하면 맑은 파랑 위에서 3.9:1이다 */
   --focus-ring-color: var(--focus-ring-color-inverse, var(--color-on-accent, #fff));
 }
 
 .kit-land-cta-band[data-surface='solid'] .kit-button:not(:disabled) {
   background: var(--color-on-accent, #fff);
-  color: var(--color-accent, #1c1c1c);
+  color: var(--color-accent, #181818);
 }
 
 .kit-land-cta-band[data-surface='solid'] .kit-button-outline:not(:disabled) {
@@ -633,9 +656,9 @@
   --_land-max: var(--kit-land-max, var(--content-max, 1120px));
   --_land-inline: var(--kit-land-inline, var(--kit-inline, var(--page-inline, 16px)));
   padding: var(--space-12, 48px) var(--_land-inline);
-  border-block-start: 1px solid var(--color-line, #e6e6e6);
-  background: var(--kit-land-footer-bg, var(--color-canvas, #f3f3f3));
-  color: var(--color-text, #1c1c1c);
+  border-block-start: 1px solid var(--color-line-control, #e0e0e0);
+  background: var(--kit-land-footer-bg, var(--color-canvas, #f4f4f4));
+  color: var(--color-text, #181818);
 }
 
 .kit-land-footer-inner {
@@ -659,15 +682,15 @@
 
 .kit-land-footer-logo {
   font-size: var(--text-price, 17px);
-  font-weight: var(--weight-bold, 700);
+  font-weight: var(--weight-semibold, 600);
   letter-spacing: -0.02em;
 }
 
 .kit-land-footer-desc {
   margin: 0;
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
   font-size: var(--text-small, 14px);
-  line-height: var(--leading-body, 1.5);
+  line-height: var(--leading-body, 1.45);
   word-break: keep-all;
 }
 
@@ -679,7 +702,7 @@
 
 .kit-land-footer-heading {
   margin: 0 0 var(--space-3, 12px);
-  color: var(--color-text, #1c1c1c);
+  color: var(--color-text, #181818);
   font-size: var(--text-small, 14px);
   font-weight: var(--weight-semibold, 600);
 }
@@ -696,31 +719,31 @@
   display: inline-flex;
   align-items: center;
   min-block-size: 32px;
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
   font-size: var(--text-small, 14px);
   text-decoration: none;
 }
 
 .kit-land-footer-link:focus-visible {
   border-radius: var(--radius-control, 8px);
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
 .kit-land-footer-footnote {
   margin: 0;
   padding-block-start: var(--space-6, 24px);
-  border-block-start: 1px solid var(--color-line, #e6e6e6);
-  color: var(--color-text-tertiary, #686868);
+  border-block-start: 1px solid var(--color-line-control, #e0e0e0);
+  color: var(--color-text-tertiary, #6a6a6a);
   font-size: var(--text-caption, 12px);
-  line-height: var(--leading-body, 1.5);
+  line-height: var(--leading-body, 1.45);
   word-break: keep-all;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .kit-land-nav-link:hover,
   .kit-land-footer-link:hover {
-    color: var(--color-text, #1c1c1c);
+    color: var(--color-text, #181818);
   }
 
   .kit-land-nav-link:hover {
@@ -728,7 +751,7 @@
   }
 
   .kit-land-billing-btn:hover:not([aria-pressed='true']) {
-    color: var(--color-text, #1c1c1c);
+    color: var(--color-text, #181818);
   }
 
   .kit-land-faq-q:hover {
@@ -736,7 +759,7 @@
   }
 
   .kit-land-cta-band[data-surface='solid'] .kit-button:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--color-on-accent, #fff), var(--color-accent, #1c1c1c) var(--hover-mix, 5%));
+    background: color-mix(in srgb, var(--color-on-accent, #fff), var(--color-accent, #181818) var(--hover-mix, 5%));
   }
 
   .kit-land-cta-band[data-surface='solid'] .kit-button-outline:hover:not(:disabled) {
@@ -774,6 +797,7 @@
     flex: 1 1 auto;
     display: flex;
     justify-content: center;
+    margin-inline: 0;
     overflow: visible;
   }
 
@@ -789,13 +813,15 @@
     padding-block: var(--space-16, 64px);
   }
 
+  /* 40px 이상 큰 제목만 700 — 이 크기에서는 굵기가 메시지를 세우고, 그 아래 크기에서는 옆 글과 다툰다 */
   .kit-land-hero-title {
     --_land-hero-size: var(--text-hero, 40px);
+    font-weight: var(--weight-bold, 700);
   }
 
   .kit-land-section-title,
   .kit-land-cta-title {
-    font-size: var(--text-display, 32px);
+    font-size: var(--text-display, 30px);
   }
 
   .kit-land-feature {
@@ -825,6 +851,10 @@
   .kit-land-cta-inner {
     grid-template-columns: minmax(0, 1fr) auto;
     padding: var(--space-12, 48px);
+  }
+
+  .kit-land-cta-actions .kit-button {
+    flex: 0 1 auto;
   }
 
   .kit-land-footer-top {

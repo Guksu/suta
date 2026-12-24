@@ -8,7 +8,8 @@
  * - 정렬: 다른 열 → 그 열의 첫 방향(날짜·금액은 내림차순이 기본), 같은 열 → 뒤집기. aria-sort는 정렬한 열에만.
  * - 쪽: "N명 중 from–to". 쪽 번호는 처음·끝 + 지금 쪽 둘레, 생략이 한 쪽만 가리면 그 번호를 보인다.
  * - 조건: 같은 묶음은 또는, 묶음 사이는 그리고. 선택지마다 개수는 같은 묶음의 조건을 빼고 센다(고르면 늘어나는 수).
- * - 메뉴 키: 위아래(끝에서 처음으로), Home·End, Enter·Space, 숫자 1~N 바로 고르기, Escape·Tab 닫기. */
+ * - 메뉴 키: 위아래(끝에서 처음으로), Home·End, Enter·Space, 숫자 1~N 바로 고르기, Escape·Tab 닫기.
+ * - 메뉴 자리: 아래가 모자라면 위로, 바라는 쪽 끝에 맞추면 화면 틀을 넘칠 때는 반대쪽 끝에 맞춘다. */
 
 /* ---------------- 여러 행 고르기 ---------------- */
 
@@ -157,4 +158,26 @@ export const menuKeyAction = ({ key, index, count }: { key: string; index: numbe
       return picked < count ? { type: 'pick', index: picked } : null
     }
   }
+}
+
+/* ---------------- 메뉴 자리 ---------------- */
+
+type MenuPlacementInput = {
+  /** 누른 버튼의 자리(getBoundingClientRect) */
+  anchor: { left: number; right: number; bottom: number }
+  menu: { width: number; height: number }
+  /** 창과 화면 틀(.kit-screen) 중 더 좁은 쪽 */
+  bounds: { left: number; right: number; bottom: number }
+  /** 어느 끝에 맞추고 싶은가 — 행 메뉴는 'end', 칸 안의 값(역할)은 글자가 시작하는 'start' */
+  prefer?: 'end' | 'start'
+}
+
+/** 열린 메뉴를 놓을 자리. 메뉴와 버튼 사이 4 + 끝 여유 4를 함께 본다 */
+export const menuPlacement = ({ anchor, menu, bounds, prefer = 'end' }: MenuPlacementInput): { side: 'bottom' | 'top'; align: 'end' | 'start' } => {
+  const needed = menu.height + 8
+  const side = needed > bounds.bottom - anchor.bottom && anchor.bottom > needed ? 'top' : 'bottom'
+  const overflowsStart = anchor.right - menu.width < Math.max(0, bounds.left)
+  const overflowsEnd = anchor.left + menu.width > bounds.right
+  if (prefer === 'start') return { side, align: overflowsEnd && !overflowsStart ? 'end' : 'start' }
+  return { side, align: overflowsStart ? 'start' : 'end' }
 }

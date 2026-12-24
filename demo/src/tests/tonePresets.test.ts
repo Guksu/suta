@@ -16,10 +16,10 @@ const extractBlock = ({ css, selector }: { css: string; selector: string }) => {
   return match?.[1] ?? ''
 }
 
-describe('tonePresets — v0.32.0 비주얼 톤 프리셋 4종', () => {
-  const ids: TonePresetId[] = ['warm-everyday', 'clean-product', 'editorial-calm', 'crisp-commerce']
+describe('tonePresets — 비주얼 톤 프리셋 3종', () => {
+  const ids: TonePresetId[] = ['clean-product', 'editorial-calm', 'crisp-commerce']
 
-  it('4가지 프리셋이 모두 정의되어 있고 이름·용도·토큰을 갖춘다', () => {
+  it('3가지 프리셋이 모두 정의되어 있고 이름·용도·토큰을 갖춘다', () => {
     expect(Object.keys(TONE_PRESETS)).toEqual(ids)
     for (const id of ids) {
       const preset = TONE_PRESETS[id]
@@ -98,12 +98,34 @@ describe('tonePresets — v0.32.0 비주얼 톤 프리셋 4종', () => {
     }
   })
 
+  it('생활·업무 화면의 강조색은 흰 글자 4.5:1을 지키며 낼 수 있는 가장 맑은 파랑 언저리이고, 어느 프리셋도 바탕이 베이지가 아니다 (승인된 초안 2026-12-24)', () => {
+    const accent = oklchOf(TONE_PRESETS['clean-product'].tokens['--color-accent'])
+    expect(accent.c).toBeGreaterThanOrEqual(0.2)
+    expect(contrastExact(TONE_PRESETS['clean-product'].tokens['--color-accent'], '#ffffff')).toBeGreaterThanOrEqual(4.5)
+    // 실제 앱 46장 중 베이지 바탕은 0장이었다 — 바탕은 순수 회색이거나 파랑 쪽(색상각 200~280)으로만 아주 옅게 기운다
+    for (const id of ids) {
+      const canvas = oklchOf(TONE_PRESETS[id].tokens['--color-canvas'])
+      expect(canvas.c, `${id} canvas`).toBeLessThan(0.006)
+      if (canvas.c > 0.001) expect(canvas.h > 200 && canvas.h < 280, `${id} canvas hue ${canvas.h}`).toBe(true)
+    }
+  })
+
+  it('옅은 테두리(--color-line-control)는 구분선보다 또렷하고 강한 선보다 옅다 — 글자·아이콘이 이미 컨트롤임을 알리는 버튼·스테퍼·표 테두리용', () => {
+    for (const id of ids) {
+      for (const t of [TONE_PRESETS[id].tokens, TONE_PRESETS[id].darkTokens]) {
+        const against = (hex: string) => contrastExact(hex, t['--color-surface'])
+        expect(against(t['--color-line-control'])).toBeGreaterThan(against(t['--color-line']))
+        expect(against(t['--color-line-control'])).toBeLessThan(against(t['--color-line-strong']))
+      }
+    }
+  })
+
   it('화면 성격과 사진 유무로 적절한 프리셋을 고른다', () => {
     expect(pickTonePreset({ kind: 'commerce', hasPhotos: true }).id).toBe('crisp-commerce')
-    expect(pickTonePreset({ kind: 'commerce', hasPhotos: false }).id).toBe('warm-everyday')
+    expect(pickTonePreset({ kind: 'commerce', hasPhotos: false }).id).toBe('clean-product')
     expect(pickTonePreset({ kind: 'product' }).id).toBe('clean-product')
     expect(pickTonePreset({ kind: 'editorial' }).id).toBe('editorial-calm')
-    expect(pickTonePreset({ kind: 'everyday' }).id).toBe('warm-everyday')
+    expect(pickTonePreset({ kind: 'everyday' }).id).toBe('clean-product')
   })
 
   it('tone-presets.css가 tonePresets.ts의 라이트·다크 모든 값과 정확히 동기화되고 레이아웃 검사 error가 0이다', () => {
@@ -127,12 +149,12 @@ describe('tonePresets — v0.32.0 비주얼 톤 프리셋 4종', () => {
   })
 
   it('formatPresetCss와 formatPresetBlock이 복사 가능한 라이트·다크·both CSS 블록을 돌려준다', () => {
-    const css = formatPresetCss('warm-everyday')
+    const css = formatPresetCss('clean-product')
     expect(css).toContain(':root {')
-    expect(css).toContain('--color-accent: #008451;')
-    expect(css).toContain('--color-canvas: #f5f2ed;')
-    expect(css).toContain('--color-surface-subtle: #f0ece4;')
-    expect(css).toContain('--color-warning: #8c5600;')
+    expect(css).toContain('--color-accent: #0270ef;')
+    expect(css).toContain('--color-canvas: #f3f4f6;')
+    expect(css).toContain('--color-line-control: #dfe2e5;')
+    expect(css).toContain('--color-warning: #945a00;')
 
     const darkCss = formatPresetBlock({ id: 'clean-product', theme: 'dark' })
     expect(darkCss).toContain(':root[data-theme="dark"] {')
@@ -147,22 +169,23 @@ describe('tonePresets — v0.32.0 비주얼 톤 프리셋 4종', () => {
     expect(bothCss).toContain('--color-accent: #5cb5f5;')
   })
 
-  it('screen-kit의 선택·진행·강조 부품이 --color-text 대신 --color-accent 토큰 사슬을 따른다', () => {
+  it('screen-kit의 선택·진행·강조 부품이 --color-accent 토큰 사슬을 따른다(탭 밑줄만 주 글자색)', () => {
     const readKit = (file: string) =>
       readFileSync(resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets', file), 'utf8')
 
-    expect(readKit('screen-kit.css')).toContain('--kit-tab-current, var(--color-accent-text, var(--color-accent, #1c1c1c))')
-    expect(readKit('screen-kit-app.css')).toContain('--kit-chip-on, var(--color-accent, #1c1c1c)')
+    // 탭의 밑줄·현재 탭 이름은 주 글자색이다 — 강조색은 주 버튼이 쓴다(승인된 초안 2026-12-24)
+    expect(readKit('screen-kit.css')).toContain('--kit-tab-current, var(--color-text, #181818)')
+    expect(readKit('screen-kit-app.css')).toContain('--kit-chip-on, var(--color-accent, #181818)')
     expect(readKit('screen-kit-app.css')).toContain('--kit-chip-on-text, var(--color-on-accent, #fff)')
-    expect(readKit('screen-kit-app.css')).toContain('--kit-steps-fill, var(--color-accent, #1c1c1c)')
-    expect(readKit('screen-kit-dashboard.css')).toContain('--kit-goal-fill, var(--color-accent, #1c1c1c)')
-    expect(readKit('screen-kit-dashboard.css')).toContain('--kit-chart-emphasis, var(--color-accent, #1c1c1c)')
-    expect(readKit('screen-kit-detail.css')).toContain('--kit-pick-on, var(--color-accent, #1c1c1c)')
+    expect(readKit('screen-kit-app.css')).toContain('--kit-steps-fill, var(--color-accent, #181818)')
+    expect(readKit('screen-kit-dashboard.css')).toContain('--kit-goal-fill, var(--color-accent, #181818)')
+    expect(readKit('screen-kit-dashboard.css')).toContain('--kit-chart-emphasis, var(--color-accent, #181818)')
+    expect(readKit('screen-kit-detail.css')).toContain('--kit-pick-on, var(--color-accent, #181818)')
     expect(readKit('screen-kit-detail.css')).toContain('--kit-pick-on-text, var(--color-on-accent, #fff)')
-    expect(readKit('screen-kit-learn.css')).toContain('--kit-learn-ring-fill, var(--color-accent, #1c1c1c)')
-    expect(readKit('screen-kit-learn.css')).toContain('--kit-learn-bar-fill, var(--color-accent, #1c1c1c)')
-    expect(readKit('screen-kit-list.css')).toContain('--kit-category-ring, var(--color-accent, #1c1c1c)')
-    expect(readKit('screen-kit-desk.css')).toContain('--kit-desk-row-selected, var(--color-accent-soft, var(--color-surface-subtle, #efefef))')
+    expect(readKit('screen-kit-learn.css')).toContain('--kit-learn-ring-fill, var(--color-accent, #181818)')
+    expect(readKit('screen-kit-learn.css')).toContain('--kit-learn-bar-fill, var(--color-accent, #181818)')
+    expect(readKit('screen-kit-list.css')).toContain('--kit-category-ring, var(--color-accent, #181818)')
+    expect(readKit('screen-kit-desk.css')).toContain('--kit-desk-row-selected, var(--color-accent-soft, var(--color-surface-subtle, #f2f2f2))')
   })
 
   it('하위 참조 문서와 패턴 설명서에 옛 흑백 강제 문장이 남아 있지 않다', () => {
@@ -183,6 +206,44 @@ describe('tonePresets — v0.32.0 비주얼 톤 프리셋 4종', () => {
       const text = readFileSync(resolve(process.cwd(), '../skills/suta', rel), 'utf8')
       expect(text, rel).not.toMatch(outdated)
     }
+  })
+
+  it('진입 스킬과 공통 문서에 없앤 프리셋·옛 글자 굵기·옛 꼴이 남아 있지 않다 (승인된 초안 2026-12-24)', () => {
+    // 두 기준이 함께 남으면 모델은 옛 쪽을 따르기도 한다 — 같은 규칙이 적힌 문서를 한꺼번에 본다
+    const outdated: [string, RegExp][] = [
+      ['없앤 프리셋', /warm-everyday|린넨|보태니컬/],
+      ['프리셋 개수', /(?:4종|4가지|네 가지|네 종)[^.\n]{0,14}프리셋|프리셋[^.\n]{0,4}(?:4종|4가지|네 가지|네 종)/],
+      ['앱 화면의 800·700', /(?:12|13|14|15|16|17|18|20|22|24|26|56)(?:px)?[/·] ?(?:700|800)(?!px)|500·600·700·800|굵기 ?`?(?:700|800)/],
+      ['본문 행간 1.5', /(?:행간|줄 간격|line-height)[^.\n|]{0,12}1\.5(?!\d)/],
+      ['하단 탭 60', /(?:탭 바|하단 탭)[^\n|]{0,24}높이 60/],
+      ['채운 정렬 칩', /채운 정렬|정렬(?:은| 칩 줄은)[^.\n|]{0,10}채운/],
+      ['흰 둥근 카드', /흰 둥근|둥근 흰/],
+    ]
+    const docs = [
+      'SKILL.md',
+      ...['tones', 'defaults', 'checklist', 'design', 'detail', 'brownfield', 'stress-check'].map((n) => `references/${n}.md`),
+      'patterns/layout-principles/PATTERN.md',
+      ...['tone', 'principles', 'screen-conventions', 'copy', 'elevation', 'react-native'].map((n) => `patterns/layout-principles/references/${n}.md`),
+    ]
+    const left: string[] = []
+    for (const rel of docs) {
+      const lines = readFileSync(resolve(process.cwd(), '../skills/suta', rel), 'utf8').split('\n')
+      lines.forEach((line, i) => {
+        for (const [name, pattern] of outdated) {
+          const hit = line.match(pattern)
+          if (hit) left.push(`${rel}:${i + 1} ${name} — ${hit[0]}`)
+        }
+      })
+    }
+    expect(left).toEqual([])
+  })
+
+  it('진입 스킬이 화면 유형마다 옮겨 쓸 바탕 부품 파일을 이름으로 가리킨다', () => {
+    const skill = readFileSync(resolve(process.cwd(), '../skills/suta/SKILL.md'), 'utf8')
+    for (const name of ['app', 'list', 'cart', 'booking', 'ledger', 'form', 'detail', 'settings', 'dashboard', 'desk', 'learn', 'community', 'landing']) {
+      expect(skill, `screen-kit-${name}.css`).toContain(`screen-kit-${name}.css`)
+    }
+    for (const id of ['clean-product', 'crisp-commerce', 'editorial-calm']) expect(skill).toContain(id)
   })
 
   it('screen-conventions.md가 공통 안내와 4개 화면군 파일로 분할돼 있고 각 파일이 경량 한도 안쪽이다', () => {

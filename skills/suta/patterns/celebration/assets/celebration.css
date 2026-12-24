@@ -5,7 +5,7 @@
 .celebration {
   --_surface: var(--celebration-bg, var(--celebration-surface, var(--color-surface-elevated, var(--color-surface, #fff))));
   --_text: var(--celebration-text, var(--color-text, #181818));
-  --_muted: var(--celebration-muted, var(--color-text-secondary, #505050));
+  --_muted: var(--celebration-muted, var(--color-text-secondary, #575757));
   --_tone-accent: var(--celebration-accent, var(--color-accent, #181818));
   --_on-accent: var(--celebration-on-accent, var(--color-on-accent, #ffffff));
   --_tone-reward: var(--celebration-reward, var(--color-reward, #ffc233));
@@ -117,8 +117,8 @@
 
 .celebration-title {
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
   line-height: 1.4;
 }
 
@@ -126,12 +126,13 @@
   margin-top: 8px;
 }
 
+/* 받은 것 — 이 화면에서 가장 큰 글자. 크기로 세우고 굵기는 다른 제목과 같다. 긴 보상 이름(잔치국수 1그릇)도 320px 화면에서 한 줄이다 */
 .celebration-reward {
   margin: 0;
-  font-size: 32px;
-  font-weight: 800;
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-display, 30px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-tight, 1.3);
+  letter-spacing: -0.02em;
 }
 
 .celebration-description {
@@ -151,7 +152,7 @@
   color: var(--_on-accent);
   font: inherit;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: var(--weight-semibold, 600);
   cursor: pointer;
 }
 

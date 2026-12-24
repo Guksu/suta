@@ -74,7 +74,7 @@ describe('Modal — 닫히는 동안 들어오는 조작', () => {
     render(<Harness onClose={onClose} />)
     fireEvent.click(screen.getByText('여닫기'))
     fireEvent.click(screen.getByText('돌아가기')) // 닫힘 시작 — onClose를 거치지 않고 부모가 닫았다
-    expect(dialogEl()).toHaveAttribute('data-closing')
+    expect(dialogEl()).not.toHaveAttribute('open')
 
     const cancel = new Event('cancel', { cancelable: true })
     act(() => {
@@ -95,68 +95,103 @@ describe('Modal — 닫히는 동안 들어오는 조작', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('닫히는 중에 안쪽 요소의 animationend가 올라와도 닫힘을 앞당기지 않는다 — 창 자신의 애니메이션이 끝나야 닫는다', () => {
-    render(<Harness onClose={() => {}} />)
-    fireEvent.click(screen.getByText('여닫기'))
-    fireEvent.click(screen.getByText('돌아가기'))
-
-    fireEvent.animationEnd(screen.getByText('돌아가기')) // 버튼 안 스피너·체크 표시의 애니메이션이 끝났다
-    expect(close).not.toHaveBeenCalled()
-    expect(dialogEl()).toHaveAttribute('data-closing')
-
-    fireEvent.animationEnd(dialogEl())
-    expect(close).toHaveBeenCalledTimes(1)
-  })
-
-  it('닫히는 도중 다시 열면 data-closing을 걷고 닫지 않는다 — 폴백 타이머도 남지 않는다', () => {
+  it('닫히는 도중 다시 열면 바로 다시 연다 — 늦게 도는 마무리가 방금 연 창을 닫지 않는다', () => {
     render(<Harness onClose={() => {}} />)
     fireEvent.click(screen.getByText('여닫기'))
     fireEvent.click(screen.getByText('여닫기'))
-    expect(dialogEl()).toHaveAttribute('data-closing')
+    expect(dialogEl()).not.toHaveAttribute('open')
 
     fireEvent.click(screen.getByText('여닫기')) // 닫히는 도중 다시 연다
-    expect(dialogEl()).not.toHaveAttribute('data-closing')
     act(() => {
+      dialogEl().dispatchEvent(new Event('close')) // 앞선 close()의 이벤트가 다시 연 뒤에 도착한다
       vi.advanceTimersByTime(1000)
     })
-    fireEvent.animationEnd(dialogEl()) // 다시 열리는 애니메이션의 끝 — 닫힘 리스너가 남아 있으면 여기서 닫힌다
-    expect(close).not.toHaveBeenCalled()
     expect(dialogEl()).toHaveAttribute('open')
-    expect(showModal).toHaveBeenCalledTimes(1) // 창은 닫힌 적이 없다
+    expect(showModal).toHaveBeenCalledTimes(2)
+    expect(close).toHaveBeenCalledTimes(1)
   })
 
   it('열고 닫기를 여러 번 뒤집은 뒤에도 마지막 상태대로 끝난다', () => {
     render(<Harness onClose={() => {}} />)
     for (let count = 0; count < 8; count += 1) fireEvent.click(screen.getByText('여닫기')) // 닫힘으로 끝난다
-    expect(dialogEl()).toHaveAttribute('data-closing')
     act(() => {
       vi.advanceTimersByTime(500)
     })
-    expect(close).toHaveBeenCalledTimes(1)
+    expect(showModal).toHaveBeenCalledTimes(4)
+    expect(close).toHaveBeenCalledTimes(4)
     expect(dialogEl()).not.toHaveAttribute('open')
-    expect(dialogEl()).not.toHaveAttribute('data-closing')
   })
 
-  it('닫히는 도중 언마운트되면(화면 전환) 폴백 타이머가 남지 않는다', () => {
-    render(<Harness onClose={() => {}} />)
+  it('창 버튼을 두 번 누르면 두 번째 누름은 뒤 화면의 버튼으로 떨어지지 않는다', () => {
+    const behind = vi.fn()
+    render(
+      <>
+        <button type="button" onClick={behind}>
+          뒤 버튼
+        </button>
+        <Harness onClose={() => {}} />
+      </>,
+    )
+    const at = { clientX: 200, clientY: 300 }
     fireEvent.click(screen.getByText('여닫기'))
-    fireEvent.click(screen.getByText('돌아가기'))
-    fireEvent.click(screen.getByText('화면 전환'))
-    expect(document.querySelector('dialog')).toBeNull()
+    fireEvent.click(screen.getByText('돌아가기'), { ...at, detail: 1 })
+    // 창이 닫혀 같은 자리의 두 번째 누름이 여기로 온다. 새 누름은 늘 pointerdown으로 시작한다
+    screen.getByText('뒤 버튼').dispatchEvent(new MouseEvent('pointerdown', { ...at, bubbles: true, cancelable: true }))
+    fireEvent.click(screen.getByText('뒤 버튼'), { ...at, detail: 2 })
+    expect(behind).not.toHaveBeenCalled()
+    screen.getByText('뒤 버튼').dispatchEvent(new MouseEvent('pointerdown', { clientX: 600, clientY: 80, bubbles: true, cancelable: true }))
+    fireEvent.click(screen.getByText('뒤 버튼'), { clientX: 600, clientY: 80, detail: 1 }) // 닫히는 동안이라도 다른 자리는 새 누름이다
+    expect(behind).toHaveBeenCalledTimes(1)
+  })
+
+  it('안쪽 파일 입력의 취소(cancel이 위로 올라온다)는 창을 닫지 않는다', () => {
+    const onClose = vi.fn()
+    render(<Harness onClose={onClose} />)
+    fireEvent.click(screen.getByText('여닫기'))
     act(() => {
-      vi.advanceTimersByTime(1000)
+      screen.getByText('돌아가기').dispatchEvent(new Event('cancel', { bubbles: true }))
     })
-    expect(close).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(dialogEl()).toHaveAttribute('open')
   })
 })
 
 describe('modal-dialog.css — 닫히는 동안과 최악 데이터', () => {
   it('닫히는 중인 창은 누름을 받지 않는다 — 사라지는 버튼이 한 번 더 눌려 확인 동작이 두 번 돌지 않게', () => {
-    expect(declarationsOf('.modal[data-closing]')).toMatch(/pointer-events: none;/)
+    // 내용만 막는다. 창 자신까지 막으면 두 번째 누름이 뒤 화면의 버튼으로 떨어진다
+    expect(declarationsOf('.modal:not([open]) .modal-body')).toMatch(/pointer-events: none;/)
+    expect(declarationsOf('.modal:not([open])')).not.toMatch(/pointer-events/)
+  })
+
+  it('닫히는 동안 어두운 배경은 누름을 막지 않는다 — 창 밖의 버튼은 바로 눌린다', () => {
+    expect(declarationsOf('.modal:not([open])::backdrop')).toMatch(/pointer-events: none;/)
+  })
+
+  it('close() 뒤에도 나가는 움직임이 보인다 — display와 맨 위 층을 움직임이 끝날 때까지 붙든다', () => {
+    expect(declarationsOf('.modal')).toMatch(/display [^;]*allow-discrete/)
+    expect(declarationsOf('.modal')).toMatch(/overlay [^;]*allow-discrete/)
+    // 맨 위 층을 붙들지 못하는 브라우저에서도 제자리에 남는다
+    expect(declarationsOf('.modal')).toMatch(/position: fixed; inset: 0; margin: auto;/)
   })
 
   it('공백 없는 긴 글자를 버튼·flex 칸 안에서도 끊는다 — 버튼이 글자 길이만큼 늘어나 패널 밖으로 나가지 않게', () => {
     // break-word는 칸의 최소 폭을 줄이지 못한다. anywhere여야 버튼 줄이 패널 폭 안에서 줄어든다
     expect(declarationsOf('.modal-body')).toMatch(/overflow-wrap: anywhere;/)
+  })
+})
+
+describe('modal-dialog.css — 뒤 화면 스크롤과 상자', () => {
+  it('휠이 뒤 화면으로 이어지지 않게 창과 배경에서 끊는다', () => {
+    expect(declarationsOf('.modal')).toMatch(/overscroll-behavior: contain;/)
+    expect(declarationsOf('.modal::backdrop')).toMatch(/overflow: hidden; overscroll-behavior: contain;/)
+  })
+
+  it('html·body의 overflow를 건드리지 않는다 — body에 overflow-x가 있는 페이지에서 sticky 머리가 사라지고 자리가 튄다', () => {
+    expect(css).not.toMatch(/(^|[\s},])(html|body)\b/)
+  })
+
+  it('전역 box-sizing 초기화가 없는 프로젝트에서도 끝까지 스크롤된다', () => {
+    expect(declarationsOf('.modal')).toMatch(/box-sizing: border-box;/)
+    expect(declarationsOf('.modal-body')).toMatch(/box-sizing: border-box;/)
   })
 })

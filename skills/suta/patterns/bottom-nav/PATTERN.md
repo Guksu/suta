@@ -22,7 +22,7 @@ description: 모바일 앱·웹뷰의 하단 탭 바(GNB, bottom navigation bar)
 - **모양**
   - 아이콘 약 24 + 라벨 10~12px, 높이 49~66 + 홈 표시줄 34.
   - 위에 1px 옅은 선을 두고, 칸 폭은 같다.
-  - 현재 탭만 강조색(또는 검정)의 채운 아이콘과 굵은 라벨이고, 나머지는 회색 선 아이콘이다.
+  - 현재 탭은 주 글자색(거의 검정) + 라벨 600, 나머지는 회색 + 라벨 500이다. 아이콘은 모두 선이고, 모든 탭에 채운 모양이 있을 때만 현재 탭을 채운다(일부 탭만 채워지면 한 벌로 읽히지 않는다). 강조색은 쓰지 않는다 — 그 색은 화면의 주 버튼이 쓴다.
 - **배지** — 빨강 원 + 흰 숫자, 또는 빨간 점(약 6~8px). 아이콘 오른쪽 위에 둔다.
 - **떠 있는 것**(토스트·맨 위로·글쓰기 버튼)은 탭 바 위에 띄운다. 탭 바를 가리지 않는다.
 
@@ -49,11 +49,11 @@ import { shouldShowBottomNav } from './bottomNavCore'
 import { Icon } from './Icon' // bottom-nav.css는 BottomNav.tsx가 불러온다 — 함께 복사한다
 
 const TABS = [
-  { href: '/', label: '홈', icon: <Icon name="home" />, currentIcon: <Icon name="home" filled /> },
+  { href: '/', label: '홈', icon: <Icon name="home" /> },
   { href: '/category', label: '카테고리', icon: <Icon name="category" /> },
   { href: '/search', label: '검색', icon: <Icon name="search" /> },
-  { href: '/wish', label: '찜', icon: <Icon name="heart" />, currentIcon: <Icon name="heart" filled /> },
-  { href: '/my', label: '마이', icon: <Icon name="user" />, currentIcon: <Icon name="user" filled /> },
+  { href: '/wish', label: '찜', icon: <Icon name="heart" /> },
+  { href: '/my', label: '마이', icon: <Icon name="user" /> },
 ]
 
 const AppShell = ({ path, navigate, wishCount }: { path: string; navigate: (to: string) => void; wishCount: number }) => {
@@ -82,7 +82,7 @@ const AppShell = ({ path, navigate, wishCount }: { path: string; navigate: (to: 
 
 ```css
 .app[data-tabs='true'] {
-  padding-bottom: calc(var(--bottom-nav-height, 60px) + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--bottom-nav-height, 52px) + env(safe-area-inset-bottom));
 }
 ```
 
@@ -101,7 +101,7 @@ const AppShell = ({ path, navigate, wishCount }: { path: string; navigate: (to: 
   <ul class="bottom-nav-list">
     <li class="bottom-nav-item">
       <a class="bottom-nav-link" href="/" aria-current="page">
-        <span class="bottom-nav-icon" aria-hidden="true"><!-- iconSvg({ name: 'home', filled: true }) --></span>
+        <span class="bottom-nav-icon" aria-hidden="true"><!-- iconSvg({ name: 'home' }) --></span>
         <span class="bottom-nav-label">홈</span>
       </a>
     </li>
@@ -156,35 +156,35 @@ onRouteChange() // 라우터의 화면 전환 때마다 부른다
 | Ctrl·Cmd·Shift를 누른 채 탭을 누른다 | 새 탭·새 창으로 연다. `onNavigate`·`onReselect`를 부르지 않고 링크의 기본 동작에 맡긴다 | `assets` — `BottomNav` |
 | 화면이 창 전체가 아니라 안쪽 상자에서 스크롤된다 | 지금 탭을 다시 눌러도 기본 동작(`window.scrollTo`)으로는 맨 위로 가지 않는다. `onReselect`에서 그 상자를 스크롤한다 | `프로젝트` |
 | `dir="rtl"` | 칸 순서가 오른쪽부터로 뒤집히고, 배지는 아이콘의 왼쪽 위로 간다(`inset-inline-start`) | `assets` — `bottom-nav.css` |
-| 고대비 모드(`forced-colors: active`) | 색이 시스템 색으로 강제돼 현재 탭은 굵은 라벨과 채운 아이콘으로만 구별된다. 점 배지는 `Highlight`로 그리고, 숫자 배지는 원 없이 숫자만 남는다 | `assets`(굵기·점 배지) · `프로젝트`(`currentIcon`에 채운 아이콘을 준다) |
+| 고대비 모드(`forced-colors: active`) | 색이 시스템 색으로 강제돼 현재 탭은 굵은 라벨(채웠다면 채운 아이콘도)로만 구별된다. 점 배지는 `Highlight`로 그리고, 숫자 배지는 원 없이 숫자만 남는다 | `assets`(굵기·점 배지) · `프로젝트`(`currentIcon`에 채운 아이콘을 준다) |
 
 ## 커스터마이즈 포인트
 
 | 대상 | 방법 | 기본값 |
 |------|------|--------|
-| 높이 | `--bottom-nav-height` | 60px (+ 안전 영역) — 승인된 앱 화면 꼴(2026-11-30). 라벨 12/600, 현재 탭 700 + 채운 아이콘 |
-| 색 | `--bottom-nav-color`(나머지 탭)·`--bottom-nav-current`(현재 탭)·`--bottom-nav-bg`·`--bottom-nav-line` | 옅은 글자 #686868 / 거의 검정 #1c1c1c / 면 토큰 `--color-surface`(없으면 흰색) / #e3e5e9 |
-| 배지 | `--bottom-nav-badge-bg` | 오류 빨강 #c8341f |
+| 높이 | `--bottom-nav-height` | 52px (+ 안전 영역). 라벨 12/500, 현재 탭 600(승인된 초안, 2026-12-24) |
+| 색 | `--bottom-nav-color`(나머지 탭)·`--bottom-nav-current`(현재 탭)·`--bottom-nav-bg`·`--bottom-nav-line` | 옅은 글자 `--color-text-tertiary`(없으면 #6a6a6a) / 주 글자색 `--color-text`(없으면 #181818) / 면 토큰 `--color-surface`(없으면 흰색) / 선 토큰 `--color-line`(없으면 #ededed) |
+| 배지 | `--bottom-nav-badge-bg` | 빨강 토큰 `--color-danger`(없으면 #cf2626) |
 | 넓은 화면 | `--bottom-nav-max-width` — 모바일 화면을 넓은 창에서 열 때 본문 열 폭에 맞춘다 | 없음(폭 가득) |
 | 숨김 속도 | `--bottom-nav-duration` — 나타남 250ms, 숨김은 그 3/4 | 250ms |
 | 겹침 순서 | `--bottom-nav-z` | 층 토큰 `--z-sticky`, 없으면 30. 시트와 스크림(40) 아래다 — 예전 기본값 50은 열린 시트 위에 탭 바가 그려졌다 |
 | 낭독 문구 | `label`(내비게이션 이름), `badgeLabels` — `{ count(n), overflow, dot }` | "주요 메뉴" / "새 항목 3개" |
 
-현재 탭 색은 프로젝트 강조색(`--color-accent`)에 연결한다. 탭 바에 배경색을 채우거나 칸마다 다른 색을 주지 않는다. 어두운 바탕에서는 색 변수 네 개(`--bottom-nav-bg`·`line`·`color`·`current`)를 프로젝트 토큰에 잇는다. 기본값은 밝은 바탕용이다.
+현재 탭 색은 프로젝트의 주 글자색(`--color-text`)을 그대로 쓴다. 강조색을 넣으면 화면의 주 버튼과 색이 겹쳐 어느 쪽을 누르라는지 흐려진다. 브랜드가 탭 바에 강조색을 쓰기로 정한 프로젝트만 `--bottom-nav-current`를 바꾼다. 탭 바에 배경색을 채우거나 칸마다 다른 색을 주지 않는다. 어두운 바탕에서는 색 변수 네 개(`--bottom-nav-bg`·`line`·`color`·`current`)를 프로젝트 토큰에 잇는다. 기본값은 밝은 바탕용이다.
 
 ## 함께 쓰는 패턴
 
 - `patterns/page-transition` — 탭마다 스크롤 위치를 기억할 때. 홈에서 내려 본 뒤 마이에 갔다가 돌아오면 같은 자리여야 한다(`usePageStack`의 스크롤 복원). 상세로 들어가는 전환 동안 탭 바는 `hidden`으로 함께 내려간다.
-- `patterns/toast-stack` — 토스트는 탭 바 위에 띄운다. 탭 바가 보이는 화면에서는 토스트의 아래 여백에 `var(--bottom-nav-height, 60px)`를 더한다.
+- `patterns/toast-stack` — 토스트는 탭 바 위에 띄운다. 탭 바가 보이는 화면에서는 토스트의 아래 여백에 `var(--bottom-nav-height, 52px)`를 더한다.
 - `patterns/glass-nav`·`patterns/sticky-header` — 위쪽 머리. 탭 바와 함께 쓰면 본문은 위아래를 모두 비운다. 상세 화면에서는 탭 바를 숨기고 머리에 뒤로를 둔다.
 - `patterns/layout-principles` — 탭 아이콘. `patterns/layout-principles/assets/icons.ts`의 선 아이콘과 채운 모양(`filled`)을 한 벌로 쓴다.
 
 ## 주의사항
 
-- **탭 바와 하단 고정 바를 함께 쌓지 않는다.** 상세의 구매 바, 장바구니의 주문 바가 있는 화면에서는 탭 바를 숨긴다(`shouldShowBottomNav`). 두 줄이 쌓이면 화면 아래 20%가 고정 영역이 된다.
+- **하위 화면에서는 탭 바와 하단 고정 바를 함께 쌓지 않는다.** 상세의 구매 바, 장바구니의 주문 바가 있는 화면에서는 탭 바를 숨긴다(`shouldShowBottomNav`). 두 줄이 쌓이면 화면 아래 20%가 고정 영역이 된다. 예외는 바로 담는 홈·메뉴 목록(탭의 첫 화면) 하나다 — 담은 것이 있을 때만 주문 바를 탭 바 바로 위에 붙인다(`inset-block-end: var(--bottom-nav-height)`).
 - **장바구니는 머리 오른쪽 아이콘에 개수 배지로 둔다.** 탭에 넣으면 장바구니 화면에서도 탭 바가 보여 주문 바와 겹친다.
 - **라벨을 지우지 않는다.** 아이콘만 있는 탭은 뜻을 짐작해야 한다.
-- **현재 탭은 색과 굵기를 함께 바꾼다.** 색만 바꾸면 색을 구별하기 어려운 사람이 알아보지 못한다. 채운 아이콘(`currentIcon`)을 함께 쓰면 더 분명하다.
+- **현재 탭은 색과 굵기를 함께 바꾼다.** 색만 바꾸면 색을 구별하기 어려운 사람이 알아보지 못한다. 모든 탭에 채운 모양이 있으면 채운 아이콘(`currentIcon`)을 함께 쓸 수 있다.
 - **배지 숫자는 화면 낭독기에 말로 읽힌다**(`badgeLabel` — "새 항목 3개"). 숫자 글자는 `aria-hidden`이다.
 - **지금 탭을 다시 누르면 맨 위로 간다.** 앱의 관례다. 탭 안에 화면이 쌓여 있으면 `onReselect`에서 그 탭의 첫 화면으로 돌아가게 한다.
 - **`position: fixed`의 부모에 `transform`·`filter`가 있으면 안 된다.** 그 부모가 기준이 되어 탭 바가 화면 아래가 아니라 부모 아래에 붙는다.

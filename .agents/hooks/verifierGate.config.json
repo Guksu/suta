@@ -7,6 +7,6 @@
     { "name": "skills-selection", "command": "node scripts/evalSelection.mjs" }
   ],
   "maxIterations": 10,
-  "maxTokens": 20000000,
+  "maxTokens": 60000000,
   "stuckAfter": 3
 }

@@ -12,7 +12,7 @@
   align-items: center;
   /* 기본은 밝은 면이다 — 색 토큰이 있으면 그 면을 쓴다. 어두운 화면은 --header-bg와 --header-color를 함께 준다 */
   background: var(--header-bg, color-mix(in srgb, var(--color-surface, #fff) 88%, transparent));
-  color: var(--header-color, var(--color-text, #1c1c1c));
+  color: var(--header-color, var(--color-text, #181818));
   -webkit-backdrop-filter: blur(8px); /* 사파리 17 이하 */
   backdrop-filter: blur(8px);
 }

@@ -45,18 +45,18 @@
 
 /* 잠김 — 흐리게(불투명도) 하지 않고 옅은 바탕 + 잠김 글자색. 0.5로 흐리면 고른 값이 3.3:1이 된다 */
 .select-trigger:disabled {
-  background: var(--select-disabled-bg, var(--disabled-surface, var(--color-surface-subtle, #efefef)));
-  color: var(--select-disabled-text, var(--disabled-text, var(--color-text-tertiary, #636363)));
+  background: var(--select-disabled-bg, var(--disabled-surface, var(--color-surface-subtle, #f2f2f2)));
+  color: var(--select-disabled-text, var(--disabled-text, var(--color-text-tertiary, #6a6a6a)));
   cursor: not-allowed;
 }
 
 /* 오류 — 문구는 트리거 밖(아래 한 줄)에 둔다 */
 .select-trigger[aria-invalid='true'] {
-  border-color: var(--select-error, var(--color-danger, #b61e2a));
+  border-color: var(--select-error, var(--color-danger, #cf2626));
 }
 
 .select-placeholder {
-  color: var(--color-text-tertiary, #636363);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 .select-chevron {
@@ -78,7 +78,7 @@
   padding: 4px;
   list-style: none;
   background: var(--select-panel-bg, var(--select-bg, var(--color-surface-elevated, var(--color-surface, #fff))));
-  border: 1px solid var(--select-panel-border, var(--select-border, var(--color-line, #e6e6e6)));
+  border: 1px solid var(--select-panel-border, var(--select-border, var(--color-line, #ededed)));
   border-radius: 12px;
   box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
   max-height: var(--select-panel-max-height, 240px);
@@ -120,7 +120,7 @@
 /* 고를 수 없는 옵션(품절 등) — 자리는 지키고 잠김 글자색으로. 키보드는 건너뛰고 눌러도 반응하지 않는다.
  * 0.45로 흐리면 2.85:1이라 왜 못 고르는지 적은 글자("품절")까지 읽기 어렵다 */
 .select-option[aria-disabled='true'] {
-  color: var(--select-disabled-text, var(--disabled-text, var(--color-text-tertiary, #636363)));
+  color: var(--select-disabled-text, var(--disabled-text, var(--color-text-tertiary, #6a6a6a)));
   cursor: not-allowed;
 }
 

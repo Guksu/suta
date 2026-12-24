@@ -8,7 +8,7 @@
 .range-root {
   --_h: var(--range-height, 6px);
   --_thumb: var(--range-thumb-size, 24px); /* WCAG 2.2 누르는 영역 최소 24px — 손잡이가 곧 누르는 영역이다 */
-  --_track: var(--range-track, var(--color-line, #e6e6e6));
+  --_track: var(--range-track, var(--color-line, #ededed));
   --_fill: var(--range-fill-color, var(--range-accent, var(--color-accent, #181818)));
   --_to: right;
   position: relative;

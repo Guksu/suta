@@ -1,11 +1,11 @@
-import { useId, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useEffect, useId, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import './screen-kit.css'
 import './screen-kit-app.css'
 import './screen-kit-list.css'
 import './screen-kit-form.css'
 
 /* screen-kit의 얇은 React 래퍼 — 마크업과 접근성 연결(라벨·설명·낭독 문구)만 한다. 모양은 모두 CSS가 정한다.
- * 쪽 머리·사진 틀·상품 칸·하단 고정 바(홈의 주문 바·상세의 담기 바)·입력칸·요약 패널.
+ * 쪽 머리·사진 틀·목록 머리(개수 + 정렬)·상품 칸·하단 고정 바(홈의 주문 바·상세의 담기 바)·입력칸·요약 패널.
  * 탭 줄·날짜 띠·시간 칸·사진 카드는 마크업이 짧고 프로젝트마다 상태 연결이 달라 래퍼 없이 클래스로 쓴다(PATTERN.md). */
 
 /* ---------------- 쪽 머리 ---------------- */
@@ -38,7 +38,7 @@ type PhotoFrameProps = {
   alt: string
   /** CSS aspect-ratio 값 — 1(기본)·"4 / 3"(장소)·"4 / 5"(옷). 상품 칸 안에서는 5 / 4(--kit-cell-ratio)가 기본 */
   ratio?: string
-  /** 모서리 — 기본 12(--radius-card). 화면 폭 가득한 사진·넓은 화면 웹은 0 */
+  /** 모서리 — 기본 6(--radius-tag). 화면 폭 가득한 사진·넓은 화면 웹은 0 */
   radius?: string
   width?: number
   height?: number
@@ -67,33 +67,86 @@ export const NoPhoto = ({ icon, ratio, className }: NoPhotoProps) => (
   </div>
 )
 
+/* ---------------- 목록 머리 ---------------- */
+
+type ListHeadProps = {
+  /** "메뉴 9개" — 14/400 옅게 */
+  count: ReactNode
+  /** 정렬 — 채운 칩이 아니라 오른쪽 글자("주문 많은 순" + 꺾쇠). 누르면 기기의 고르기 창이 열린다 */
+  sort?: {
+    /** 고르기의 이름 — "정렬" */
+    label: string
+    options: { value: string; label: string }[]
+    value: string
+    onChange: (value: string) => void
+  }
+  className?: string
+}
+
+/** 상품 목록 위 한 줄. 보이는 글자 위에 투명한 select를 덮어 JS 없이 키보드·낭독·기기 고르기 창이 그대로 된다 */
+export const ListHead = ({ count, sort, className }: ListHeadProps) => (
+  <div className={className ? `kit-list-head ${className}` : 'kit-list-head'}>
+    <p className="kit-list-count">{count}</p>
+    {sort && (
+      <span className="kit-list-sort">
+        <span className="kit-list-sort-label" aria-hidden="true">
+          {sort.options.find((option) => option.value === sort.value)?.label}
+        </span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+        <select aria-label={sort.label} value={sort.value} onChange={(event) => sort.onChange(event.target.value)}>
+          {sort.options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </span>
+    )}
+  </div>
+)
+
 /* ---------------- 상품 칸 ---------------- */
 
-const PlusIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true" focusable="false">
+const PlusIcon = ({ size = 20 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
     <path d="M12 5v14M5 12h14" />
+  </svg>
+)
+
+const MinusIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
+    <path d="M5 12h14" />
   </svg>
 )
 
 /** 화면 낭독기가 읽는 문구 — 기본은 한국어. 다른 언어 화면이면 바꾼다 */
 type ProductCellLabels = {
   add: (name: string) => string
+  /** 수량 알약의 이름과 두 버튼의 이름 */
+  quantity: (name: string) => string
+  more: (name: string) => string
+  less: (name: string) => string
   /** 담은 수 배지 앞뒤의 낭독 글자 — 보이는 숫자가 버튼 이름 안에 낱말로 들어간다("잔치국수 담기, 담은 수 1개") */
   inCart: { before: string; after: string }
   soldOut: string
   discount: string
   original: string
-  /** 순위 칩의 낭독 — 보이는 글자는 숫자뿐이다 */
-  rank: (rank: number) => string
+  /** 순위 표 — 보이는 글자("1위")와 그 앞 낭독 글자("인기 ") */
+  rank: { before: string; mark: (rank: number) => string }
 }
 
 const DEFAULT_CELL_LABELS: ProductCellLabels = {
   add: (name) => `${name} 담기`,
+  quantity: (name) => `${name} 담은 수`,
+  more: (name) => `${name} 하나 더 담기`,
+  less: (name) => `${name} 하나 빼기`,
   inCart: { before: ', 담은 수 ', after: '개' },
   soldOut: '품절',
   discount: '할인',
   original: '정가',
-  rank: (rank) => `인기 ${rank}위`,
+  rank: { before: '인기 ', mark: (rank) => `${rank}위` },
 }
 
 type ProductCellProps = {
@@ -104,24 +157,25 @@ type ProductCellProps = {
   discount?: ReactNode
   /** 정가 — 옅은 글자 취소선 */
   originalPrice?: ReactNode
-  /** 보조 줄 하나(나오는 시각·한정 수량 같은 사실) */
+  /** 숫자 줄 — 받은 값이고 이 목록을 고르는 기준(정렬·순위)일 때만("주문 412 · 후기 186"). 지어내지 않는다 */
+  meta?: ReactNode
+  /** 특징·사실 한 줄("멸치 육수 · 곱빼기 가능"·"오늘 3그릇 남음"·"내일 다시 팔아요") — 회색. 칩으로 만들지 않는다 */
   note?: ReactNode
-  /** 서둘러야 할 사실(오늘 3그릇 남았어요)만 danger — 빨강 굵게 */
-  noteTone?: 'danger'
-  /** 순위 칩(1·2·3) — 순위가 화면의 뜻일 때만(인기 목록). 격자는 사진 왼쪽 위, 행 목록은 이름 앞 */
+  /** 순위 표(1·2·3) — 순위가 화면의 뜻일 때만(인기 목록). 격자는 사진 왼쪽 위 모서리, 행 목록은 이름 앞 */
   rank?: number
-  /** 꼬리표 — 사실 한 마디씩(멸치 육수·곱빼기 가능·내일 다시 팔아요) */
-  tags?: ReactNode[]
   /** 격자: PhotoFrame(그 항목의 실제 사진) 또는 NoPhoto(사진 없는 칸 — 회색 칸 + 선 아이콘). 이름이 바로 아래 글자로 있으니 alt="".
    * 행 목록: 사진이 있으면 PhotoFrame(오른쪽 썸네일 96), 없으면 비운다(썸네일 자리 없음) */
   media?: ReactNode
   /** grid(기본) — ul.kit-grid 안 사진 칸. rows — ul.kit-list 안 행(가게 전체에서 사진 없는 항목이 4개 중 1개를 넘을 때 — productList.ts의 listKind, 거른 뒤에도 그대로) */
   layout?: 'grid' | 'rows'
-  /** 품절 — 사진 위 알약 하나(사진이 없는 행은 꼬리표 줄 맨 앞의 굵은 꼬리표 "품절"). 같은 사실을 note·tags에 다시 쓰지 않는다 — 거기에는 다시 파는 때·품절 사유만 */
+  /** 품절 — 사진 위 알약 하나(사진이 없는 행은 보조 줄 앞의 굵은 꼬리표 "품절"). 같은 사실을 note에 다시 쓰지 않는다 — 거기에는 다시 파는 때·품절 사유만 */
   soldOut?: boolean
   /** 담기 — 없으면 버튼을 두지 않는다 */
   onAdd?: () => void
-  /** 장바구니에 담은 수 — 1 이상이면 담기 원 위에 개수 배지. 숫자는 버튼 이름 안에 낱말로 들어간다(aria-label로 덮지 않는다) */
+  /** 하나 빼기 — 주면 담은 메뉴의 담기 원이 − 수 + 알약이 된다(옵션 없이 바로 담는 목록).
+   * 옵션을 고르는 메뉴는 주지 않는다 — 어느 옵션을 뺄지 알 수 없어, 개수 배지만 보이고 고치는 일은 장바구니가 맡는다 */
+  onRemove?: () => void
+  /** 장바구니에 담은 수 — onRemove가 있으면 알약의 수, 없으면 담기 원 위 개수 배지(숫자는 버튼 이름 안에 낱말로 들어간다) */
   count?: number
   /** 담기 아이콘 — aria-hidden을 단다(이름은 낭독 글자가 맡는다) */
   addIcon?: ReactNode
@@ -132,23 +186,44 @@ type ProductCellProps = {
 }
 
 /** ul.kit-grid(격자)나 ul.kit-list(행 목록) 안의 li 하나 */
-export const ProductCell = ({ name, price, discount, originalPrice, note, noteTone, rank, tags, media, layout = 'grid', soldOut = false, onAdd, count = 0, addIcon, href, labels, className }: ProductCellProps) => {
+export const ProductCell = ({ name, price, discount, originalPrice, meta, note, rank, media, layout = 'grid', soldOut = false, onAdd, onRemove, count = 0, addIcon, href, labels, className }: ProductCellProps) => {
   const text = { ...DEFAULT_CELL_LABELS, ...labels }
   const rows = layout === 'rows'
   const classes = ['kit-cell', soldOut && 'kit-cell-soldout', className].filter(Boolean).join(' ')
   // 행 목록에서 사진이 없으면 썸네일 자리를 두지 않는다. 격자는 늘 사진 자리가 있다(사진이 없으면 NoPhoto)
   const hasMedia = rows ? media != null : true
 
-  const rankChip = rank !== undefined && (
+  const stepper = onRemove !== undefined && count > 0
+  const plusRef = useRef<HTMLButtonElement>(null)
+  const pressed = useRef(false)
+
+  // 담기 원 ↔ 수량 알약이 바뀌면 방금 누른 버튼이 사라진다 — 초점이 페이지 맨 앞으로 튀지 않게 새 + 버튼으로 옮긴다
+  useEffect(
+    function 초점지키기() {
+      if (pressed.current) plusRef.current?.focus({ preventScroll: true })
+      pressed.current = false
+    },
+    [stepper],
+  )
+
+  const rankMark = rank !== undefined && (
     <span className="kit-cell-rank">
-      <span aria-hidden="true">{rank}</span>
-      <span className="kit-sr">{text.rank(rank)}</span>
+      <span className="kit-sr">{text.rank.before}</span>
+      {text.rank.mark(rank)}
     </span>
   )
   // 이름은 aria-label이 아니라 낭독 글자로 쓴다 — 배지의 보이는 숫자가 이름 안에 낱말로 들어가야
   // 음성 명령·낭독이 화면과 맞는다(WCAG 2.5.3, axe label-content-name-mismatch)
-  const addButton = !soldOut && onAdd && (
-    <button type="button" className="kit-cell-add" onClick={onAdd}>
+  const addButton = (
+    <button
+      ref={plusRef}
+      type="button"
+      className="kit-cell-add"
+      onClick={() => {
+        pressed.current = onRemove !== undefined
+        onAdd?.()
+      }}
+    >
       {addIcon ?? <PlusIcon />}
       <span className="kit-sr">
         {text.add(name)}
@@ -158,21 +233,39 @@ export const ProductCell = ({ name, price, discount, originalPrice, note, noteTo
       {count > 0 && text.inCart.after && <span className="kit-sr">{text.inCart.after}</span>}
     </button>
   )
+  const quantity = (
+    <div className="kit-cell-qty" role="group" aria-label={text.quantity(name)}>
+      <button
+        type="button"
+        aria-label={text.less(name)}
+        onClick={() => {
+          pressed.current = count === 1
+          onRemove?.()
+        }}
+      >
+        <MinusIcon />
+      </button>
+      <span role="status">{count}</span>
+      <button ref={plusRef} type="button" aria-label={text.more(name)} onClick={onAdd}>
+        <PlusIcon size={16} />
+      </button>
+    </div>
+  )
+  const control = !soldOut && onAdd && (stepper ? quantity : addButton)
   const mediaBox = hasMedia && (
     <div className="kit-cell-media">
       {media ?? <NoPhoto />}
-      {!rows && rankChip}
-      {soldOut ? <span className="kit-cell-flag">{text.soldOut}</span> : addButton}
+      {!rows && rankMark}
+      {soldOut ? <span className="kit-cell-flag">{text.soldOut}</span> : control}
     </div>
   )
-  // 사진이 없는 행의 품절은 꼬리표 줄 맨 앞 — 채운 알약이 아니라 굵은 꼬리표(상태 값은 채우지 않는다)
+  // 사진이 없는 행의 품절은 보조 줄 맨 앞 — 채운 알약이 아니라 굵은 꼬리표(상태 값은 채우지 않는다)
   const soldOutTag = rows && soldOut && !hasMedia
-  const allTags = [...(soldOutTag ? [text.soldOut] : []), ...(tags ?? [])]
 
   const body = (
     <>
       <p className="kit-cell-name">
-        {rows && rankChip}
+        {rows && rankMark}
         {href ? (
           <a className="kit-cell-link" href={href}>
             {name}
@@ -196,19 +289,18 @@ export const ProductCell = ({ name, price, discount, originalPrice, note, noteTo
           </del>
         )}
       </p>
-      {note && (
-        <p className="kit-cell-note" data-tone={noteTone}>
+      {meta && <p className="kit-cell-note">{meta}</p>}
+      {(note || soldOutTag) && (
+        <p className="kit-cell-note">
+          {soldOutTag && (
+            <>
+              <span className="kit-tag" data-tone="strong">
+                {text.soldOut}
+              </span>{' '}
+            </>
+          )}
           {note}
         </p>
-      )}
-      {allTags.length > 0 && (
-        <ul className="kit-tags">
-          {allTags.map((tag, index) => (
-            <li key={index} className="kit-tag" data-tone={soldOutTag && index === 0 ? 'strong' : undefined}>
-              {tag}
-            </li>
-          ))}
-        </ul>
       )}
     </>
   )
@@ -226,7 +318,7 @@ export const ProductCell = ({ name, price, discount, originalPrice, note, noteTo
     <li className={classes}>
       <div className="kit-cell-text">{body}</div>
       {mediaBox}
-      {!hasMedia && addButton}
+      {!hasMedia && control}
     </li>
   )
 }
@@ -234,8 +326,12 @@ export const ProductCell = ({ name, price, discount, originalPrice, note, noteTo
 /* ---------------- 하단 고정 바 ---------------- */
 
 type ActionBarProps = {
-  /** 행동 이름 — "담기"·"예약하기" */
+  /** 행동 이름 — "담기"·"예약하기"·"46,500원 주문하기" */
   label: ReactNode
+  /** 담은 수 — 버튼 안 흰 원. 숫자의 뜻은 countLabel이 읽는다 */
+  count?: number
+  /** 담은 수 뒤의 낭독 글자 — "개" */
+  countLabel?: string
   /** 형식을 맞춘 합계 — 버튼 오른쪽 끝 */
   total?: ReactNode
   onClick?: () => void
@@ -243,15 +339,21 @@ type ActionBarProps = {
   disabled?: boolean
   /** 창에 고정(position: fixed) — 본문 끝에 <div className="kit-actionbar-space" />를 둔다. 기본은 sticky */
   fixed?: boolean
-  /** center — 합계를 행동 이름에 넣은 한 줄("2개 · 14,500원 주문하기")을 가운데에 */
+  /** center — 합계를 행동 이름에 넣은 한 줄((6) "46,500원 주문하기")을 가운데에 */
   align?: 'center'
   className?: string
 }
 
 /** 화면의 맨 끝 요소로 둔다 — sticky라 스크롤하는 동안 아래에 붙고, 끝에서는 마지막 내용 아래 제자리로 온다 */
-export const ActionBar = ({ label, total, onClick, type = 'button', disabled, fixed, align, className }: ActionBarProps) => (
+export const ActionBar = ({ label, count, countLabel = '개', total, onClick, type = 'button', disabled, fixed, align, className }: ActionBarProps) => (
   <div className={className ? `kit-actionbar ${className}` : 'kit-actionbar'} data-fixed={fixed ? '' : undefined} data-align={align}>
     <button type={type} className="kit-button" onClick={onClick} disabled={disabled}>
+      {count !== undefined && (
+        <span className="kit-actionbar-count">
+          {count}
+          <span className="kit-sr">{countLabel} </span>
+        </span>
+      )}
       <span>{label}</span>
       {total !== undefined && <span className="kit-actionbar-total"> {total}</span>}
     </button>
@@ -275,7 +377,7 @@ export const FieldGroup = ({ label, labelledBy, children, className }: FieldGrou
 )
 
 type FieldBase = {
-  /** 보이는 라벨 — 입력칸의 이름이다. 안내 문구(placeholder)는 예시만 */
+  /** 보이는 라벨(14/500) — 입력칸의 이름이다. 안내 문구(placeholder)는 예시만 */
   label: ReactNode
   /** 안내 한 줄(선택 여부·형식) */
   hint?: ReactNode
@@ -323,7 +425,7 @@ export const Field = (props: FieldProps) => {
 type SummaryPanelProps = {
   /** 패널 이름("예약 요약") — 보조 영역(aside)의 이름이 된다 */
   title: string
-  /** 화면이 답하는 값(날짜·시간) — 24/700. 아직 없으면 null */
+  /** 화면이 답하는 값(날짜·시간) — 20/600. 아직 없으면 null */
   answer: ReactNode
   /** answer가 없을 때 같은 자리에 적는 할 일 */
   placeholder?: ReactNode
@@ -332,7 +434,7 @@ type SummaryPanelProps = {
   /** 항목별 내역 — 라벨 · 값 */
   rows?: { label: ReactNode; value: ReactNode }[]
   totalLabel?: ReactNode
-  /** 형식을 맞춘 합계 — 32/700 */
+  /** 형식을 맞춘 합계 — 20/600 */
   total?: ReactNode
   /** 주 버튼 하나(.kit-button) */
   action?: ReactNode

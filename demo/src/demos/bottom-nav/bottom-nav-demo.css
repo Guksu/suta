@@ -32,7 +32,7 @@
 
 /* 탭 바가 있는 화면만 그 높이만큼 아래를 비운다 */
 .tbd-screen[data-tabs='true'] {
-  padding-bottom: calc(var(--bottom-nav-height, 60px) + var(--tbd-inset));
+  padding-bottom: calc(var(--bottom-nav-height, 52px) + var(--tbd-inset));
 }
 
 .tbd-head {
@@ -54,7 +54,7 @@
 .tbd-title {
   margin: 0;
   font-size: var(--text-heading);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
 }
 
 .tbd-icon-btn {
@@ -83,7 +83,7 @@
   background: var(--color-danger);
   color: var(--color-on-accent);
   font-size: var(--text-caption);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: 18px;
   text-align: center;
@@ -92,7 +92,7 @@
 .tbd-section {
   margin: var(--space-2) var(--page-inline) var(--space-2);
   font-size: var(--text-body);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
 }
 
 .tbd-list {
@@ -133,7 +133,7 @@
 }
 
 .tbd-row-price {
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
 }
 
 .tbd-link-row {
@@ -183,13 +183,13 @@
 .tbd-detail-name {
   margin: 0;
   font-size: var(--text-heading);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 .tbd-detail-price {
   margin: var(--space-1) 0 0;
   font-size: var(--text-title);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
 }
 
 .tbd-detail-desc {
@@ -225,7 +225,7 @@
   background: var(--color-accent);
   color: var(--color-on-accent);
   font: inherit;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 

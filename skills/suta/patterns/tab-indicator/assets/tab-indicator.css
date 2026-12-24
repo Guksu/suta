@@ -27,7 +27,7 @@
 
 /* 탭 포커스 링 — 탭 버튼은 프로젝트의 것이지만 줄은 이 패턴의 것이라 링도 여기서 정한다 */
 .tab-bar > :focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--tab-focus, var(--focus-ring-color, var(--color-accent, #1c1c1c)));
+  outline: var(--focus-ring-width, 2px) solid var(--tab-focus, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 

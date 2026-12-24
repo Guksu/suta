@@ -2,11 +2,42 @@
  * 여러 개 고르는 체크 행·수량 줄. screen-kit.css(바탕)와 함께 쓴다 — 하단 고정 바(.kit-actionbar)는 바탕 파일에 있다.
  *
  * 상세 화면의 관례(layout-principles 화면 관례 "상세")를 그대로 깐다 — 폭 가득 사진 → 이름·가격 → 8px 띠 →
- * 옵션 구역(구역 사이 1px 선) → 하단 고정 바(행동 + 합계). 옵션을 카드 상자에 담지 않는다. 고르는 칸은 회색 채움,
- * 고른 것은 주 글자색 채움 + 굵게, 여러 개는 체크 행이다.
+ * 옵션 구역(구역 사이 1px 선) → 하단 고정 바. 옵션을 카드 상자에 담지 않는다. 고르는 칸은 회색 채움,
+ * 고른 것은 강조색 채움 + 600, 여러 개는 체크 행이다.
  *
- * 근거의 한계: 상 받은 공개 화면 조사(46쪽)에 상세의 옵션·하단 바는 없었다. 값은 목록·예약에서 통한 원칙
- * (큰 제목 하나, 상자 대신 선과 여백, 사진이 색을 맡는다)과 화면 관례의 상세 값, 사용자가 승인한 초안에서 왔다. */
+ * 굵기는 승인된 초안(2026-12-24)의 단계다 — 600은 이름·가격·구역 제목·고른 칸·주 버튼뿐이고, 설명·옵션 이름·추가 금액은 400이다.
+ * 이름과 가격을 800으로 키우면 사진과 다툰다.
+ *
+ * 화면 하나를 통째로 조립하는 최소 마크업(옵션 있는 메뉴 상세):
+ *   <main data-suta-tone="crisp-commerce" class="kit-screen kit-app">
+ *     <div class="kit-hero">
+ *       <img class="kit-frame" src="janchi.webp" alt="잔치국수">
+ *       <div class="kit-hero-bar"><a class="kit-hero-button" href=".." aria-label="뒤로">(chevron-left 24)</a><button type="button" class="kit-hero-button" aria-label="공유">(share 22)</button></div>
+ *     </div>
+ *     <div class="kit-info">
+ *       <h1 class="kit-info-name">잔치국수</h1>
+ *       <p class="kit-info-price">7,000원</p>
+ *       <p class="kit-info-desc">아침마다 멸치와 다시마로 우린 맑은 육수에 소면을 말았어요.</p>
+ *     </div>
+ *     <div class="kit-band"></div>
+ *     <section class="kit-option" aria-labelledby="size">
+ *       <div class="kit-option-head"><h2 class="kit-option-title" id="size">면 양</h2><p class="kit-option-hint">하나 선택</p></div>
+ *       <div class="kit-picks" role="radiogroup" aria-labelledby="size">
+ *         <label class="kit-pick"><input class="kit-pick-input" type="radio" name="size" checked><span class="kit-pick-face">보통</span></label>
+ *         <label class="kit-pick"><input class="kit-pick-input" type="radio" name="size"><span class="kit-pick-face">곱빼기<span class="kit-pick-extra"> +1,500원</span></span></label>
+ *       </div>
+ *     </section>
+ *     <section class="kit-option" aria-labelledby="extra">
+ *       <div class="kit-option-head"><h2 class="kit-option-title" id="extra">추가</h2><p class="kit-option-hint">여러 개 선택</p></div>
+ *       <div class="kit-checks" role="group" aria-labelledby="extra">
+ *         <label class="kit-check"><input class="kit-check-input" type="checkbox"><span class="kit-check-box" aria-hidden="true"></span><span class="kit-check-name">달걀지단 더</span><span class="kit-check-price">+1,000원</span></label>
+ *       </div>
+ *     </section>
+ *     <section class="kit-option kit-qty" aria-labelledby="qty"><h2 class="kit-option-title" id="qty">수량</h2>(quantity-stepper 패턴의 .qty)</section>
+ *     <div class="kit-actionbar" data-align="center">
+ *       <button type="button" class="kit-button"><span class="kit-actionbar-count">2<span class="kit-sr">개 </span></span><span>16,000원 담기</span></button>
+ *     </div>
+ *   </main> */
 
 /* ---------------- 사진 머리 — 화면 폭 가득, 위에 뜬 원 버튼 ----------------
  * 사진은 .kit-frame(비율 1) — 그 항목의 실제 사진만. 버튼은 사진 위에 떠 있어 흰 원 + 가장 낮은 그림자 — 밝은 사진 위에서도 자리가 보인다.
@@ -16,7 +47,7 @@
  *   <div class="kit-info"><h1 class="kit-info-name">소고기 장조림</h1>…</div> */
 .kit-hero {
   --kit-frame-ratio: var(--kit-hero-ratio, 1);
-  /* 화면 폭 가득한 사진은 모서리 0 — 둥근 사진(12)은 목록·카드 안의 사진이다 */
+  /* 화면 폭 가득한 사진은 모서리 0 — 모서리 6은 목록·썸네일 사진이다 */
   --kit-frame-radius: 0px;
   position: relative;
 }
@@ -45,11 +76,12 @@
   place-items: center;
   inline-size: var(--tap-min, 44px);
   block-size: var(--tap-min, 44px);
+  min-block-size: 0; /* 전역 button { min-height }가 원을 타원으로 늘이지 않게 */
   padding: 0;
   border: 0;
   border-radius: var(--radius-full, 999px);
   background: color-mix(in srgb, var(--color-surface, #fff) 92%, transparent);
-  color: var(--color-text, #1c1c1c);
+  color: var(--color-text, #181818);
   box-shadow: var(--shadow-low, 0 1px 3px rgb(0 0 0 / 0.2));
   text-decoration: none;
   cursor: pointer;
@@ -57,8 +89,13 @@
 }
 
 .kit-hero-button:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* 오른쪽에서 왼쪽으로 쓰는 화면에서는 뒤로가 오른쪽을 가리킨다 */
+[dir='rtl'] .kit-hero-bar > .kit-hero-button:first-child > svg {
+  transform: scaleX(-1);
 }
 
 /* 사진 장수("1 / 3") — 오른쪽 아래 어두운 알약. 흰 글자는 어떤 사진 위에서도 4.5:1 이상(바탕 72% 검정) */
@@ -71,11 +108,11 @@
   background: rgb(28 28 28 / 0.72);
   color: #fff;
   font-size: var(--text-caption, 12px);
-  line-height: var(--leading-body, 1.5);
+  line-height: var(--leading-body, 1.45);
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------------- 이름 묶음 — 이름 26/700(화면의 큰 제목) → 가격 22/700 → 설명 → 한 줄 메타 ---------------- */
+/* ---------------- 이름 묶음 — 이름 24/600(화면의 큰 제목) → 가격 20/600 → 설명 16/400 → 한 줄 메타 14 ---------------- */
 .kit-info {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
   padding: var(--space-5, 20px) var(--_inline) var(--space-6, 24px);
@@ -89,7 +126,7 @@
 .kit-info-name {
   margin: 0;
   font-size: var(--kit-info-name-size, var(--text-title, 24px));
-  font-weight: var(--weight-extrabold, 800);
+  font-weight: var(--weight-semibold, 600);
   line-height: var(--leading-tight, 1.3);
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -97,22 +134,21 @@
 
 /* 가격은 이름 바로 아래 — 설명 뒤로 밀지 않는다(화면 관례 "상세") */
 .kit-info-price {
-  margin: var(--space-2, 8px) 0 0;
+  margin: var(--space-1, 4px) 0 0;
   font-size: var(--kit-info-price-size, var(--text-heading, 20px));
-  font-weight: var(--weight-extrabold, 800);
+  font-weight: var(--weight-semibold, 600);
   line-height: var(--leading-tight, 1.3);
-  font-variant-numeric: tabular-nums;
 }
 
 .kit-info-desc {
   max-inline-size: var(--measure, 65ch);
   margin: var(--space-3, 12px) 0 0;
   font-size: var(--text-body, 16px);
-  line-height: var(--leading-body, 1.5);
-  color: var(--color-text-secondary, #525252);
+  line-height: var(--leading-body, 1.45);
+  color: var(--color-text-secondary, #575757);
 }
 
-/* 한 줄 메타 — 사실 둘셋(픽업 시각·남은 수량). 숫자만 주 글자색 굵게 */
+/* 한 줄 메타 — 사실 둘셋(픽업 시각·남은 수량). 숫자만 주 글자색 500 */
 .kit-info-meta {
   display: flex;
   flex-wrap: wrap;
@@ -120,14 +156,13 @@
   margin: var(--space-4, 16px) 0 0;
   padding: 0;
   font-size: var(--text-small, 14px);
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
   list-style: none;
 }
 
 .kit-info-meta b {
-  font-weight: var(--weight-semibold, 600);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text, #1c1c1c);
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-text, #181818);
 }
 
 /* ---------------- 옵션 구역 — 구역 사이 1px 선, 상자로 감싸지 않는다 ---------------- */
@@ -137,7 +172,7 @@
 }
 
 .kit-option + .kit-option {
-  border-block-start: 1px solid var(--color-line, #e6e6e6);
+  border-block-start: 1px solid var(--color-line, #ededed);
 }
 
 .kit-option-head {
@@ -150,9 +185,10 @@
 }
 
 .kit-option-title {
+  min-inline-size: 0;
   margin: 0;
-  font-size: var(--text-price, 17px);
-  font-weight: var(--weight-extrabold, 800);
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
   line-height: var(--leading-tight, 1.3);
 }
 
@@ -160,11 +196,11 @@
 .kit-option-hint {
   margin: 0;
   font-size: var(--text-small, 14px);
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 /* ---------------- 하나 고르는 칸 — 숨긴 라디오 + 회색 채움 칸 ----------------
- * 라디오라 화살표 키·폼 제출은 브라우저가 한다. 고른 칸은 주 글자색 채움 + 굵게(색만으로 알리지 않는다) */
+ * 라디오라 화살표 키·폼 제출은 브라우저가 한다. 고른 칸은 강조색 채움 + 600(색만으로 알리지 않는다) */
 .kit-picks {
   display: grid;
   grid-template-columns: repeat(var(--kit-pick-columns, 2), minmax(0, 1fr));
@@ -194,35 +230,33 @@
   align-items: center;
   justify-content: center;
   gap: 0 var(--space-1, 4px);
+  block-size: 100%; /* 옆 칸의 글자가 두 줄로 꺾여도 칸 높이가 같게 */
   min-block-size: var(--control-height, 48px);
   padding: var(--space-2, 8px) var(--space-3, 12px);
   border-radius: var(--kit-pick-radius, var(--radius-control, 8px));
-  background: var(--color-surface-subtle, var(--color-canvas, #efefef));
-  color: var(--color-text, #1c1c1c);
+  background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
+  color: var(--color-text, #181818);
   font-size: var(--text-body, 16px);
   line-height: var(--leading-tight, 1.3);
+  overflow-wrap: anywhere;
   text-align: center;
 }
 
-.kit-pick-extra {
-  font-variant-numeric: tabular-nums;
-}
-
 .kit-pick-input:checked + .kit-pick-face {
-  background: var(--kit-pick-on, var(--color-accent, #1c1c1c));
+  background: var(--kit-pick-on, var(--color-accent, #181818));
   color: var(--kit-pick-on-text, var(--color-on-accent, #fff));
   font-weight: var(--weight-semibold, 600);
 }
 
 .kit-pick-input:focus-visible + .kit-pick-face {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
 /* 고를 수 없는 칸 — 채움을 빼고 옅은 글자 + 줄(시간 칸과 같은 규칙) */
 .kit-pick-input:disabled + .kit-pick-face {
   background: none;
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
   text-decoration: line-through;
   cursor: not-allowed;
 }
@@ -243,7 +277,7 @@
 }
 
 .kit-check + .kit-check {
-  border-block-start: 1px solid var(--color-line, #e6e6e6);
+  border-block-start: 1px solid var(--color-line, #ededed);
 }
 
 .kit-check-input {
@@ -262,7 +296,7 @@
   inline-size: 22px;
   block-size: 22px;
   border: 1.5px solid var(--kit-check-line, var(--color-line-strong, #858585));
-  border-radius: 6px;
+  border-radius: var(--radius-tag, 6px);
   background: var(--color-surface, #fff);
 }
 
@@ -281,8 +315,8 @@
 }
 
 .kit-check-input:checked + .kit-check-box {
-  border-color: var(--kit-pick-on, var(--color-accent, #1c1c1c));
-  background: var(--kit-pick-on, var(--color-accent, #1c1c1c));
+  border-color: var(--kit-pick-on, var(--color-accent, #181818));
+  background: var(--kit-pick-on, var(--color-accent, #181818));
 }
 
 .kit-check-input:checked + .kit-check-box::after {
@@ -290,7 +324,7 @@
 }
 
 .kit-check-input:focus-visible + .kit-check-box {
-  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #1c1c1c));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
@@ -304,7 +338,7 @@
   flex: none;
   font-size: var(--text-body, 16px);
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-secondary, #525252);
+  color: var(--color-text-secondary, #575757);
 }
 
 .kit-check:has(.kit-check-input:disabled) {
@@ -313,7 +347,7 @@
 
 .kit-check-input:disabled ~ .kit-check-name,
 .kit-check-input:disabled ~ .kit-check-price {
-  color: var(--color-text-tertiary, #686868);
+  color: var(--color-text-tertiary, #6a6a6a);
   text-decoration: line-through;
 }
 

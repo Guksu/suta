@@ -4,7 +4,7 @@
 
 .accordion {
   --_duration: var(--accordion-duration, var(--motion-duration-base-plus, 300ms));
-  --_border: var(--accordion-border, var(--color-line, #e6e6e6));
+  --_border: var(--accordion-border, var(--color-line, #ededed));
 }
 
 .accordion-item {
@@ -40,7 +40,7 @@
 
 /* 포커스 링 — 행 전체 폭의 버튼이라 바깥 링이 이웃 행 선에 겹치지 않게 안쪽에 그린다 */
 .accordion-trigger:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--accordion-focus, var(--focus-ring-color, var(--color-accent, #1c1c1c)));
+  outline: var(--focus-ring-width, 2px) solid var(--accordion-focus, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset-inset, -2px);
 }
 

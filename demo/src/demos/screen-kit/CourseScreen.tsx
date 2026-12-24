@@ -70,6 +70,7 @@ export const CourseScreen = () => {
           <ProgressLine percent={percentOf({ done: COURSE_DONE, total: TOTAL })} />
           <p className="kit-learn-head-note">{t.progress(TOTAL, COURSE_DONE)}</p>
         </div>
+        <div className="kit-band" />
 
         {COURSE_UNITS.map((unit, unitIndex) => {
           const state = STATE.units[unitIndex]

@@ -3,10 +3,10 @@ import './screen-kit.css'
 import './screen-kit-app.css'
 import './screen-kit-dashboard.css'
 import './screen-kit-desk.css'
-import { ariaSortOf, menuKeyAction, nextSort, pageRange, pagerItems, type CheckState, type SortDirection, type SortState } from './deskList'
+import { ariaSortOf, menuKeyAction, menuPlacement, nextSort, pageRange, pagerItems, type CheckState, type SortDirection, type SortState } from './deskList'
 import { deadlineOf } from './deadline'
 
-/* screen-kit — 데스크톱 업무 도구(관리 표·작업 목록·거르기 있는 목록)의 React 래퍼.
+/* screen-kit — 데스크톱 업무 도구(관리 표·직원 계정·작업 목록·거르기 있는 목록)의 React 래퍼.
  * 모양은 CSS(screen-kit.css·-app.css·-dashboard.css·-desk.css)가 맡고, 여기서는 고르기·정렬·쪽·메뉴 키·패널 포커스만 잇는다.
  * 로직은 deskList.ts·deadline.ts(의존성 0)에 있다 — 순수 JS 프로젝트는 그 둘과 CSS만 복사해 같은 마크업을 쓴다(references/markup.md).
  * 메뉴는 dropdown-menu·select 패턴을 가져오지 않고 상태 선택·행 메뉴에 필요한 최소(위아래·숫자 키·Esc·바깥 누름·포커스 되돌리기)만 둔다.
@@ -73,7 +73,7 @@ type DeskShellProps = {
   nav: DeskNavGroup[]
   /** 좁은 폭(1024 미만) 위 막대의 메뉴 버튼 이름 */
   menuLabel: string
-  /** 위 막대 오른쪽(알림 같은 아이콘 버튼) */
+  /** 위 막대의 메뉴 버튼 앞(알림 같은 아이콘 버튼) */
   barActions?: ReactNode
   /** 본문 요소 — 페이지에 main이 이미 있으면 'div' */
   mainAs?: 'main' | 'div'
@@ -82,7 +82,7 @@ type DeskShellProps = {
   children: ReactNode
 }
 
-/** 바깥 요소(.kit-screen.kit-desk)에 넣는다. 1024 이상 옆 메뉴 240, 아래는 위 막대의 메뉴 버튼이 옆 메뉴를 본문 위에 연다(Esc·바깥 누름으로 닫힘) */
+/** 바깥 요소(.kit-screen.kit-desk)에 넣는다. 1024 이상 옆 메뉴 224, 아래는 위 막대(왼쪽 이름 · 오른쪽 끝 메뉴 버튼)의 메뉴 버튼이 옆 메뉴를 본문 위에 연다(Esc·바깥 누름으로 닫힘) */
 export const DeskShell = ({ brand, navLabel, nav, menuLabel, barActions, mainAs = 'main', overlay, children }: DeskShellProps) => {
   const [open, setOpen] = useState(false)
   const navId = useId()
@@ -116,11 +116,11 @@ export const DeskShell = ({ brand, navLabel, nav, menuLabel, barActions, mainAs 
   return (
     <div className="kit-desk-shell" data-nav-open={open || undefined}>
       <div className="kit-desk-bar">
+        <span className="kit-desk-bar-title">{brand}</span>
+        {barActions}
         <button ref={buttonRef} type="button" className="kit-icon-button" aria-label={menuLabel} aria-expanded={open} aria-controls={navId} onClick={() => setOpen(!open)}>
           <MenuIcon />
         </button>
-        <span className="kit-desk-bar-title">{brand}</span>
-        {barActions}
       </div>
       <nav ref={navRef} id={navId} className="kit-desk-nav" aria-label={navLabel}>
         <p className="kit-desk-brand">{brand}</p>
@@ -151,7 +151,7 @@ export const DeskShell = ({ brand, navLabel, nav, menuLabel, barActions, mainAs 
 
 type DeskHeadProps = { title: ReactNode; count?: ReactNode; sub?: ReactNode; actions?: ReactNode; level?: 1 | 2 }
 
-/** 제목 24/800 + 개수(15/600 옅게) + 보조 한 줄, 오른쪽 행동(주 버튼 하나 + 윤곽선) */
+/** 제목 20/600 + 개수(14/400 옅게) + 보조 한 줄, 오른쪽 행동(주 버튼 하나 + 윤곽선) */
 export const DeskHead = ({ title, count, sub, actions, level = 1 }: DeskHeadProps) => {
   const Heading = level === 1 ? 'h1' : 'h2'
   return (
@@ -320,19 +320,20 @@ type DeskMenuProps = {
   /** 'menuitemradio'면 고른 항목에 체크(상태 선택) */
   itemRole: 'menuitem' | 'menuitemradio'
   initialIndex: number
+  /** 어느 끝에 맞출까 — 넘치면 반대쪽(menuPlacement) */
+  prefer?: 'end' | 'start'
   anchorRef: RefObject<HTMLElement | null>
   onPick: (index: number) => void
   onClose: (refocus: boolean) => void
 }
 
-const DeskMenu = ({ label, items, itemRole, initialIndex, anchorRef, onPick, onClose }: DeskMenuProps) => {
+const DeskMenu = ({ label, items, itemRole, initialIndex, prefer = 'end', anchorRef, onPick, onClose }: DeskMenuProps) => {
   const listRef = useRef<HTMLUListElement>(null)
   const [index, setIndex] = useState(initialIndex)
   const [side, setSide] = useState<'bottom' | 'top'>('bottom')
-  const [align, setAlign] = useState<'end' | 'start'>('end')
+  const [align, setAlign] = useState<'end' | 'start'>(prefer)
 
-  // 열리면 자리를 잰다 — 창과 화면 틀(.kit-screen) 중 더 좁은 쪽 안에. 아래가 모자라면 위로,
-  // 오른쪽 끝에 맞춘 메뉴가 왼쪽으로 넘치면(좁은 폭의 왼쪽 버튼) 왼쪽 끝에 맞춘다
+  // 열리면 자리를 잰다 — 창과 화면 틀(.kit-screen) 중 더 좁은 쪽 안에(판정은 menuPlacement)
   useEffect(
     function 자리재기() {
       const list = listRef.current
@@ -340,11 +341,20 @@ const DeskMenu = ({ label, items, itemRole, initialIndex, anchorRef, onPick, onC
       if (!list || !anchor) return
       const box = anchor.getBoundingClientRect()
       const screen = anchor.closest('.kit-screen')?.getBoundingClientRect()
-      const room = Math.min(window.innerHeight, screen?.bottom ?? window.innerHeight) - box.bottom
-      if (list.offsetHeight + 8 > room && box.bottom > list.offsetHeight + 8) setSide('top')
-      if (box.right - list.offsetWidth < Math.max(0, screen?.left ?? 0)) setAlign('start')
+      const place = menuPlacement({
+        anchor: box,
+        menu: { width: list.offsetWidth, height: list.offsetHeight },
+        bounds: {
+          left: Math.max(0, screen?.left ?? 0),
+          right: Math.min(window.innerWidth, screen?.right ?? window.innerWidth),
+          bottom: Math.min(window.innerHeight, screen?.bottom ?? window.innerHeight),
+        },
+        prefer,
+      })
+      setSide(place.side)
+      setAlign(place.align)
     },
-    [anchorRef],
+    [anchorRef, prefer],
   )
 
   useEffect(
@@ -368,6 +378,7 @@ const DeskMenu = ({ label, items, itemRole, initialIndex, anchorRef, onPick, onC
   )
 
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return // Alt+←(뒤로 가기) 같은 브라우저 단축키는 넘긴다
     const action = menuKeyAction({ key: event.key, index, count: items.length })
     if (!action) return
     if (action.type !== 'close' || event.key === 'Escape') event.preventDefault()
@@ -416,11 +427,13 @@ type ChoiceMenuProps = {
   children?: ReactNode
   /** 낭독 글자를 보이는 글자 앞에 붙일지(보이는 글자가 이미 무엇인지 말하면 false) */
   srLabel?: boolean
+  /** 메뉴를 버튼의 어느 끝에 맞출까 — 기본은 오른쪽 끝 */
+  prefer?: 'end' | 'start'
   buttonProps?: { 'data-done'?: true }
 }
 
-/** 고른 값에 체크, 나머지는 숫자 키 1~N. 고르면 닫고 버튼으로 포커스가 돌아온다 */
-export const ChoiceMenu = ({ label, value, options, onChange, className = 'kit-desk-select', children, srLabel = true, buttonProps }: ChoiceMenuProps) => {
+/** 고른 값에 체크, 나머지는 숫자 키 1~N. 고르면 닫고 버튼으로 포커스가 돌아온다. 지금 값을 다시 고르면 닫기만 한다(바뀐 것이 없다) */
+export const ChoiceMenu = ({ label, value, options, onChange, className = 'kit-desk-select', children, srLabel = true, prefer, buttonProps }: ChoiceMenuProps) => {
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const current = options.find((option) => option.value === value)
@@ -458,9 +471,10 @@ export const ChoiceMenu = ({ label, value, options, onChange, className = 'kit-d
           items={options.map((option) => ({ label: option.label, checked: option.value === value }))}
           itemRole="menuitemradio"
           initialIndex={Math.max(0, options.findIndex((option) => option.value === value))}
+          prefer={prefer}
           anchorRef={buttonRef}
           onPick={(index) => {
-            onChange(options[index].value)
+            if (options[index].value !== value) onChange(options[index].value)
             close(true)
           }}
           onClose={close}
@@ -491,6 +505,19 @@ export const StatusSelect = ({ label, value, options, onChange, done }: StatusSe
   />
 )
 
+type CellSelectProps = {
+  /** 누구의 무엇인가 — "권미숙 역할". 보이는 값 앞에 낭독 글자로 붙는다 */
+  label: string
+  value: string
+  options: { value: string; label: string }[]
+  onChange: (value: string) => void
+}
+
+/** 표 칸 안에서 값 바꾸기(역할·담당자) — 테두리 없이 글자 + 꺾쇠. 값이 열마다 줄줄이 서는 표에서 상자가 값보다 먼저 보이지 않게 */
+export const CellSelect = ({ label, value, options, onChange }: CellSelectProps) => (
+  <ChoiceMenu label={label} value={value} options={options} onChange={onChange} className="kit-desk-cell-select" prefer="start" />
+)
+
 /* ---------------- 행 메뉴 — 더 보기 32 ---------------- */
 
 type RowMenuProps = { label: string; items: { label: string; onSelect: () => void; tone?: 'danger' }[] }
@@ -516,6 +543,7 @@ export const RowMenu = ({ label, items }: RowMenuProps) => {
           initialIndex={0}
           anchorRef={buttonRef}
           onPick={(index) => {
+            // 포커스를 버튼으로 돌려준 뒤 부른다 — 행을 지우는 항목이면 화면이 그 다음 자리(되돌리기)로 옮긴다
             close(true)
             items[index].onSelect()
           }}
@@ -793,6 +821,7 @@ export const SortChoice = ({ label, value, options, onChange }: SortChoiceProps)
   const groupRef = useRef<HTMLDivElement>(null)
   // 라디오 묶음 — 화살표로 옮기면서 고른다(탭 순서에는 고른 것 하나)
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return
     const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
     if (!step) return
     event.preventDefault()
@@ -864,7 +893,7 @@ type TaskGroupProps = {
   children: ReactNode
 }
 
-/** 묶음 머리 40(접기 · 제목 15/700 · 개수 · 오른쪽 더하기) + 작업 행 목록. 접으면 목록을 숨긴다(hidden) */
+/** 묶음 머리 40(접기 · 제목 15/600 · 개수 · 오른쪽 더하기) + 작업 행 목록. 접으면 목록을 숨긴다(hidden) */
 export const TaskGroup = ({ title, count, foldLabel, addLabel, onAdd, children }: TaskGroupProps) => {
   const [open, setOpen] = useState(true)
   const titleId = useId()

@@ -13,32 +13,37 @@ const ChevronIcon = () => (
   </svg>
 )
 
+const PersonIcon = () => (
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </svg>
+)
+
 /* ---------------- 프로필 줄 ---------------- */
 
 type ProfileRowProps = {
   name: string
   /** 이메일·연락처 한 줄 */
   sub?: ReactNode
-  /** 원 안 글자 — 기본은 이름의 첫 글자 */
-  initial?: string
-  /** 사진이 있으면 원 안 img(alt="" — 이름이 옆 글자로 있다) */
+  /** 사진이 있으면 원 안 img(alt="" — 이름이 옆 글자로 있다). 없으면 사람 선 아이콘이다 — 이름 첫 글자는 넣지 않는다 */
   photo?: string
-  /** 사진·첫 글자 대신 원 안에 둘 그림(채운 사람 아이콘 등) */
+  /** 기본 사람 아이콘 대신 프로젝트의 아이콘을 쓸 때 */
   avatar?: ReactNode
-  /** 오른쪽 작은 버튼(.kit-profile-action "내 정보 수정") — 있으면 카드 전체는 링크가 아니다 */
+  /** 오른쪽 작은 버튼(.kit-profile-action "내 정보 수정") — 있으면 줄 전체는 링크가 아니다 */
   action?: ReactNode
   href?: string
   onClick?: () => void
   className?: string
 }
 
-/** 흰 둥근 프로필 카드. 행 전체가 내 정보로 들어가는 링크(또는 버튼)이거나, 오른쪽에 작은 버튼이 따로 있다 */
-export const ProfileRow = ({ name, sub, initial, photo, avatar, action, href, onClick, className }: ProfileRowProps) => {
+/** 폭 가득한 흰 프로필 줄 — 상단 바 바로 아래에 둔다. 줄 전체가 내 정보로 들어가는 링크(또는 버튼)이거나, 오른쪽에 작은 버튼이 따로 있다 */
+export const ProfileRow = ({ name, sub, photo, avatar, action, href, onClick, className }: ProfileRowProps) => {
   const classes = className ? `kit-profile ${className}` : 'kit-profile'
   const face = (
     <>
       <span className="kit-profile-avatar" aria-hidden="true">
-        {photo ? <img src={photo} alt="" /> : (avatar ?? initial ?? [...name][0])}
+        {photo ? <img src={photo} alt="" /> : (avatar ?? <PersonIcon />)}
       </span>
       <span className="kit-profile-text">
         <span className="kit-profile-name">{name}</span>
@@ -76,7 +81,7 @@ export const ProfileRow = ({ name, sub, initial, photo, avatar, action, href, on
 /* ---------------- 묶음 ---------------- */
 
 type SettingsGroupProps = {
-  /** 작은 옅은 묶음 이름 — 구역의 이름이 된다 */
+  /** 묶음 이름(14/500 회색) — 흰 구역 안 맨 위, 구역의 이름이 된다 */
   label: ReactNode
   /** 묶음 아래 안내 한 줄(조건·예외) */
   note?: ReactNode
@@ -101,6 +106,7 @@ export const SettingsGroup = ({ label, note, children, className }: SettingsGrou
 /* ---------------- 행 ---------------- */
 
 type SettingsRowProps = {
+  /** 행 이름 — 16/400. 이름을 굵게 하지 않는다 */
   label: ReactNode
   /** 오른쪽 현재 값("한국어") — 보이는 글자라 이름에 함께 읽힌다 */
   value?: ReactNode

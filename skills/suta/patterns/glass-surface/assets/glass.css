@@ -60,6 +60,9 @@
 
 /* 모달 — 네이티브 <dialog>에 붙인다. 열기·닫기·포커스는 modal-dialog 패턴 몫이고 여기서는 겉모습만 */
 .glass-modal {
+  /* .glass의 position: relative가 창을 문서 흐름으로 끌어내려, 스크롤된 페이지에서 열면 맨 위로 튄다 */
+  position: fixed;
+  inset: 0;
   width: var(--glass-modal-width, min(420px, calc(100vw - 32px)));
   margin: auto;
   padding: 24px;
@@ -68,8 +71,17 @@
   overscroll-behavior: contain;
 }
 
+/* modal-dialog의 창(.modal)에 더하면 여백과 스크롤은 안쪽 .modal-body가 맡는다 — 둘 다 두면 여백이 두 배가 된다 */
+.modal.glass-modal {
+  padding: 0;
+  overflow: hidden;
+}
+
 .glass-modal::backdrop {
   background: rgba(0, 0, 0, 0.35);
+  /* 어두운 배경 위에서 굴린 휠이 뒤 화면으로 이어지지 않게 — 스크롤 상자여야 듣는다 */
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 /* 누를 수 있는 유리(카드 링크·버튼) — 올리면 tint가 살짝 진해진다. 유리를 움직이지 않는다: 그림자·크기 변화는 backdrop을 매 프레임 다시 계산하게 한다 */

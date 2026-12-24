@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { PhotoFrame } from '@skills/screen-kit/assets/ScreenKit'
-import { ActionBar } from '@skills/screen-kit/assets/ScreenKit'
+import { ActionBar, PhotoFrame } from '@skills/screen-kit/assets/ScreenKit'
 import { CheckList, OptionSection, PickGroup } from '@skills/screen-kit/assets/ScreenKitDetail'
 import { QuantityStepper } from '@skills/quantity-stepper/assets/QuantityStepper'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { photoSrc } from '../../shared/dishes'
 import { defineCopy, useDemoLang } from '../../demoLang'
 
-/* 메뉴 상세 — 사진 머리 · 이름 묶음 · 옵션 구역(하나·여러 개) · 수량 줄 · 하단 고정 바.
+/* 메뉴 상세 — 사진 머리 · 이름 묶음 · 옵션 구역(하나·여러 개) · 수량 줄 · 하단 고정 바(담은 수 + 합계 + 담기 한 줄).
+ * 굵은 것은 이름·가격·구역 제목·고른 칸·담기 버튼뿐이다. 설명과 옵션 이름은 400이다.
  * 값(가격·추가 금액)은 COPY 밖 한곳에 두고, 합계는 늘 (기본가 + 면 양 + 추가) × 수량으로 계산한다 */
 
 const BASE_PRICE = 7000
@@ -60,7 +60,8 @@ const COPY = defineCopy({
       remove: (label: string) => `${label} 삭제`,
       increase: (label: string) => `${label} 늘리기`,
     },
-    add: '담기',
+    add: (total: string) => `${total} 담기`,
+    addCount: '개',
     price: (n: number) => `${n.toLocaleString('ko-KR')}원`,
     plus: (n: number) => `+${n.toLocaleString('ko-KR')}원`,
     added: (count: number, total: string) => `잔치국수 ${count}그릇을 담았어요. ${total}`,
@@ -94,7 +95,8 @@ const COPY = defineCopy({
       remove: (label: string) => `Remove ${label}`,
       increase: (label: string) => `Increase ${label}`,
     },
-    add: 'Add to order',
+    add: (total: string) => `Add to order · ${total}`,
+    addCount: ' items',
     price: (n: number) => `₩${n.toLocaleString('en-US')}`,
     plus: (n: number) => `+₩${n.toLocaleString('en-US')}`,
     added: (count: number, total: string) => `Added ${count} feast noodles. ${total}`,
@@ -166,7 +168,7 @@ export const DetailScreen = () => {
           <QuantityStepper value={count} onChange={setCount} min={1} max={20} label={t.qtyLabel} buttonLabels={t.qtyButtons} />
         </section>
 
-        <ActionBar label={t.add} total={total} onClick={() => setStatus(t.added(count, total))} />
+        <ActionBar count={count} countLabel={t.addCount} label={t.add(total)} align="center" onClick={() => setStatus(t.added(count, total))} />
         <p className="kit-sr" role="status">
           {status}
         </p>

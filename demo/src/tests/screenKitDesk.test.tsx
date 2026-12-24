@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { useState } from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import {
+  CellSelect,
   ChosenChips,
   DeadlineAnchor,
   DeskCheck,
@@ -184,6 +185,43 @@ describe('StatusSelect — 행 안 상태 선택(윤곽선, 숫자 키)', () => 
     fireEvent.click(screen.getByRole('button', { name: /할 일/ }))
     fireEvent.pointerDown(document.body)
     expect(screen.queryByRole('menu')).toBeNull()
+  })
+})
+
+describe('CellSelect — 표 칸 안에서 값 바꾸기(글자 + 꺾쇠, 테두리 없음)', () => {
+  const roles = [
+    { value: 'admin', label: '관리자' },
+    { value: 'manager', label: '매니저' },
+    { value: 'staff', label: '직원' },
+  ]
+  const Harness = () => {
+    const [value, setValue] = useState('staff')
+    return <CellSelect label="권미숙 역할" value={value} options={roles} onChange={setValue} />
+  }
+
+  it('보이는 값이 이름에 들어 있고, 고르면 바뀐 값으로 닫힌 뒤 버튼으로 포커스가 돌아온다', () => {
+    render(<Harness />)
+    const button = screen.getByRole('button', { name: '권미숙 역할 직원' })
+    expect(button).toHaveClass('kit-desk-cell-select')
+    expect(button).not.toHaveClass('kit-desk-select')
+    fireEvent.click(button)
+    expect(screen.getByRole('menuitemradio', { name: '직원' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('menuitemradio', { name: '매니저' }))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '권미숙 역할 매니저' }))
+  })
+
+  it('지금 값을 다시 고르면 닫기만 한다 — 바뀌지 않은 일을 저장하거나 "바꿨어요"라고 읽지 않게', () => {
+    const onChange = vi.fn()
+    render(<CellSelect label="권미숙 역할" value="staff" options={roles} onChange={onChange} />)
+    const button = screen.getByRole('button', { name: '권미숙 역할 직원' })
+    fireEvent.click(button)
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Enter' })
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(document.activeElement).toBe(button)
+    fireEvent.click(button)
+    fireEvent.click(screen.getByRole('menuitemradio', { name: '직원' }))
+    expect(onChange).not.toHaveBeenCalled()
   })
 })
 
@@ -402,16 +440,58 @@ describe('screen-kit-desk.css — 기존 부품은 변수만 바꿔 쓴다', () 
     }
   })
 
-  it('데스크톱 밀도는 .kit-desk 안에서만 바뀐다 — 바탕 파일의 기본값(탭 44·버튼 48)은 그대로', () => {
-    expect(base).toMatch(/min-block-size: var\(--kit-tab-height, var\(--tap-min, 44px\)\)/)
+  it('데스크톱 밀도는 .kit-desk 안에서만 바뀐다 — 바탕 파일의 기본값(탭 46·버튼 48)은 그대로', () => {
+    expect(base).toMatch(/min-block-size: var\(--kit-tab-height, 46px\)/)
     expect(base).toMatch(/--_height: var\(--kit-button-height, var\(--control-height, 48px\)\)/)
     expect(desk).toMatch(/\.kit-desk \{[^}]*--kit-button-height: 36px[^}]*--kit-button-small-height: 28px/)
   })
 
-  it('상태 선택은 윤곽선이다 — 채우지 않는다', () => {
+  it('상태 선택은 윤곽선이다 — 채우지 않는다. 글자가 이미 컨트롤임을 알려 테두리는 옅다(행마다 진한 상자가 서지 않게)', () => {
     const select = desk.match(/\.kit-desk-select \{[^}]*\}/)?.[0] ?? ''
-    expect(select).toMatch(/border: 1px solid/)
+    expect(select).toMatch(/border: 1px solid var\(--kit-desk-line-strong, var\(--color-line-control/)
     expect(select).toMatch(/background: var\(--color-surface/)
+  })
+
+  it('굵기는 400·500·600만 — 업무 화면에 700·800을 쓰지 않는다(승인된 초안 2026-12-24)', () => {
+    expect(desk).not.toMatch(/--weight-(?:bold|extrabold)/)
+    expect(desk).not.toMatch(/font-weight:\s*(?:[7-9]00|bold)/)
+  })
+
+  it('쪽 제목 20/600 + 개수 14/400, 옆 메뉴 224, 행 이름 500 — 넓은 화면의 큰 제목 값(40/700)이 업무 화면에 새지 않는다', () => {
+    const title = desk.match(/\.kit-desk-head \.kit-head-title,\s*\.kit-desk-list-head \.kit-head-title \{[^}]*\}/)?.[0] ?? ''
+    expect(title).toMatch(/--kit-title-size: var\(--text-heading, 20px\)/)
+    expect(title).toMatch(/--kit-title-size-wide: var\(--text-heading, 20px\)/)
+    expect(title).toMatch(/font-weight: var\(--weight-semibold, 600\)/)
+    const count = desk.match(/\.kit-desk-count \{[^}]*\}/)?.[0] ?? ''
+    expect(count).toMatch(/font-size: var\(--text-small, 14px\)/)
+    expect(count).toMatch(/font-weight: var\(--weight-regular, 400\)/)
+    expect(count).not.toMatch(/tabular-nums/)
+    expect(desk).toMatch(/var\(--kit-desk-nav-width, 224px\)/)
+    expect(desk).not.toMatch(/--kit-desk-nav-width, 240px/)
+    expect(desk.match(/\.kit-desk-open \{[^}]*\}/)?.[0]).toMatch(/font-weight: var\(--weight-medium, 500\)/)
+  })
+
+  it('관리 표는 옅은 1px 바깥선·모서리 8의 표 하나 — 메뉴가 잘리지 않게 overflow로 자르지 않고 귀퉁이 칸을 둥글린다', () => {
+    const wide = desk.slice(desk.indexOf('@container kit (min-width: 600px)'))
+    const table = wide.match(/\.kit-desk-table \{[^}]*\}/)?.[0] ?? ''
+    expect(table).toMatch(/border: 1px solid var\(--kit-desk-table-line, var\(--color-line-control/)
+    expect(table).toMatch(/border-radius: var\(--radius-control, 8px\)/)
+    expect(table).toMatch(/border-collapse: separate/)
+    expect(table).not.toMatch(/overflow/)
+    expect(wide).toMatch(/block-size: var\(--kit-desk-row, var\(--_row, 48px\)\)/)
+  })
+
+  it('열린 메뉴는 아래 행의 버튼과 화면 아래 붙은 줄(알림·일괄 처리) 위에 그려지고, 좁은 옆 패널의 입력칸은 줄어서 옆 버튼을 밀어내지 않는다', () => {
+    // 메뉴의 순서는 감싼 요소 안에 갇힌다 — 감싼 요소가 붙은 줄(30)보다 낮으면 마지막 행의 "초대 취소" 자리에서 "되돌리기"가 눌린다
+    expect(desk).toMatch(/\.kit-desk-table \.kit-desk-menu-wrap:has\(> \.kit-desk-menu\) \{\s*z-index: var\(--z-popover, 50\);/)
+    expect(desk.match(/\.kit-desk-notice \{[^}]*\}/)?.[0]).toMatch(/z-index: var\(--z-sticky, 30\)/)
+    expect(desk.match(/\.kit-desk-inline-form \.kit-search \{[^}]*\}/)?.[0]).toMatch(/min-inline-size: 0/)
+  })
+
+  it('행 메뉴를 남기는 표(data-narrow="menu")는 좁은 폭에서 두 줄 행 68 + 누르는 칸 44', () => {
+    const narrow = desk.slice(desk.indexOf('@container kit (width < 600px)'), desk.indexOf('@container kit (min-width: 600px)'))
+    expect(narrow).toMatch(/\.kit-desk-table\[data-narrow='menu'\] tbody tr \{[^}]*display: grid[^}]*min-block-size: 68px/)
+    expect(narrow).toMatch(/\.kit-desk-table\[data-narrow='menu'\] \.kit-desk-icon \{[^}]*block-size: 44px/)
   })
 
   it('좁은 폭(600 미만)에서 표의 정상 상태·행 메뉴를 숨기고, 동작 줄이기에서 꺾쇠 회전을 끈다', () => {
@@ -430,6 +510,33 @@ describe('screen-kit-desk.css — 기존 부품은 변수만 바꿔 쓴다', () 
     expect(after).toMatch(/inset:\s*0/)
   })
 
+  it('좁은 폭의 정렬은 고른 이름의 폭이다 — 가장 긴 선택지의 폭이면 꺾쇠가 글자에서 멀어진다', () => {
+    expect(desk.match(/\.kit-desk-sort-select \{[^}]*\}/)?.[0]).toMatch(/field-sizing: content/)
+  })
+
+  it('조건 칩 줄은 가운데를 맞춘다 — 36 알약 옆의 칩이 36으로 늘어나거나 위에 붙지 않고, 줄 끝 글자 버튼의 글자는 본문 선에서 시작한다', () => {
+    expect(desk.match(/\.kit-desk \.kit-chips > \* \{[^}]*\}/)?.[0]).toMatch(/align-self: center/)
+    expect(desk.match(/\.kit-desk \.kit-chips > \.kit-desk-text-button \{[^}]*\}/)?.[0]).toMatch(/margin-inline: calc\(var\(--space-1, 4px\) \* -1\)/)
+  })
+
+  it.each(['screen-kit-desk.css', 'screen-kit-dashboard.css', 'screen-kit-landing.css'])('%s — 좌우가 다른 여백은 시작·끝으로 적는다(dir="rtl"에서 이름이 화면 끝에 붙지 않게)', (file) => {
+    const css = stripComments(readFileSync(resolve(assetsDir, file), 'utf8'))
+    // 괄호 안의 빈칸은 값을 나누지 않는다
+    const valuesOf = (text: string) => {
+      const parts = ['']
+      let depth = 0
+      for (const char of text.trim()) {
+        depth += char === '(' ? 1 : char === ')' ? -1 : 0
+        if (depth === 0 && /\s/.test(char)) parts.push('')
+        else parts[parts.length - 1] += char
+      }
+      return parts.filter(Boolean)
+    }
+    const physical = [...css.matchAll(/[\s;{](?:padding|margin):([^;}]+)/g)].map((match) => valuesOf(match[1])).filter((values) => values.length === 4 && values[1] !== values[3])
+    expect(physical).toEqual([])
+    expect(css).not.toMatch(/(?:padding|margin)-(?:left|right)\s*:/)
+  })
+
   it('데스크톱 폭(1024px 이상)에서 비고정 옆 패널이 열리면 3열 분할과 static 배치로 표 열을 가리지 않는다', () => {
     const wideStart = desk.indexOf('@container kit (min-width: 1024px)')
     const wideEnd = desk.indexOf('@container kit (min-width: 1440px)', wideStart)
@@ -442,7 +549,7 @@ describe('screen-kit-desk.css — 기존 부품은 변수만 바꿔 쓴다', () 
     )
     const ultraWide = desk.slice(wideEnd, desk.indexOf('@container kit (min-width: 600px) and (width < 1024px)', wideEnd))
     expect(ultraWide).toMatch(
-      /\.kit-desk-shell:has\(> \.kit-desk-panel:not\(\[data-fixed\]\)\)\s*\{[^}]*grid-template-columns:\s*var\(--kit-desk-nav-width,\s*240px\)\s+minmax\(0,\s*1fr\)\s+var\(--kit-desk-panel,\s*400px\);/,
+      /\.kit-desk-shell:has\(> \.kit-desk-panel:not\(\[data-fixed\]\)\)\s*\{[^}]*grid-template-columns:\s*var\(--kit-desk-nav-width,\s*224px\)\s+minmax\(0,\s*1fr\)\s+var\(--kit-desk-panel,\s*400px\);/,
     )
   })
 })
@@ -451,13 +558,18 @@ describe('screen-kit-desk.css — 기존 부품은 변수만 바꿔 쓴다', () 
 
 describe('screen-kit — 부품을 한 파일로 합쳐 옮겨도 같은 모양·조용한 검사', () => {
   const patternsDir = resolve(assetsDir, '../..')
-  const kitFiles = ['screen-kit.css', 'screen-kit-app.css', 'screen-kit-list.css', 'screen-kit-form.css', 'screen-kit-detail.css', 'screen-kit-settings.css', 'screen-kit-dashboard.css', 'screen-kit-desk.css', 'screen-kit-learn.css', 'screen-kit-community.css', 'screen-kit-landing.css']
+  // 목록을 손으로 적지 않고 폴더에서 읽는다 — 부품 파일이 늘어도 검사에서 빠지지 않는다(바탕 screen-kit.css가 맨 앞)
+  const kitFiles = readdirSync(assetsDir)
+    .filter((file) => /^screen-kit.*\.css$/.test(file))
+    .sort((a, b) => a.length - b.length || a.localeCompare(b))
   const tokenFiles = ['layout-principles/assets/layout-tokens.css', 'motion-principles/assets/motion-tokens.css']
   const merged = [...tokenFiles.map((file) => resolve(patternsDir, file)), ...kitFiles.map((file) => resolve(assetsDir, file))]
     .map((path) => readFileSync(path, 'utf8'))
     .join('\n')
 
-  it('토큰 두 파일과 screen-kit 파일 열한 개를 이어 붙인 한 파일에 검사 경고가 없다(반경·그림자가 토큰 사슬 위)', () => {
+  it('토큰 두 파일과 screen-kit 파일을 모두 이어 붙인 한 파일에 검사 경고가 없다(반경·그림자가 토큰 사슬 위)', () => {
+    expect(kitFiles[0]).toBe('screen-kit.css')
+    expect(kitFiles).toEqual(expect.arrayContaining(['screen-kit-desk.css', 'screen-kit-cart.css', 'screen-kit-booking.css', 'screen-kit-ledger.css']))
     const findings = auditAll([{ file: 'merged.css', text: merged }])
     expect(findings.map((finding) => `${finding.severity} ${finding.rule}`)).toEqual([])
   })
@@ -481,7 +593,7 @@ describe('screen-kit — 부품을 한 파일로 합쳐 옮겨도 같은 모양�
     expect(desk).toMatch(/\.kit-desk-main:has\(\.kit-desk-table\) > \* \{\s*max-inline-size: var\(--kit-desk-table-max, \d+px\);/)
   })
 
-  it('11개 screen-kit CSS는 다크 백화·회색 하드코딩 없이 Layer 2 토큰을 참조하고 새 --color-*·다크 블록을 선언하지 않는다', () => {
+  it('screen-kit CSS는 모두 다크 백화·회색 하드코딩 없이 Layer 2 토큰을 참조하고 새 --color-*·다크 블록을 선언하지 않는다', () => {
     const legacyHex = /#(?:f8f8f8|e8e8e8|d4d4d4|8a8a8a|dcdcdc|7a7a7a|9e9e9e|9a9a9a|949494|ececec|f1f1f1)\b/i
     for (const file of kitFiles) {
       const css = stripComments(readFileSync(resolve(assetsDir, file), 'utf8'))
@@ -505,6 +617,8 @@ describe('screen-kit — 부품을 한 파일로 합쳐 옮겨도 같은 모양�
     expect(settings).toMatch(/\.kit-row-switch:hover \{[^}]*--color-surface-hover/)
     expect(form).toMatch(/\.kit-slot:hover \{[^}]*--color-surface-hover/)
     expect(detail).toMatch(/\.kit-pick-input:not\(:checked, :disabled\) \+ \.kit-pick-face:hover \{[^}]*--color-surface-hover/)
-    expect(app).toMatch(/\.kit-canvas \.kit-chip:not\([^)]+\) \{\s*background: var\(--kit-chip-bg, var\(--color-surface, #fff\)\);/)
+    // 회색 바탕 화면의 칩 줄은 흰 면(머리와 이어진다) 위의 회색 칩이다 — 흰 면·회색 칩 모두 토큰을 거친다
+    expect(app).toMatch(/\.kit-canvas \.kit-chips,[^{}]*\{\s*background: var\(--color-surface, #fff\);/)
+    expect(app).toMatch(/\.kit-chip \{[^}]*background: var\(--kit-chip-bg, var\(--color-surface-subtle/)
   })
 })

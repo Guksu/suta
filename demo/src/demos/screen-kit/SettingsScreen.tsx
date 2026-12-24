@@ -1,13 +1,12 @@
 import { useState } from 'react'
-import { AppBar } from '@skills/screen-kit/assets/ScreenKitApp'
+import { TopBar } from '@skills/screen-kit/assets/ScreenKitApp'
 import { ProfileRow, SettingsGroup, SettingsRow } from '@skills/screen-kit/assets/ScreenKitSettings'
 import { Switch } from '@skills/switch/assets/Switch'
-import { Icon } from '@skills/layout-principles/assets/Icon'
 import { defineCopy, useDemoLang } from '../../demoLang'
-import { ShopTabs } from './AppTabs'
 
-/* 설정 — 회색 바탕 · 뒤로 + 제목(20/800) · 프로필 카드(내 정보 수정) · 묶음 이름(15/700) + 흰 둥근 묶음(행 사이 선 없음, 56) ·
- * 맨 아래 글자 링크 · 하단 탭 바. 스위치는 switch 패턴을 행 안에 넣는다. 켜진 스위치는 강조색 토큰(거의 검정) — 받은 브랜드색이 없다 */
+/* 설정 — 상단 바(뒤로 + 가운데 제목) · 프로필 줄(내 정보 수정) · 폭 가득한 흰 구역(묶음 이름 14/500 회색 + 행 56, 행 사이 선 없음) ·
+ * 구역 사이 8px 회색 띠 · 맨 아래 글자 링크. 하위 화면이라 하단 탭 바는 두지 않는다.
+ * 스위치는 switch 패턴을 행 안에 넣는다. 켜진 스위치는 강조색 토큰(--color-accent)이다 */
 
 type AlertId = 'order' | 'review' | 'promo'
 const ALERTS: AlertId[] = ['order', 'review', 'promo']
@@ -85,19 +84,10 @@ export const SettingsScreen = () => {
   return (
     <div className="kit-screen kit-app kit-canvas skd-app">
       <div className="kit-column">
-        <AppBar
-          title={t.title}
-          size="sub"
-          leading={
-            <a className="kit-icon-button" href="#/screen-kit" aria-label={t.back}>
-              <Icon name="chevron-left" />
-            </a>
-          }
-        />
+        <TopBar title={t.title} backHref="#/screen-kit" backLabel={t.back} level={2} />
         <ProfileRow
           name={t.name}
           sub={t.phone}
-          avatar={<Icon name="user" size={32} filled />}
           action={
             <a className="kit-profile-action" href="#/screen-kit">
               {t.edit}
@@ -150,7 +140,6 @@ export const SettingsScreen = () => {
         <p className="kit-sr" role="status">
           {status}
         </p>
-        <ShopTabs current="my" />
       </div>
     </div>
   )

@@ -1,0 +1,379 @@
+/* screen-kit — 장바구니 부품: 가게 줄·담은 행(이름·빼기·옵션·스테퍼 자리·줄 금액)·되돌리기 줄·합계·빈 장바구니.
+ * screen-kit.css(바탕)와 함께 쓴다 — 상단 바(.kit-topbar)·구역 띠(.kit-band)·하단 고정 바(.kit-actionbar)는 바탕 파일에 있다.
+ * 수량 스테퍼는 quantity-stepper 패턴이다(quantity-stepper.css와 함께 복사). 이 파일은 그 자리와 크기 변수만 정한다.
+ *
+ * 꼴은 승인된 초안(2026-12-24)이다 — 상단 바 → 가게 줄 → 띠 → 담은 행 → 띠 → 합계 → 하단 고정 바. 행은 상자에 담지 않고
+ * 1px 선으로 나눈다. 굵은 글자는 화면 이름·가게 이름·줄 금액·결제할 금액·주문 버튼뿐이고, 메뉴 이름은 500, 옵션과 낱개 가격은 400이다.
+ * 메뉴 이름까지 굵게 하면 금액이 앞에 서지 않는다. 받은 사진이 있으면 이름 앞 썸네일을 둘 수 있지만, 옵션과 금액을 읽는 화면이라 없어도 된다.
+ * 숫자는 모두 cartLines.ts(의존성 0)에서 낸다 — 줄 금액·합계·버튼의 담은 수가 자리마다 어긋나지 않게.
+ *
+ * 화면 하나를 통째로 조립하는 최소 마크업:
+ *   <main data-suta-tone="clean-product" class="kit-screen kit-app">
+ *     <header class="kit-topbar">
+ *       <a class="kit-icon-button" href=".." aria-label="뒤로">(chevron-left 24)</a>
+ *       <h1 class="kit-topbar-title">장바구니</h1>
+ *     </header>
+ *     <div class="kit-cart-store"><h2 class="kit-cart-store-name">성수 국수집</h2><span class="kit-cart-method">포장</span></div>
+ *     <div class="kit-band"></div>
+ *     <ul class="kit-cart">
+ *       <li class="kit-cart-line">
+ *         <p class="kit-cart-name">비빔국수</p>
+ *         <button type="button" class="kit-cart-remove" aria-label="비빔국수 빼기">(close 18)</button>
+ *         <p class="kit-cart-option"><span>보통 · 덜 맵게</span><button type="button" class="kit-cart-change"><span class="kit-sr">비빔국수 </span>옵션 변경</button></p>
+ *         <div class="kit-cart-row">
+ *           <div class="qty" role="group" aria-label="비빔국수 수량">
+ *             <button type="button" class="qty-button" aria-label="비빔국수 수량 줄이기">(minus 16)</button>
+ *             <input class="qty-value" type="text" inputmode="numeric" aria-label="비빔국수 수량" value="2">
+ *             <button type="button" class="qty-button" aria-label="비빔국수 수량 늘리기">(plus 16)</button>
+ *           </div>
+ *           <p class="kit-cart-price"><span class="kit-cart-unit">1개 7,200원</span><span class="kit-cart-amount">14,400원</span></p>
+ *         </div>
+ *       </li>
+ *     </ul>
+ *     <div class="kit-band"></div>
+ *     <dl class="kit-cart-sum">
+ *       <div><dt>상품 금액</dt><dd>14,400원</dd></div>
+ *       <div class="kit-cart-total"><dt>결제할 금액</dt><dd>14,400원</dd></div>
+ *     </dl>
+ *     <div class="kit-actionbar" data-align="center">
+ *       <button type="button" class="kit-button"><span class="kit-actionbar-count">2<span class="kit-sr">개 </span></span><span>14,400원 주문하기</span></button>
+ *     </div>
+ *   </main>
+ *
+ * 상태(모두 cartLines.ts가 판정한다):
+ *   1개            − 버튼을 흐리게(aria-disabled="true"). 0개로 줄여 지우지 않는다 — 지우는 일은 ×가 맡는다. 낱개 가격은 적지 않는다(줄 금액과 같다).
+ *   최대 수량      + 버튼을 흐리게 하고 행 아래 한 줄에 이유를 적는다 — <p class="kit-cart-note">하루 3개까지 담을 수 있어요</p>
+ *   재고가 줄었음  화면을 열 때 fitLines가 넘친 수량을 최대로 맞춘다. 말없이 줄이지 않는다 — <p class="kit-cart-note">재고가 줄어 3개로 바꿨어요</p>
+ *   방금 뺀 줄     그 자리에 한 줄과 되돌리기를 남긴다(확인 창을 띄우지 않는다). 초점도 되돌리기로 옮긴다 — 누른 ×가 사라진다:
+ *                  <li class="kit-cart-line" data-removed><p class="kit-cart-removed">비빔국수 2개를 뺐어요</p><button type="button" class="kit-cart-restore">되돌리기</button></li>
+ *                  되돌리기는 이 줄에 둔다 — toast-stack 패턴의 토스트는 몇 초 뒤 사라지고 버튼을 담지 않는다. 장바구니 밖(메뉴 목록의 −)에서
+ *                  마지막 하나를 뺐을 때처럼 되돌릴 줄이 화면에 없으면 toast-stack으로 "비빔국수를 뺐어요" 한 줄만 알린다.
+ *                  되돌릴 수 있는 것은 방금 뺀 하나이고, 이 화면을 떠나면 지운다(shownLines만 저장한다).
+ *   품절된 줄      <li class="kit-cart-line" data-soldout> — 스테퍼와 금액 자리에 <p class="kit-cart-note" data-tone="danger">품절이라 주문에서 뺐어요</p>.
+ *                  이름은 옅게, ×는 남긴다. 합계와 담은 수에서도 뺀다. 모두 품절이면 주문 버튼을 잠그고 글자로 이유를 적는다.
+ *   빈 장바구니    행·합계·하단 바 대신 .kit-cart-empty(선 아이콘 · 상황 한 줄 · 할 일 한 줄 · 버튼 하나). */
+
+/* ---------------- 가게 줄 — 어디에 주문하는가(가게 이름 18/600 + 받는 방법 14/400) ---------------- */
+.kit-cart-store {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2, 8px);
+  padding: var(--space-4, 16px) var(--_inline);
+}
+
+.kit-cart-store-name {
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-body, 1.45);
+}
+
+.kit-cart-method {
+  min-inline-size: 0; /* 주소가 들어간다 */
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+/* ---------------- 담은 행 ----------------
+ * 두 칸 격자 — 왼쪽은 이름·옵션·스테퍼 줄, 오른쪽은 빼기(×). 이름이 두 줄이 되어도 ×는 첫 줄에 선다 */
+.kit-cart {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  margin: 0;
+  padding: 0 var(--_inline);
+  list-style: none;
+}
+
+.kit-cart-line {
+  /* 스테퍼(quantity-stepper)의 크기 — 행 안에서는 34로 낮고 좁다. 버튼은 34×34로 최소 누르는 크기(24)를 넘는다 */
+  --qty-height: var(--kit-cart-stepper, 34px);
+  --qty-value-width: var(--kit-cart-stepper-value, 28px);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  margin: 0;
+  padding-block: var(--space-4, 16px);
+}
+
+.kit-cart-line + .kit-cart-line {
+  border-block-start: 1px solid var(--color-line, #ededed);
+}
+
+.kit-cart-name {
+  margin: 0;
+  overflow-wrap: anywhere; /* 띄어쓰기 없는 60자 이름도 칸 안에서 꺾인다 */
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.4;
+}
+
+/* 빼기 — 보이는 × 18, 누르는 영역 44. 칸을 바깥으로 밀어 ×의 오른쪽 끝이 본문 오른쪽 선에, 가운데가 이름 첫 줄에 맞는다 */
+.kit-cart-remove {
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-min, 44px);
+  block-size: var(--tap-min, 44px);
+  min-block-size: 0; /* 전역 button { min-height }가 행을 키우지 않게 */
+  margin: 0;
+  margin-block: calc((1.4 * var(--text-body, 16px) - var(--tap-min, 44px)) / 2);
+  margin-inline-end: calc((var(--tap-min, 44px) - 18px) / -2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full, 999px);
+  background: none;
+  color: var(--color-icon-muted, #767676);
+  cursor: pointer;
+}
+
+.kit-cart-remove > svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+/* 옵션 한 줄 14 옅게 + "옵션 변경" 글자 버튼 14/500(앞에 1px 세로 선).
+ * 옵션이 길어 버튼이 다음 줄로 내려가면 줄 맨 앞에 세로 선만 남는다 — 줄 전체를 16 왼쪽으로 밀고 칸마다 16을 띄운 뒤,
+ * 본문 왼쪽 선 밖(선이 서는 자리)을 잘라 줄 맨 앞의 선은 보이지 않게 한다. 6을 남겨 포커스 링은 잘리지 않는다 */
+.kit-cart-option {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 2px 0 0 calc(var(--space-4, 16px) * -1);
+  clip-path: inset(-16px -16px -16px 10px);
+  font-size: var(--text-small, 14px);
+  line-height: var(--leading-body, 1.45);
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+[dir='rtl'] .kit-cart-option {
+  margin: 2px calc(var(--space-4, 16px) * -1) 0 0;
+  clip-path: inset(-16px 10px -16px -16px);
+}
+
+.kit-cart-option > * {
+  min-inline-size: 0;
+  margin-inline-start: var(--space-4, 16px);
+}
+
+.kit-cart-change {
+  position: relative;
+  min-block-size: 0; /* 누르는 영역은 아래 ::after가 넓힌다 — 전역 button { min-height }가 옵션 줄을 키우지 않게 */
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tag, 6px);
+  background: none;
+  color: var(--color-text, #181818);
+  font: inherit;
+  font-weight: var(--weight-medium, 500);
+  cursor: pointer;
+}
+
+/* 옵션과 버튼 사이 세로 선 — 버튼의 여백 가운데에 */
+.kit-cart-option > span + .kit-cart-change::before {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-start: calc(var(--space-2, 8px) * -1);
+  inline-size: 1px;
+  block-size: 11px;
+  background: var(--color-line-control, #e0e0e0);
+  content: '';
+}
+
+/* 누르는 영역 44 */
+.kit-cart-change::after {
+  position: absolute;
+  inset: -12px -8px;
+  content: '';
+}
+
+/* 스테퍼 줄 — 왼쪽 스테퍼, 오른쪽 끝 줄 금액 */
+.kit-cart-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  margin-block-start: var(--space-3, 12px);
+}
+
+/* 스테퍼가 "옵션 변경"의 넓힌 누르는 영역 위에 오게 */
+.kit-cart-row > :first-child {
+  position: relative;
+  z-index: 1;
+}
+
+/* 낱개 가격 13 + 줄 금액 16/600. 좁거나 금액이 길면 낱개 가격이 윗줄로 올라간다 */
+.kit-cart-price {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0 var(--space-2, 8px);
+  min-inline-size: 0;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.kit-cart-unit {
+  font-size: var(--text-meta, 13px);
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-cart-amount {
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* 행 아래 한 줄 — 최대 수량에 닿은 이유(13 옅게). 품절처럼 손봐야 할 것만 빨강 */
+.kit-cart-note {
+  grid-column: 1 / -1;
+  margin: var(--space-2, 8px) 0 0;
+  font-size: var(--text-meta, 13px);
+  line-height: var(--leading-body, 1.45);
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-cart-note[data-tone='danger'] {
+  font-size: var(--text-small, 14px);
+  color: var(--color-danger, #cf2626);
+}
+
+.kit-cart-line[data-soldout] .kit-cart-name {
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+/* 방금 뺀 줄 — 같은 자리에 한 줄 + 되돌리기 */
+.kit-cart-line[data-removed] {
+  align-items: center;
+  padding-block: var(--space-1, 4px);
+}
+
+.kit-cart-removed {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-cart-restore {
+  min-inline-size: var(--tap-min, 44px);
+  min-block-size: var(--tap-min, 44px);
+  margin-inline-start: var(--space-4, 16px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tag, 6px);
+  background: none;
+  color: var(--color-accent-text, var(--color-accent, #181818));
+  font: inherit;
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-medium, 500);
+  text-align: end;
+  cursor: pointer;
+}
+
+.kit-cart-remove:focus-visible,
+.kit-cart-change:focus-visible,
+.kit-cart-restore:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* ---------------- 합계 — 라벨 왼쪽, 금액 오른쪽. 마지막 줄만 앞에 선다(라벨 15/600 · 금액 20/600) ---------------- */
+.kit-cart-sum {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  display: grid;
+  gap: var(--space-2, 8px);
+  margin: 0;
+  padding: var(--space-4, 16px) var(--_inline) var(--space-5, 20px);
+  font-size: var(--text-name, 15px);
+}
+
+.kit-cart-sum > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-4, 16px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-cart-sum dd {
+  margin: 0;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-cart-sum > .kit-cart-total {
+  color: var(--color-text, #181818);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-cart-total dd {
+  font-size: var(--text-heading, 20px);
+  line-height: var(--leading-tight, 1.3);
+}
+
+/* ---------------- 빈 장바구니 — 선 아이콘 · 상황 한 줄 · 할 일 한 줄 · 버튼 하나 ---------------- */
+.kit-cart-empty {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1, 4px);
+  padding: var(--space-16, 64px) var(--_inline);
+  text-align: center;
+}
+
+.kit-cart-empty-icon {
+  margin-block-end: var(--space-2, 8px);
+  color: var(--color-icon-muted, #767676);
+}
+
+.kit-cart-empty-icon > svg {
+  display: block;
+  inline-size: 40px;
+  block-size: 40px;
+}
+
+.kit-cart-empty-title {
+  margin: 0;
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-cart-empty-sub {
+  margin: 0;
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-cart-empty > .kit-button {
+  margin-block-start: var(--space-5, 20px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* 배경을 명시해 프로젝트의 전역 button:hover 배경이 새어 들지 않게 한다 */
+  .kit-cart-remove:hover {
+    background: var(--color-surface-hover, #ebebeb);
+    color: var(--color-text, #181818);
+  }
+
+  .kit-cart-change:hover,
+  .kit-cart-restore:hover {
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* 움직임이 없는 부품이다(뺀 줄도 미끄러지지 않고 바로 바뀐다). 전환을 더하면 여기서 끈다 */
+@media (prefers-reduced-motion: reduce) {
+  .kit-cart-line,
+  .kit-cart-remove {
+    transition: none;
+  }
+}

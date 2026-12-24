@@ -124,7 +124,7 @@ item.querySelector('.swipe-action').addEventListener('click', swipe.swipeOut)
 | 여러 액션 | `actions` prop — `{ label, onClick, tone? }[]`, 왼쪽부터 순서대로. 마지막이 끝까지 밀기 액션 |
 | 끝까지 밀기 임계 | `swipeOutThresholdPx` prop (기본: 단일 액션은 폭×2.5, 여러 액션은 열림 폭 + 폭×0.75) · 코어 `swipeOutVelocity`(0.8px/ms) |
 | 속도 | `--swipe-duration` (250ms = 토큰 `base` — 정착·접힘·마지막 버튼 늘어남 공통) |
-| 색 | tone별 `--swipe-action-bg`(danger, 색 토큰 `--color-danger`, 없으면 #c8341f) · `--swipe-action-accent-bg`(#1c1c1c) · `--swipe-action-default-bg`(색 토큰 `--color-text-tertiary`, 없으면 #686868), `--swipe-bg`(내용 배경 — 반드시 불투명해야 액션이 가려진다) |
+| 색 | tone별 `--swipe-action-bg`(danger, 색 토큰 `--color-danger`, 없으면 #cf2626) · `--swipe-action-accent-bg`(강조색 토큰 `--color-accent`, 없으면 #181818) · `--swipe-action-default-bg`(면 토큰 `--color-surface-subtle`, 없으면 #f2f2f2 — 글자는 `--color-text`), `--swipe-bg`(내용 배경 — 반드시 불투명해야 액션이 가려진다) |
 | 액션 문구 | 단일이면 `actionLabel` prop, 여러 개면 각 `actions[].label` |
 
 ## 함께 쓰는 패턴

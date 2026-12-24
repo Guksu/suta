@@ -65,12 +65,12 @@ type TodayGoalProps = {
   className?: string
 }
 
-/** 진행 링(role="progressbar") + 남은 것 + 마감. 흰 카드(.kit-card) 한 겹 */
+/** 진행 링(role="progressbar") + 남은 것 + 마감. 폭 가득한 흰 구역(.kit-card). 바로 아래에 이어서 하기(.kit-learn-lead)가 오면 띠 없이 한 구역으로 이어진다 */
 export const TodayGoal = ({ done, goal, doneText, goalText, ringLabel, title, sub, label, size = 96, stroke = 10, className }: TodayGoalProps) => {
   const { progress } = goalProgress({ done, goal })
   const ring = ringStroke({ size, stroke, progress })
   return (
-    <section className={className ? `kit-card ${className}` : 'kit-card'} aria-label={label}>
+    <section className={className ? `kit-card kit-learn-today ${className}` : 'kit-card kit-learn-today'} aria-label={label}>
       <div className="kit-learn-goal">
         <div
           className="kit-learn-ring"

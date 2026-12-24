@@ -191,6 +191,13 @@ describe('PhotoStrip — 글 사진 묶음', () => {
     expect([...container.querySelectorAll('.kit-comm-photo-pill')].map((pill) => pill.textContent)).toEqual(['1/3', '2/3', '3/3'])
   })
 
+  it('Alt·Ctrl·Meta와 함께 누른 화살표는 가로채지 않는다 — Alt+왼쪽은 브라우저의 뒤로 가기다', () => {
+    render(<PhotoStrip label="사진 3장" photos={[photo('a'), photo('b'), photo('c')]} />)
+    const strip = screen.getByRole('region', { name: '사진 3장' })
+    // 기본 동작을 막았으면 fireEvent가 false를 돌려준다
+    for (const modifier of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }]) expect(fireEvent.keyDown(strip, { key: 'ArrowRight', ...modifier })).toBe(true)
+  })
+
   it('사진이 없으면 아무것도 그리지 않는다', () => {
     const { container } = render(<PhotoStrip label="사진" photos={[]} />)
     expect(container.firstChild).toBeNull()
@@ -306,5 +313,78 @@ describe('screen-kit-learn.css·community.css — 기존 부품은 다시 정의
     expect(communityCss).toMatch(/\.kit-comm-composer \{[^}]*position: relative;/)
     expect(communityCss).toMatch(/\.kit-comm-composer\[data-docked\] \{\s*position: sticky;/)
     expect(communityCss).toMatch(/\.kit-comm-write \{[^}]*position: sticky;/)
+  })
+})
+
+/* ---------------- 굵기·구역 — 실제 앱과 나란히 재서 고친 꼴(승인된 초안, 2026-12-24) ---------------- */
+
+/** 선택자가 정확히 같은 첫 규칙의 본문 — 미디어·컨테이너 쿼리 안의 같은 선택자보다 바깥 규칙이 먼저 온다 */
+const ruleOf = ({ css, selector }: { css: string; selector: string }) => {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return css.match(new RegExp(`(?:^|\\n)${escaped} \\{([^}]*)\\}`))?.[1] ?? ''
+}
+const weightOf = ({ css, selector }: { css: string; selector: string }) => ruleOf({ css, selector }).match(/font-weight: var\(--weight-[a-z]+, (\d+)\)/)?.[1] ?? '400'
+
+describe('학습·커뮤니티의 굵기 단계 — 400·500·600만', () => {
+  it('700·800을 쓰지 않는다', () => {
+    for (const css of [learnCss, communityCss]) {
+      expect(css).not.toMatch(/--weight-(bold|extrabold)/)
+      expect(css).not.toMatch(/font-weight:\s*(7|8|9)00/)
+    }
+  })
+
+  it('제목·핵심 숫자·고른 것·주 버튼은 600', () => {
+    for (const selector of ['.kit-learn-streak-days', '.kit-learn-ring-done', '.kit-learn-goal-title', '.kit-learn-lesson-title', '.kit-learn-unit-name', '.kit-learn-progress-value', '.kit-learn-day[data-today]', ".kit-learn-lesson[data-state='now'] .kit-learn-lesson-name"]) {
+      expect({ selector, weight: weightOf({ css: learnCss, selector }) }).toEqual({ selector, weight: '600' })
+    }
+    for (const selector of ['.kit-comm-title', '.kit-comm-comments-title', '.kit-comm-write', '.kit-comm-send', '.kit-comm-rank', ".kit-comm-like[aria-pressed='true']"]) {
+      expect({ selector, weight: weightOf({ css: communityCss, selector }) }).toEqual({ selector, weight: '600' })
+    }
+  })
+
+  it('행 이름은 400~500 — 목록의 글 제목은 16/500, 인기 글 제목은 400', () => {
+    expect(weightOf({ css: learnCss, selector: '.kit-learn-course-name' })).toBe('500')
+    expect(weightOf({ css: learnCss, selector: '.kit-learn-lesson-name' })).toBe('400')
+    expect(weightOf({ css: communityCss, selector: '.kit-comm-post-title' })).toBe('500')
+    expect(ruleOf({ css: communityCss, selector: '.kit-comm-post-title' })).toMatch(/font-size: var\(--text-body, 16px\)/)
+    expect(weightOf({ css: communityCss, selector: '.kit-comm-popular-title' })).toBe('400')
+    expect(weightOf({ css: communityCss, selector: '.kit-comm-name' })).toBe('500')
+    expect(weightOf({ css: communityCss, selector: '.kit-comm-comment-name' })).toBe('500')
+  })
+
+  it('보조 줄·설명·개수는 400', () => {
+    for (const selector of ['.kit-learn-ring-goal', '.kit-learn-goal-sub', '.kit-learn-continue-meta', '.kit-learn-week-note', '.kit-learn-course-sub', '.kit-learn-term-meaning', '.kit-learn-legend', '.kit-learn-unit-meta', '.kit-learn-lesson-time', '.kit-learn-lesson-no']) {
+      expect(ruleOf({ css: learnCss, selector })).not.toBe('')
+      expect({ selector, weight: weightOf({ css: learnCss, selector }) }).toEqual({ selector, weight: '400' })
+    }
+    for (const selector of ['.kit-comm-category', '.kit-comm-excerpt', '.kit-comm-post-foot', '.kit-comm-count', '.kit-comm-who-meta', '.kit-comm-comment-meta', '.kit-comm-comment-body', '.kit-comm-reaction-text']) {
+      expect(ruleOf({ css: communityCss, selector })).not.toBe('')
+      expect({ selector, weight: weightOf({ css: communityCss, selector }) }).toEqual({ selector, weight: '400' })
+    }
+  })
+
+  it('tabular-nums는 오른쪽 정렬 열(레슨 시간)과 제자리에서 바뀌는 수(공감 버튼)에만 — 제목·날짜·문장 속 숫자는 자간이 벌어져 보인다', () => {
+    const users = (css: string) => [...css.matchAll(/([^{}]+)\{[^}]*tabular-nums[^}]*\}/g)].map((match) => match[1].trim())
+    expect(users(learnCss)).toEqual(['.kit-learn-lesson-time'])
+    expect(users(communityCss)).toEqual(['.kit-comm-like'])
+  })
+
+  it('목록 사진·썸네일의 모서리는 6(--radius-tag)', () => {
+    expect(ruleOf({ css: learnCss, selector: '.kit-learn-course-cover' })).toMatch(/border-radius: var\(--radius-tag, 6px\)/)
+    expect(ruleOf({ css: communityCss, selector: '.kit-comm-thumb img' })).toMatch(/border-radius: var\(--radius-tag, 6px\)/)
+    expect(ruleOf({ css: communityCss, selector: '.kit-comm-photo img' })).toMatch(/border-radius: var\(--radius-tag, 6px\)/)
+  })
+})
+
+describe('학습 홈의 구역 — 폭 가득한 흰 구역 + 8 띠', () => {
+  it('머리 아래에 띠를 두지 않고, 오늘 목표와 이어서 하기가 한 흰 구역이다', () => {
+    expect(ruleOf({ css: learnCss, selector: '.kit-learn-lead' })).toMatch(/background: var\(--color-surface/)
+    expect(learnCss).toMatch(/\.kit-learn-board:has\(\.kit-learn-lead\) \.kit-learn-today \{\s*--kit-card-gap: 0px;/)
+    expect(learnCss).not.toMatch(/\.kit-learn > \.kit-appbar \{\s*order: 0;\s*margin-block-end/)
+  })
+
+  it('오늘 목표는 kit-learn-today 흰 구역이다', () => {
+    render(<TodayGoal done={12} goal={20} doneText="12분" goalText="/ 20분" ringLabel="링" title="8분 더" label="오늘 목표" />)
+    expect(screen.getByRole('region', { name: '오늘 목표' })).toHaveClass('kit-card', 'kit-learn-today')
   })
 })

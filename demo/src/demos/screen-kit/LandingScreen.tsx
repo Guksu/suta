@@ -18,7 +18,8 @@ import { defineCopy, useDemoLang } from '../../demoLang'
  * 히어로와 기능 구역의 제품 화면 시각물은 role="img" 그림으로 두고, 안쪽은 버튼·링크 없이 div/span만으로 그려
  * 스크린 리더·Tab 탐색이 그림 안으로 들어가지 않게 한다. */
 
-type Tone = 'accent' | 'success' | 'muted'
+/** 진행 중(강조 글자)·정상(보조 글자)·예외(회색 칩) */
+type Tone = 'active' | 'normal' | 'exception'
 
 type ScheduleRow = {
   id: string
@@ -38,7 +39,7 @@ const SCHEDULE_ROWS: ScheduleRow[] = [
     menu: ['잔치국수 2인분 · 멸치 육수', 'Banquet ×2 · Anchovy'],
     slot: ['화 06:30', 'Tue 06:30'],
     status: ['선택됨', 'Selected'],
-    tone: 'accent',
+    tone: 'active',
     selected: true,
   },
   {
@@ -47,7 +48,7 @@ const SCHEDULE_ROWS: ScheduleRow[] = [
     menu: ['바지락칼국수 24인분', 'Clam knife-cut ×24'],
     slot: ['수 11:30', 'Wed 11:30'],
     status: ['출고 확정', 'Confirmed'],
-    tone: 'success',
+    tone: 'normal',
   },
   {
     id: 'r3',
@@ -55,7 +56,7 @@ const SCHEDULE_ROWS: ScheduleRow[] = [
     menu: ['들깨칼국수 2인분 · 들깨 육수', 'Perilla ×2 · Perilla'],
     slot: ['금 06:30', 'Fri 06:30'],
     status: ['출고 준비', 'Preparing'],
-    tone: 'accent',
+    tone: 'active',
   },
   {
     id: 'r4',
@@ -63,15 +64,15 @@ const SCHEDULE_ROWS: ScheduleRow[] = [
     menu: ['비빔국수 12인분 · 채식 옵션', 'Spicy mixed ×12'],
     slot: ['목 11:45', 'Thu 11:45'],
     status: ['출고 확정', 'Confirmed'],
-    tone: 'success',
+    tone: 'normal',
   },
   {
     id: 'r5',
-    who: ['이준호 · 뚝섬로', 'Lee Jun-ho · Ttukseom'],
+    who: ['문경태 · 뚝섬로', 'Moon Kyung-tae · Ttukseom'],
     menu: ['메밀국수 2인분 · 가쓰오 육수', 'Buckwheat ×2 · Clear'],
     slot: ['화 06:30', 'Tue 06:30'],
     status: ['건너뛰기', 'Skipped'],
-    tone: 'muted',
+    tone: 'exception',
   },
   {
     id: 'r6',
@@ -79,7 +80,7 @@ const SCHEDULE_ROWS: ScheduleRow[] = [
     menu: ['잔치국수 18인분 · 손만두 추가', 'Banquet ×18 + Dumplings'],
     slot: ['금 11:30', 'Fri 11:30'],
     status: ['출고 확정', 'Confirmed'],
-    tone: 'success',
+    tone: 'normal',
   },
   {
     id: 'r7',
@@ -87,7 +88,7 @@ const SCHEDULE_ROWS: ScheduleRow[] = [
     menu: ['잔치국수 1인 + 비빔 1인', 'Banquet ×1 + Spicy ×1'],
     slot: ['금 06:30', 'Fri 06:30'],
     status: ['출고 준비', 'Preparing'],
-    tone: 'accent',
+    tone: 'active',
   },
   {
     id: 'r8',
@@ -95,7 +96,7 @@ const SCHEDULE_ROWS: ScheduleRow[] = [
     menu: ['들깨칼국수 16인분', 'Perilla knife-cut ×16'],
     slot: ['월 11:30', 'Mon 11:30'],
     status: ['배송 완료', 'Delivered'],
-    tone: 'muted',
+    tone: 'normal',
   },
   {
     id: 'r9',
@@ -103,7 +104,7 @@ const SCHEDULE_ROWS: ScheduleRow[] = [
     menu: ['손칼국수 2인분 · 바지락 육수', 'Knife-cut ×2 · Clam'],
     slot: ['화 06:30', 'Tue 06:30'],
     status: ['출고 확정', 'Confirmed'],
-    tone: 'success',
+    tone: 'normal',
   },
   {
     id: 'r10',
@@ -111,7 +112,7 @@ const SCHEDULE_ROWS: ScheduleRow[] = [
     menu: ['잔치국수 30인분 · 보온 캐리어', 'Banquet ×30 · Insulated'],
     slot: ['금 11:50', 'Fri 11:50'],
     status: ['출고 준비', 'Preparing'],
-    tone: 'accent',
+    tone: 'active',
   },
 ]
 
@@ -126,8 +127,8 @@ const COPY = defineCopy({
       cta: '무료 시식 신청',
     },
     hero: {
-      title: '매주 문 앞까지, 갓 뽑은 성수면옥 국수',
-      lead: '당일 새벽 반죽한 생면과 진공 육수를 화·금요일 새벽에 보내드려요. 1인 정기 식단부터 성수동 오피스 점심 단체 주문까지 한 일정표에서 조정해 보세요.',
+      title: '매주 문 앞까지, 갓\u00a0뽑은 성수면옥 국수',
+      lead: '당일 새벽 반죽한 생면과 진공 육수를 화·금요일 새벽에 보내드려요.',
       primaryCta: '정기배송 시작하기',
       secondaryCta: '단체 주문 보기',
       note: '출고 전날 18시까지 무료 변경 · 해지 위약금 없음',
@@ -146,7 +147,7 @@ const COPY = defineCopy({
     },
     feature1: {
       eyebrow: '생면 · 육수 맞춤',
-      title: '매주 식단을 골라 담고, 바쁜 주는 한 번에 건너뛰세요',
+      title: '매주 식단을 골라 담고, 바쁜\u00a0주는 한 번에 건너뛰세요',
       description: '멸치·바지락·들깨 세 가지 육수와 소면·칼국수·메밀 생면을 요일별로 조합해요. 출고 전날 오후 6시까지 횟수 제한 없이 바꿀 수 있어요.',
       points: [
         '당일 새벽 반죽한 생면과 진공 포장 육수 분리 배송',
@@ -157,10 +158,10 @@ const COPY = defineCopy({
       panelTitle: '12월 식단 일정표',
       panelSub: '출고 전날 18시 마감',
       days: [
-        { day: '12.01 (화)', dish: '잔치국수 2인분 · 멸치 육수', state: '확정', tone: 'success' as Tone },
-        { day: '12.04 (금)', dish: '들깨칼국수 2인분 · 들깨 육수', state: '변경 가능', tone: 'accent' as Tone },
-        { day: '12.08 (화)', dish: '비빔국수 2인분 · 매콤 비빔장', state: '확정', tone: 'success' as Tone },
-        { day: '12.11 (금)', dish: '출장 주간 · 이번 회차 쉼', state: '건너뜀', tone: 'muted' as Tone },
+        { day: '12.01 (화)', dish: '잔치국수 2인분 · 멸치 육수', state: '확정', tone: 'normal' as Tone },
+        { day: '12.04 (금)', dish: '들깨칼국수 2인분 · 들깨 육수', state: '변경 가능', tone: 'active' as Tone },
+        { day: '12.08 (화)', dish: '비빔국수 2인분 · 매콤 비빔장', state: '확정', tone: 'normal' as Tone },
+        { day: '12.11 (금)', dish: '출장 주간 · 이번 회차 쉼', state: '건너뜀', tone: 'exception' as Tone },
       ],
     },
     feature2: {
@@ -176,9 +177,9 @@ const COPY = defineCopy({
       panelTitle: '금주 오피스 정시 출고',
       panelSub: '보온 캐리어 74°C',
       batches: [
-        { office: '성수 디자인랩 3층', count: '24인분 · 바지락칼국수', eta: '11:30 도착', tone: 'success' as Tone },
-        { office: '연무장 공방 1층', count: '12인분 · 비빔 + 채식 2', eta: '11:45 도착', tone: 'accent' as Tone },
-        { office: '뚝섬 브루어리 라운지', count: '18인분 · 잔치 + 손만두', eta: '11:50 도착', tone: 'success' as Tone },
+        { office: '성수 디자인랩 3층', count: '24인분 · 바지락칼국수', eta: '11:30 도착', tone: 'normal' as Tone },
+        { office: '연무장 공방 1층', count: '12인분 · 비빔 + 채식 2', eta: '11:45 도착', tone: 'normal' as Tone },
+        { office: '뚝섬 브루어리 라운지', count: '18인분 · 잔치 + 손만두', eta: '11:50 도착', tone: 'normal' as Tone },
       ],
       invoiceLabel: '월말 정산 예정',
       invoiceValue: '세금계산서 자동 합산',
@@ -300,7 +301,7 @@ const COPY = defineCopy({
     },
     hero: {
       title: 'Fresh Seongsu noodles, delivered every week',
-      lead: 'Same-morning hand-cut noodles and sealed broth arrive every Tuesday and Friday morning. Manage solo weekly boxes or Seongsu office catering from one schedule.',
+      lead: 'Same-morning noodles and sealed broth, at your door every Tuesday and Friday.',
       primaryCta: 'Start subscription',
       secondaryCta: 'View catering',
       note: 'Free changes until 6 PM the day before · No cancellation fee',
@@ -330,10 +331,10 @@ const COPY = defineCopy({
       panelTitle: 'December rotation',
       panelSub: 'Lock 18:00 day prior',
       days: [
-        { day: 'Dec 01 (Tue)', dish: 'Banquet noodles ×2 · Anchovy broth', state: 'Confirmed', tone: 'success' as Tone },
-        { day: 'Dec 04 (Fri)', dish: 'Perilla knife-cut ×2 · Perilla broth', state: 'Editable', tone: 'accent' as Tone },
-        { day: 'Dec 08 (Tue)', dish: 'Spicy mixed ×2 · House chili paste', state: 'Confirmed', tone: 'success' as Tone },
-        { day: 'Dec 11 (Fri)', dish: 'Out of town · Week paused', state: 'Skipped', tone: 'muted' as Tone },
+        { day: 'Dec 01 (Tue)', dish: 'Banquet noodles ×2 · Anchovy broth', state: 'Confirmed', tone: 'normal' as Tone },
+        { day: 'Dec 04 (Fri)', dish: 'Perilla knife-cut ×2 · Perilla broth', state: 'Editable', tone: 'active' as Tone },
+        { day: 'Dec 08 (Tue)', dish: 'Spicy mixed ×2 · House chili paste', state: 'Confirmed', tone: 'normal' as Tone },
+        { day: 'Dec 11 (Fri)', dish: 'Out of town · Week paused', state: 'Skipped', tone: 'exception' as Tone },
       ],
     },
     feature2: {
@@ -349,9 +350,9 @@ const COPY = defineCopy({
       panelTitle: 'Office dispatch queue',
       panelSub: 'Insulated at 74°C',
       batches: [
-        { office: 'Seongsu Design Lab · 3F', count: '24 bowls · Clam knife-cut', eta: '11:30 ETA', tone: 'success' as Tone },
-        { office: 'Yeonmujang Workshop · 1F', count: '12 bowls · Spicy + 2 vegan', eta: '11:45 ETA', tone: 'accent' as Tone },
-        { office: 'Ttukseom Brewery · Lounge', count: '18 bowls · Banquet + Dumplings', eta: '11:50 ETA', tone: 'success' as Tone },
+        { office: 'Seongsu Design Lab · 3F', count: '24 bowls · Clam knife-cut', eta: '11:30 ETA', tone: 'normal' as Tone },
+        { office: 'Yeonmujang Workshop · 1F', count: '12 bowls · Spicy + 2 vegan', eta: '11:45 ETA', tone: 'normal' as Tone },
+        { office: 'Ttukseom Brewery · Lounge', count: '18 bowls · Banquet + Dumplings', eta: '11:50 ETA', tone: 'normal' as Tone },
       ],
       invoiceLabel: 'Monthly billing',
       invoiceValue: 'Auto-grouped tax invoice',
@@ -367,7 +368,7 @@ const COPY = defineCopy({
       customPrice: 'Custom quote',
       savings: (percent: number) => `Save ${percent}%`,
       featuredBadge: 'Popular',
-      selectedLabel: 'Selected plan',
+      selectedLabel: 'Selected',
       plans: [
         {
           id: 'trial',
@@ -512,7 +513,7 @@ export const LandingScreen = () => {
           <span className="skd-land-win-dot" />
         </div>
         <span className="skd-land-win-title">{t.hero.winTitle}</span>
-        <span className="skd-land-badge" data-tone="accent">
+        <span className="skd-land-badge" data-tone="active">
           {t.hero.winBadge}
         </span>
       </div>
@@ -560,7 +561,7 @@ export const LandingScreen = () => {
     <div className="skd-land-mobile">
       <div className="skd-land-mobile-head">
         <span className="skd-land-win-title">{t.hero.mobileTitle}</span>
-        <span className="skd-land-badge" data-tone="accent">
+        <span className="skd-land-badge" data-tone="active">
           {t.hero.mobileBadge}
         </span>
       </div>
@@ -609,7 +610,7 @@ export const LandingScreen = () => {
     <div className="skd-land-mini">
       <div className="skd-land-mini-head">
         <span className="skd-land-mini-title">{t.feature2.panelTitle}</span>
-        <span className="skd-land-badge" data-tone="accent">
+        <span className="skd-land-badge" data-tone="active">
           {t.feature2.panelSub}
         </span>
       </div>

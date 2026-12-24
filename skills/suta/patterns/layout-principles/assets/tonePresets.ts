@@ -1,13 +1,14 @@
 /**
- * layout-principles — 편안한 디자인 비주얼 톤 프리셋 4종(의존성 0).
+ * layout-principles — 비주얼 톤 프리셋 3종(의존성 0).
  *
- * 왜 프리셋인가: 브랜드색이 없을 때 무조건 흑백으로 고정하면 사진이 없는 예약·학습·업무·커뮤니티 화면은
- * 온기와 시각적 닻이 사라져 와이어프레임처럼 죽어 보인다.
- * v0.32.0에서는 4단 표면(canvas·surface·surface-elevated·surface-subtle), 선/아이콘 3단계, 상태(hover·active),
- * OKLCH 균일 명도 시맨틱 4종 + 등락 색을 라이트·다크 양쪽으로 맞춰 440쌍 모두 기준 대비를 통과하게 했다.
+ * 왜 프리셋인가: 브랜드색이 없을 때 무조건 흑백으로 고정하면 사진이 없는 예약·가계부·업무 화면은 와이어프레임처럼 죽어 보인다.
+ * 왜 맑은 파랑인가: 예전에는 생활 앱에 베이지 바탕 + 진한 초록을 권했다. 같은 종류의 실제 앱 화면 46장과 나란히 재 보니
+ * 베이지 바탕은 한 장도 없었고, 초록은 흰 글자 4.5:1을 지키면 맑기(채도)가 0.125에서 막혀 탁하게 보였다. 파랑은 0.21까지 간다.
+ * 사용자가 초안을 보고 파랑을 골랐다(2026-12-24).
+ * 표면 4단·선 4단계·상태(hover·active)·시맨틱 4종·등락 색을 라이트·다크 양쪽에서 기준 대비로 맞춘다(테스트가 모든 쌍을 잰다).
  */
 
-export type TonePresetId = 'warm-everyday' | 'clean-product' | 'editorial-calm' | 'crisp-commerce'
+export type TonePresetId = 'clean-product' | 'editorial-calm' | 'crisp-commerce'
 export type ScreenDomainKind = 'everyday' | 'product' | 'editorial' | 'commerce'
 export type ToneTheme = 'light' | 'dark' | 'both'
 
@@ -17,6 +18,7 @@ export type TonePresetTokens = {
   '--color-surface-elevated': string
   '--color-surface-subtle': string
   '--color-line': string
+  '--color-line-control': string
   '--color-line-elevated': string
   '--color-line-strong': string
   '--color-icon-muted': string
@@ -59,18 +61,18 @@ export type TonePreset = {
   darkTokens: ToneDarkTokens
 }
 
-/** TDS 2025식 균일 명도 공통 시맨틱 4종 + 국내 등락 색(라이트 L≈0.502, 다크 L≈0.740) */
+/** 공통 시맨틱 4종 + 국내 등락 색 — 명도를 맞춰(라이트 L≈0.52·빨강만 0.55, 다크 L≈0.740) 시각 무게가 비슷하다 */
 const SEMANTIC_LIGHT = {
-  '--color-info': '#0061bf',
-  '--color-info-soft': '#e7f1ff',
+  '--color-info': '#0062d6',
+  '--color-info-soft': '#e8f2ff',
   '--color-on-info': '#ffffff',
-  '--color-success': '#007749',
+  '--color-success': '#0a7d4b',
   '--color-success-soft': '#e4f5ea',
   '--color-on-success': '#ffffff',
-  '--color-warning': '#8c5600',
+  '--color-warning': '#945a00',
   '--color-warning-soft': '#ffedda',
   '--color-on-warning': '#ffffff',
-  '--color-danger': '#b61e2a',
+  '--color-danger': '#cf2626',
   '--color-danger-soft': '#ffebe9',
   '--color-on-danger': '#ffffff',
   '--color-rise': '#bc0021',
@@ -95,89 +97,36 @@ const SEMANTIC_DARK = {
 } as const
 
 export const TONE_PRESETS: Record<TonePresetId, TonePreset> = {
-  'warm-everyday': {
-    id: 'warm-everyday',
-    label: { ko: '따뜻한 일상', en: 'Warm Everyday' },
-    fit: {
-      ko: '예약 · 생활 · 동네 커뮤니티 · 가계부 · 건강처럼 사진이 적고 친근해야 하는 앱',
-      en: 'Everyday consumer apps (booking, community, finance, wellness) without heavy photography',
-    },
-    tokens: {
-      '--color-canvas': '#f5f2ed',
-      '--color-surface': '#ffffff',
-      '--color-surface-elevated': '#ffffff',
-      '--color-surface-subtle': '#f0ece4',
-      '--color-line': '#e5dfd5',
-      '--color-line-elevated': 'transparent',
-      '--color-line-strong': '#8c8477',
-      '--color-icon-muted': '#756d62',
-      '--color-surface-hover': '#ebe6dd',
-      '--color-text': '#1f1c18',
-      '--color-text-secondary': '#524c44',
-      '--color-text-tertiary': '#635c52',
-      '--color-accent': '#008451',
-      '--color-on-accent': '#ffffff',
-      '--color-accent-text': '#006e43',
-      '--color-accent-soft': '#e6f4ec',
-      '--color-accent-hover': '#007246',
-      '--color-accent-active': '#00603b',
-      ...SEMANTIC_LIGHT,
-      '--disabled-surface': '#f0ece4',
-      '--disabled-text': '#635c52',
-    },
-    darkTokens: {
-      '--color-canvas': '#141210',
-      '--color-surface': '#1e1b18',
-      '--color-surface-elevated': '#26221e',
-      '--color-surface-subtle': '#2c2722',
-      '--color-line': '#312c27',
-      '--color-line-elevated': 'rgb(255 255 255 / 0.12)',
-      '--color-line-strong': '#7c756b',
-      '--color-icon-muted': '#938b80',
-      '--color-surface-hover': '#292520',
-      '--color-text': '#f3efe9',
-      '--color-text-secondary': '#c2bab0',
-      '--color-text-tertiary': '#9e968b',
-      '--color-accent': '#49c892',
-      '--color-on-accent': '#0a1b13',
-      '--color-accent-text': '#5cd39f',
-      '--color-accent-soft': '#173025',
-      '--color-accent-hover': '#60d4a2',
-      '--color-accent-active': '#3ab682',
-      ...SEMANTIC_DARK,
-      '--disabled-surface': '#2c2722',
-      '--disabled-text': '#9e968b',
-    },
-  },
   'clean-product': {
     id: 'clean-product',
-    label: { ko: '깔끔한 업무 도구', en: 'Clean Product' },
+    label: { ko: '맑은 파랑', en: 'Clean Product' },
     fit: {
-      ko: 'SaaS · 대시보드 · 관리 표 · 작업 목록 · 채용처럼 정보 밀도와 신뢰가 중요한 도구',
-      en: 'SaaS, dashboards, admin tables, tasks, and productivity tools',
+      ko: '예약 · 생활 · 가계부 · 커뮤니티 앱과 SaaS · 대시보드 · 관리 표처럼 사진이 주인공이 아닌 화면 대부분',
+      en: 'Most screens not led by photos — booking, everyday, money and community apps, SaaS, dashboards, admin tables',
     },
     tokens: {
-      '--color-canvas': '#f2f4f6',
+      '--color-canvas': '#f3f4f6',
       '--color-surface': '#ffffff',
       '--color-surface-elevated': '#ffffff',
-      '--color-surface-subtle': '#eef1f4',
-      '--color-line': '#e5e8eb',
+      '--color-surface-subtle': '#f1f2f4',
+      '--color-line': '#eceef0',
+      '--color-line-control': '#dfe2e5',
       '--color-line-elevated': 'transparent',
-      '--color-line-strong': '#7c8796',
-      '--color-icon-muted': '#6f7a87',
-      '--color-surface-hover': '#e9edf1',
-      '--color-text': '#191f28',
-      '--color-text-secondary': '#4e5968',
-      '--color-text-tertiary': '#616b78',
-      '--color-accent': '#1d68e0',
+      '--color-line-strong': '#858b92',
+      '--color-icon-muted': '#7d838a',
+      '--color-surface-hover': '#e9ecef',
+      '--color-text': '#1b1d1f',
+      '--color-text-secondary': '#54585d',
+      '--color-text-tertiary': '#666b71',
+      '--color-accent': '#0270ef',
       '--color-on-accent': '#ffffff',
-      '--color-accent-text': '#1960d4',
-      '--color-accent-soft': '#e7f0fe',
-      '--color-accent-hover': '#185bc8',
-      '--color-accent-active': '#144fae',
+      '--color-accent-text': '#0062d6',
+      '--color-accent-soft': '#e8f2ff',
+      '--color-accent-hover': '#0163d8',
+      '--color-accent-active': '#0057c0',
       ...SEMANTIC_LIGHT,
-      '--disabled-surface': '#eef1f4',
-      '--disabled-text': '#616b78',
+      '--disabled-surface': '#f1f2f4',
+      '--disabled-text': '#666b71',
     },
     darkTokens: {
       '--color-canvas': '#111419',
@@ -185,6 +134,7 @@ export const TONE_PRESETS: Record<TonePresetId, TonePreset> = {
       '--color-surface-elevated': '#232833',
       '--color-surface-subtle': '#272d38',
       '--color-line': '#2d323b',
+      '--color-line-control': '#3a404b',
       '--color-line-elevated': 'rgb(255 255 255 / 0.12)',
       '--color-line-strong': '#6e7786',
       '--color-icon-muted': '#8a94a5',
@@ -216,6 +166,7 @@ export const TONE_PRESETS: Record<TonePresetId, TonePreset> = {
       '--color-surface-elevated': '#ffffff',
       '--color-surface-subtle': '#eef2f5',
       '--color-line': '#e3e8ed',
+      '--color-line-control': '#d9dfe5',
       '--color-line-elevated': 'transparent',
       '--color-line-strong': '#7b8794',
       '--color-icon-muted': '#6d7987',
@@ -239,6 +190,7 @@ export const TONE_PRESETS: Record<TonePresetId, TonePreset> = {
       '--color-surface-elevated': '#212730',
       '--color-surface-subtle': '#262d36',
       '--color-line': '#2c333c',
+      '--color-line-control': '#39414b',
       '--color-line-elevated': 'rgb(255 255 255 / 0.12)',
       '--color-line-strong': '#6e7885',
       '--color-icon-muted': '#8a96a4',
@@ -268,24 +220,25 @@ export const TONE_PRESETS: Record<TonePresetId, TonePreset> = {
       '--color-canvas': '#f4f4f4',
       '--color-surface': '#ffffff',
       '--color-surface-elevated': '#ffffff',
-      '--color-surface-subtle': '#efefef',
-      '--color-line': '#e6e6e6',
+      '--color-surface-subtle': '#f2f2f2',
+      '--color-line': '#ededed',
+      '--color-line-control': '#e0e0e0',
       '--color-line-elevated': 'transparent',
       '--color-line-strong': '#858585',
-      '--color-icon-muted': '#717171',
+      '--color-icon-muted': '#767676',
       '--color-surface-hover': '#ebebeb',
       '--color-text': '#181818',
-      '--color-text-secondary': '#505050',
-      '--color-text-tertiary': '#636363',
+      '--color-text-secondary': '#575757',
+      '--color-text-tertiary': '#6a6a6a',
       '--color-accent': '#181818',
       '--color-on-accent': '#ffffff',
       '--color-accent-text': '#181818',
-      '--color-accent-soft': '#eaeaea',
+      '--color-accent-soft': '#ebebeb',
       '--color-accent-hover': '#2e2e2e',
       '--color-accent-active': '#404040',
       ...SEMANTIC_LIGHT,
-      '--disabled-surface': '#efefef',
-      '--disabled-text': '#636363',
+      '--disabled-surface': '#f2f2f2',
+      '--disabled-text': '#6a6a6a',
     },
     darkTokens: {
       '--color-canvas': '#121212',
@@ -293,6 +246,7 @@ export const TONE_PRESETS: Record<TonePresetId, TonePreset> = {
       '--color-surface-elevated': '#242424',
       '--color-surface-subtle': '#292929',
       '--color-line': '#2f2f2f',
+      '--color-line-control': '#3d3d3d',
       '--color-line-elevated': 'rgb(255 255 255 / 0.12)',
       '--color-line-strong': '#747474',
       '--color-icon-muted': '#919191',
@@ -313,12 +267,11 @@ export const TONE_PRESETS: Record<TonePresetId, TonePreset> = {
   },
 }
 
-/** 화면 성격과 실제 사진 유무로 가장 편안한 톤 프리셋을 고른다. 커머스라도 사진이 없으면 따뜻한 일상 톤으로 휑함을 막는다 */
+/** 화면 성격과 실제 사진 유무로 톤 프리셋을 고른다. 거의 검정은 사진이 색을 채우는 화면에서만 — 커머스라도 사진이 없으면 맑은 파랑이다 */
 export const pickTonePreset = ({ kind, hasPhotos = false }: { kind: ScreenDomainKind; hasPhotos?: boolean }): TonePreset => {
-  if (kind === 'commerce') return hasPhotos ? TONE_PRESETS['crisp-commerce'] : TONE_PRESETS['warm-everyday']
-  if (kind === 'product') return TONE_PRESETS['clean-product']
+  if (kind === 'commerce') return hasPhotos ? TONE_PRESETS['crisp-commerce'] : TONE_PRESETS['clean-product']
   if (kind === 'editorial') return TONE_PRESETS['editorial-calm']
-  return TONE_PRESETS['warm-everyday']
+  return TONE_PRESETS['clean-product']
 }
 
 const renderRows = (tokens: Record<string, string>) =>

@@ -21,7 +21,14 @@
     "학습 앱 홈 화면 만들어줘, 오늘 목표 진행이랑 이어서 듣기 버튼, 연속 학습 일수",
     "온라인 강의 코스 상세 페이지, 단원별 레슨 목록에 완료·잠김 표시",
     "동네 커뮤니티 글 목록 화면, 인기 글 순위랑 글쓰기 버튼",
-    "build a community post detail page with comments, replies, a like button and a comment input bar"
+    "build a community post detail page with comments, replies, a like button and a comment input bar",
+    "장바구니 화면 만들어줘, 담은 메뉴마다 수량 바꾸고 빼고 합계랑 주문하기 버튼",
+    "내 예약 목록 화면, 다가오는 예약이랑 지난 예약 나누고 시간 변경·취소 버튼",
+    "가계부 앱 이번 달 지출 화면, 예산 대비 얼마 썼는지랑 분류별 금액",
+    "관리자 웹 이번 주 판매 현황 페이지, 지난주랑 비교하는 막대 그래프랑 최근 주문 표",
+    "직원 계정 관리 페이지, 역할 바꾸고 초대하는 표",
+    "build a shopping cart page with quantity, item removal and an order total",
+    "build a monthly budget screen with spending by category and recent transactions"
   ],
   "shouldNot": [
     "탭 바꿀 때 밑줄 움직이게 해줘",
@@ -32,6 +39,8 @@
     "목록 불러오는 동안 스켈레톤 보여줘",
     "토글 스위치 하나만 만들어줘, 켜면 썸이 미끄러지게",
     "드롭다운 메뉴 하나만 만들어줘, 키보드로 항목 고르게",
-    "하트 누르면 톡 튀는 좋아요 버튼 하나만"
+    "하트 누르면 톡 튀는 좋아요 버튼 하나만",
+    "숫자가 0부터 촤르륵 올라가게 해줘",
+    "결제 버튼 누르면 처리되는 동안 두 번 안 눌리게 로딩 보여줘"
   ]
 }

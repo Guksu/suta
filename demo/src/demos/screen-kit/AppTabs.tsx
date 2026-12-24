@@ -2,23 +2,24 @@ import { BottomNav } from '@skills/bottom-nav/assets/BottomNav'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { defineCopy, useDemoLang } from '../../demoLang'
 
-/* 앱 화면 데모의 하단 탭 바 — bottom-nav 패턴을 그대로 쓴다(높이 60·라벨 600·현재 탭 700 + 채운 아이콘).
+/* 앱 화면 데모의 하단 탭 바 — bottom-nav 패턴을 그대로 쓴다(높이 52·라벨 500·현재 탭 600, 주 글자색).
+ * 현재 탭도 선 아이콘 그대로다 — 영수증·막대·메뉴는 채운 꼴이 없어, 집·하트만 채우면 탭을 오갈 때 현재 표시의 규칙이 바뀐다.
  * 데모 안에서는 이동하지 않는다(누르면 기본 이동만 막는다) */
 
 type ShopTab = 'home' | 'search' | 'orders' | 'wish' | 'my'
 type OwnerTab = 'home' | 'orders' | 'menu' | 'sales' | 'more'
 
 const SHOP = [
-  { id: 'home', icon: <Icon name="home" />, currentIcon: <Icon name="home" filled /> },
+  { id: 'home', icon: <Icon name="home" /> },
   { id: 'search', icon: <Icon name="search" /> },
-  { id: 'orders', icon: <Icon name="file" /> },
-  { id: 'wish', icon: <Icon name="heart" />, currentIcon: <Icon name="heart" filled /> },
-  { id: 'my', icon: <Icon name="user" />, currentIcon: <Icon name="user" filled /> },
+  { id: 'orders', icon: <Icon name="receipt" /> },
+  { id: 'wish', icon: <Icon name="heart" /> },
+  { id: 'my', icon: <Icon name="user" /> },
 ] as const
 
 const OWNER = [
-  { id: 'home', icon: <Icon name="home" />, currentIcon: <Icon name="home" filled /> },
-  { id: 'orders', icon: <Icon name="file" /> },
+  { id: 'home', icon: <Icon name="home" /> },
+  { id: 'orders', icon: <Icon name="receipt" /> },
   { id: 'menu', icon: <Icon name="bowl" /> },
   { id: 'sales', icon: <Icon name="chart" /> },
   { id: 'more', icon: <Icon name="menu" /> },
@@ -50,7 +51,7 @@ export const ShopTabs = ({ current }: { current: ShopTab }) => {
       badgeLabels={t.badge}
       onNavigate={stay}
       onReselect={() => {}}
-      items={SHOP.map((tab) => ({ href: `/${tab.id}`, label: t.shop[tab.id], icon: tab.icon, currentIcon: 'currentIcon' in tab ? tab.currentIcon : undefined }))}
+      items={SHOP.map((tab) => ({ href: `/${tab.id}`, label: t.shop[tab.id], icon: tab.icon }))}
     />
   )
 }
@@ -64,7 +65,7 @@ export const OwnerTabs = ({ current }: { current: OwnerTab }) => {
       badgeLabels={t.badge}
       onNavigate={stay}
       onReselect={() => {}}
-      items={OWNER.map((tab) => ({ href: `/${tab.id}`, label: t.owner[tab.id], icon: tab.icon, currentIcon: 'currentIcon' in tab ? tab.currentIcon : undefined }))}
+      items={OWNER.map((tab) => ({ href: `/${tab.id}`, label: t.owner[tab.id], icon: tab.icon }))}
     />
   )
 }

@@ -9,7 +9,7 @@
 
 .tooltip {
   --_bg: var(--tooltip-bg, var(--color-surface-elevated, var(--color-surface, #fff)));
-  --_border: var(--tooltip-border, var(--color-line, #e6e6e6));
+  --_border: var(--tooltip-border, var(--color-line, #ededed));
   --_offset: var(--tooltip-offset, 10px);
   --_duration: var(--tooltip-duration, var(--motion-duration-fast, 150ms));
   --_slide: 4px; /* 닫힘 위치가 앵커 쪽으로 밀려 있어, 열릴 때 앵커에서 떠오르는 것처럼 보인다 */

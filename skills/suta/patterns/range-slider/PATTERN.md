@@ -114,7 +114,7 @@ lowerInput.addEventListener('input', () => {
 | 최소 간격 | `minDistance` — `step`의 배수로 적는다. 아니면 멈춘 값이 눈금에서 벗어난다 | 0 (붙어도 된다) |
 | 잠금 | `disabled` | false |
 | 트랙 두께·손잡이 크기 | `--range-height`·`--range-thumb-size` | 6px / 24px |
-| 색 | `--range-accent`(손잡이 테두리+채움)·`--range-track`·`--range-thumb` | 거의 검정(#1c1c1c) / 회색 / 흰색 |
+| 색 | `--range-accent`(손잡이 테두리+채움)·`--range-track`·`--range-thumb` | 강조색 토큰 `--color-accent`(없으면 #181818) / 회색 / 흰색 |
 
 ## 함께 쓰는 패턴
 

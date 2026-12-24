@@ -344,6 +344,29 @@ describe('screen-kit-landing.css — 토큰 사슬·격리·접근성 규약', (
     expect(css).not.toMatch(/transition\s*:\s*all\b/)
   })
 
+  it('700은 넓은 화면의 히어로 제목(40px 이상)에만 — 그 밖의 제목·값은 600, 질문·항목은 400~500(승인된 초안, 2026-12-24)', () => {
+    const bold = [...css.matchAll(/([^{}]+)\{[^}]*--weight-(?:bold|extrabold)[^}]*\}/g)].map((match) => match[1].trim())
+    expect(bold).toEqual(['.kit-land-hero-title'])
+    const wide = css.slice(css.search(/@container\s+kit\s*\(min-width:\s*720px\)/))
+    expect(wide).toMatch(/\.kit-land-hero-title \{[^}]*--text-hero, 40px[^}]*font-weight: var\(--weight-bold, 700\)/)
+    expect(css).not.toMatch(/tabular-nums/)
+  })
+
+  it('상단 내비의 안쪽 폭은 본문 최대 폭 + 좌우 여백 — 로고가 본문과 같은 왼쪽 선에서 시작한다', () => {
+    expect(css).toMatch(/\.kit-land-nav-inner \{[^}]*max-inline-size: calc\(var\(--_land-max\) \+ 2 \* var\(--_land-inline\)\)/)
+  })
+
+  it('좁은 폭 — 메뉴 글자가 로고와 같은 왼쪽 선에서 시작하고, 마지막 띠의 두 버튼은 줄이 나뉘어도 폭이 같다', () => {
+    const wideAt = css.search(/@container\s+kit\s*\(min-width:\s*720px\)/)
+    const narrow = css.slice(0, wideAt)
+    const wide = css.slice(wideAt)
+    // 링크 목록이 아니라 넘기는 상자를 밀어야 첫 링크의 누르는 칸과 포커스 링이 잘리지 않는다
+    expect(narrow.match(/\.kit-land-nav-menu \{[^}]*\}/)?.[0]).toMatch(/margin-inline: calc\(var\(--space-3, 12px\) \* -1\)/)
+    expect(wide.match(/\.kit-land-nav-menu \{[^}]*\}/)?.[0]).toMatch(/margin-inline: 0/)
+    expect(narrow.match(/\.kit-land-cta-actions \.kit-button \{[^}]*\}/)?.[0]).toMatch(/flex: 1 1 auto/)
+    expect(wide.match(/\.kit-land-cta-actions \.kit-button \{[^}]*\}/)?.[0]).toMatch(/flex: 0 1 auto/)
+  })
+
   it('반응형은 @container kit (min-width: 720px) / (min-width: 960px)만 쓴다', () => {
     expect(css).toMatch(/@container\s+kit\s*\(min-width:\s*720px\)/)
     expect(css).toMatch(/@container\s+kit\s*\(min-width:\s*960px\)/)

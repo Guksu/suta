@@ -895,9 +895,9 @@ const reorder = useDragReorder({ onReorder: move })
   {
     slug: 'screen-kit',
     title: '화면 바탕 부품 한 벌',
-    description: '홈·목록·주문 내역·예약·상세·설정·대시보드·관리 표·작업 목록·학습 홈·커뮤니티·랜딩 화면을 새로 지을 때 먼저 깔 부품. 앱 화면은 굵은 글자 단계·채운 칩 줄·회색 채움 검색칸·사진 분류 줄·둥근 사진 상품 칸·회색 바탕 위 흰 카드·상태 칩과 진행 단계(점이 아니다)·큰 주문 바, 웹은 날짜 띠·시간 칸·입력칸 묶음·요약 패널, 대시보드는 답 머리·목표 막대·지표 칸·상자 없는 표, 데스크톱 업무 도구는 옆 메뉴·상태 탭·데이터 표와 일괄 처리 줄·옆 패널·작업 행과 윤곽선 상태 선택·거르기 옆 칸·마감 칸이 닻인 목록 행, 학습 홈은 연속 기록 불꽃·오늘 목표 링·강조색으로 채운 이어서 하기 카드·요일 줄·진도 행·단원 레슨 목록, 커뮤니티는 인기 글·글 행·작성자 줄·사진 줄·반응 막대·댓글·입력 바, 랜딩은 상단 내비·히어로·기능 교차 구역·월간/연간 요금제·FAQ·행동 띠·푸터',
+    description: '홈·목록·주문 내역·예약·상세·설정·대시보드·관리 표·작업 목록·학습 홈·커뮤니티·랜딩 화면을 새로 지을 때 먼저 깔 부품. 앱 화면은 상단 바·칩 줄·회색 채움 검색칸·사진 분류 줄·모서리 6 사진 상품 칸과 수량 알약·폭 가득한 흰 구역과 8px 회색 띠·상태 칩과 진행 단계(점이 아니다)·큰 주문 바, 장바구니·내 예약·가계부는 화면째로, 웹은 날짜 띠·시간 칸·입력칸 묶음·요약 패널, 대시보드는 답 머리·목표 막대·회색 상자 하나를 나눈 지표·상자 없는 표, 데스크톱 업무 도구는 옆 메뉴·상태 탭·데이터 표와 일괄 처리 줄·옆 패널·작업 행과 윤곽선 상태 선택·거르기 옆 칸·마감 칸이 닻인 목록 행, 학습 홈은 연속 기록 불꽃·오늘 목표 링·강조색으로 채운 이어서 하기 카드·요일 줄·진도 행·단원 레슨 목록, 커뮤니티는 인기 글·글 행·작성자 줄·사진 줄·반응 막대·댓글·입력 바, 랜딩은 상단 내비·히어로·기능 교차 구역·월간/연간 요금제·FAQ·행동 띠·푸터',
     titleEn: 'Screen base kit',
-    descriptionEn: 'Parts to lay down first when building a home, list, orders, booking, detail, settings, dashboard, admin table, task list, learning home, community or landing screen. App screens get bold type steps, filled chips, a gray search field, a photo category row, rounded-photo product cells, white cards on a gray canvas, status chips and progress steps (no dots) and a big order bar; web forms get a date strip, time slots, stacked fields and a summary panel; dashboards get an answer head, goal bar, metric tiles and a boxless table; desktop work tools get a side nav, status tabs, a data table with a bulk bar, a side panel, task rows with outlined status selects, a filter rail and list rows anchored by a deadline tile; the learning home gets a streak flame, a goal ring, an accent-filled continue card, a weekday row, progress rows and a unit lesson list; the community parts are a popular list, post rows, an author line, a photo strip, a reaction bar, comments and a comment bar; landing pages get a top nav, hero, alternating features, monthly/annual pricing, FAQ, CTA band and footer',
+    descriptionEn: 'Parts to lay down first when building a home, list, orders, booking, detail, settings, dashboard, admin table, task list, learning home, community or landing screen. App screens get a top bar, a chip row, a gray search field, a photo category row, product cells with 6px photo corners and a quantity pill, full-width white sections with 8px gray bands, status chips and progress steps (no dots) and a big order bar; the cart, my bookings and monthly books come as whole screens; web forms get a date strip, time slots, stacked fields and a summary panel; dashboards get an answer head, goal bar, metrics in one divided gray box and a boxless table; desktop work tools get a side nav, status tabs, a data table with a bulk bar, a side panel, task rows with outlined status selects, a filter rail and list rows anchored by a deadline tile; the learning home gets a streak flame, a goal ring, an accent-filled continue card, a weekday row, progress rows and a unit lesson list; the community parts are a popular list, post rows, an author line, a photo strip, a reaction bar, comments and a comment bar; landing pages get a top nav, hero, alternating features, monthly/annual pricing, FAQ, CTA band and footer',
     category: '표면과 스타일',
     tier: 'core',
     usage: `import { NoPhoto, PageHead, PhotoFrame, ProductCell } from './ScreenKit' // screen-kit*.css를 함께 불러온다
@@ -1243,7 +1243,7 @@ const showTabs = shouldShowBottomNav({ path, tabs: ['/', '/category', '/search',
   path={path}
   hidden={!showTabs}
   items={[
-    { href: '/', label: '홈', icon: <Icon name="home" />, currentIcon: <Icon name="home" filled /> },
+    { href: '/', label: '홈', icon: <Icon name="home" /> },
     { href: '/category', label: '카테고리', icon: <Icon name="category" /> },
     { href: '/search', label: '검색', icon: <Icon name="search" /> },
     { href: '/wish', label: '찜', icon: <Icon name="heart" />, badge: wishCount },

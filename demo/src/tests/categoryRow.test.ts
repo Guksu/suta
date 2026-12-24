@@ -83,8 +83,8 @@ describe('categoryRowGap — 끝 칸이 반쯤 보이게 하는 간격', () => {
     expect(categoryRowGap({ available: 1000, count: 6 })).toBe(2)
   })
 
-  it('390 화면(앞 여백 16)에서는 기본 간격만으로 여섯째 칸이 반쯤 보인다 — 승인된 초안 그대로', () => {
-    expect(categoryRowGap({ available: 374, count: 6 })).toBe(2)
+  it('390 화면(앞 끝 11 — 본문 여백 16)에서는 기본 간격만으로 여섯째 칸이 반쯤 보인다', () => {
+    expect(categoryRowGap({ available: 379, count: 6 })).toBe(2)
   })
 
   it('넘치는데 끝 칸이 거의 안 보이거나 거의 다 보이면 간격을 벌려 반쯤으로 맞춘다', () => {
@@ -113,12 +113,12 @@ describe('categoryRowGap — 끝 칸이 반쯤 보이게 하는 간격', () => {
 
 /* ---------------- JS 없이 — 목록 CSS의 폭 구간 간격 ----------------
  * fitCategoryRow가 붙지 않은 화면(모델이 CSS만 옮긴 단독 HTML)도 끝 칸이 손톱만큼만 보이지 않게,
- * 목록 CSS가 화면 틀(kit) 폭 구간마다 categoryRowGap과 같은 식으로 간격을 정한다. 구간은 앱 여백 20(앞 끝 16) 기준이다. */
+ * 목록 CSS가 화면 틀(kit) 폭 구간마다 categoryRowGap과 같은 식으로 간격을 정한다. 구간은 사진 격자 홈의 여백 16(앞 끝 11 = 16 − (칸 66 − 원 56) / 2) 기준이다. */
 describe('사진 분류 줄 CSS — JS 없이도 끝 칸이 반쯤 걸친다', () => {
   const css = readFileSync(resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets/screen-kit-list.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   // @container kit (min-width: Apx) and (max-width: Bpx) { .kit-categories:has(> :nth-child(K)) { --_kit-category-shown: N; } }
   const bands = [...css.matchAll(/@container kit \(min-width: (\d+)px\) and \(max-width: (\d+)px\) \{\s*\.kit-categories:has\(> :nth-child\((\d+)\)\) \{\s*--_kit-category-shown: (\d+);/g)].map((m) => ({ min: +m[1], max: +m[2], guard: +m[3], shown: +m[4] }))
-  const EDGE = 16
+  const EDGE = 11
   const CELL = 66
   /** CSS가 그리는 간격 — 구간 안이고 칸이 guard개 이상이면 clamp(2, (A - 33) / n - 66, 24), 아니면 2 */
   const cssGap = ({ width, count }: { width: number; count: number }) => {
@@ -144,17 +144,17 @@ describe('사진 분류 줄 CSS — JS 없이도 끝 칸이 반쯤 걸친다', (
     }
   })
 
-  it('승인된 꼴 그대로 — 390·320 폭은 간격 2(390에서 여섯째 34px, 320에서 다섯째 32px 걸침)', () => {
+  it('390·320 폭은 간격 2(390에서 여섯째 39px, 320에서 다섯째 37px 걸침)', () => {
     expect(cssGap({ width: 390, count: 7 })).toBe(2)
     expect(cssGap({ width: 320, count: 7 })).toBe(2)
-    expect(lastVisible({ width: 390, count: 7, gap: 2 })).toEqual([34])
-    expect(lastVisible({ width: 320, count: 7, gap: 2 })).toEqual([32])
+    expect(lastVisible({ width: 390, count: 7, gap: 2 })).toEqual([39])
+    expect(lastVisible({ width: 320, count: 7, gap: 2 })).toEqual([37])
   })
 
-  it('360 폭의 반찬 가게(칸 일곱) — 여섯째 칸이 4px만 보이던 것을 다섯째 칸이 반쯤 걸치게', () => {
-    expect(lastVisible({ width: 360, count: 7, gap: 2 })).toEqual([4])
+  it('360 폭의 반찬 가게(칸 일곱) — 여섯째 칸이 9px만 보이던 것을 다섯째 칸이 반쯤 걸치게', () => {
+    expect(lastVisible({ width: 360, count: 7, gap: 2 })).toEqual([9])
     const gap = cssGap({ width: 360, count: 7 })
-    expect(gap).toBeCloseTo(11.75)
+    expect(gap).toBeCloseTo(13)
     const partial = lastVisible({ width: 360, count: 7, gap })
     expect(partial).toHaveLength(1)
     expect(partial[0]).toBeCloseTo(CELL / 2, 0)

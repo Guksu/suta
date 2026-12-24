@@ -4,6 +4,7 @@ import {
   countOptions,
   matchesFilters,
   menuKeyAction,
+  menuPlacement,
   nextSort,
   pageCheckState,
   pageRange,
@@ -174,5 +175,27 @@ describe('메뉴 키 — 위아래로 옮기고 숫자로 바로 고른다', () 
     expect(menuKeyAction({ key: 'Escape', index: 0, count: 4 })).toEqual({ type: 'close' })
     expect(menuKeyAction({ key: 'Tab', index: 0, count: 4 })).toEqual({ type: 'close' })
     expect(menuKeyAction({ key: 'a', index: 0, count: 4 })).toBeNull()
+  })
+})
+
+describe('메뉴 자리', () => {
+  const bounds = { left: 0, right: 1280, bottom: 800 }
+  const menu = { width: 180, height: 120 }
+
+  it('아래에 펼치고, 바라는 쪽 끝에 맞춘다 — 행 메뉴는 오른쪽 끝, 칸 안의 값은 왼쪽 끝', () => {
+    const anchor = { left: 600, right: 680, bottom: 300 }
+    expect(menuPlacement({ anchor, menu, bounds })).toEqual({ side: 'bottom', align: 'end' })
+    expect(menuPlacement({ anchor, menu, bounds, prefer: 'start' })).toEqual({ side: 'bottom', align: 'start' })
+  })
+
+  it('아래가 모자라면 위로 — 위도 모자라면 아래 그대로', () => {
+    expect(menuPlacement({ anchor: { left: 600, right: 680, bottom: 740 }, menu, bounds }).side).toBe('top')
+    expect(menuPlacement({ anchor: { left: 600, right: 680, bottom: 90 }, menu, bounds: { ...bounds, bottom: 150 } }).side).toBe('bottom')
+  })
+
+  it('바라는 쪽으로 넘치면 반대쪽에 맞춘다 — 좁은 폭의 왼쪽 버튼·오른쪽 값', () => {
+    const phone = { left: 0, right: 390, bottom: 800 }
+    expect(menuPlacement({ anchor: { left: 16, right: 96, bottom: 200 }, menu, bounds: phone }).align).toBe('start')
+    expect(menuPlacement({ anchor: { left: 260, right: 330, bottom: 200 }, menu, bounds: phone, prefer: 'start' }).align).toBe('end')
   })
 })

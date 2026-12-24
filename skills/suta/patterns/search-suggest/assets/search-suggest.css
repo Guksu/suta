@@ -40,7 +40,7 @@
   overflow-y: auto;
   /* 목록 끝에서 계속 굴려도 뒤 페이지가 따라 움직이지 않게 */
   overscroll-behavior: contain;
-  border: 1px solid var(--suggest-panel-border, var(--suggest-border, var(--color-line, #e6e6e6)));
+  border: 1px solid var(--suggest-panel-border, var(--suggest-border, var(--color-line, #ededed)));
   border-radius: var(--suggest-radius, 10px);
   background: var(--suggest-bg, var(--color-surface-elevated, var(--color-surface, #fff)));
   box-shadow: var(--suggest-shadow, var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12)));
@@ -72,16 +72,16 @@
   background: var(--suggest-active-bg, color-mix(in srgb, var(--color-surface-elevated, var(--color-surface, #fff)), var(--color-text, #181818) 8%));
 }
 
-/* 검색어와 일치하는 부분 — <mark>의 기본 노랑 배경을 지우고 굵기로만 구분한다 */
+/* 검색어와 일치하는 부분 — <mark>의 기본 노랑 배경을 지우고 굵기(600)로만 구분한다 */
 .suggest-option mark {
   background: none;
   color: inherit;
-  font-weight: 700;
+  font-weight: var(--weight-semibold, 600);
 }
 
 .suggest-message {
   padding: 0.75rem;
-  color: var(--suggest-dim, var(--color-text-tertiary, #636363));
+  color: var(--suggest-dim, var(--color-text-tertiary, #6a6a6a));
   font-size: 0.9rem;
   text-align: center;
 }
