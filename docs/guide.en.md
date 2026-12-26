@@ -233,7 +233,7 @@ The check reports a value that was present before the change and is missing afte
 |---|---|
 | 0 | Pass. There are no errors. There may be warns |
 | 1 | There are errors. With `--strict`, warns alone also give 1 |
-| 2 | Usage error, a path that does not exist, or a snapshot file that cannot be read |
+| 2 | Usage error, a path that does not exist, a path with no markup files, or a snapshot file that cannot be read |
 
 The preservation check does not catch the following.
 

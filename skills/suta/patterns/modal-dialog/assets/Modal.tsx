@@ -56,7 +56,18 @@ export const Modal = ({
   useEffect(
     function closeOnBackButton() {
       if (!open || !closeOnBack) return
-      return createBackDismiss({ onDismiss: () => onCloseRef.current() })
+      let release = () => {}
+      // 알리기 전에 다시 걸어 둔다. 부모가 닫으면 아래 정리가 바로 풀고, 닫기를 거부하면 다음 뒤로 가기도 창이 받는다
+      const hold = () => {
+        release = createBackDismiss({
+          onDismiss: () => {
+            hold()
+            onCloseRef.current()
+          },
+        })
+      }
+      hold()
+      return () => release()
     },
     [open, closeOnBack],
   )
@@ -68,6 +79,7 @@ export const Modal = ({
     // open이 이미 내려갔으면 막기만 한다 — 한 번 더 알리면 onClose에서 뒤로 가기·기록을 하는 부모가 그 일을 두 번 한다
     const handleCancel = (event: Event) => {
       if (event.target !== dialog) return // 안쪽 파일 입력의 '취소'도 cancel로 올라온다
+      if (!event.cancelable) return // 막을 수 없는 Esc다 — 곧 close가 이어 오니 아래에서 한 번만 알린다
       event.preventDefault()
       if (openRef.current) onCloseRef.current()
     }

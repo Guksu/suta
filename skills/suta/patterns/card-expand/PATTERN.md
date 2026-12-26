@@ -121,7 +121,8 @@ const close = (id) =>
 | 같은 카드를 연달아 누른다 | 전환은 한 번만 시작된다. 전환 중의 `expand`는 받지 않는다 | `assets` — `useCardExpand` |
 | 열리는 중에 Esc·뒤로 가기를 누른다 | 버리지 않는다. 여는 전환이 끝난 직후에 닫는다. 진행 중인 전환을 끊으면 화면이 툭 바뀐다 | `assets` — `useCardExpand` |
 | 키보드로 연다 | 포커스가 닫기 버튼으로 간다. Tab은 상세 안에서만 돈다(마지막 → 처음, Shift+Tab은 반대). 닫히면 눌렀던 카드로 돌아온다 | `assets` — `useCardExpand`. 목록의 `inert`는 `프로젝트`(위 예시) |
-| 뒤로 가기를 누른다 | `closeOnBack: true`면 상세만 닫히고 페이지는 그대로다. 버튼·Esc로 닫으면 쌓아 둔 history 항목을 걷는다 | `assets` — `createBackDismiss` |
+| 상세 위에 모달·시트·확대본·사진 창을 띄운다. 상세 안에 그린 모달도 같다 | Esc와 Tab은 위의 창이 받는다. Esc 한 번에 창 하나만 닫히고, 누르고 있어도 상세까지 접히지 않는다. 포커스는 상세 안에서 그 창을 연 버튼으로 돌아간다. 창을 직접 만들었다면 `role="dialog"`를 달고, Esc로 닫을 때 `preventDefault()`를 부른다. 이 둘로 위의 창을 알아본다 | `assets` — `useCardExpand` / 직접 만든 창은 프로젝트 |
+| 뒤로 가기를 누른다 | `closeOnBack: true`면 상세만 닫히고 페이지는 그대로다. 버튼·Esc로 닫으면 쌓아 둔 history 항목을 걷는다. 상세 위에 띄운 창에도 `closeOnBack`을 켜면 뒤로 가기 한 번에 하나씩 닫힌다 | `assets` — `createBackDismiss` |
 | 상세가 열린 사이 목록이 갱신돼 그 카드가 없다 | 돌아갈 사각형이 없어 상세는 줄어들지 않고 사라진다. 포커스는 `body`가 아니라 컨테이너(`tabindex="-1"`)로 간다 | `assets` — `useCardExpand` |
 | 상세의 내용을 서버에서 받는다 | 카드에 이미 있는 그림·제목으로 상세를 먼저 열고, 나머지는 본문 자리에 뼈대를 둔다. 응답을 기다렸다 열면 누른 뒤 빈 시간이 생긴다 | `프로젝트` — `patterns/skeleton` |
 | 제목이 길어 카드에서는 한 줄로 잘리고 상세에서는 두 줄이다 | 제목 부위는 두 사진을 겹쳐 넘기므로 중간에 글자가 겹쳐 보인다. 차이가 크면 제목의 `data-card-expand-part`를 빼고 그림만 잇는다 | `프로젝트` |

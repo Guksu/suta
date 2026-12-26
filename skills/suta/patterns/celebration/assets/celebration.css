@@ -1,5 +1,8 @@
 /* celebration — 지금 화면 위에 한 번 뜨는 축하 오버레이.
  * 움직이는 것은 transform·opacity뿐이고, 모두 한 번만 재생한다(무한 반복 없음).
+ * 여닫이는 transition이다. 열림은 @starting-style이 출발점을 주고, 닫힘은 display·overlay를 allow-discrete로 붙들어
+ * close()가 불린 뒤에도 움직임이 끝날 때까지 보인다. 그래서 JS는 showModal()·close()만 부르고, 닫는 도중 다시 열면 그 자리에서 되돌아온다.
+ * 모르는 브라우저에서는 움직임 없이 바로 열리고 닫힌다. overlay를 모르는 브라우저(사파리·파이어폭스)는 닫힐 때 어두운 막이 먼저 사라진다.
  * 색은 layout-principles 토큰(--color-reward·--color-reward-ink·--color-accent)을 따르고, 없으면 같은 값으로 떨어진다. */
 
 .celebration {
@@ -16,8 +19,21 @@
   --_figure-disc: var(--celebration-figure-disc, var(--_tone-reward));
   --_figure-ink: var(--celebration-figure-ink, var(--color-reward-ink, #6b4100));
 
+  --_enter: var(--motion-duration-slow, 350ms);
+  --_exit: var(--motion-duration-base, 250ms); /* 퇴장은 진입보다 짧게 */
+  --_ease-out: var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+
+  /* 브라우저가 열린 모달에 주는 기본값(화면 가운데 고정·최대 폭)에 기대지 않는다 — close()와 함께 풀리면 나가는 동안 자리와 크기가 튄다 */
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay, 40); /* 맨 위 층을 붙들지 못하는 브라우저에서 나가는 동안 쓰는 순서 */
   box-sizing: border-box;
   width: min(100% - 32px, 360px);
+  max-width: none;
+  height: fit-content;
+  /* 가로로 눕힌 휴대폰처럼 낮은 화면 — 화면을 넘지 않게 멈추고, 글자는 .celebration-body가 스크롤한다 */
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   margin: auto;
   padding: 32px 24px 24px;
   border: 1px solid var(--celebration-border, var(--color-line-elevated, transparent));
@@ -26,38 +42,89 @@
   color: var(--_text);
   text-align: center;
   word-break: keep-all;
+  /* 띄어쓰기 없는 긴 글자도 패널 안에서 꺾인다. anywhere를 모르는 브라우저만 break-word로 남는다 */
+  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   /* 조각이 패널 밖까지 날아간다 */
   overflow: visible;
+  flex-direction: column; /* display: flex는 [open]에 둔다 — 여기 두면 닫힌 창이 보인다 */
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition:
+    opacity var(--_exit) var(--_ease-out),
+    transform var(--_exit) var(--_ease-out);
+  transition:
+    opacity var(--_exit) var(--_ease-out),
+    transform var(--_exit) var(--_ease-out),
+    display var(--_exit) allow-discrete,
+    overlay var(--_exit) allow-discrete;
+}
+
+.celebration[open] {
+  display: flex;
+  opacity: 1;
+  transform: none;
+  /* 여는 동안에는 display를 전이하지 않는다 — 나가는 움직임이 끝나는 순간 다시 열면 첫 프레임이 none이라 방금 준 포커스가 body로 떨어진다 */
+  transition-property: opacity, transform;
+  transition-duration: var(--_enter);
 }
 
 .celebration::backdrop {
   background: var(--celebration-backdrop, var(--celebration-dim, var(--scrim, rgb(0 0 0 / 0.5))));
-}
-
-.celebration[open] {
-  animation: celebration-panel-in var(--motion-duration-slow, 350ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  /* showModal()은 누름만 막고 휠은 뒤 화면으로 이어진다 — 스크롤 상자로 만들어야 overscroll-behavior가 듣는다 */
+  overflow: hidden;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition: opacity var(--_exit) var(--_ease-out);
+  transition:
+    opacity var(--_exit) var(--_ease-out),
+    display var(--_exit) allow-discrete,
+    overlay var(--_exit) allow-discrete;
 }
 
 .celebration[open]::backdrop {
-  animation: celebration-fade-in var(--motion-duration-fast-plus, 200ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  opacity: 1;
+  transition-property: opacity;
+  transition-duration: var(--motion-duration-fast-plus, 200ms);
 }
 
-.celebration[data-closing] {
-  animation: celebration-panel-out var(--motion-duration-base, 250ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
+@starting-style {
+  .celebration[open] {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+
+  .celebration[open]::backdrop {
+    opacity: 0;
+  }
 }
 
-.celebration[data-closing]::backdrop {
-  animation: celebration-fade-out var(--motion-duration-base, 250ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
+/* 닫히는 동안 — 뒤 화면은 바로 눌리고, 사라지는 버튼은 다시 눌리지 않는다. 같은 자리의 두 번째 누름은 createModalPress.ts가 막는다 */
+.celebration:not([open]),
+.celebration:not([open])::backdrop {
+  pointer-events: none;
+}
+
+/* 패널 위에서 굴린 휠을 끊는 판 — 패널은 조각 때문에 overflow: visible이라 스스로 스크롤 상자가 되지 못한다 */
+.celebration::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: auto; /* hidden이면 크로뮴이 이 판을 건너뛰고 뒤 화면을 굴린다 */
+  overscroll-behavior: contain;
 }
 
 /* 보상 그림과 조각이 놓이는 자리 — 그림이 화면의 1순위다 */
 .celebration-stage {
   position: relative;
   display: grid;
+  flex: none;
   place-items: center;
   width: 112px;
   height: 112px;
   margin: 0 auto 16px;
+  pointer-events: none; /* 장식이다 — 휠이 아래 판(.celebration::before)에 닿게 */
 }
 
 .celebration-figure {
@@ -80,7 +147,6 @@
 .celebration-burst {
   position: absolute;
   inset: 0;
-  pointer-events: none;
 }
 
 .celebration-piece {
@@ -124,6 +190,23 @@
 
 .celebration-text {
   margin-top: 8px;
+}
+
+/* 글자와 버튼 — 화면이 낮거나 글이 길 때만 스크롤한다. 패널의 여백까지 넓혀 버튼의 포커스 링이 잘리지 않고 스크롤바가 끝에 붙는다 */
+.celebration-body {
+  min-height: 0;
+  margin: 0 -24px -24px;
+  padding: 0 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* 버튼은 글자가 스크롤돼도 늘 보인다. 버튼이 스크롤 칸 안에 있어 포커스를 옮기지 않고도 방향키로 글자를 굴린다 */
+.celebration-foot {
+  position: sticky;
+  bottom: 0;
+  padding-bottom: 24px;
+  background: var(--_surface);
 }
 
 /* 받은 것 — 이 화면에서 가장 큰 글자. 크기로 세우고 굵기는 다른 제목과 같다. 긴 보상 이름(잔치국수 1그릇)도 320px 화면에서 한 줄이다 */
@@ -172,28 +255,8 @@
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
-@keyframes celebration-panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.96);
-  }
-}
-
-@keyframes celebration-panel-out {
-  to {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-}
-
 @keyframes celebration-fade-in {
   from {
-    opacity: 0;
-  }
-}
-
-@keyframes celebration-fade-out {
-  to {
     opacity: 0;
   }
 }
@@ -217,15 +280,64 @@
   }
 }
 
-/* 동작 줄이기 — 조각은 날지 않고 제자리에 놓이고(React 래퍼는 data-motion="still"), 그림·패널은 짧은 페이드만 */
-@media (prefers-reduced-motion: reduce) {
-  .celebration[open],
-  .celebration-figure {
-    animation: celebration-fade-in 150ms ease-out both;
+/* 낮은 화면(가로로 눕힌 휴대폰·크게 확대한 창) — 그림과 여백을 줄여 제목·보상·한 줄 설명과 버튼이 스크롤 없이 들어간다 */
+@media (max-height: 480px) {
+  .celebration {
+    padding-top: 16px;
   }
 
-  .celebration[data-closing] {
-    animation: celebration-fade-out 120ms ease-out forwards;
+  .celebration-stage {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 8px;
+  }
+
+  .celebration-figure {
+    width: 64px;
+    height: 64px;
+  }
+
+  .celebration-figure svg {
+    width: 36px;
+    height: 36px;
+  }
+
+  .celebration-burst {
+    transform: scale(0.6);
+  }
+
+  .celebration-action {
+    margin-top: 16px;
+  }
+
+  .celebration-foot {
+    padding-bottom: 16px;
+  }
+}
+
+/* 그림까지 두면 글자가 한 줄도 안 남는 높이 — 그림은 장식이라 뺀다 */
+@media (max-height: 280px) {
+  .celebration-stage {
+    display: none;
+  }
+}
+
+/* 동작 줄이기 — 조각은 날지 않고 제자리에 놓이고(React 래퍼는 data-motion="still"), 그림·패널은 짧은 페이드만 */
+@media (prefers-reduced-motion: reduce) {
+  .celebration {
+    --_enter: 150ms;
+    --_exit: 120ms;
+    transform: none;
+  }
+
+  @starting-style {
+    .celebration[open] {
+      transform: none;
+    }
+  }
+
+  .celebration-figure {
+    animation: celebration-fade-in 150ms ease-out both;
   }
 
   .celebration-burst .celebration-piece {

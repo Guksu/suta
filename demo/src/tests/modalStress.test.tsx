@@ -84,6 +84,19 @@ describe('Modal — 닫히는 동안 들어오는 조작', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
+  it('막을 수 없는 Esc(크롬의 두 번째 Esc)에도 onClose는 한 번만 부른다 — 뒤이어 오는 close가 알린다', () => {
+    const onClose = vi.fn()
+    const Stubborn = () => <Modal open onClose={onClose}>저장 중</Modal> // 닫기를 거부하는 부모
+    render(<Stubborn />)
+    act(() => {
+      dialogEl().dispatchEvent(new Event('cancel', { cancelable: false }))
+      dialogEl().removeAttribute('open') // 브라우저가 스스로 닫는다
+      dialogEl().dispatchEvent(new Event('close'))
+    })
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(dialogEl()).toHaveAttribute('open') // 거부했으므로 다시 열린다
+  })
+
   it('닫히는 중의 백드롭 클릭은 onClose를 다시 부르지 않는다', () => {
     const onClose = vi.fn()
     render(<Harness onClose={onClose} />)
@@ -172,6 +185,11 @@ describe('modal-dialog.css — 닫히는 동안과 최악 데이터', () => {
     expect(declarationsOf('.modal')).toMatch(/overlay [^;]*allow-discrete/)
     // 맨 위 층을 붙들지 못하는 브라우저에서도 제자리에 남는다
     expect(declarationsOf('.modal')).toMatch(/position: fixed; inset: 0; margin: auto;/)
+  })
+
+  it('여는 동안에는 display를 전이하지 않는다 — 나가는 움직임이 끝나는 순간 다시 열면 첫 프레임이 none이라 포커스가 body로 떨어진다', () => {
+    expect(declarationsOf('.modal[open]')).toMatch(/transition-property: opacity, transform;/)
+    expect(declarationsOf('.modal[open]::backdrop')).toMatch(/transition-property: opacity;/)
   })
 
   it('공백 없는 긴 글자를 버튼·flex 칸 안에서도 끊는다 — 버튼이 글자 길이만큼 늘어나 패널 밖으로 나가지 않게', () => {

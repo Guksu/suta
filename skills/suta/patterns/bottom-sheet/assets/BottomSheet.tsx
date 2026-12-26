@@ -29,6 +29,19 @@ const TABBABLE =
 /** 지금 열려 있는 시트들(열린 순서). Escape·Tab은 맨 위 시트만 받는다 */
 const openSheets: HTMLElement[] = []
 
+/** 시트 위에 뜬 창(모달·드로어·뷰어)의 키인가 — 그 창이 쓰게 둔다. 시트 안에 그린 <dialog>도 시트 위에 뜬다.
+ *  <dialog>의 Esc는 브라우저가 닫아 쓴 표시(defaultPrevented)가 없다. 안에 그린 메뉴·뷰어는 스스로 표시하므로 여기서 가르지 않는다 */
+const isForWindowAbove = ({ event, sheet }: { event: KeyboardEvent; sheet: HTMLElement }) => {
+  const target = event.target instanceof Element ? event.target : null
+  const layer = target?.closest<HTMLElement>(sheet.contains(target) ? 'dialog' : 'dialog, [role="dialog"], [role="alertdialog"]')
+  if (layer) return !layer.contains(sheet) && !openSheets.includes(layer)
+  const active = document.activeElement
+  if (active && active !== document.body) return false
+  // 포커스가 풀린 채 온 키다. 모달에 가려진 시트는 focus()가 듣지 않는다 — 되찾을 수 있을 때만 시트의 키다
+  sheet.focus({ preventScroll: true })
+  return document.activeElement !== sheet
+}
+
 /** body 스크롤을 잠근 시트 수와, 마지막 시트가 닫힐 때 잠그기 전 값으로 되돌리는 함수 */
 let scrollLocks = 0
 let restoreBodyScroll: (() => void) | undefined
@@ -108,27 +121,28 @@ export const BottomSheet = ({
 
       const isTop = () => openSheets[openSheets.length - 1] === sheet
       const handleKeydown = (event: KeyboardEvent) => {
-        if (!isTop()) return
+        if (event.key !== 'Escape' && event.key !== 'Tab') return
+        // 안쪽의 메뉴·툴팁·자동완성이나 위에 뜬 창이 이미 쓴 키다 — 같은 키로 시트까지 닫지 않는다
+        if (event.defaultPrevented || !isTop() || isForWindowAbove({ event, sheet })) return
         if (event.key === 'Escape') {
-          // 안쪽의 메뉴·툴팁·자동완성이 이미 쓴 Escape다 — 같은 키로 시트까지 닫지 않는다
-          if (event.defaultPrevented) return
+          if (event.repeat) return // 위의 창을 닫은 Escape를 아직 누르고 있다 — 시트까지 닫지 않는다
+          event.preventDefault() // 시트를 연 드로어·상세까지 같은 키로 닫히지 않게 — 여기서 쓴 키라고 표시한다
           onCloseRef.current()
           return
         }
-        if (event.key !== 'Tab') return
         const active = document.activeElement
-        // 포커스가 시트 밖의 다른 창(시트 위에 뜬 모달 등)에 있으면 그 창의 몫이다
-        if (active && active !== document.body && !sheet.contains(active)) return
+        // 포커스가 시트 밖에 있다(시트 위에 뜬 확대본·알림의 버튼) — 가두는 것은 시트 안의 Tab뿐이다
+        if (!sheet.contains(active)) return
         const stops = Array.from(sheet.querySelectorAll<HTMLElement>(TABBABLE))
         const first = stops[0]
         const last = stops[stops.length - 1]
         if (!first) {
           event.preventDefault()
           sheet.focus({ preventScroll: true })
-        } else if (event.shiftKey && (active === first || active === sheet || active === document.body)) {
+        } else if (event.shiftKey && (active === first || active === sheet)) {
           event.preventDefault()
           last.focus()
-        } else if (!event.shiftKey && (active === last || active === document.body)) {
+        } else if (!event.shiftKey && active === last) {
           event.preventDefault()
           first.focus()
         }
@@ -153,7 +167,18 @@ export const BottomSheet = ({
   useEffect(
     function closeOnBackButton() {
       if (!open || !closeOnBack) return
-      return createBackDismiss({ onDismiss: () => onCloseRef.current() })
+      let release = () => {}
+      // 알리기 전에 다시 걸어 둔다. 부모가 닫으면 아래 정리가 바로 풀고, 닫기를 거부하면 다음 뒤로 가기도 창이 받는다
+      const hold = () => {
+        release = createBackDismiss({
+          onDismiss: () => {
+            hold()
+            onCloseRef.current()
+          },
+        })
+      }
+      hold()
+      return () => release()
     },
     [open, closeOnBack],
   )

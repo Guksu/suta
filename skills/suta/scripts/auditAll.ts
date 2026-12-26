@@ -15,7 +15,10 @@ const SKIPPED_DIR = /(^|[\\/])(node_modules|dist|build|\.git|coverage|\.next|\.n
 // 테스트는 일부러 나쁜 예를 담기도 하고, 타입 선언·압축 파일은 사람이 고치는 코드가 아니다
 const SKIPPED_FILE = /\.(test|spec)\.[cm]?[jt]sx?$|\.d\.ts$|\.min\.(css|js)$/i
 
-/** 검사할 파일인가 — 스타일·마크업·스크립트 파일 중 의존성·빌드 폴더와 테스트·타입 선언·압축 파일을 뺀 것 */
+/**
+ * 검사할 파일인가 — 스타일·마크업·스크립트 파일 중 의존성·빌드 폴더와 테스트·타입 선언·압축 파일을 뺀 것.
+ * path는 검사를 시작한 폴더 기준의 상대 경로로 준다. 절대 경로를 주면 프로젝트가 놓인 상위 폴더 이름(~/build/shop)까지 빌드 폴더로 읽어 모두 건너뛴다
+ */
 export const isAuditTarget = (path: string) => TARGET.test(path) && !SKIPPED_DIR.test(path) && !SKIPPED_FILE.test(path)
 
 /** 모션 + 레이아웃 — 각 검사가 확장자로 자기 대상을 고르므로 같은 소스를 둘 다에 넘긴다 */
