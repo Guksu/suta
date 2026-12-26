@@ -68,6 +68,13 @@
   opacity: 0.8;
 }
 
+/* 가장 좁은 휴대폰 — 메뉴 이름이 잘리지 않게 상호의 그림을 뺀다 */
+@media (max-width: 359px) {
+  .glass-brand svg {
+    display: none;
+  }
+}
+
 .glass-links a[aria-current='page'] {
   opacity: 1;
   background: rgba(255, 255, 255, 0.16);

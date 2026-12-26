@@ -766,6 +766,9 @@
 }
 
 .lp-t-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
   color: var(--color-text-secondary);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -984,7 +987,7 @@
 }
 
 .lp-t-attach .lp-t-text-button {
-  min-block-size: auto;
+  min-block-size: 24px;
   font-weight: var(--weight-regular);
   color: var(--color-text-tertiary);
 }

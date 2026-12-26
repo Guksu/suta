@@ -108,7 +108,7 @@ wheel.setIndex(7, { behavior: 'instant' }) // 초기 값 — 첫 배치는 애�
 | 항목 높이 | `--wheel-item-height` (기본 36px) — React는 `itemHeight` prop이 같은 변수를 찍는다 |
 | 보이는 칸 수 | `--wheel-visible` (기본 5, 홀수만) — React는 `visibleCount` prop |
 | 선택 띠 색 | `--wheel-highlight-bg` (기본 회색 14%) |
-| 가운데 항목 색 / 나머지 색 | `--wheel-active-color` / `--wheel-item-color` (기본 inherit) |
+| 가운데 항목 색 / 나머지 색 | `--wheel-active-color` / `--wheel-item-color` (기본 inherit). 나머지 색을 보조 글자색으로 낮추지 않는다. 거리에 따른 흐림이 이미 걸려 있어(바로 옆 칸 67%, 그다음 33%) 두 번 흐려진다. 본문색이면 바로 옆 칸이 4.5:1을 넘는다 |
 | 원근 강도 | `--wheel-perspective` (기본 600px — 작을수록 원통이 도드라진다) |
 | 거리당 기울기 | `createWheel({ degPerItem })` (기본 20도 — 18~22도가 읽히면서 원통으로 보이는 범위) |
 | 포커스 링 | `--wheel-focus-ring` (기본 링 토큰 `--focus-ring-color`, 굵기 `--focus-ring-width`) |

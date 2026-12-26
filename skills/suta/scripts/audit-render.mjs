@@ -8,13 +8,15 @@
  *
  * 검사 항목(6가지):
  *   horizontal-overflow · tiny-text · small-touch-target · clipped-text · occluded-content · low-contrast
+ * 잰 화면이 실제 화면인지도 본다:
+ *   empty-page(글자도 누를 것도 없음 — 재지 못하는 그림·캔버스만 있으면 warn) · resource-failed(화면 자신의 스타일을 받지 못하면 error, 스크립트·다른 곳의 파일은 warn)
  *
  * 드라이버 탐색 순서:
  *   1) playwright / playwright-core (cwd · 스크립트 상위 · BENCH_NODE_PATH · npm root -g)
  *   2) 로컬 Chrome / Chromium 실행 파일 직접 제어(Node 22 내장 WebSocket + CDP, 추가 패키지 불필요)
  *   3) 둘 다 없거나 SUTA_RENDER_DISABLE_BROWSER=1 이면 설치 안내를 출력하고 종료 코드 2로 깔끔히 종료
  *
- * 종료 코드: 통과 0, error 1건 이상 1, 사용법 오류·브라우저 미설치 2.
+ * 종료 코드: 통과 0, error 1건 이상 1, 사용법 오류·브라우저 미설치·페이지를 열지 못함·모든 폭에서 --click 대상을 누르지 못함 2.
  */
 import { execSync, spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
@@ -23,6 +25,7 @@ import { homedir, tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  createResourceLog,
   evaluateRenderReport,
   formatRenderReport,
   normalizeTargetUrl,
@@ -414,7 +417,9 @@ const collectViewportProbe = async ({ width, height }) => {
 
   // 측정 시작은 항상 문서 맨 위에서 통일해 초기 화면 상태의 글자·조작 영역·떠 있는 옆 패널을 잰다
   const initialScrollY = window.scrollY
-  window.scrollTo(0, 0)
+  // behavior를 적는다 — scroll-behavior: smooth인 페이지에서는 옮겨 가는 도중을 재게 된다
+  const jumpTo = (top) => window.scrollTo({ left: 0, top, behavior: 'instant' })
+  jumpTo(0)
   await nextFrames()
 
   const scrollWidth = document.documentElement.scrollWidth
@@ -446,6 +451,7 @@ const collectViewportProbe = async ({ width, height }) => {
       clip,
       frame: frameOf(el),
       ellipsis,
+      disabled: Boolean(el.closest(':disabled, [aria-disabled="true"]') || el.closest('label')?.control?.disabled),
     })
   }
 
@@ -453,6 +459,35 @@ const collectViewportProbe = async ({ width, height }) => {
   const targetSelector =
     'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="switch"], [role="tab"], [role="checkbox"], [role="radio"]'
   const targets = []
+  // 보이는 상자가 작아도 누르는 자리는 넓을 수 있다(상품 이름 링크의 ::after가 칸 전체를 덮는 꼴) — 상자 가운데에서
+  // 네 방향으로 1px씩 짚어, 누르면 이 요소가 받는 폭과 높이를 잰다. 한쪽으로 24px이면 충분해 거기서 멈춘다
+  const hitSizeOf = (el) => {
+    const moved = []
+    // 웹 컴포넌트가 내용을 <slot>으로 받으면 스크롤 칸이 shadow DOM 안에 있다
+    const outerOf = (node) => node.assignedSlot ?? node.parentElement ?? node.getRootNode().host
+    for (let node = outerOf(el); node; node = outerOf(node)) {
+      if (node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth) moved.push([node, node.scrollLeft, node.scrollTop])
+    }
+    // elementFromPoint는 화면 안만 짚는다
+    el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+    const rect = el.getBoundingClientRect()
+    const [x, y] = [rect.left + rect.width / 2, rect.top + rect.height / 2]
+    // 라벨을 눌러도 입력칸이 눌린다. 막대(range)와 고르는 칸(select)은 라벨로 값을 바꾸지 못한다
+    const owners = el.type === 'range' || el.tagName === 'SELECT' ? [el] : [el, ...(el.labels ?? [])]
+    const isHit = (dx, dy) => {
+      const at = document.elementFromPoint(x + dx, y + dy)
+      return at != null && owners.some((owner) => owner.contains(at))
+    }
+    // 1px 칸의 가운데(0.5, 1.5, …)를 짚는다 — 칸의 끝을 짚으면 오른쪽 끝이 빠져 24px이 23px로 나온다
+    const reach = (dx, dy) => {
+      let px = 0
+      while (px < 24 && isHit(dx * (px + 0.5), dy * (px + 0.5))) px += 1
+      return px
+    }
+    const size = isHit(0, 0) ? { width: reach(-1, 0) + reach(1, 0), height: reach(0, -1) + reach(0, 1) } : { width: 0, height: 0 }
+    for (const [node, left, top] of moved) node.scrollTo({ left, top, behavior: 'instant' })
+    return size
+  }
   for (const el of document.body.querySelectorAll(targetSelector)) {
     if (!isVisible(el)) continue
     const paragraph = el.tagName === 'A' ? el.closest('p') : null
@@ -464,11 +499,12 @@ const collectViewportProbe = async ({ width, height }) => {
       if (label && isVisible(label)) rect = label.getBoundingClientRect()
     }
     const labelText = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || '').trim().slice(0, 40)
+    const hit = Math.min(rect.width, rect.height) < 24 && !inlineLink ? hitSizeOf(el) : { width: 0, height: 0 }
     targets.push({
       selector: selectorOf(el),
       label: labelText,
-      width: rect.width,
-      height: rect.height,
+      width: Math.max(rect.width, hit.width),
+      height: Math.max(rect.height, hit.height),
       inlineLink,
     })
   }
@@ -501,7 +537,7 @@ const collectViewportProbe = async ({ width, height }) => {
   }
 
   // 4. 하단 고정·끈적임 바 수집 — 문서 끝까지 스크롤했을 때 마지막 본문과 겹치는지 문서 좌표계로 비교한다
-  window.scrollTo(0, document.documentElement.scrollHeight)
+  jumpTo(document.documentElement.scrollHeight)
   await nextFrames()
   const bottomScrollY = window.scrollY
   const bottomVh = window.innerHeight
@@ -528,7 +564,7 @@ const collectViewportProbe = async ({ width, height }) => {
   }
 
   // 스크롤 위치를 복원한 뒤 본문 콘텐츠 상자(표 셀·리프 글자 블록)를 같은 문서 좌표계로 수집한다
-  window.scrollTo(0, initialScrollY)
+  jumpTo(initialScrollY)
   await nextFrames()
   const contentScrollY = window.scrollY
   const allOccluderEls = [...sidePanelEls, ...bottomBarEls]
@@ -565,9 +601,16 @@ const collectViewportProbe = async ({ width, height }) => {
     }
   }
 
+  // 글자도 누를 것도 없을 때 — 재지 못하는 것은 보이는지. 웹 컴포넌트 안(shadow DOM)과 SVG 글자는 훑지 않는다
+  const hasUnmeasurable =
+    texts.length === 0 &&
+    targets.length === 0 &&
+    [...document.body.querySelectorAll('*')].some((el) => isVisible(el) && (/^(img|svg|canvas|video|iframe|object|embed)$/i.test(el.tagName) || el.tagName.includes('-') || el.shadowRoot != null))
+
   return {
     viewport: { width, height },
     scrollWidth,
+    hasUnmeasurable,
     texts,
     targets,
     occluders,
@@ -575,10 +618,24 @@ const collectViewportProbe = async ({ width, height }) => {
   }
 }
 
+// 파일로 연 화면은 ES 모듈이 막혀 비어 버린다 — 로컬 파일을 잴 때만 허용한다. 그 화면의 스크립트가 다른 로컬 파일도 읽을 수 있게 된다
+const browserArgsFor = (targetUrl) => (targetUrl.startsWith('file:') ? ['--allow-file-access-from-files'] : [])
+
+/** 개발 서버가 준비를 마치고 스스로 새로고침하면 재던 화면이 사라진다 — 한 번만 다시 잰다 */
+const measureAgainIfReloaded = async ({ measure, settle }) => {
+  try {
+    return await measure()
+  } catch (error) {
+    if (!/context was destroyed|navigated or closed|Cannot find (default execution )?context/i.test(String(error?.message))) throw error
+    await settle()
+    return measure()
+  }
+}
+
 /** Playwright 드라이버로 뷰포트별 탐침을 수집한다 */
-const runWithPlaywright = async ({ pw, executablePath, targetUrl, widths, locale, waitMs, clickSelector }) => {
+const runWithPlaywright = async ({ pw, executablePath, targetUrl, widths, locale, waitMs, clickSelector, missed }) => {
   const mod = pw.req(pw.resolved)
-  const launchOpts = { headless: true }
+  const launchOpts = { headless: true, args: browserArgsFor(targetUrl) }
   if (executablePath && (pw.pkgName === 'playwright-core' || process.env.CHROME_PATH)) {
     launchOpts.executablePath = executablePath
   }
@@ -588,7 +645,7 @@ const runWithPlaywright = async ({ pw, executablePath, targetUrl, widths, locale
     browser = await mod.chromium.launch(launchOpts)
   } catch (primaryError) {
     if (executablePath && !launchOpts.executablePath) {
-      browser = await mod.chromium.launch({ headless: true, executablePath })
+      browser = await mod.chromium.launch({ headless: true, args: browserArgsFor(targetUrl), executablePath })
     } else {
       throw primaryError
     }
@@ -604,19 +661,45 @@ const runWithPlaywright = async ({ pw, executablePath, targetUrl, widths, locale
         hasTouch: width < 768,
         locale,
       })
+      const resources = createResourceLog()
+      // 재는 것은 이 화면뿐이라 iframe 안의 실패는 보지 않는다. 서비스 워커의 요청은 frame()이 오류를 던진다
+      const isOwnFrame = (request) => {
+        try {
+          return request.frame() === page.mainFrame()
+        } catch {
+          return false
+        }
+      }
+      page.on('request', (request) => {
+        if (request.isNavigationRequest() && isOwnFrame(request)) resources.reset()
+      })
+      page.on('requestfailed', (request) => {
+        if (isOwnFrame(request)) resources.fail({ url: request.url(), type: request.resourceType(), reason: request.failure()?.errorText ?? '실패' })
+      })
+      page.on('response', (response) => {
+        const request = response.request()
+        if (!isOwnFrame(request)) return
+        if (response.status() >= 400) resources.fail({ url: response.url(), type: request.resourceType(), reason: String(response.status()) })
+        else resources.succeed({ url: response.url() })
+      })
       try {
         await page.goto(targetUrl, { waitUntil: 'load', timeout: 30000 })
         if (waitMs > 0) await page.waitForTimeout(waitMs)
         if (clickSelector) {
           const locator = page.locator(clickSelector).first()
           const count = await locator.count().catch(() => 0)
-          if (count > 0) {
-            await locator.click({ timeout: 3000 }).catch(() => {})
-            if (waitMs > 0) await page.waitForTimeout(waitMs)
-          }
+          const clicked = count > 0 && (await locator.click({ timeout: 3000 }).then(() => true, () => false))
+          if (clicked && waitMs > 0) await page.waitForTimeout(waitMs)
+          if (!clicked) missed.push(width)
         }
-        const probe = await page.evaluate(collectViewportProbe, { width, height })
-        probes.push(probe)
+        const probe = await measureAgainIfReloaded({
+          measure: () => page.evaluate(collectViewportProbe, { width, height }),
+          settle: async () => {
+            await page.waitForLoadState('load')
+            await page.waitForTimeout(waitMs)
+          },
+        })
+        probes.push({ ...probe, failedResources: resources.list({ pageUrl: page.url() }) })
       } finally {
         await page.close()
       }
@@ -628,7 +711,7 @@ const runWithPlaywright = async ({ pw, executablePath, targetUrl, widths, locale
 }
 
 /** Playwright 패키지 없이도 로컬 Chrome/Chromium을 Node 22 내장 WebSocket(CDP)으로 직접 제어한다 */
-const runWithCdp = async ({ executablePath, targetUrl, widths, locale, waitMs, clickSelector }) => {
+const runWithCdp = async ({ executablePath, targetUrl, widths, locale, waitMs, clickSelector, missed }) => {
   const profileDir = mkdtempSync(join(tmpdir(), 'suta-render-'))
   const chrome = spawn(
     executablePath,
@@ -640,6 +723,7 @@ const runWithCdp = async ({ executablePath, targetUrl, widths, locale, waitMs, c
       '--disable-extensions',
       '--no-first-run',
       '--no-default-browser-check',
+      ...browserArgsFor(targetUrl),
       '--remote-debugging-port=0',
       `--lang=${locale}`,
       `--user-data-dir=${profileDir}`,
@@ -737,7 +821,8 @@ const runWithCdp = async ({ executablePath, targetUrl, widths, locale, waitMs, c
         /* 이미 닫힘 */
       }
     }
-    return { send, onceEvent, close }
+    const on = ({ method, handler }) => listeners.set(method, (listeners.get(method) ?? new Set()).add(handler))
+    return { send, on, onceEvent, close }
   }
 
   try {
@@ -750,6 +835,35 @@ const runWithCdp = async ({ executablePath, targetUrl, widths, locale, waitMs, c
       try {
         await cdp.send({ method: 'Page.enable' })
         await cdp.send({ method: 'Runtime.enable' })
+        const resources = createResourceLog()
+        // 재는 것은 이 화면(frameId가 탭의 id)뿐이라 iframe 안의 실패는 보지 않는다
+        const urls = new Map()
+        let pageUrl = targetUrl
+        cdp.on({
+          method: 'Network.requestWillBeSent',
+          handler: ({ requestId, request, type, frameId }) => {
+            if (frameId !== pageTarget.id) return
+            urls.set(requestId, request.url)
+            if (type !== 'Document') return
+            resources.reset()
+            pageUrl = request.url
+          },
+        })
+        cdp.on({
+          method: 'Network.loadingFailed',
+          handler: ({ requestId, type, errorText }) => {
+            if (urls.has(requestId)) resources.fail({ url: urls.get(requestId), type: type ?? '', reason: errorText || '실패' })
+          },
+        })
+        cdp.on({
+          method: 'Network.responseReceived',
+          handler: ({ requestId, type, response }) => {
+            if (!urls.has(requestId)) return
+            if (response.status >= 400) resources.fail({ url: response.url, type: type ?? '', reason: String(response.status) })
+            else resources.succeed({ url: response.url })
+          },
+        })
+        await cdp.send({ method: 'Network.enable' })
         await cdp.send({
           method: 'Emulation.setDeviceMetricsOverride',
           params: { width, height, deviceScaleFactor: 1, mobile: width < 768 },
@@ -757,14 +871,16 @@ const runWithCdp = async ({ executablePath, targetUrl, widths, locale, waitMs, c
         await cdp.send({ method: 'Emulation.setLocaleOverride', params: { locale } }).catch(() => {})
 
         const loaded = cdp.onceEvent({ method: 'Page.loadEventFired', timeoutMs: 25000 })
-        await cdp.send({ method: 'Page.navigate', params: { url: targetUrl } })
+        const opened = await cdp.send({ method: 'Page.navigate', params: { url: targetUrl } })
+        if (opened?.errorText) throw new Error(`페이지를 열지 못했다: ${opened.errorText}`)
         await loaded
         if (waitMs > 0) await sleep(waitMs)
 
         if (clickSelector) {
           const clickExpr = `(() => {
             const el = document.querySelector(${JSON.stringify(clickSelector)});
-            if (!el) return false;
+            const box = el?.getBoundingClientRect();
+            if (!el || !box.width || !box.height || !el.checkVisibility({ checkVisibilityCSS: true })) return false;
             el.click();
             return true;
           })()`
@@ -773,20 +889,25 @@ const runWithCdp = async ({ executablePath, targetUrl, widths, locale, waitMs, c
             params: { expression: clickExpr, returnByValue: true },
           })
           if (clickRes?.result?.value && waitMs > 0) await sleep(waitMs)
+          if (!clickRes?.result?.value) missed.push(width)
         }
 
-        const evalRes = await cdp.send({
-          method: 'Runtime.evaluate',
-          params: {
-            expression: `(${collectViewportProbe.toString()})(${JSON.stringify({ width, height })})`,
-            returnByValue: true,
-            awaitPromise: true,
-          },
+        const evalRes = await measureAgainIfReloaded({
+          measure: () =>
+            cdp.send({
+              method: 'Runtime.evaluate',
+              params: {
+                expression: `(${collectViewportProbe.toString()})(${JSON.stringify({ width, height })})`,
+                returnByValue: true,
+                awaitPromise: true,
+              },
+            }),
+          settle: () => sleep(waitMs + 1000),
         })
         if (evalRes?.exceptionDetails) {
           throw new Error(evalRes.exceptionDetails.text || '브라우저 탐침 실행 오류')
         }
-        probes.push(evalRes.result.value)
+        probes.push({ ...evalRes.result.value, failedResources: resources.list({ pageUrl }) })
       } finally {
         cdp.close()
         if (pageTarget.id) {
@@ -827,6 +948,8 @@ const main = async () => {
     failNoBrowser('playwright-core를 찾았지만 실행할 Chrome/Chromium 경로가 없다.')
   }
 
+  // --click 대상을 누르지 못한 폭 — 모르고 지나가면 메뉴를 열지 않은 화면을 열었다고 읽는다
+  const missed = []
   let probes
   try {
     if (pw) {
@@ -838,6 +961,7 @@ const main = async () => {
         locale: options.locale,
         waitMs: options.waitMs,
         clickSelector: options.clickSelector,
+        missed,
       })
     } else {
       probes = await runWithCdp({
@@ -847,6 +971,7 @@ const main = async () => {
         locale: options.locale,
         waitMs: options.waitMs,
         clickSelector: options.clickSelector,
+        missed,
       })
     }
   } catch (error) {
@@ -858,13 +983,14 @@ const main = async () => {
     process.exit(2)
   }
 
-  const report = evaluateRenderReport({ target: targetUrl, probes })
-  if (options.json) {
-    console.log(JSON.stringify(report, null, 2))
-  } else {
-    console.log(formatRenderReport(report))
+  if (missed.length > 0) {
+    console.error(`--click 대상(${options.clickSelector})을 ${missed.map((width) => `${width}px`).join('·')}에서 누르지 못했다 — 누르기 전 화면을 쟀다.`)
+    if (missed.length === options.widths.length) process.exit(2)
   }
-  process.exit(report.ok ? 0 : 1)
+
+  const report = evaluateRenderReport({ target: targetUrl, probes, clickMissed: missed })
+  // 다 쓴 뒤에 끝낸다 — 파이프로 받는 쪽이 느리면 바로 끝낸 프로세스의 긴 JSON이 잘린다
+  process.stdout.write(`${options.json ? JSON.stringify(report, null, 2) : formatRenderReport(report)}\n`, () => process.exit(report.ok ? 0 : 1))
 }
 
 await main()
