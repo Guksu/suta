@@ -572,7 +572,7 @@ describe('screen-kit — 부품을 한 파일로 합쳐 옮겨도 같은 모양�
     expect(kitFiles).toEqual(expect.arrayContaining(['screen-kit-desk.css', 'screen-kit-cart.css', 'screen-kit-booking.css', 'screen-kit-ledger.css']))
     const findings = auditAll([{ file: 'merged.css', text: merged }])
     expect(findings.map((finding) => `${finding.severity} ${finding.rule}`)).toEqual([])
-    // 기다림 없이 계산만 1초 넘게 한다 — 기본 제한 5초는 바쁜 기계에서 결과가 맞아도 넘긴다
+    // 기다림 없이 계산만 1초 가까이 한다 — 기본 제한 5초는 바쁜 기계에서 결과가 맞아도 넘긴다
   }, 60_000)
 
   it('전역 box-sizing 리셋이 없는 페이지에서도 같은 크기 — 화면 틀 안의 상자 크기를 명시도 0으로 스스로 정한다', () => {

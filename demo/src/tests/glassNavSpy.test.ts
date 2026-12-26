@@ -207,8 +207,11 @@ describe('createGlassNav spy — 링크 클릭 → 섹션 스크롤, 스크롤 �
     const { container, nav, links } = build()
     const ctl = createGlassNav({ container, nav, mode: 'hide', spy: { lockMs: 40 } })
     links[2].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
-    // 부드러운 스크롤이 진행되는 중간 위치 — 아래 방향 큰 이동이지만 잠금이라 숨기지 않는다
+    // 부드러운 스크롤이 진행되는 중간 위치 둘 — 둘째는 아래 방향 큰 이동이지만 잠금이라 숨기지 않는다
     container.scrollTop = 700
+    container.dispatchEvent(new Event('scroll'))
+    vi.advanceTimersByTime(16)
+    container.scrollTop = 1100
     container.dispatchEvent(new Event('scroll'))
     vi.advanceTimersByTime(16)
     expect(nav.dataset.hidden).toBe('false')

@@ -54,9 +54,9 @@ export const STRINGS = {
     homeIntro: (count: number) =>
       `suta는 Claude Code와 Codex가 React 화면을 만들거나 고칠 때 읽는 스킬입니다. 쓰기 불편한 곳을 먼저 막고, 디자인 기준이 없는 새 화면은 톤 프리셋 3종 중 하나로 시작합니다. 여기서 패턴 ${count}종을 직접 눌러 볼 수 있습니다.`,
     values: [
-      { title: '쓰는 데 문제가 없는 것이 먼저', body: '키보드 조작, 포커스 복귀, 320px 폭에서의 넘침, 동작 줄이기를 먼저 지킵니다. 쓰던 디자인이 있으면 그대로 따릅니다.' },
-      { title: '핵심 24종 · 특수 34종 패턴', body: '모달·바텀시트·토스트·폼처럼 자주 쓰는 것이 핵심, 제스처와 연출처럼 필요할 때만 쓰는 것이 특수입니다. 의존성이 없는 코드라 복사해서 고쳐 씁니다.' },
-      { title: '고칠 때마다 검사', body: '플러그인으로 설치하면 파일을 고칠 때마다 오류와 사용 문제를 파일 이름과 줄 번호로 알려 줍니다.' },
+      { title: '쓰는 데 문제가 없는 것이 먼저', body: '키보드 조작, 포커스 복귀, 320px 폭에서 넘치지 않기, 동작 줄이기를 먼저 지킵니다. 쓰던 디자인이 있으면 따르고, 쓰기 불편한 값만 고칩니다.' },
+      { title: '핵심 24종 · 특수 34종 패턴', body: '모달·바텀시트·토스트·폼처럼 자주 쓰는 것이 핵심, 제스처와 연출처럼 요청할 때만 쓰는 것이 특수입니다. React 말고는 의존성이 없어서 복사해 고쳐 씁니다.' },
+      { title: '고칠 때마다 검사', body: '플러그인으로 설치하면 에이전트가 화면 코드를 고칠 때마다 오류와 사용 문제를 파일 이름과 줄 번호로 에이전트에게 돌려보냅니다.' },
     ],
     installTitle: '설치하고 첫 요청 보내기',
     installStep: 'Claude Code 대화창에서 실행합니다.',
@@ -99,9 +99,9 @@ export const STRINGS = {
     homeIntro: (count: number) =>
       `suta is a skill that Claude Code and Codex read when they build or fix React screens. Usability problems come first. A new screen with no design standard starts from one of 3 tone presets. You can try all ${count} patterns here.`,
     values: [
-      { title: 'Usability comes first', body: 'Keyboard access, focus return, no sideways scroll at 320px and reduced motion come before looks. If the project already has a design, suta follows it.' },
-      { title: '24 core · 34 specialty patterns', body: 'Core is what most screens need: modals, sheets, toasts, forms. Specialty is for when you ask: gestures and expressive motion. The code has no dependencies, so you copy it and change it.' },
-      { title: 'A check after every edit', body: 'Installed as a plugin, suta reports errors and usability problems with the file and line each time a file changes.' },
+      { title: 'Usability comes first', body: 'Keyboard access, focus return, no sideways scroll at 320px and reduced motion come before looks. If the project already has a design, suta follows it and changes only the values that make it hard to use.' },
+      { title: '24 core · 34 specialty patterns', body: 'Core is what most screens need: modals, sheets, toasts, forms. Specialty is for when you ask: gestures and expressive motion. The code needs nothing beyond React, so you copy it and change it.' },
+      { title: 'A check after every edit', body: 'Installed as a plugin, suta checks each UI file the agent edits and sends errors and usability problems back to it with the file and line.' },
     ],
     installTitle: 'Install and send a first request',
     installStep: 'Run these in the Claude Code chat.',

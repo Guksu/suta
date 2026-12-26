@@ -10,6 +10,10 @@ const settle = async () => {
 }
 
 describe('createBackDismiss — 뒤로 가기로 오버레이 닫기', () => {
+  // 앞 테스트가 뒤로 가면 앞쪽 항목이 남고, 다음 pushState가 그것을 지워 길이가 늘지 않는다 — 늘 맨 끝에서 시작한다
+  beforeEach(() => {
+    history.pushState(null, '')
+  })
   afterEach(async () => {
     await settle()
   })
