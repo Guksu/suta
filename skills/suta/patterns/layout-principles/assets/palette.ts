@@ -225,7 +225,7 @@ const fmt = (o: Oklch) => `밝기 ${o.l.toFixed(2)} · 채도 ${o.c.toFixed(2)}`
 /**
  * 강조색 하나 → 라이트 + 다크 양방향 팔레트 한 벌(v0.32.0).
  * - 라이트 on-accent: 흰 글자가 모자라도 어두운 잉크 대비가 5.2 이상이면 원본 브랜드색을 깎지 않는다(#03c75a·#ff6f0f 등).
- * - hover/active: 글자색 반대 방향으로 밝기를 움직여 눌림·호버에서 대비가 무너지지 않게 한다.
+ * - 라이트 hover/active: 같은 색상각·채도로 짙어지게 하되 위 글자 대비가 기준 아래로 내려가면 거기서 멈춘다.
  * - 다크 강조색: 동일 색상각(ΔH ≤ 0.3°)을 유지한 채 밝기 0.71~0.76으로 올리고 채도를 살짝 눌러 번짐을 막는다.
  */
 export const buildPaletteTheme = ({ accent, tint = 'pure' }: { accent: string; tint?: Tint }) => {
@@ -252,26 +252,31 @@ export const buildPaletteTheme = ({ accent, tint = 'pure' }: { accent: string; t
     }
   }
   const lFillO = oklchOf(lFill)
+  // 노랑·연두는 채도가 낮으면 회색 섞인 베이지(#f6eddb)로 읽힌다 — 그 색상각에서만 더 밝고 맑게 한다
+  const isYellowish = lFillO.h >= 70 && lFillO.h <= 130
   const lSoft = isNeutral
     ? COLOR.accentSoft
-    : hexOfOklch({ l: 0.948, c: Math.min(0.032, Math.max(0.018, lFillO.c * 0.16)), h: lFillO.h })
+    : isYellowish
+      ? hexOfOklch({ l: 0.965, c: Math.min(0.06, lFillO.c * 0.42), h: lFillO.h })
+      : hexOfOklch({ l: 0.948, c: Math.min(0.032, Math.max(0.018, lFillO.c * 0.16)), h: lFillO.h })
   const lAccentText = [lightN.surface, lightN.canvas, lightN.surfaceSubtle, lSoft].reduce(
     (hex, ground) => darkenUntil({ hex, ground, target: TARGET }),
     lFill,
   )
   if (lAccentText !== lFill) notes.push(`링크·선택 글자는 모든 밝은 면·선택 바탕에서 4.5:1이 되게 ${lAccentText}로 둔다.`)
 
-  // hover/active는 글자색과 반대 방향으로 이동 — 어두운 잉크 위에서 주황색이 탁한 갈색(#d45900)으로 떨어지는 문제를 막는다
+  // hover/active는 늘 짙어지는 쪽으로 — 밝히면 노랑이 크림색(#ffe3af)이 되어 누른 버튼이 잠긴 것처럼 보인다.
+  // 짙은 글자를 얹는 밝은 강조색은 조금씩만 내리고 글자 대비에서 멈춘다. 많이 내리면 주황이 탁한 갈색(#d45900)이 된다
   const usesDarkInkLight = lOnAccent !== COLOR.surface
   const lHover = isNeutral && lFillO.l < 0.35
     ? COLOR.accentHover
     : usesDarkInkLight
-      ? lightenUntil({ hex: hexOfOklch({ l: Math.min(0.96, lFillO.l + 0.045), c: lFillO.c, h: lFillO.h }), ground: lOnAccent, target: TARGET })
+      ? lightenUntil({ hex: hexOfOklch({ l: lFillO.l - 0.035, c: lFillO.c, h: lFillO.h }), ground: lOnAccent, target: TARGET })
       : darkenUntil({ hex: hexOfOklch({ l: Math.max(0, lFillO.l - 0.055), c: lFillO.c, h: lFillO.h }), ground: lOnAccent, target: TARGET })
   const lActive = isNeutral && lFillO.l < 0.35
     ? COLOR.accentActive
     : usesDarkInkLight
-      ? lightenUntil({ hex: hexOfOklch({ l: Math.min(0.98, lFillO.l + 0.08), c: lFillO.c, h: lFillO.h }), ground: lOnAccent, target: TARGET })
+      ? lightenUntil({ hex: hexOfOklch({ l: lFillO.l - 0.07, c: lFillO.c, h: lFillO.h }), ground: lOnAccent, target: TARGET })
       : darkenUntil({ hex: hexOfOklch({ l: Math.max(0, lFillO.l - 0.095), c: lFillO.c, h: lFillO.h }), ground: lOnAccent, target: TARGET })
 
   // --- 다크 강조색 파생 ---

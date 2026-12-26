@@ -175,6 +175,32 @@ describe('palette — v0.32.0 OKLCH 양방향(라이트+다크) 자동 파생', 
     }
   })
 
+  it('밝은 강조색도 호버·누름으로 갈수록 짙어진다 — 옅어지면 누른 버튼이 잠긴 버튼처럼 보인다', () => {
+    for (const accent of ['#ffc233', '#ffe300', '#7bd389', '#03c75a', '#ff6a3d', '#ff6f0f', '#ff8fb1', '#5ec8f2', '#bfef45']) {
+      const { tokens } = buildPalette({ accent })
+      const [base, hover, active] = ['--color-accent', '--color-accent-hover', '--color-accent-active'].map((name) => oklchOf(tokens[name]))
+      expect(base.l - hover.l, `${accent} 호버`).toBeGreaterThan(0.02)
+      expect(hover.l - active.l, `${accent} 누름`).toBeGreaterThan(0.02)
+      // 색이 빠지지 않는다 — 색상각과 채도를 지킨다(짙은 쪽에서 낼 수 있는 채도까지만)
+      expect(Math.abs(active.h - base.h), `${accent} 색상각`).toBeLessThan(2)
+      expect(active.c, `${accent} 채도`).toBeGreaterThan(base.c * 0.85)
+      expect(contrastExact(tokens['--color-accent-active'], tokens['--color-on-accent']), `${accent} 글자`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('노랑·연두 강조색의 옅은 선택 바탕은 베이지가 아니라 맑은 노랑·연두다', () => {
+    for (const accent of ['#ffc233', '#ffe300', '#bfef45']) {
+      const { tokens } = buildPalette({ accent })
+      const soft = oklchOf(tokens['--color-accent-soft'])
+      // 채도 0.03 아래의 노랑은 회색 섞인 베이지로 읽힌다
+      expect(soft.c, `${accent} 채도`).toBeGreaterThan(0.03)
+      expect(soft.l, `${accent} 밝기`).toBeGreaterThan(0.955)
+      expect(contrastExact(tokens['--color-accent-text'], tokens['--color-accent-soft']), accent).toBeGreaterThanOrEqual(4.5)
+    }
+    // 다른 색은 그대로다
+    expect(buildPalette({ accent: '#0270ef' }).tokens['--color-accent-soft']).toBe('#e4efff')
+  })
+
   it('대표 브랜드색 5종의 라이트·다크 파생 결과가 4단 표면 계층·색상각 보존·AA 대비를 모두 만족한다', () => {
     const brands = ['#3182f6', '#007aff', '#03c75a', '#5b5bd6', '#ff6f0f']
     for (const accent of brands) {
