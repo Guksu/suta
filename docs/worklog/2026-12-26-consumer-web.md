@@ -51,10 +51,29 @@
 - 담은 뒤·신청한 뒤·취소한 뒤 화면이 앞과 거의 같던 것. 담은 결과를 장바구니 아래에 보이고, 취소하면 큰 글자를 바꾼다.
 - 영어 첫 화면의 글자가 흰 면발 위에 얹히던 것.
 
+### 시험 — 새 판이 정말 더 나은 화면을 만드는가
+
+![AS-IS는 suta 0.37.0(main), TO-BE는 이 작업의 suta. 위에서부터 빵집 홈페이지, 숙소 예약, 원두 정기배송 소개](assets/2026-12-26-consumer-web-trial.jpg)
+
+같은 요청 셋을 두 판의 suta로 한 번씩 만들었다(6번, 각 조건의 첫 실행). 세션 안의 하위 에이전트로 만들었고 벤치마크 도구(`run.mjs`)는 쓰지 않았다. 비교는 어느 판인지 모르는 하위 에이전트 한 명이 캡처만 보고 했다.
+
+| 요청 | 고른 쪽 | 차이 | 까닭 |
+|---|---|---|---|
+| 빵집 홈페이지 | 새 판 | 조금 | 첫 화면의 색 면과 사진이 한 장면으로 붙고, 큰 칸이 섞인 메뉴에 볼 곳이 있다 |
+| 숙소 객실 예약 | 새 판 | 조금 | 방 고르기부터 확인 창까지 실제 예약 페이지의 꼴이 유지된다. 첫 화면만 보면 옛 판이 낫다 |
+| 원두 정기배송 소개 | 새 판 | 조금 | 사진의 크기 대비와 어두운 띠가 브랜드 사이트 수준이다 |
+
+- 새 판의 세 실행은 모두 `conventions-site.md`·`eye-pass.md`와 새 부품 CSS를 읽고 옮겼다. 진입 문서의 안내가 통했다.
+- **새 약점이 드러났다. 빵집과 원두의 첫 화면이 같은 틀이다.** 색 면의 비율, 글자 자리, 버튼 옆 두 줄 정보까지 같다. 첫 화면 꼴을 둘만 준 탓이다. 다음 작업에서 꼴을 늘린다.
+- 두 판 모두 아래로 갈수록 힘이 빠진다. 안내 구역은 작은 글자 목록만 남고, 닫는 장면이 없다.
+- 조건마다 한 번, 판정도 한 명이라 우연일 수 있다. 만든 모델과 판정한 모델이 같다.
+
+그림 속 사진의 출처: 새 판 빵집 첫 화면 Kate Remmer(CC0), 옛 판 빵집 첫 화면 [Do An Ngon Qua](https://commons.wikimedia.org/wiki/File:Compleat_Wheat_Sourdough_B%C3%A2tard.jpg)(CC BY-SA 4.0), 숙소 사진은 StockSnap의 Travel Adventures·World Travel Adventures·Jay Mantri·Burst·Jazmin Quaynor(CC0), 새 판 원두 첫 화면 Nathan Dumlao(CC0), 옛 판 원두 첫 화면 [Niels Van Iperen](https://commons.wikimedia.org/wiki/File:Ethiopia-47.jpg)(CC BY-SA 4.0)·[Neil Palmer, CIAT](https://commons.wikimedia.org/wiki/File:NP_2DU_colombia_22_lo_%285244856244%29.jpg)(CC BY-SA 2.0). CC BY-SA 사진이 섞여 있어 이 비교 그림은 CC BY-SA 4.0을 따른다.
+
 ## 3. 주의사항
 
-- **모델 실행으로 재지 않았다.** 새 부품과 문서가 모델이 만드는 화면을 바꾸는지는 아직 모른다.
-- 새 동작은 Chromium에서만 눌러 봤다. Safari·Firefox와 폰 구성은 풀 리퀘스트의 `Check` 워크플로가 본다.
+- **벤치마크로 재지 않았다.** 위 시험은 요청마다 한 번이고 차이도 "조금"이다. 수치로 말할 근거는 아니다.
+- 새 동작은 Chromium에서 눌러 봤다. Safari·Firefox·폰 구성은 `Check` 워크플로의 e2e가 통과했다(작업 브랜치에서 실행).
 - 방 그림은 실제 가게보다 깨끗하고 비어 보인다. 지도와 "8분"은 견본이다. 칼국수는 화면마다 그릇이 다르다.
 - `demo/public/fonts/site-mark.woff2`는 가게 이름 글자만 담은 글꼴이다. 이름을 바꾸면 다시 만들어야 한다. 라이선스는 `demo/public/licenses/fonts-OFL.txt`에 있다.
 - 부품을 복사해 간 프로젝트에서 바깥 요소의 가로 넘침을 `overflow-x: hidden`으로 막으면 머리와 하단 바가 붙지 않는다. `clip`을 쓴다. `PATTERN.md`에 적었다.
