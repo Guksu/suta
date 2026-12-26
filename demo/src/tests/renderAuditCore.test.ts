@@ -4,6 +4,7 @@ import {
   createResourceLog,
   evaluateRenderReport,
   evaluateViewport,
+  findTextOverlaps,
   formatRenderReport,
   normalizeTargetUrl,
   parseRgba,
@@ -180,6 +181,52 @@ describe('evaluateViewport — 6가지 렌더 검사 규칙', () => {
       ],
     })
     expect(result.findings.map((f) => f.selector)).toEqual(['button.thin'])
+  })
+
+  describe('findTextOverlaps — 좌표가 겹친 글자 짝', () => {
+    const line = (id: number, left: number, top: number, width: number, height = 10) => ({ id, box: box({ left, top, width, height }) })
+    const [name, price] = [makeText({ text: '들깨칼국수' }), makeText({ text: '10,000원' })]
+
+    it('서로 다른 글자가 가로로도 세로로도 3px 이상 겹치면 짝을 한 번만 낸다', () => {
+      // 이름(0)과 가격(1)이 같은 줄에서 14px 겹쳤다. 두 줄씩 겹쳐도 짝은 하나다
+      expect(findTextOverlaps({ texts: [name, price], lines: [line(0, 0, 0, 80), line(0, 0, 24, 80), line(1, 66, 0, 64), line(1, 66, 24, 64)] })).toEqual([{ a: 0, b: 1 }])
+      expect(findTextOverlaps({ texts: [name, price], lines: [line(0, 0, 0, 80), line(1, 79, 0, 64)] })).toEqual([])
+      expect(findTextOverlaps({ texts: [name, price], lines: [line(0, 0, 0, 80), line(1, 0, 8, 64)] })).toEqual([])
+      expect(findTextOverlaps({ texts: [name], lines: [line(0, 0, 0, 80), line(0, 0, 4, 80)] })).toEqual([])
+    })
+
+    it('읽으라고 둔 글자가 아니면 뺀다 — 기호뿐인 글자, 바탕에 묻히는 장식, 겹쳐 그린 같은 글자', () => {
+      const pair = (first: Partial<TextProbe>, second: Partial<TextProbe> = {}, shift = 20) =>
+        findTextOverlaps({ texts: [makeText({ text: '들깨칼국수', ...first }), makeText({ text: '10,000원', ...second })], lines: [line(0, 0, 0, 80), line(1, shift, 0, 80)] }).length
+      expect(pair({})).toBe(1)
+      expect(pair({ text: '“' })).toBe(0)
+      expect(pair({ text: '★★★★★' }, { text: '★★★★★' }, 0)).toBe(0)
+      expect(pair({ text: '01', color: '#f2f2f2' })).toBe(0)
+      expect(pair({ text: '01', color: 'rgba(0, 0, 0, 0.05)' })).toBe(0)
+      expect(pair({ text: '01', parentOpacity: 0.05 })).toBe(0)
+      // 사진 위 글자는 바탕을 몰라도 겹침을 본다. 거의 투명하면 뺀다
+      expect(pair({ background: '' })).toBe(1)
+      expect(pair({ background: '', color: 'rgba(0, 0, 0, 0.05)' })).toBe(0)
+      expect(pair({ text: '국수집' }, { text: '국수집' }, 2)).toBe(0)
+      expect(pair({ text: '국수집' }, { text: '국수집' }, 20)).toBe(1)
+    })
+
+    it('한쪽만 고정된 짝은 빼고, 둘 다 고정된 짝은 본다', () => {
+      const lines = [line(0, 0, 0, 80), line(1, 20, 0, 80)]
+      expect(findTextOverlaps({ texts: [name, { ...price, pinned: true }], lines })).toEqual([])
+      expect(findTextOverlaps({ texts: [{ ...name, pinned: true }, { ...price, pinned: true }], lines })).toHaveLength(1)
+    })
+  })
+
+  it('text-overlap: 브라우저에서 둘 다 보인다고 확인한 겹침을 error로 알린다', () => {
+    const result = evaluateViewport({
+      viewport: { width: 320, height: 844 },
+      scrollWidth: 320,
+      texts: [makeText()],
+      overlaps: [{ selector: 'span.price', text: '10,000원', otherSelector: 'span.name', otherText: '들깨칼국수', width: 14, height: 10 }],
+    })
+    expect(result.findings.map((f) => [f.rule, f.severity, f.selector])).toEqual([['text-overlap', 'error', 'span.price']])
+    expect(result.findings[0].message).toContain('들깨칼국수')
   })
 
   it('empty-page: 아무것도 없는 화면은 error, 그림·캔버스처럼 재지 못하는 것만 있으면 warn이다', () => {

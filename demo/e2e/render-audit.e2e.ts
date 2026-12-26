@@ -31,6 +31,9 @@ const html = (body: string) =>
 
 const BASE = '<style>body { margin: 0; font: 16px/1.4 sans-serif; color: #111; background: #fff } a, button { color: #111; font-size: 14px } button { background: #eee; border: 0 }</style>'
 
+// 이름 칸이 줄지 않고 가격 밑으로 뻗어 나가는 줄
+const ROW = '<style>.row { display: flex; width: 120px; margin: 16px } .row span { flex: 1 1 0; min-width: 0; white-space: nowrap }</style>'
+
 const PAGES: Record<string, string> = {
   // 상자는 작아도 누르는 자리가 넓은 것(cell·row·exact)과 실제로 작은 것(tiny·covered·range)
   '/targets': `${BASE}<style>
@@ -59,6 +62,41 @@ const PAGES: Record<string, string> = {
     <aside style="position: absolute; top: 100px; right: 0; width: 250px; height: 260px; background: #eee">옆 패널</aside>
     <h2 style="position: absolute; top: 120px; left: 0; width: 800px; margin: 0">옆 패널에 가려지는 아주 긴 제목 ${'제목 '.repeat(20)}</h2></shop-page>
     <script>customElements.define('shop-page', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<div style="position: fixed; inset: 0; overflow: auto"><div style="position: relative"><slot></slot></div></div>' } })</script>`,
+  // 이름이 가격 밑으로 뻗어 겹친 줄. 닫아 둔 투명한 창과 전체 화면 캔버스가 위에 깔려 있어도 잡아야 한다
+  '/overlap': `${BASE}${ROW}
+    <div class="row"><span>들깨칼국수 곱빼기</span><span class="price">10,000원</span></div>
+    <div class="row" style="pointer-events: none"><span>들깨칼국수 곱빼기</span><span class="through-price">10,000원</span></div>
+    <div class="row"><span>들깨칼국수 곱빼기</span><span class="tinted-price" style="background: color-mix(in oklab, #0270ef 8%, transparent)">10,000원</span></div>
+    <div class="row" style="margin-top: 1400px"><span>비빔국수 곱빼기 하나</span><span class="far-price">9,000원</span></div>
+    <div style="height: 200px"></div>
+    <div style="position: fixed; inset: 0; opacity: 0; pointer-events: none"><div style="position: absolute; inset: 0; background: #fff">닫힌 창의 안내 글</div></div>
+    <canvas style="position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
+    <div style="position: fixed; left: 0; right: 0; bottom: 0; background: #fff">주문하기 14,500원</div>`,
+  // 좌표는 겹치지만 겹쳐 보이지 않는 것
+  '/not-overlap': `${BASE}<style>
+      .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+      .stage { position: relative; height: 60px; margin: 16px }
+      .stage > * { position: absolute; inset: 0; margin: 0 }
+      .cut { display: flex; width: 200px; margin: 16px }
+      .cut b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+      .bubble::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #eee }
+    </style>
+    <p>장바구니<span class="sr">에 담긴 상품 세 개</span> 비우기</p>
+    <div class="cut"><b>아주 긴 이름의 들깨칼국수 곱빼기</b><span>10,000원</span></div>
+    <h1 style="font-size: 40px; line-height: 1; margin: 16px">성수동 국수집에서<br>먹는 잔치국수</h1>
+    <div class="stage"><p>뒤에 깔린 카드 글자</p><p style="background: #eee">앞에 놓인 카드 글자</p></div>
+    <div class="stage"><p>뒤에 깔린 본문 글자</p><p class="bubble" style="z-index: 0">앞에 놓인 말풍선 글자</p></div>
+    <div class="stage" style="overflow: hidden"><p>칼국수</p><p style="transform: translateX(100%)">손만두 여섯 개</p><p style="transform: translateX(100%)">비빔국수 한 그릇</p></div>
+    <div class="stage"><div>★★★★★</div><div style="width: 40px; overflow: hidden">★★★★★</div></div>
+    <div class="stage"><p>성수 국수집</p><p aria-hidden="true" style="left: 2px; top: 2px">성수 국수집</p></div>
+    <div class="stage"><p style="font-size: 48px; line-height: 1; opacity: 0.04" aria-hidden="true">NOODLE</p><p>오늘의 국수</p></div>
+    <div class="stage" style="height: 120px"><p style="transform: rotate(-30deg); inset: 40px auto auto 0">12월 첫 주</p><p style="transform: rotate(-30deg); inset: 40px auto auto 24px">12월 둘째 주</p></div>`,
+  // 글자 노드를 쉬지 않고 새로 그리는 화면(시계·숫자 세기)
+  '/ticking': `${BASE}${ROW}<div class="row"><span id="left">들깨칼국수 0</span><span>10,000원</span></div>
+    <script>let n = 0; (function tick() { document.getElementById('left').textContent = '들깨칼국수 ' + (n += 1); requestAnimationFrame(tick) })()</script>`,
+  // 계산된 색이 rgb()로 바뀌지 않는 화면(Tailwind 4의 기본 색)
+  '/oklch': `${BASE}<button style="background: oklch(0.546 0.245 262.881); color: #fff; padding: 14px 20px">주문하기</button>
+    <p class="pale" style="color: oklch(0.87 0 0)">읽기 어려운 옅은 글자</p>`,
   '/nothing': '<div id="root"></div>',
   '/canvas': '<canvas width="300" height="300"></canvas>',
   '/lost-style': `<link rel="stylesheet" href="/none.css">${BASE}<p>잔치국수</p>`,
@@ -124,6 +162,18 @@ for (const driver of ['Playwright', 'Chrome만']) {
     test('작은 링크를 재느라 움직인 스크롤을 shadow DOM 안의 칸까지 되돌린다', async () => {
       const { findings } = await audit({ path: '/shadow-scroll' })
       expect(findings.map(({ rule }) => rule)).toContain('occluded-content')
+    })
+
+    test('이름 위에 얹힌 가격을 잡고, 좌표만 겹친 글자는 두고, 글자가 계속 바뀌는 화면에서도 끝까지 잰다', async () => {
+      const [overlap, calm, ticking] = await Promise.all(['/overlap', '/not-overlap', '/ticking'].map((path) => audit({ path })))
+      expect(overlap.findings.filter(({ rule }) => rule === 'text-overlap').map(({ selector }) => selector).sort()).toEqual(['span.far-price', 'span.price', 'span.through-price', 'span.tinted-price'])
+      expect(calm.findings.filter(({ rule }) => rule === 'text-overlap')).toEqual([])
+      expect(ticking.code).toBeLessThan(2)
+    })
+
+    test('oklch()로 적은 바탕과 글자의 대비를 잰다', async () => {
+      const { findings } = await audit({ path: '/oklch' })
+      expect(findings.map(({ rule, selector }) => `${rule} ${selector}`)).toEqual(['low-contrast p.pale'])
     })
 
     test('빈 화면과 빠진 스타일은 실패로, 재지 못하는 화면과 빠진 스크립트는 알리고 통과한다', async () => {
