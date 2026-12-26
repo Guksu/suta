@@ -1,0 +1,305 @@
+/* 소비자용 웹 다섯 화면(siteShell.tsx)의 데모 전용 값 — 화면의 모양은 모두 screen-kit-site.css·screen-kit-room.css가 그린다.
+ * 여기에는 이 가게의 것(로고 글꼴·첫 화면의 색)과 데모 틀 때문에 필요한 것만 둔다. */
+
+/* 글자 로고 — 명조 한 벌에서 가게 이름의 글자만 남긴 파일이다(출처는 licenses/fonts-OFL.txt) */
+@font-face {
+  font-family: 'Site Mark';
+  src: url('/fonts/site-mark.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block; /* 짧은 로고가 다른 글꼴로 먼저 보였다가 바뀌면 머리 전체가 흔들린다 */
+}
+
+.skd-web {
+  --kit-site-brand-font: 'Site Mark', serif;
+
+  /* 정기배송 첫 화면의 색 면 — 밀가루와 김의 짙은 초록. 다섯 화면에서 이 면 하나에만 쓴다 */
+  --kit-site-panel: #263a2d;
+  --kit-site-on-panel: #fff;
+
+  outline: none; /* 화면을 옮길 때만 받는 초점(tabindex="-1") — 누를 수 있는 것이 아니다 */
+}
+
+/* 예약 두 화면의 본문은 20 안팎이라 바닥글의 전화번호가 그보다 커 보이지 않게 한다 */
+.skd-web[data-kind='booking'] {
+  --kit-site-tel-size: 20px;
+}
+
+.skd-web:lang(en) .kit-site-brand {
+  letter-spacing: -0.02em;
+  word-spacing: 0;
+}
+
+/* 영어 첫 제목은 한글보다 길어 끝이 흰 면발 위에 놓인다 — 사진이 넓어지는 1440부터 56이다 */
+.skd-web:lang(en) {
+  --kit-site-hero-size: clamp(50px, 3.9cqi, 56px);
+}
+
+/* 좁은 노트북 폭 — 영어 이름은 한글의 두 배 반 길이라 메뉴 줄과 오른쪽 끝을 밀어낸다 */
+@container kit (min-width: 901px) and (max-width: 1120px) {
+  .skd-web:lang(en) .kit-site-head .kit-site-brand {
+    font-size: 22px;
+  }
+
+  .skd-web:lang(en) .kit-site-nav {
+    margin-inline-start: var(--space-8);
+  }
+
+  .skd-web:lang(en) .kit-site-nav > ul {
+    gap: var(--space-6);
+  }
+
+  /* 첫 화면 색 면의 한 줄이 옆 사진에 물리지 않게 */
+  .skd-web:lang(en) .kit-site-hero {
+    --kit-site-panel-size: 48px;
+  }
+
+  /* 지도 칸이 반으로 줄어 넓은 그림의 글자가 10px 아래로 작아진다 — 폰용 그림은 이 폭에서 글자가 제 크기다 */
+  .skd-web .kit-room-map > [data-for='wide'] {
+    display: none;
+  }
+
+  .skd-web .kit-room-map > [data-for='phone'] {
+    display: block;
+  }
+}
+
+/* 휴대폰으로 데모를 열면 틀이 326~356px이다 — 이름이 길어 장바구니와 메뉴 단추가 다음 줄로 밀리지 않을 크기 */
+@container kit (max-width: 379.98px) {
+  .skd-web:lang(en) .kit-site-head .kit-site-brand {
+    font-size: clamp(15px, 5.2cqi, 19px);
+  }
+}
+
+/* 등록번호 — 한 줄에 들지 않는 폭에서는 통째로 다음 줄로 가고 가운뎃점은 지운다. 저절로 꺾이게 두면 점이 줄 끝이나 줄 머리에 매달린다 */
+.skd-web-reg {
+  white-space: nowrap;
+}
+
+@container kit (max-width: 339.98px) {
+  .skd-web-reg {
+    display: block;
+  }
+
+  .skd-web-reg > span,
+  .skd-web-reg + br {
+    display: none; /* 덩어리가 된 뒤의 줄바꿈은 빈 줄 하나로 남는다 */
+  }
+}
+
+@container kit (max-width: 900.98px) {
+  .skd-web:lang(en) .skd-web-reg {
+    display: block;
+  }
+
+  .skd-web:lang(en) .skd-web-reg > span,
+  .skd-web:lang(en) .skd-web-reg + br {
+    display: none;
+  }
+}
+
+/* 셸(styles.css)은 모든 button을 위쪽에 붙인다 — 머리의 픽업 칩이 줄 가운데에서 밀려 올라간다. 부품이 정한 자리를 덮지 않게 태그 둘의 우선순위로만 되돌린다 */
+div:where(.skd-web) button {
+  align-self: auto;
+}
+
+/* 셸의 button:hover는 부품의 클래스 하나보다 구체적이라 올릴 때마다 옅은 파랑 칸이 된다 — 부품이 올린 모양을 정하지 않은 버튼은 제 면을 지킨다 */
+.skd-web :is(.kit-site-pick, .kit-site-cat, .kit-site-more, .kit-site-tool):hover {
+  border-color: var(--color-line);
+  background: none;
+}
+
+.skd-web :is(.kit-room-quiet, .kit-room-day, .kit-room-step, .kit-room-round[aria-disabled]):hover {
+  background: none;
+}
+
+.skd-web .kit-room-step[aria-disabled]:hover {
+  border-color: var(--color-line);
+}
+
+.skd-web .kit-site-times-in > button:hover {
+  background: var(--color-surface);
+}
+
+.skd-web :is(.kit-room-slot, .kit-room-strip > button):not(:disabled, [aria-pressed='true'], .kit-room-strip-more):hover {
+  border-color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.skd-web .kit-room-strip-more:hover {
+  border-color: transparent;
+  background: none;
+}
+
+.skd-web .kit-site-add:hover {
+  background: #fff; /* 토큰 밖: 부품과 같은 값 — 사진 위의 흰 원이라 다크에서도 그대로다 */
+}
+
+@container kit (min-width: 901px) {
+  .skd-web .kit-site-pick:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+/* 데모 쪽의 묶음 제목 — 화면 안이 아니라 셸의 글자다 */
+.skd-group {
+  display: grid;
+  gap: var(--space-8);
+  min-inline-size: 0;
+}
+
+.skd-group-head {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-4);
+}
+
+.skd-group-head h2,
+.skd-group-head p {
+  margin: 0;
+}
+
+.skd-group-head h2 {
+  color: var(--text);
+  font-size: var(--text-heading);
+  font-weight: var(--weight-semibold);
+}
+
+.skd-group-head p {
+  max-inline-size: 72ch;
+  color: var(--text-dim);
+  font-size: var(--text-small);
+}
+
+/* 넓은 틀 — 폭 전체로 쓰는 사진이 실제 데스크톱 폭에서 보이게 1440까지 */
+.skd-frame[data-width='wide'][data-site] {
+  --skd-wide: min(1440px, calc(100vw - 256px - var(--space-8)));
+}
+
+/* 폰 틀은 틀이 스크롤 칸이다 — 부품이 html에 주는 여백을 틀에도 준다. 머리(57)만큼, 픽업 줄까지 붙는 화면은 101만큼 덜 가서 멈춘다 */
+.skd-frame[data-width='phone'][data-site] {
+  scroll-padding-block: 76px 96px;
+}
+
+.skd-frame[data-width='phone'][data-site]:has(.kit-site-head:not([data-back]) .kit-site-pick) {
+  scroll-padding-block-start: 120px;
+}
+
+/* 데모에서는 화면이 창 아래에서 올라온다 — 틀의 윗부분만 보이는 동안 붙어 있는 아래 바가 머리를 덮지 않게 머리를 한 층 위에 둔다. 실제 쪽에서는 머리가 맨 위라 겹칠 일이 없다 */
+.skd-frame[data-site] .kit-site-head {
+  z-index: calc(var(--z-sticky, 30) + 1);
+}
+
+/* 오시는 길 지도(SiteMap.tsx) — 길 하나만 짙고 나머지는 바탕보다 한두 단계 어두운 면이다. 글자 색에서 섞어 다크에서도 층이 남는다 */
+.skd-map text {
+  fill: var(--color-text-tertiary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.01em;
+}
+
+.skd-map-ground {
+  fill: color-mix(in srgb, var(--color-text) 7%, var(--color-surface));
+}
+
+.skd-map-block {
+  fill: color-mix(in srgb, var(--color-text) 12%, var(--color-surface));
+}
+
+.skd-map-edge {
+  stroke: color-mix(in srgb, var(--color-text) 7%, var(--color-surface));
+}
+
+.skd-map-road {
+  stroke: var(--color-surface);
+}
+
+.skd-map-rail {
+  stroke: color-mix(in srgb, var(--color-text) 22%, var(--color-surface));
+}
+
+.skd-map-route {
+  stroke: var(--color-text);
+}
+
+/* 길 이름과 가게 이름은 길 위에 놓인다 — 바탕색 테를 둘러 선과 붙어 보이지 않게 */
+.skd-map .skd-map-names text {
+  text-anchor: middle;
+}
+
+.skd-map .skd-map-names text,
+.skd-map .skd-map-shop text {
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.skd-map-station rect {
+  fill: var(--color-surface);
+  stroke: color-mix(in srgb, var(--color-text) 22%, var(--color-surface));
+}
+
+.skd-map .skd-map-station text {
+  fill: var(--color-text);
+  font-weight: var(--weight-semibold);
+  text-anchor: middle;
+}
+
+.skd-map-exit circle,
+.skd-map-shop :is(ellipse, path) {
+  fill: var(--color-text);
+}
+
+.skd-map .skd-map-exit text {
+  fill: var(--color-surface);
+  font-size: 12px;
+  font-weight: var(--weight-semibold);
+  text-anchor: middle;
+}
+
+.skd-map-shop circle {
+  fill: var(--color-surface);
+}
+
+.skd-map .skd-map-shop text {
+  fill: var(--color-text);
+  font-size: 15px;
+  font-weight: var(--weight-semibold);
+  stroke-width: 5px;
+}
+
+/* 예약 취소를 묻는 창 */
+.skd-ask {
+  --modal-width: min(400px, calc(100vw - 40px));
+  --modal-color: var(--color-text);
+}
+
+.skd-ask h2,
+.skd-ask p {
+  margin: 0;
+}
+
+.skd-ask h2 {
+  font-size: var(--text-heading);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+}
+
+.skd-ask p {
+  margin-block-start: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.skd-ask-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-block-start: var(--space-6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skd-frame[data-site] {
+    scroll-behavior: auto;
+  }
+}

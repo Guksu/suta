@@ -69,7 +69,7 @@
 
 | 패턴 | 무엇을 하나 |
 |---|---|
-| [`screen-kit`](../patterns/screen-kit/PATTERN.md) | 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한다. |
+| [`screen-kit`](../patterns/screen-kit/PATTERN.md) | 앱·웹 화면의 바탕 부품 한 벌을 구현한다. |
 
 ### 원칙과 검토
 

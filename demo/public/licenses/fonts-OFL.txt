@@ -1,5 +1,7 @@
-Fonts served by the suta demo site (screen-kit page, "Service shape").
-Each font is unmodified from its npm package and is licensed under the SIL Open Font License, Version 1.1, copied below.
+Fonts served by the suta demo site (screen-kit page).
+Each font is licensed under the SIL Open Font License, Version 1.1, copied below.
+
+"Service shape" fonts, unmodified from their npm packages:
 
 Pretendard          Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard), with Reserved Font Name Pretendard.
 SUIT                Copyright (c) 2022, SUNN (http://sun.fo/suit), with Reserved Font Name SUIT.
@@ -11,6 +13,11 @@ Source Sans 3       Copyright 2010-2020 Adobe (http://www.adobe.com/), with Rese
 Inter               Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
 Public Sans         Copyright 2015 The Public Sans Project Authors (https://github.com/uswds/public-sans)
 Figtree             Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+
+Shop name on the consumer website screens (fonts/site-mark.woff2), a modified version:
+Hahmlet             Copyright 2020 The Hahmlet Project Authors (https://github.com/hyper-type/hahmlet)
+                    Changes: Hahmlet Bold (npm package @fontsource/hahmlet 6.0.0) reduced to the letters of the shop name,
+                    with the Hangul and Latin files merged into one and hinting removed.
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

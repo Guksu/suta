@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { DemoLangContext } from './demoLang'
 import { CATEGORIES, demos, type DemoEntry } from './demos'
@@ -7,6 +7,7 @@ import { HomeCase } from './HomeCase'
 import { CATEGORY_LABEL, STRINGS, useLang, type Lang } from './i18n'
 import { DISHES, type DishId, dishName } from './shared/dishes'
 import { DishPhoto } from './shared/DishPhoto'
+import { SITE_CREDITS, SITE_PHOTOS, siteCreditPhotos, sitePhotoSrc, type SiteCreditId } from './shared/sitePhotos'
 
 const REPO_URL = 'https://github.com/Guksu/suta'
 const INSTALL_COMMANDS = '/plugin marketplace add Guksu/suta\n/plugin install suta@suta'
@@ -290,6 +291,56 @@ const Home = ({ lang }: { lang: Lang }) => {
 }
 
 /** 사진·아이콘 출처 — CC BY는 저작자·라이선스·원본·변경 사실을 사이트에서 보이게 적어야 한다 */
+/** 웹사이트 데모의 출처 한 줄 — 같은 원본에서 자른 사진들은 첫 사진 하나를 견본으로 보인다 */
+const SiteCreditRow = ({ id, lang }: { id: SiteCreditId; lang: Lang }) => {
+  const t = STRINGS[lang]
+  const credit = SITE_CREDITS[id]
+  const [sample] = siteCreditPhotos(id)
+  return (
+    <li>
+      <img
+        className="dish-photo credits-thumb"
+        src={sitePhotoSrc(sample)}
+        alt=""
+        width={SITE_PHOTOS[sample].width}
+        height={SITE_PHOTOS[sample].height}
+        loading="lazy"
+        decoding="async"
+      />
+      <span className="credits-body">
+        <strong>{lang === 'en' ? credit.nameEn : credit.name}</strong>
+        {credit.kind === 'render' ? (
+          <>
+            <span>{t.creditsRenderBody}</span>
+            <span>
+              {credit.assets.map(({ title, author, source }, index) => (
+                <Fragment key={source}>
+                  {index > 0 && ' · '}
+                  <a href={source} target="_blank" rel="noreferrer">
+                    {title}
+                  </a>{' '}
+                  ({author})
+                </Fragment>
+              ))}
+            </span>
+          </>
+        ) : (
+          <span>
+            {credit.author ?? t.creditsNoAuthor} ·{' '}
+            <a href={credit.licenseUrl} target="_blank" rel="noreferrer">
+              {credit.license}
+            </a>{' '}
+            ·{' '}
+            <a href={credit.source} target="_blank" rel="noreferrer">
+              {t.creditsSource}: {credit.title}
+            </a>
+          </span>
+        )}
+      </span>
+    </li>
+  )
+}
+
 const Credits = ({ lang }: { lang: Lang }) => {
   const t = STRINGS[lang]
   const ids = Object.keys(DISHES) as DishId[]
@@ -298,6 +349,7 @@ const Credits = ({ lang }: { lang: Lang }) => {
       <h1>{t.creditsTitle}</h1>
       <p className="home-intro">{t.creditsIntro}</p>
       <h2>{t.creditsPhotos}</h2>
+      <p className="credits-note">{t.creditsPhotosBody}</p>
       <ul className="credits-list">
         {ids.map((id) => {
           const { credit } = DISHES[id]
@@ -321,11 +373,19 @@ const Credits = ({ lang }: { lang: Lang }) => {
           )
         })}
       </ul>
+      <h2>{t.creditsSite}</h2>
+      <p className="credits-note">{t.creditsSiteBody}</p>
+      <ul className="credits-list">
+        {(Object.keys(SITE_CREDITS) as SiteCreditId[]).map((id) => (
+          <SiteCreditRow key={id} id={id} lang={lang} />
+        ))}
+      </ul>
       <h2>{t.creditsIcons}</h2>
       <p className="credits-note">{t.creditsIconsBody}</p>
       <h2>{t.creditsFonts}</h2>
       <p className="credits-note">
-        {t.creditsFontsBody} <a href={`${import.meta.env.BASE_URL}licenses/fonts-OFL.txt`}>{t.creditsFontsLicense}</a>
+        {t.creditsFontsBody} <span>{t.creditsMarkBody}</span>{' '}
+        <a href={`${import.meta.env.BASE_URL}licenses/fonts-OFL.txt`}>{t.creditsFontsLicense}</a>
       </p>
     </section>
   )

@@ -9,6 +9,7 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
 | 홈·메뉴와 상품 목록 | `screen-kit-list.css` 머리 주석. 사진 분류 줄과 행 목록은 같은 파일의 그 절 주석 |
 | 주문 내역·알림처럼 전용 파일이 없는 앱 화면 | `screen-kit-app.css` 머리 주석 |
 | 장바구니 · 내 예약 · 가계부 · 예약하기 · 상세 · 설정 | `screen-kit-cart.css` · `-booking.css` · `-ledger.css` · `-form.css` · `-detail.css` · `-settings.css` 머리 주석 |
+| 가게·브랜드 웹 · 예약 웹과 예약 완료 | `screen-kit-site.css` · `screen-kit-room.css` 머리 주석 |
 | 폰 대시보드 · 웹 판매 현황 · 직원 표 | `screen-kit-dashboard.css` · `screen-kit-desk.css` 머리 주석 |
 | 고객 관리·작업·공고, 학습 홈·코스, 커뮤니티, 랜딩 | 머리 주석의 뼈대 + 아래 절 |
 
