@@ -49,6 +49,7 @@ npm run dev                       # 데모 개발 서버 → http://localhost:51
 npm run build                     # tsc -b && vite build
 npm run lint                      # eslint (demo/ 기준)
 npm test                          # vitest run (jsdom)
+npm run e2e -- --project=chromium # 실제 브라우저 e2e(빌드한 데모를 띄운다 — 먼저 npm run build). 브라우저 다섯 구성은 풀 리퀘스트마다 GitHub Actions가 돌린다
 npm run catalog                   # 진입 스킬의 패턴 색인(SKILL.md)·카탈로그(references/catalog.md)를 PATTERN.md·데모 레지스트리에서 다시 만든다
 node scripts/validateSkills.mjs   # 진입 스킬·패턴 구조 검사 — 실패하면 exit 1
 node scripts/evalSelection.mjs    # 선택 평가 — UI 요청에 suta가 걸리는지, 요청에 맞는 패턴이 골라지는지
@@ -104,7 +105,7 @@ node scripts/benchmark/run.mjs --out <폴더>   # 퍼블리싱 벤치마크(일�
 |---|---|---|
 | 1 | 빌드·린트·테스트 | `npm run build && npm run lint && npm test` |
 | 2 | 구조·선택 평가 | `npm run validate` (`validateSkills.mjs` — 색인·카탈로그·매니페스트 동기, 진입 문서의 핵심 절·참조 문서 연결 포함 + `evalSelection.mjs` — 트리거·패턴 + 레이아웃·모션 통합 검사) |
-| 3 | 브라우저 실동작 | 데모 페이지를 실제 브라우저로 열어 동작·계산된 스타일·스크린샷으로 확인 |
+| 3 | 브라우저 실동작 | 데모 페이지를 실제 브라우저로 열어 동작·계산된 스타일·스크린샷으로 확인. 창·화면 전환·흐림을 고쳤으면 `npm run e2e -- --project=chromium`도 돌린다. 사파리·파이어폭스·폰은 풀 리퀘스트의 `Check` 워크플로가 본다 |
 | 4 | 모션 리뷰 | 이징·타이밍·reduced-motion 검토. 지적 사항 반영 |
 
 게이트가 실패하면 고친 뒤 그 게이트부터 다시 돌린다.

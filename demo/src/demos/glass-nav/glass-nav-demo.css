@@ -29,7 +29,6 @@
   border: 1px solid var(--border);
   background: linear-gradient(180deg, #1d2b64 0%, #5b3a8f 38%, #171a21 62%);
   color: #fff;
-  --gnav-tint: rgba(255, 255, 255, 0.14);
 }
 
 .gn-hero {
