@@ -248,7 +248,7 @@ The preservation check does not catch the following.
 
 1. Product character and visual tone. The chosen tone preset or the source of the brand color, and whether light and dark are supported.
 2. Color token summary. Key values for surfaces, text, the accent and the four status colors, and the colors not to use.
-3. Type, spacing and radius scale. Fonts, body and heading sizes, the 4px spacing rule and the main corner radii.
+3. Type, spacing and the service's shape. Fonts, body and heading sizes, the 4px spacing rule, the set of corners and the tab style.
 4. Core component and screen specs. Button heights, the rule for lists versus cards, and the suta patterns this project uses.
 5. Copy and voice. The voice, button label length, and number and date formats.
 6. Exception log. The reason and date for an exception made on a specific screen.
@@ -444,7 +444,7 @@ Each name links to the pattern's manual, which is written in Korean. The demo li
 | [Floating label input](../skills/suta/patterns/floating-label/PATTERN.md) | Moves the placeholder up into a label as the field is filled. Slots for helper and error text (`helperText`, `errorText`) and a disabled look | [Demo](https://guksu.github.io/suta/#/floating-label) |
 | [Checkbox · Radio](../skills/suta/patterns/checkbox-radio/PATTERN.md) | Animates the check mark and the radio dot with the selection. Indeterminate state (`indeterminate`) and an error border | [Demo](https://guksu.github.io/suta/#/checkbox-radio) |
 | [OTP input](../skills/suta/patterns/otp-input/PATTERN.md) | Moves between cells on input and delete and accepts a pasted code. A whole code arriving in one cell, as with SMS autofill, is split across the cells | [Demo](https://guksu.github.io/suta/#/otp-input) |
-| [Segmented control](../skills/suta/patterns/segmented-control/PATTERN.md) | A pill slides behind the selected segment, built on a native radio group. Individual segments can be disabled | [Demo](https://guksu.github.io/suta/#/segmented-control) |
+| [Segmented control](../skills/suta/patterns/segmented-control/PATTERN.md) | A white thumb slides behind the selected segment, built on a native radio group. Individual segments can be disabled | [Demo](https://guksu.github.io/suta/#/segmented-control) |
 | [Wheel picker](../skills/suta/patterns/wheel-picker/PATTERN.md) | A drum picker that scrolls and snaps to the center row, with 3D tilt, click and keyboard. Created while hidden, it realigns when it becomes visible | [Demo](https://guksu.github.io/suta/#/wheel-picker) |
 | [Search suggestions](../skills/suta/patterns/search-suggest/PATTERN.md) | Searches after typing pauses and keeps older responses from overwriting newer ones. Skips keys during IME composition and reports an empty result (`isEmpty`) | [Demo](https://guksu.github.io/suta/#/search-suggest) |
 | [Range slider](../skills/suta/patterns/range-slider/PATTERN.md) | A range input with two thumbs for minimum and maximum. Disabled state (`disabled`) and a callback when dragging ends (`onChangeEnd`) | [Demo](https://guksu.github.io/suta/#/range-slider) |
@@ -476,6 +476,7 @@ The layout principles pattern contains these parts.
 - Content art (`content-art.css`): 14 simple scenes, a logo mark and a shortcut tile in 7 palettes for banner, empty-state and logo slots.
 - Guidance on type, color and surfaces: neutrals, one accent and four status colors (info, success, warning, danger), plus a separate rise/fall pair for market data and gold, silver and bronze for reward graphics, drawn as a light fill disc with the icon or rank number in a dark ink of the same hue.
 - Three tone presets (`tone-presets.css`, `tonePresets.ts`): a color set to pick for a new screen with no brand color. They are named `clean-product` (clear blue, the default), `editorial-calm` and `crisp-commerce` (near-black, for product screens where photos carry the color), and are applied by putting `data-suta-tone` on the screen frame. Adding `data-theme="dark"` to the same element or an ancestor switches to the dark values. `references/tones.md` explains how to choose.
+- The service's shape (`identity.ts`, `scripts/identity.mjs`): one set of corners (square, soft or round), font (5 Korean, 5 Latin) and tab style (underline or gray track), picked from the service name and printed as CSS. The same name always gets the same set. `--corner`, `--font` and `--tabs` pin what you were given, and `--design` prints the lines for `DESIGN.md`. It does not pick colors. `references/identity.md` has the rules.
 - Color role tokens: four surface levels (`canvas`, `surface`, `surface-elevated`, `surface-subtle`), three text levels, three line tokens and a muted icon color, hover and pressed colors, and four status colors (each with a soft background and a text color for the filled surface). The token file includes the dark values (`data-theme="dark"`).
 - Color pairing guidance and a tool: a clear accent (the lightness and chroma range of 31 well-made apps), neutrals that match it, and `scripts/palette.mjs '<accent>'`, which prints a full set that keeps 4.5:1 contrast (`--both` prints light and dark sets, `--preset <name>` prints a tone preset's values). `--check` simulates color vision deficiency (Viénot 1999, Brettel 1997) and prints the OKLab distance of meaning pairs (error and success, rise and fall, gold, silver and bronze).
 - Font guidance: one Korean UI font (`--font-sans`), with a display face only for short titles, plus body size, display weight and tracking, serif (`--font-serif`) and monospace (`--font-mono`) chosen by industry and reading conditions (measured on 48 websites in 9 industries).
@@ -492,6 +493,7 @@ skills/suta/                         The skill that gets installed
 ├─ SKILL.md                         Entry document read every time: priorities · usability rules · factual content · which doc to read · final checks · pattern index
 ├─ references/
 │  ├─ tones.md                      3 visual tone presets and how to apply them
+│  ├─ identity.md                   A different shape for each service: one set of corners, font and tabs, and the role token table
 │  ├─ design.md                     Screen design order: derive the skeleton from the screen's job · what to borrow when no screen type fits
 │  ├─ detail.md                     Detail standard: sample data · controls by value type · component states · finish
 │  ├─ defaults.md                   Defaults for projects without a design standard · layout and motion values
@@ -504,6 +506,7 @@ skills/suta/                         The skill that gets installed
 │  ├─ audit-render.mjs              Browser check: overflow, text size, touch targets, clipping, occlusion and contrast on the rendered page
 │  ├─ preserve.mjs                  Preservation check: compares links, form fields, handlers and ids before and after a change
 │  ├─ palette.mjs                   Palette tool: a light and dark set from one accent or a tone preset
+│  ├─ identity.mjs                  Service shape tool: one set of corners, font and tabs from the service name
 │  ├─ post-edit-hook.mjs            Post-edit check hook (Claude Code and Codex plugins)
 │  └─ *.ts                          Pure logic for the scripts above (auditAll · hookCore · preserveCore · renderAuditCore)
 └─ patterns/bottom-sheet/

@@ -88,6 +88,9 @@ export const STRINGS = {
     creditsPhotos: '음식 사진',
     creditsIcons: '선 아이콘',
     creditsIconsBody: '선 아이콘은 suta의 아이콘 한 벌(layout-principles/assets/icons.ts)이고, 경로는 Lucide v0.469.0(ISC License, Copyright (c) Lucide Contributors 2022. Feather에서 온 부분은 MIT, Copyright (c) 2013-2022 Cole Bemis)에서 가져왔습니다.',
+    creditsFonts: '글꼴',
+    creditsFontsBody: '화면 바탕 부품 데모에서 서비스의 꼴을 고르면 Pretendard·SUIT·Wanted Sans·IBM Plex Sans KR·Noto Sans KR·Inter·IBM Plex Sans·Source Sans 3·Public Sans·Figtree 중 하나를 받습니다. 모두 SIL Open Font License 1.1이고 npm 공식 패키지의 파일을 고치지 않고 씁니다.',
+    creditsFontsLicense: '저작권 표시와 라이선스 전문',
     creditsSource: '원본',
   },
   en: {
@@ -133,6 +136,9 @@ export const STRINGS = {
     creditsPhotos: 'Food photos',
     creditsIcons: 'Line icons',
     creditsIconsBody: 'Line icons come from the suta icon set (layout-principles/assets/icons.ts), with paths from Lucide v0.469.0 (ISC License, Copyright (c) Lucide Contributors 2022; portions from Feather are MIT, Copyright (c) 2013-2022 Cole Bemis).',
+    creditsFonts: 'Fonts',
+    creditsFontsBody: 'Picking a service shape in the screen-kit demo loads one of Pretendard, SUIT, Wanted Sans, IBM Plex Sans KR, Noto Sans KR, Inter, IBM Plex Sans, Source Sans 3, Public Sans or Figtree. All are under the SIL Open Font License 1.1 and are served unmodified from their npm packages.',
+    creditsFontsLicense: 'Copyright notices and license text',
     creditsSource: 'Original',
   },
 } as const

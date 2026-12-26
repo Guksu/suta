@@ -11,7 +11,7 @@
   position: relative;
   overflow: hidden;
   background: var(--_skeleton-base);
-  border-radius: 8px;
+  border-radius: var(--radius-control, 8px);
   /* 로딩 중임을 보조기기에 알리지 않도록 내용을 비운다 — 컨테이너에 aria-busy를 다는 것을 권장 */
   color: transparent;
   user-select: none;
@@ -39,7 +39,7 @@
   /* 막대 두께 — 글자 크기를 따라간다(1em). 얇게 하려면 --skeleton-line: 0.75em */
   --_skeleton-line: var(--skeleton-line, 1em);
   height: var(--_skeleton-line);
-  border-radius: 4px;
+  border-radius: 4px; /* 토큰 밖: 글줄 자리 — 글자는 서비스의 모서리를 따르지 않는다 */
   /* 상자가 글줄 한 줄(1lh)만큼 커져도 보이는 막대는 --skeleton-line 두께로 가운데에 남긴다.
    * 상자와 막대의 높이가 같으면 안쪽 여백이 0이 되어 아무것도 자르지 않는다 */
   clip-path: inset(calc((100% - var(--_skeleton-line)) / 2) 0 round 4px);

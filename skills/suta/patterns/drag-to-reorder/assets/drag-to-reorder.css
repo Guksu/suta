@@ -57,7 +57,7 @@
 [data-reorder-handle]:focus-visible {
   outline: var(--focus-ring-width, 2px) solid var(--reorder-focus, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset, 2px);
-  border-radius: 6px;
+  border-radius: var(--radius-tag, 6px);
 }
 
 /* 순서 변경 안내 — 눈에는 안 보이고 스크린 리더에만 읽힌다 */

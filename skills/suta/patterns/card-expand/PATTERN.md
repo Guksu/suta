@@ -135,7 +135,7 @@ const close = (id) =>
 | 대상 | 방법 | 기본값 |
 |------|------|--------|
 | 자라나는 시간 | `--card-expand-duration` (`:root`에 선언) | 420ms |
-| 모서리(카드 값과 같게) | `--card-expand-radius` (`:root`에 선언) | 16px |
+| 모서리(카드 값과 같게) | `--card-expand-radius` (`:root`에 선언) | 반경 토큰 `--radius-surface`(`:root`의 값), 없으면 16px |
 | 상세 배경 | `--card-expand-bg` (컨테이너에 선언 가능) | 면 토큰 `--color-surface`, 없으면 `#fff` |
 | 닫기 버튼 색 | `--card-expand-close-bg`·`--card-expand-close-color` | 반투명 검정 / 흰색 |
 | 이름 충돌 회피(한 화면에 목록 둘) | `names: { root: 'today' }` — 부위는 `today-media`·`today-title`로 파생 | `card-expand` |
@@ -159,8 +159,8 @@ const close = (id) =>
 ## 주의사항
 
 - **`update`는 동기적으로 DOM을 바꿔야 한다.** React라면 `flushSync`가 필수다(`useCardExpand`는 이미 그렇게 한다). 그냥 `setState`하면 브라우저가 새 사진을 찍는 시점에 아직 옛 화면이라 전환이 "카드 → 카드"가 된다.
-- **커스터마이즈 변수는 `:root`에 선언해야 한다.** `::view-transition-*` 가상 요소는 문서 루트에 붙는다 — 컨테이너에 선언하면 조용히 무시된다. `--card-expand-bg`만 예외(실제 요소에 걸리는 값).
-- **`--card-expand-radius`는 카드의 `border-radius`와 같은 값이어야 한다.** 전환 중 모서리는 이 변수에서 0으로 변하므로, 다르면 시작 순간에 모서리가 한 번 튄다.
+- **커스터마이즈 변수는 `:root`에 선언해야 한다.** `::view-transition-*` 가상 요소는 문서 루트에 붙는다 — 컨테이너에 선언하면 조용히 무시된다. `--card-expand-bg`만 예외(실제 요소에 걸리는 값). 반경 토큰(`--radius-surface`)도 `:root`의 값만 닿는다 — 화면 일부에만 다른 토큰을 걸었다면 `--card-expand-radius`를 `:root`에 따로 적는다.
+- **`--card-expand-radius`는 카드의 `border-radius`와 같은 값이어야 한다.** 전환 중 모서리는 이 변수에서 0으로 변하므로, 다르면 시작 순간에 모서리가 한 번 튄다. 카드에 `border-radius: var(--radius-surface, 16px)`를 주면 기본값과 같고, 서비스의 모서리를 바꿔도 둘이 함께 바뀐다.
 - **카드는 닫을 때까지 DOM에 남아 있어야 한다.** 상세를 열 때 목록을 언마운트하면 돌아갈 사각형이 없어 그냥 사라진다. `inert`로 막되 없애지 마라.
 - **컨테이너가 아니라 안쪽 목록이 스크롤해야 한다.** 컨테이너(`position: relative`)가 스크롤되면 `absolute` 상세가 스크롤된 내용의 맨 위에 붙어 화면 밖으로 나간다. 목록에 `overflow-y: auto`, 컨테이너는 `overflow: hidden`.
 - **루트 사진 두 장은 교차 페이드하지 않는다.** 카드와 상세는 종횡비가 달라 겹쳐 섞으면 중간 프레임이 뭉개진다 — 한 장만 보이게 하고 상자 밖은 잘라낸다(`::view-transition-image-pair(card-expand) { overflow: clip }`). 그래서 열 때는 처음부터 상세가, 닫을 때는 마지막까지 상세가 보이다가 ease-in으로 빠진다. 그림 부위는 `object-fit: cover`로 상자를 채운다.

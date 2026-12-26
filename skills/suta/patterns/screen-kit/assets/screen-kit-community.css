@@ -177,7 +177,7 @@
   gap: var(--space-3, 12px);
 }
 
-/* 받은 사진이 있는 글만 — 오른쪽 72(모서리 6), 글 열 위쪽에 맞춘다 */
+/* 받은 사진이 있는 글만 — 오른쪽 72(모서리 기본 6, 많아야 12), 글 열 위쪽에 맞춘다 */
 .kit-comm-thumb {
   position: relative;
   flex: none;
@@ -191,7 +191,7 @@
   display: block;
   inline-size: 100%;
   block-size: 100%;
-  border-radius: var(--radius-tag, 6px);
+  border-radius: min(var(--radius-media, var(--radius-tag, 6px)), 12px);
   object-fit: cover;
   background-color: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
 }
@@ -213,7 +213,7 @@
   text-align: center;
 }
 
-/* ---------------- C7 글쓰기 — 오른쪽 아래 떠 있는 알약 52(강조색 채움 + 연필 18 + 15/600) ----------------
+/* ---------------- C7 글쓰기 — 오른쪽 아래 떠 있는 버튼 52(기본은 알약, 강조색 채움 + 연필 18 + 15/600) ----------------
  * 기본은 sticky: 목록 끝에 두면 스크롤하는 동안 화면 아래에 떠 있고, 끝까지 내리면 마지막 글 아래 제자리로 와 글을 가리지 않는다.
  * 앱 셸처럼 창에 고정하려면 data-fixed(오른쪽 아래 16 + 안전 영역). 하단 탭 바가 있으면 --kit-comm-write-bottom을 탭 바 높이 + 16으로 */
 .kit-comm-write {
@@ -229,7 +229,7 @@
   margin: var(--space-4, 16px) var(--space-4, 16px) var(--space-4, 16px) auto;
   padding: 0 var(--space-5, 20px) 0 var(--space-4, 16px);
   border: 0;
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-chip, var(--radius-full, 999px));
   background: var(--color-accent, #181818);
   box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
   color: var(--color-on-accent, #fff);
@@ -368,7 +368,7 @@
   display: block;
   inline-size: 100%;
   aspect-ratio: 1;
-  border-radius: var(--radius-tag, 6px);
+  border-radius: var(--radius-media, var(--radius-tag, 6px));
   object-fit: cover;
   background-color: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
 }
@@ -417,7 +417,7 @@
   line-height: 24px;
 }
 
-/* ---------------- C4 반응 막대 — 공감 토글(옅은 윤곽선 알약 36, 14/500) · "댓글 14" · 오른쪽 끝 저장·공유 44 ---------------- */
+/* ---------------- C4 반응 막대 — 공감 토글(옅은 윤곽선 36, 기본은 알약, 14/500) · "댓글 14" · 오른쪽 끝 저장·공유 44 ---------------- */
 .kit-comm-reactions {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
   display: flex;
@@ -438,7 +438,7 @@
   min-block-size: 36px;
   padding: 0 var(--space-4, 16px) 0 var(--space-3, 12px);
   border: 0;
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-chip, var(--radius-full, 999px));
   background: var(--color-surface, #fff);
   box-shadow: inset 0 0 0 1px var(--kit-button-outline, var(--color-line-control, #e0e0e0));
   color: var(--color-text, #181818);
@@ -667,7 +667,7 @@ html:has(.kit-comm-composer[data-docked]) {
   block-size: 44px;
   padding: 0 var(--space-4, 16px);
   border: 0;
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-chip, var(--radius-full, 999px));
   background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
   color: var(--color-text, #181818);
   font: inherit;

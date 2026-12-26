@@ -44,7 +44,7 @@
   /* 첫 줄의 가운데에 맞춘다(1lh = 한 줄 높이). lh를 모르는 브라우저에서는 줄 위에 붙는다 — 한 줄 24px에서 1px 차이 */
   margin-top: calc((1lh - var(--_size)) / 2);
   border: 2px solid var(--_border);
-  border-radius: 6px;
+  border-radius: min(var(--radius-tag, 6px), 6px); /* 6에서 멈춘다 — 작은 상자가 더 둥글면 하나만 고르는 라디오로 읽힌다 */
   background: transparent;
   transition:
     background var(--_duration) var(--_ease-out),
@@ -109,7 +109,7 @@
   left: 25%;
   width: 50%;
   height: 2px;
-  border-radius: 2px;
+  border-radius: 2px; /* 토큰 밖: 아이콘(일부 선택 줄)의 끝 */
   background: var(--check-mark, var(--color-on-accent, #fff));
   transform: translateY(-50%) scaleX(0);
   transition: transform var(--_duration) var(--_ease-out);

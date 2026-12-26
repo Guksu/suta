@@ -179,6 +179,7 @@ createDropZone({
 | 용량·개수 | `maxSizeBytes`·`maxFiles` | 제한 없음 |
 | 안내 문구 | `children`으로 직접 그린다 | 기본 문구 + 제한 요약 |
 | 색 | `--upload-accent`·`--upload-border`·`--upload-error` | 강조색 토큰 `--color-accent`(없으면 #181818) / 회색 / 빨강 |
+| 모서리(끌어 놓는 영역) | `--upload-radius` | 반경 토큰 `--radius-card`(없으면 12px) |
 | 창 전체 드롭 차단 | `blockWindowDrop` (코어) | 켜짐 |
 | 받지 않는 상태 | `disabled`(React) · `isDisabled`(코어 — 함수로 넘겨 그때그때 묻는다) | 꺼짐 |
 | 안내·낭독 문구 | 안내는 `children`, 버튼·진행 막대 이름은 `labels` — `{ uploading(name), remove(name), retry(name), retryText }`. 일부만 넘기면 나머지는 기본 문구다 | 한국어 |

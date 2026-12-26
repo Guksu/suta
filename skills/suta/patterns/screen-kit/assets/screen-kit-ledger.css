@@ -118,7 +118,7 @@ html:has(.kit-ledger-month) {
   color: var(--color-text, #181818);
 }
 
-/* ---------------- 예산 막대 — 16, 모서리 4 ----------------
+/* ---------------- 예산 막대 — 16, 모서리 4(막대 끝은 서비스의 꼴과 함께 바뀌지 않는다) ----------------
  * 값은 --kit-ledger-value(0~1). 넘지 않았으면 쓴 만큼 강조색이 찬다.
  * 넘었으면(data-state="over") 막대가 끝까지 찬 빨강이고, 값은 예산이 끝나는 자리(예산 ÷ 쓴 돈)다 —
  * 예산만큼은 옅은 빨강, 2px 틈, 그 뒤 진한 빨강이 넘은 몫이다 */
@@ -131,7 +131,7 @@ html:has(.kit-ledger-month) {
   gap: 2px;
   block-size: var(--kit-ledger-bar-height, 16px);
   overflow: hidden;
-  border-radius: var(--kit-ledger-bar-radius, 4px);
+  border-radius: var(--kit-ledger-bar-radius, 4px); /* 토큰 밖: 막대 끝의 모양 — 어느 벌에서나 같다 */
   background: var(--kit-ledger-track, var(--color-line, #ededed)); /* 호버 면 색은 어두운 화면에서 면과 붙어 빈 칸이 안 보인다 */
 }
 
@@ -187,7 +187,7 @@ html:has(.kit-ledger-month) {
   color: var(--color-danger, #cf2626);
 }
 
-/* ---------------- 번 돈 — 회색 상자 하나(모서리 12). 들어온 돈이라 +와 강조색 ---------------- */
+/* ---------------- 번 돈 — 회색 상자 하나(모서리 기본 12). 들어온 돈이라 +와 강조색 ---------------- */
 .kit-ledger-income {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
   display: flex;
@@ -234,7 +234,8 @@ html:has(.kit-ledger-month) {
 
 /* ---------------- 분류 색 자리 — 막대의 칸과 원이 같은 표를 쓴다 ----------------
  * 원 위 아이콘은 모두 흰색이다(승인된 초안). 색마다 흰색과 짙은 색을 섞으면 한 벌로 읽히지 않는다. 노랑·분홍에서는 흰색이 3:1에 못 미치지만
- * 아이콘은 꾸밈이고 뜻은 바로 옆 분류 이름이 말한다 — 그래서 이름 없이 원만 두지 않는다. 다르게 하려면 --kit-ledger-ink */
+ * 아이콘은 꾸밈이고 뜻은 바로 옆 분류 이름이 말한다 — 그래서 이름 없이 원만 두지 않는다. 다르게 하려면 --kit-ledger-ink.
+ * 모양은 --radius-mark — 기본은 원이고 각진 벌에서는 모서리 8의 칸이다 */
 .kit-ledger-mark,
 .kit-ledger-part {
   --_tone: var(--chart-other, #8d949b);
@@ -274,7 +275,7 @@ html:has(.kit-ledger-month) {
   place-items: center;
   inline-size: var(--kit-ledger-mark-size, 40px);
   block-size: var(--kit-ledger-mark-size, 40px);
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-mark, var(--radius-full, 999px));
   background: var(--_tone);
   color: var(--_ink);
 }
@@ -294,7 +295,7 @@ html:has(.kit-ledger-month) {
   block-size: var(--kit-ledger-stack-height, 14px);
   margin-block: var(--space-4, 16px) var(--space-2, 8px);
   overflow: hidden;
-  border-radius: var(--kit-ledger-bar-radius, 4px);
+  border-radius: var(--kit-ledger-bar-radius, 4px); /* 토큰 밖: 막대 끝의 모양 — 어느 벌에서나 같다 */
 }
 
 .kit-ledger-part {

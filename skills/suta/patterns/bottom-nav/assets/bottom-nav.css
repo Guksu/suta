@@ -87,7 +87,7 @@ html:has(.bottom-nav:not([data-hidden='true'])) {
    * --bottom-nav-current를 준 프로젝트는 링도 그 색을 따른다 */
   outline: var(--focus-ring-width, 2px) solid var(--bottom-nav-current, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset-inset, -2px);
-  border-radius: 8px;
+  border-radius: var(--radius-control, 8px);
 }
 
 .bottom-nav-icon {

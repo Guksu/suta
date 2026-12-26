@@ -42,7 +42,7 @@
   border-block-start: 1px solid var(--sheet-border, var(--color-line-elevated, transparent));
   /* 데모 등 다크 셸이 --sheet-bg만 덮어쓰는 경우를 위해 기본은 부모 글자색을 상속한다 */
   color: var(--sheet-color, inherit);
-  border-radius: var(--sheet-radius, 20px) var(--sheet-radius, 20px) 0 0;
+  border-radius: var(--sheet-radius, var(--radius-sheet, 24px)) var(--sheet-radius, var(--radius-sheet, 24px)) 0 0;
   transform: translateY(100%);
   /* 닫힌 시트는 화면 밖에 있을 뿐 DOM에는 남는다 — visibility로 Tab 순서와 스크린 리더에서 뺀다.
    * 닫힘 이동이 끝난 뒤에 감춰야 하므로 visibility만 지연시킨다 */

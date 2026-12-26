@@ -369,10 +369,10 @@ describe('학습·커뮤니티의 굵기 단계 — 400·500·600만', () => {
     expect(users(communityCss)).toEqual(['.kit-comm-like'])
   })
 
-  it('목록 사진·썸네일의 모서리는 6(--radius-tag)', () => {
-    expect(ruleOf({ css: learnCss, selector: '.kit-learn-course-cover' })).toMatch(/border-radius: var\(--radius-tag, 6px\)/)
-    expect(ruleOf({ css: communityCss, selector: '.kit-comm-thumb img' })).toMatch(/border-radius: var\(--radius-tag, 6px\)/)
-    expect(ruleOf({ css: communityCss, selector: '.kit-comm-photo img' })).toMatch(/border-radius: var\(--radius-tag, 6px\)/)
+  it('목록 사진·썸네일의 모서리는 기본 6(--radius-media), 작은 사진은 12까지', () => {
+    expect(ruleOf({ css: learnCss, selector: '.kit-learn-course-cover' })).toMatch(/border-radius: min\(var\(--radius-media, var\(--radius-tag, 6px\)\), 12px\)/)
+    expect(ruleOf({ css: communityCss, selector: '.kit-comm-thumb img' })).toMatch(/border-radius: min\(var\(--radius-media, var\(--radius-tag, 6px\)\), 12px\)/)
+    expect(ruleOf({ css: communityCss, selector: '.kit-comm-photo img' })).toMatch(/border-radius: var\(--radius-media, var\(--radius-tag, 6px\)\)/)
   })
 })
 

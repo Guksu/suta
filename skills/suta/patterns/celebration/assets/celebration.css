@@ -37,7 +37,7 @@
   margin: auto;
   padding: 32px 24px 24px;
   border: 1px solid var(--celebration-border, var(--color-line-elevated, transparent));
-  border-radius: 20px;
+  border-radius: var(--radius-surface, 16px);
   background: var(--_surface);
   color: var(--_text);
   text-align: center;
@@ -155,7 +155,7 @@
   top: 50%;
   width: 6px;
   height: 12px;
-  border-radius: 2px;
+  border-radius: 2px; /* 토큰 밖: 색종이 조각 */
   /* 끝 자리 — 그림 둘레에 남는다. 움직임은 이 자리까지 한 번 날아오는 것뿐이다 */
   transform: translate(-50%, -50%) translate(var(--x, 0px), var(--y, 0px)) rotate(var(--r, 0deg)) scale(0.9);
 }
@@ -230,7 +230,7 @@
   min-height: 52px;
   margin-top: 24px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-cta, var(--radius-card, 12px));
   background: var(--_tone-accent);
   color: var(--_on-accent);
   font: inherit;

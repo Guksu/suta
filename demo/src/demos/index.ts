@@ -934,9 +934,9 @@ const kind = listKindOf({ items: MENU, hasPhoto: (item) => Boolean(item.photo) }
   {
     slug: 'segmented-control',
     title: '세그먼트 컨트롤',
-    description: '선택 칸 뒤로 알약 배경이 미끄러지는 세그먼트 컨트롤. 네이티브 라디오 그룹이라 방향키·스크린 리더가 따라옴',
+    description: '선택 칸 뒤로 흰 배경이 미끄러지는 세그먼트 컨트롤. 네이티브 라디오 그룹이라 방향키·스크린 리더가 따라옴',
     titleEn: 'Segmented control',
-    descriptionEn: 'Pill background slides behind the selected segment, built on a native radio group',
+    descriptionEn: 'A white thumb slides behind the selected segment, built on a native radio group',
     category: '컨트롤',
     tier: 'core',
     usage: `import { SegmentedControl } from './SegmentedControl'

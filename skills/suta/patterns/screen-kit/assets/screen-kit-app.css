@@ -161,7 +161,7 @@
   min-block-size: var(--kit-chip-height, 36px);
   padding: 0 var(--kit-chip-padding, var(--space-4, 16px));
   border: 0;
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-chip, var(--radius-full, 999px));
   background: var(--kit-chip-bg, var(--color-surface-subtle, var(--color-canvas, #f2f2f2)));
   color: var(--color-text, #181818);
   font: inherit;
@@ -173,7 +173,7 @@
   cursor: pointer;
 }
 
-/* 누르는 영역 44 — 보이는 알약(36)의 위아래 4씩 */
+/* 누르는 영역 44 — 보이는 칩(36)의 위아래 4씩 */
 .kit-chip::after {
   position: absolute;
   inset: -4px 0;
@@ -198,7 +198,7 @@
   flex: none;
 }
 
-/* ---------------- 검색칸 — 회색 채움 44, 모서리 8, 돋보기 + 입력 ----------------
+/* ---------------- 검색칸 — 회색 채움 44, 모서리 기본 8(버튼과 같은 --radius-button), 돋보기 + 입력 ----------------
  * 테두리 없는 채움 칸이 앱 화면의 검색이다(국내 앱 10곳 중 9곳). 누르면 검색 화면으로 가는 버튼이면 button.kit-search */
 .kit-search {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
@@ -211,7 +211,7 @@
   margin: var(--space-3, 12px) var(--_inline) 0;
   padding: 0 var(--kit-search-padding, var(--space-4, 16px));
   border: 0;
-  border-radius: var(--kit-search-radius, var(--radius-control, 8px));
+  border-radius: var(--kit-search-radius, var(--radius-button, var(--radius-control, 8px)));
   background: var(--kit-search-bg, var(--color-surface-subtle, var(--color-canvas, #f2f2f2)));
   box-shadow: var(--kit-search-line, none);
   color: var(--color-text-tertiary, #6a6a6a);
@@ -313,7 +313,7 @@ a.kit-block-aside:focus-visible {
 
 /* ---------------- 폭 가득한 흰 구역 — 회색 바탕(.kit-canvas) 위의 한 겹 묶음(주문 하나·예약 하나·설정 묶음) ----------------
  * 좌우로 띄우지 않고 화면 폭을 다 쓴다. 안쪽 20, 구역 사이 8, 모서리 0 — 바탕의 회색이 띠처럼 보인다.
- * 넓은 화면의 앱 열(.kit-column) 안에서는 모서리가 12로 둥글어진다. 그림자·테두리는 없다(놓인 것은 그림자가 없다).
+ * 넓은 화면의 앱 열(.kit-column) 안에서는 모서리가 기본 12(--radius-card)로 둥글어진다. 그림자·테두리는 없다(놓인 것은 그림자가 없다).
  * 구역 안에 카드를 두지 않는다 — 안쪽 덩어리는 간격(16~24)과 1px 선으로 나눈다.
  * 띄운 둥근 카드가 프로젝트의 꼴이면 --kit-card-inline: 12px; --kit-card-radius: 16px; --kit-card-gap: 12px */
 .kit-card {
@@ -454,7 +454,7 @@ a.kit-block-aside:focus-visible {
   color: var(--color-text, #181818);
 }
 
-/* ---------------- 사진 줄 — 썸네일(56, 모서리 6) + 이름 16/500 · 보조 14/400 옅게 + 오른쪽 값 16/600 ---------------- */
+/* ---------------- 사진 줄 — 썸네일(56, 모서리 기본 6) + 이름 16/500 · 보조 14/400 옅게 + 오른쪽 값 16/600 ---------------- */
 .kit-item {
   display: flex;
   align-items: center;
@@ -464,6 +464,7 @@ a.kit-block-aside:focus-visible {
 
 .kit-item > .kit-frame {
   --kit-frame-ratio: 1;
+  --_radius: var(--kit-frame-radius, min(var(--radius-media, var(--radius-tag, 6px)), 12px)); /* 둥근 벌의 사진 20은 56 칸에서 앱 아이콘처럼 보인다 */
 
   flex: none;
   inline-size: var(--kit-item-thumb, 56px);

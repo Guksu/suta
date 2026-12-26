@@ -15,7 +15,7 @@
   --_tint: var(--glass-tint, rgba(255, 255, 255, 0.14));
   --_border: var(--glass-border, rgba(255, 255, 255, 0.3));
   --_highlight: var(--glass-highlight, rgba(255, 255, 255, 0.5));
-  --_radius: var(--glass-radius, 16px);
+  --_radius: var(--glass-radius, var(--radius-surface, 16px));
   --_fallback-bg: var(--glass-fallback-bg, #262a35);
   /* 폴백 판 위의 글자색. 기본은 상속 — 폴백 판을 밝게 바꿨는데 글자가 밝으면(또는 그 반대) 여기서 맞춘다 */
   --_fallback-color: var(--glass-fallback-color, inherit);

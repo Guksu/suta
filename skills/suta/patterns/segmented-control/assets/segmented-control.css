@@ -1,6 +1,7 @@
-/* segmented-control — 네이티브 라디오 그룹 위에 얹는 iOS 세그먼트 컨트롤. 선택 칸 뒤로 thumb(알약 배경)가 미끄러진다.
+/* segmented-control — 네이티브 라디오 그룹 위에 얹는 iOS 세그먼트 컨트롤. 선택 칸 뒤로 thumb(고른 칸의 면)가 미끄러진다.
  * 커스터마이즈: --segment-duration, --segment-thumb-bg, --segment-thumb-shadow, --segment-track-bg, --segment-radius, --segment-disabled-bg, --segment-disabled-text.
  * 기본값은 --_ 내부 변수의 폴백으로 둔다 — 요소 자신에 선언하면 조상 설정이 상속되지 못한다.
+ * 모서리는 옆 버튼·입력칸과 한 세트다(--radius-button, 기본 8) — 버튼이 알약인 서비스에서는 이것도 알약이 된다.
  * 라디오는 숨기되 DOM에 남긴다 — 포커스·방향키 이동·폼 제출은 네이티브가 담당한다. */
 
 .segmented {
@@ -8,7 +9,7 @@
   /* 라이트(#f4f4f4 트랙 < #fff 썸)·다크(#121212 트랙 < #242424 썸) 모두 썸이 트랙보다 밝게 뜨는 대칭 계층 */
   --_thumb-bg: var(--segment-thumb-bg, var(--color-surface-elevated, var(--color-surface, #fff)));
   --_track-bg: var(--segment-track-bg, var(--color-canvas, #f4f4f4));
-  --_radius: var(--segment-radius, 999px);
+  --_radius: var(--segment-radius, var(--radius-button, var(--radius-control, 8px)));
   --_pad: 2px;
   --_ease-out: var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   position: relative; /* thumb의 offsetParent — 칸들과 같은 좌표계를 만든다 */
@@ -64,16 +65,17 @@
 /* 선택 칸의 글자는 진하게 — thumb만으로는 색약·저대비 환경에서 구분이 약하다 */
 .segment-input:checked + .segment-label {
   color: var(--segment-active-color, var(--color-text, #181818));
-  font-weight: 600;
+  font-weight: var(--weight-semibold, 600);
 }
 
 .segment-input:focus-visible + .segment-label {
   outline: var(--focus-ring-width, 2px) solid var(--segment-focus-color, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset, 2px);
-  border-radius: 4px;
+  border-radius: 4px; /* 토큰 밖: 글자에 바짝 두른 링 — 라벨이 넘친 글자를 자르므로 더 둥글면 글자 모서리가 깎인다 */
 }
 
-/* thumb — 선택 칸 전체를 덮는 알약. 위치는 translateX로 미끄러지고, 폭은 width로 즉시 맞춘다:
+/* thumb — 선택 칸 전체를 덮는 면. 모서리는 트랙의 안쪽 여백만큼 덜 둥글게(각진 서비스의 4에서도 2가 남는다).
+ * 위치는 translateX로 미끄러지고, 폭은 width로 즉시 맞춘다:
  * scaleX로 늘리면 둥근 모서리·그림자가 찌그러진다. 칸이 같은 폭(grid-auto-columns: 1fr)이면 이동할 때 폭이 바뀌지 않으므로
  * 전이는 transform 하나로 충분하다 — width를 전이하면 매 프레임 레이아웃을 돌린다. 칸 폭이 다른 변형(auto)에서는 폭이 바로 바뀌고 위치만 미끄러진다. */
 .segment-thumb {
@@ -94,7 +96,7 @@
 }
 
 /* 전체 잠금(모든 칸이 disabled): 흐리게(불투명도) 하지 않고 옅은 바탕 + 잠김 글자색. 고른 칸의 글자도 같은 색이 되고,
- * 알약은 그 자리에 남아 지금 값을 보인다. 0.5로 흐리면 고른 칸이 3:1, 다른 칸이 1.9:1이었다 */
+ * thumb는 그 자리에 남아 지금 값을 보인다. 0.5로 흐리면 고른 칸이 3:1, 다른 칸이 1.9:1이었다 */
 .segmented:not(:has(.segment-input:enabled)) {
   background: var(--segment-disabled-bg, var(--disabled-surface, var(--color-surface-subtle, #f2f2f2)));
 }
@@ -103,7 +105,7 @@
   color: var(--segment-disabled-text, var(--disabled-text, var(--color-text-tertiary, #6a6a6a)));
 }
 
-/* 일부 칸만 잠금(품절 등): 그 칸의 글자에 잠김 색 + 가로줄 — 고를 수 있는 칸과 알약은 그대로 둔다.
+/* 일부 칸만 잠금(품절 등): 그 칸의 글자에 잠김 색 + 가로줄 — 고를 수 있는 칸과 thumb는 그대로 둔다.
  * 고르지 않은 칸의 글자도 옅은 글자색이라 색만으로는 잠긴 칸이 갈리지 않는다. 0.4로 흐리면 1.7:1이었다 */
 .segmented:has(.segment-input:enabled) .segment-input:disabled + .segment-label {
   color: var(--segment-disabled-text, var(--disabled-text, var(--color-text-tertiary, #6a6a6a)));
@@ -114,8 +116,8 @@
   cursor: not-allowed;
 }
 
-/* 고대비: 트랙과 알약의 배경색이 모두 바탕색으로 바뀌어 선택 칸이 굵기로만 남는다 —
- * 트랙에 테두리를 긋고 알약을 강조색으로 칠한다 */
+/* 고대비: 트랙과 thumb의 배경색이 모두 바탕색으로 바뀌어 선택 칸이 굵기로만 남는다 —
+ * 트랙에 테두리를 긋고 thumb를 강조색으로 칠한다 */
 @media (forced-colors: active) {
   .segmented {
     border: 1px solid CanvasText;

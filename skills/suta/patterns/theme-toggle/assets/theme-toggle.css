@@ -42,7 +42,7 @@
   flex: none; /* 좁은 flex 줄에서 눌려 타원이 되지 않게 */
   padding: 0;
   border: 1px solid var(--theme-toggle-border, currentColor);
-  border-radius: 50%;
+  border-radius: var(--radius-chip, var(--radius-full, 999px));
   background: var(--theme-toggle-bg, transparent);
   color: var(--theme-toggle-color, currentColor);
   cursor: pointer;
@@ -54,7 +54,7 @@
   content: '';
   position: absolute;
   inset: -4px;
-  border-radius: 50%;
+  border-radius: inherit;
 }
 
 /* hover는 가리킬 수 있는 기기에서만 — 터치에서는 누른 뒤에도 남는다 */

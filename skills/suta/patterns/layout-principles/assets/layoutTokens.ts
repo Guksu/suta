@@ -33,8 +33,12 @@ export const LEADING = { tight: 1.3, body: 1.45 } as const
 /** 굵기 다섯 단계 — 앱·업무 화면은 400·500·600 세 단계만 쓴다. 700·800은 랜딩·매체의 큰 제목 */
 export const WEIGHT = { regular: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800 } as const
 
-/** 모서리 반경(px) — 역할로 고르고, 이 다섯 값과 완전 둥근 것(full)만 쓴다. tag는 사진·꼬리표·웹 버튼, control은 입력칸·작은 버튼, card는 큰 주 버튼·회색 상자·넓은 화면의 카드, surface는 채운 덩어리·랜딩 그림, 시트에 sheet */
+/** 모서리 반경(px) — 바탕 다섯 값과 완전 둥근 것(full). tag는 꼬리표·칩, control은 입력칸, card는 회색 상자·넓은 화면의 카드, surface는 채운 덩어리·랜딩 그림, sheet는 시트 */
 export const RADIUS = { tag: 6, control: 8, card: 12, surface: 16, sheet: 24, full: 999 } as const
+
+/** 반경의 역할 이름 → 기본값으로 쓰는 바탕 토큰. 모서리 벌(identity.ts)이 버튼만 알약으로, 사진만 더 둥글게 바꿀 수 있게 이름을 나눴다.
+ * button은 한 줄 버튼·검색칸·시간 칸, button-small은 스테퍼·업무 화면의 36 버튼, cta는 하단 큰 주 버튼, media는 사진, panel은 업무 화면의 흰 카드·표, chip은 거르개 칩·떠 있는 알약 버튼, mark는 분류 아이콘·사진의 원 */
+export const RADIUS_ROLE = { button: 'control', 'button-small': 'tag', cta: 'card', media: 'tag', panel: 'control', chip: 'full', mark: 'full' } as const satisfies Record<string, keyof typeof RADIUS>
 
 /** 이미지 비율 — 사이트 전체에서 2~3개만 */
 export const RATIO = { square: '1 / 1', photo: '4 / 3', wide: '16 / 9' } as const

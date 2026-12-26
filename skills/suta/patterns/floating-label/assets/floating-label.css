@@ -21,7 +21,7 @@
 .field-input {
   padding: var(--_float-space) 12px 8px; /* 위쪽 여백이 떠오른 라벨의 자리다 */
   border: 1px solid var(--_border);
-  border-radius: 10px;
+  border-radius: var(--radius-control, 8px);
   background: none;
   font: inherit;
   color: var(--field-color, inherit);

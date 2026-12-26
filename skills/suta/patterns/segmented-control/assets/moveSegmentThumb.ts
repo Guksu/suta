@@ -3,7 +3,7 @@
  *
  * 선택된 칸의 offsetLeft·offsetWidth를 thumb의 translateX·width로 옮긴다.
  * tab-indicator처럼 scaleX로 늘리면 thumb의 둥근 모서리·그림자가 가로로 찌그러진다 —
- * 알약 모양을 지켜야 하므로 폭은 width로 준다. 다만 CSS는 transform만 전이한다(segmented-control.css):
+ * thumb의 모서리가 찌그러지면 안 되므로 폭은 width로 준다. 다만 CSS는 transform만 전이한다(segmented-control.css):
  * 칸이 같은 폭이면 이동 중 폭이 바뀌지 않고, 폭이 다른 칸이면 폭은 바로 맞고 위치만 미끄러진다.
  *
  * 바닐라 사용: 라디오 change 핸들러에서 moveSegmentThumb({ thumb, target: 선택된 라벨 })

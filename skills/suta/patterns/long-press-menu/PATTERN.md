@@ -119,7 +119,7 @@ window.addEventListener('scroll', () => setOpen(false), true)
 | 떠오름·등장 속도 | `--lpm-duration` (기본 250ms = 토큰 `base`, 이징은 `--motion-ease-out`) |
 | 뒤 흐림 강도 | `--lpm-blur` (기본 12px — 0이면 어둡게만 됨) |
 | 백드롭 색 | `--lpm-tint` (기본 검정 35%) |
-| 메뉴 배경·모서리·글자색 | `--lpm-menu-bg`(기본은 면 토큰 `--color-surface`의 92%, 없으면 흰색)·`--lpm-radius`·`--lpm-menu-color`(기본 `--color-text`). 가리킨 항목은 글자색을 8%로 깔아 어두운 면에서도 보인다(`--lpm-menu-active-bg`) |
+| 메뉴 배경·모서리·글자색 | `--lpm-menu-bg`(기본은 면 토큰 `--color-surface`의 92%, 없으면 흰색)·`--lpm-radius`(기본은 반경 토큰 `--radius-surface`, 없으면 16px)·`--lpm-menu-color`(기본 `--color-text`). 가리킨 항목은 글자색을 8%로 깔아 어두운 면에서도 보인다(`--lpm-menu-active-bg`) |
 | 떠오른 항목 그림자 | `--lpm-lift-shadow` |
 | 붉은 항목 색 | `--lpm-destructive` |
 | 메뉴 간격·여백 | `placeContextMenu`의 `gap`·`padding` (기본 8px) |

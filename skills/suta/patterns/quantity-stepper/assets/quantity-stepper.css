@@ -6,13 +6,14 @@
 
 .qty {
   --_h: var(--qty-height, 2.5rem);
+  --_radius: var(--qty-radius, var(--radius-button-small, var(--radius-tag, 6px)));
   display: inline-flex;
   /* 좁은 행(flex) 안에서 줄어들지 않는다 — overflow: hidden이라 줄어들면 + 버튼이 잘려 안 보인다. 이름 쪽이 꺾여야 한다 */
   flex: none;
   align-items: center;
   height: var(--_h);
   border: 1px solid var(--qty-border, var(--color-line-control, #e0e0e0));
-  border-radius: var(--qty-radius, var(--radius-tag, 6px));
+  border-radius: var(--_radius);
   background: var(--qty-bg, var(--color-surface, #fff));
   color: var(--qty-color, var(--color-text, #181818));
   overflow: hidden;
@@ -75,6 +76,18 @@
 .qty-button:focus-visible {
   outline: var(--focus-ring-width, 2px) solid var(--qty-accent, var(--focus-ring-color, var(--color-accent, #181818)));
   outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+/* 양 끝 버튼의 바깥 모서리는 칸의 테두리(1px) 안쪽 모서리와 같다 — 버튼이 네모나면 overflow: hidden이 포커스 링의 모서리를 자르고,
+ * 칸이 알약인 서비스에서는 링의 바깥쪽이 통째로 사라진다 */
+.qty-button:first-of-type {
+  border-start-start-radius: calc(var(--_radius) - 1px);
+  border-end-start-radius: calc(var(--_radius) - 1px);
+}
+
+.qty-button:last-of-type {
+  border-start-end-radius: calc(var(--_radius) - 1px);
+  border-end-end-radius: calc(var(--_radius) - 1px);
 }
 
 /* 끝에 닿은 버튼은 흐리게 — 다만 포커스는 받는다(왜 못 누르는지 알 수 있게).

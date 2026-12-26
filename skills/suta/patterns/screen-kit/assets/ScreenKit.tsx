@@ -38,7 +38,7 @@ type PhotoFrameProps = {
   alt: string
   /** CSS aspect-ratio 값 — 1(기본)·"4 / 3"(장소)·"4 / 5"(옷). 상품 칸 안에서는 5 / 4(--kit-cell-ratio)가 기본 */
   ratio?: string
-  /** 모서리 — 기본 6(--radius-tag). 화면 폭 가득한 사진·넓은 화면 웹은 0 */
+  /** 모서리 — 기본 6(--radius-media). 화면 폭 가득한 사진·넓은 화면 웹은 0 */
   radius?: string
   width?: number
   height?: number

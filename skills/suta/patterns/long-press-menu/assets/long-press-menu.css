@@ -9,7 +9,7 @@
   --_duration: var(--lpm-duration, var(--motion-duration-base, 250ms));
   --_ease: var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   position: relative;
-  border-radius: var(--lpm-radius, 16px);
+  border-radius: var(--lpm-radius, var(--radius-surface, 16px));
   /* 터치 브라우저의 기본 길게누르기 동작(링크 미리보기·이미지 저장·텍스트 선택)을 막는다.
    * touch-action: manipulation은 더블탭 확대만 끄고 스크롤은 살려 둔다 — 스크롤하려던 손가락은 코어가 이동 허용치로 걸러 낸다 */
   touch-action: manipulation;
@@ -64,7 +64,7 @@
   margin: 0;
   padding: 0.25rem;
   border: 1px solid var(--lpm-menu-border, var(--color-line, #ededed));
-  border-radius: var(--lpm-radius, 16px);
+  border-radius: var(--lpm-radius, var(--radius-surface, 16px));
   background: var(--lpm-menu-bg, color-mix(in srgb, var(--color-surface-elevated, var(--color-surface, #fff)) 94%, transparent));
   color: var(--lpm-menu-color, var(--color-text, #181818));
   box-shadow: var(--lpm-menu-shadow, var(--shadow-overlay, 0 2px 6px rgb(0 0 0 / 0.1), 0 24px 64px rgb(0 0 0 / 0.24)));
@@ -96,7 +96,7 @@
   width: 100%;
   padding: 0.75rem;
   border: none;
-  border-radius: calc(var(--lpm-radius, 16px) - 6px);
+  border-radius: min(calc(var(--lpm-radius, var(--radius-surface, 16px)) - 6px), 12px); /* 판의 안쪽 여백만큼 덜 둥글게. 12에서 멈춘다 — 한 줄 항목이 알약이 되면 메뉴가 아니라 버튼 묶음으로 읽힌다 */
   background: none;
   color: inherit;
   font: inherit;

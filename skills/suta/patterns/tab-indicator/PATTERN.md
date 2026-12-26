@@ -117,7 +117,7 @@ window.addEventListener('resize', remeasure)
 ## 함께 쓰는 패턴
 
 - `patterns/sticky-header` — 탭 줄을 스크롤 중에도 위에 붙여 둘 때. 탭 줄을 고정 헤더 안이나 바로 아래에 `position: sticky`로 둔다. 밑줄 좌표는 탭 줄 안에서 재므로 고정 여부와 무관하다.
-- `patterns/segmented-control` — 선택지가 2~4개이고 화면 안의 보기 방식(목록·지도)을 바꾸는 경우. 밑줄 탭이 아니라 알약 thumb가 맞다.
+- `patterns/segmented-control` — 선택지가 2~4개이고 화면 안의 보기 방식(목록·지도)을 바꾸는 경우. 밑줄 탭이 아니라 고른 칸의 배경(thumb)이 미끄러지는 쪽이 맞다.
 - `patterns/bottom-nav` — 최상위 화면을 오가는 메뉴. 밑줄 인디케이터를 쓰지 않는다.
 - `patterns/skeleton` — 탭을 바꾼 뒤 내용을 불러오는 동안. 밑줄은 누른 즉시 옮기고 뼈대는 내용 자리에만 둔다.
 

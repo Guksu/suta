@@ -30,7 +30,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 | 랜딩·서비스 소개 | `screen-kit-landing.css` | `ScreenKitLanding.tsx` | `landingPricing.ts` | [랜딩](#랜딩) |
 
 - **늘 함께:** `screen-kit.css`(바탕 — 화면 틀·상단 바·탭 줄·버튼·하단 고정 바·사진 틀·구역 띠). 랜딩이 아니면 `screen-kit-app.css`(회색 바탕·앱 머리·칩 줄·검색칸·흰 구역·상태 칩)도 함께 복사한다.
-- **토큰:** `patterns/layout-principles/assets/`의 `layout-tokens.css`와 `tone-presets.css`, `patterns/motion-principles/assets/motion-tokens.css`. 디자인 기준이 없으면 톤 프리셋 하나를 `<html>`이나 화면 틀에 붙인다(`data-suta-tone="clean-product"`). 붙이지 않으면 강조색이 거의 검정으로 남는다. 아래 예제와 머리 주석의 마크업은 이미 붙은 것으로 보고 적지 않았다. 사진이 주인공이 아닌 화면 대부분은 `clean-product`(맑은 파랑)다.
+- **토큰:** `patterns/layout-principles/assets/`의 `layout-tokens.css`와 `tone-presets.css`, `patterns/motion-principles/assets/motion-tokens.css`. 디자인 기준이 없으면 톤 프리셋 하나를 `<html>`이나 화면 틀에 붙인다(`data-suta-tone="clean-product"`). 붙이지 않으면 강조색이 거의 검정으로 남는다. 새 프로젝트면 서비스의 꼴(스킬의 `scripts/identity.mjs '<서비스 이름>'`)을 토큰 파일 뒤에 두고, 출력 주석의 `data-suta-tabs`를 같은 요소에 붙인다. 아래 예제와 머리 주석의 마크업은 이미 붙은 것으로 보고 적지 않았다. 사진이 주인공이 아닌 화면 대부분은 `clean-product`(맑은 파랑)다.
 - **React 래퍼**는 맨 위 `import`에 적힌 파일을 함께 복사한다. `ScreenKitApp.tsx`는 `categoryRow.ts`를, `ScreenKit.tsx`는 앱·목록·폼 CSS를 부른다.
 - **아래 예제의 약속:** `Icon`은 `patterns/layout-principles/assets/Icon.tsx`, `won`은 프로젝트의 금액 형식 함수다. 상태 변수의 선언은 줄였다.
 - **React가 아니어도 된다.** 래퍼는 같은 클래스 이름을 찍어 낼 뿐이다. 코어(`.ts`)는 의존성이 0이라 타입 표기만 벗겨 쓴다. 머리 주석에 없는 마크업(고객 관리·작업·공고·학습·커뮤니티·랜딩의 세부)은 `references/markup.md`에 있다. 값이나 꼴이 서로 다르면 CSS 파일과 그 머리 주석이 맞다.
@@ -46,14 +46,16 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 
 ## 모든 화면의 규칙
 
-1. **굵기는 400·500·600이다.** 제목·금액·핵심 숫자·주 버튼·고른 것은 600, 표와 행의 이름·보조 버튼·탭·표 머리는 500, 나머지(설명·라벨·값·보조 줄)는 400이다. 굵은 글자는 화면 글자의 절반을 넘지 않는다. 700은 랜딩·매체의 40px 이상 제목에만 쓴다.
-2. **구역은 폭 가득한 흰 면이고, 사이는 8px 회색 띠(`.kit-band`)다.** 구역 안은 간격과 1px 선으로 나눈다. 카드를 띄우거나 카드 안에 카드를 두지 않는다. 상품 목록·격자는 상자 없이 둔다. 웹 업무 화면은 옅은 회색 바탕 위 흰 칸(1px 옅은 선, 모서리 8)이다.
+1. **굵기는 `--weight-*` 토큰의 400·500·600이다**(획이 가는 SUIT 벌은 400·600·700). 제목·금액·핵심 숫자·주 버튼·고른 것은 600, 표와 행의 이름·보조 버튼·탭·표 머리는 500, 나머지(설명·라벨·값·보조 줄)는 400이다. 굵은 글자는 화면 글자의 절반을 넘지 않는다. 700은 랜딩·매체의 40px 이상 제목에만 쓴다.
+2. **구역은 폭 가득한 흰 면이고, 사이는 8px 회색 띠(`.kit-band`)다.** 구역 안은 간격과 1px 선으로 나눈다. 카드를 띄우거나 카드 안에 카드를 두지 않는다. 상품 목록·격자는 상자 없이 둔다. 웹 업무 화면은 옅은 회색 바탕 위 흰 칸(1px 옅은 선, 모서리 기본 8 — `--radius-panel`)이다.
 3. **하위 화면은 상단 바로 시작한다.** 뒤로 + 가운데 제목 17/600(`.kit-topbar`)이고, 아래에 같은 제목을 크게 다시 두지 않는다. 탭의 첫 화면만 앱 머리(`.kit-appbar`, 24/600)다.
-4. **강조색 채움은 주 행동 버튼·고른 것·개수 같은 작은 표식에만 쓴다.** 고른 것은 칩·날짜·켜진 스위치다. 현재 탭은 채우지 않고 주 글자색 밑줄이다. 상태·등급·분류 같은 데이터 값은 채우지 않고 글자·옅은 회색 칩·윤곽선으로 그린다. 정상 값은 글자, 손봐야 할 예외 값만 칩이나 빨강 글자다. 주문 내역처럼 행이 적고 상태가 행의 일이면 모두 옅은 회색 칩을 단다. 이어서 하기 카드(학습 홈)는 덩어리 전체가 주 행동이라 주 행동 버튼의 확장으로 채운다 — 화면에 하나만.
+4. **강조색 채움은 주 행동 버튼·고른 것·개수 같은 작은 표식에만 쓴다.** 고른 것은 칩·날짜·켜진 스위치다. 현재 탭은 강조색으로 채우지 않고 주 글자색 밑줄이다(서비스의 꼴이 회색 통이면 통 안의 흰 칸). 상태·등급·분류 같은 데이터 값은 채우지 않고 글자·옅은 회색 칩·윤곽선으로 그린다. 정상 값은 글자, 손봐야 할 예외 값만 칩이나 빨강 글자다. 주문 내역처럼 행이 적고 상태가 행의 일이면 모두 옅은 회색 칩을 단다. 이어서 하기 카드(학습 홈)는 덩어리 전체가 주 행동이라 주 행동 버튼의 확장으로 채운다 — 화면에 하나만.
 5. **글자 앞에 작은 표식을 두지 않는다.** 색 점·동그라미·신호 막대로 상태나 우선순위를 표시하지 않는다. 이름 첫 글자 원·회사 첫 글자 칸처럼 정보 없는 꾸밈 칸도 두지 않는다. 커뮤니티 글쓴이의 아바타 자리는 구조 자리라 두되, 받은 사진이 없으면 회색 원 + 사람 선 아이콘이다.
 6. **사진은 그 항목의 실제 사진만 쓴다.** 다른 항목의 사진을 빌리거나 그림·그라데이션으로 지어 채우지 않는다. 없을 때의 꼴은 화면마다 부품에 들어 있다.
 7. **숫자는 한곳에서 센다.** 합계 = 줄 금액의 합, 지표 = 표에서 센 수, 버튼의 개수 = 담은 수다. 코어가 있으면 코어로 센다. `tabular-nums`는 오른쪽으로 맞춘 금액 열·표·바뀌는 합계·스테퍼에만 붙인다.
 8. **요청에 없는 구역·기능을 더하지 않는다.** 하단 탭 바는 요청이 탭이나 오갈 화면 여럿을 말할 때만 두고, 상세·장바구니·예약하기에는 두지 않는다.
+
+9. **모서리는 서비스의 꼴 한 벌을 따른다.** 부품은 숫자가 아니라 역할 토큰(`--radius-button`·`-cta`·`-media`·`-chip`·`-panel` …)을 읽는다. 이 문서의 모서리 숫자·"알약"·"원"은 모두 기본값(중간 벌)이고, 벌을 정하면 화면 전체가 함께 바뀐다. 부품 하나의 모서리만 따로 바꾸지 않는다. 업무 화면 틀(`.kit-desk`)은 버튼·검색칸을 작은 버튼 역할(`--radius-button-small`)로 바꿔 준다. 긴 줄(옆 메뉴·메뉴 항목)과 96 이하 썸네일은 12, 체크 상자는 6을 넘지 않는다. 역할 표는 진입 스킬의 서비스의 꼴 문서(identity.md)에 있다.
 
 ## 부품과 값
 
@@ -68,7 +70,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 | 상단 바(하위 화면) | `.kit-topbar` | `TopBar` | 높이 52, 가운데 제목 17/600, 위에 붙는다 |
 | 쪽 머리(웹 페이지) | `.kit-head` | `PageHead` | 24/600, 틀 768 이상 40/700 |
 | 아이콘 버튼·개수 배지 | `.kit-icon-button`·`.kit-count` | — | 누르는 자리 44, 배지 18·12/600 빨강 |
-| 글자 탭 줄 | `.kit-tabs`(`data-fill`이면 폭을 똑같이) | `BookingTabs` | 높이 46, 15/500, 현재 탭 600 + 2px 밑줄(주 글자색) |
+| 글자 탭 줄 | `.kit-tabs`(`data-fill`이면 폭을 똑같이) | `BookingTabs` | 높이 46, 15/500, 현재 탭 600 + 2px 밑줄(주 글자색). 조상에 `data-suta-tabs="track"`이 있으면 `data-fill` 탭만 회색 통(통 48·칸 44, 현재 탭은 흰 칸)이 되고, 옆으로 넘기는 탭 줄은 밑줄 그대로다 |
 | 칩 줄 | `.kit-chips`·`.kit-chip` | `ChipRow` | 높이 36, 14/400, 고른 칩만 강조색 채움 + 600 |
 | 검색칸 | `.kit-search` | `SearchField` | 높이 44, 모서리 8, 회색 면, 글자 16 |
 | 구역 머리 | `.kit-block-head`·`-title`·`-aside` | — | 제목 18/600(`data-size="answer"`면 20), 오른쪽 글자 14/400, 링크는 500 |
@@ -884,38 +886,38 @@ const Landing = () => (
 
 ## 커스터마이즈
 
-모두 공개 변수다. 화면 틀이나 조상에 선언한다. 색·글자 크기·간격은 프로젝트 토큰(`--color-*`·`--text-*`·`--space-*`·`--radius-*`)을 먼저 읽고, 토큰이 없으면 괄호 안 기본값이다. 강조색은 `--color-accent` 하나로 정한다. 받은 브랜드색이 없으면 `tone-presets.css`의 프리셋 3종 중 하나를 루트에 붙인다.
+모두 공개 변수다. 화면 틀이나 조상에 선언한다. 색·글자 크기·간격은 프로젝트 토큰(`--color-*`·`--text-*`·`--space-*`·`--radius-*`)을 먼저 읽고, 토큰이 없으면 괄호 안 기본값이다. 모서리는 괄호 안에 적은 역할 토큰을 먼저 읽는다. 강조색은 `--color-accent` 하나로 정한다. 받은 브랜드색이 없으면 `tone-presets.css`의 프리셋 3종 중 하나를 루트에 붙인다.
 
 | 대상 | 변수(기본값) |
 |---|---|
 | 여백·띠·열 | `--kit-inline`(`--page-inline`, 16)·`--kit-app-inline`(20)·`--kit-band`(8)·`--kit-column-width`(560)·`--kit-tracking`(-0.01em) |
 | 제목·상단 바 | `--kit-title-size`(24)·`--kit-title-size-wide`(40)·`--kit-appbar-title-size`(24)·`--kit-topbar-height`(52) |
-| 탭 | `--kit-tab-height`(46)·`--kit-tab-size`(15)·`--kit-tab-gap`(24)·`--kit-tab-current`(주 글자색)·`--kit-tab-current-weight`(600) |
-| 칩·검색 | `--kit-chip-height`(36)·`--kit-chip-padding`(16)·`--kit-chip-gap`(8)·`--kit-chip-bg`·`--kit-chip-on`(`--color-accent`)·`--kit-chip-on-text`·`--kit-search-height`(44)·`--kit-search-padding`(16)·`--kit-search-radius`(8)·`--kit-search-bg`·`--kit-search-line`(없음) |
-| 흰 구역·상태 | `--kit-card-inline`(0)·`--kit-card-gap`(8)·`--kit-card-padding`(20)·`--kit-card-radius`(0, 넓은 열 안 12)·`--kit-state-bg`·`--kit-steps-track`·`--kit-steps-fill`(`--color-accent`)·`--kit-item-thumb`(56)·`--kit-count-bg`(오류 빨강)·`--kit-count-color` |
-| 버튼 | `--kit-button-height`(48)·`--kit-button-padding`(24)·`--kit-button-radius`(8)·`--kit-button-size`(16)·`--kit-button-outline`(윤곽선 색 #e0e0e0)·`--kit-button-hover`·`--kit-button-active`·`--kit-button-small-height`(44)·`--kit-button-small-padding`(16)·`--kit-button-small-size`(14) |
-| 하단 고정 바 | `--kit-actionbar-button-height`(54)·`--kit-actionbar-button-radius`(12)·`--kit-actionbar-height`(75, 창에 고정했을 때 비워 둘 자리) |
-| 사진 틀 | `--kit-frame-ratio`(1)·`--kit-frame-radius`(6) |
+| 탭 | `--kit-tab-height`(46)·`--kit-tab-size`(15)·`--kit-tab-gap`(24)·`--kit-tab-current`(주 글자색)·`--kit-tab-current-weight`(600). 회색 통: `--kit-tabs-radius`(`--radius-button`)·`--kit-tabs-track`(`--color-canvas`)·`--kit-tabs-current-bg`(`--color-surface-elevated`) |
+| 칩·검색 | `--kit-chip-height`(36)·`--kit-chip-padding`(16)·`--kit-chip-gap`(8)·`--kit-chip-bg`·`--kit-chip-on`(`--color-accent`)·`--kit-chip-on-text`·`--kit-search-height`(44)·`--kit-search-padding`(16)·`--kit-search-radius`(`--radius-button`, 8)·`--kit-search-bg`·`--kit-search-line`(없음) |
+| 흰 구역·상태 | `--kit-card-inline`(0)·`--kit-card-gap`(8)·`--kit-card-padding`(20)·`--kit-card-radius`(0, 넓은 열 안 `--radius-card` 12)·`--kit-state-bg`·`--kit-steps-track`·`--kit-steps-fill`(`--color-accent`)·`--kit-item-thumb`(56)·`--kit-count-bg`(오류 빨강)·`--kit-count-color` |
+| 버튼 | `--kit-button-height`(48)·`--kit-button-padding`(24)·`--kit-button-radius`(`--radius-button`, 8)·`--kit-button-size`(16)·`--kit-button-outline`(윤곽선 색 #e0e0e0)·`--kit-button-hover`·`--kit-button-active`·`--kit-button-small-height`(44)·`--kit-button-small-padding`(16)·`--kit-button-small-size`(14) |
+| 하단 고정 바 | `--kit-actionbar-button-height`(54)·`--kit-actionbar-button-radius`(`--radius-cta`, 12)·`--kit-actionbar-height`(75, 창에 고정했을 때 비워 둘 자리) |
+| 사진 틀 | `--kit-frame-ratio`(1)·`--kit-frame-radius`(`--radius-media`, 6. 96 이하 썸네일은 12까지) |
 | 홈·목록 | `--kit-category-width`(66)·`--kit-category-size`(56)·`--kit-category-gap`(2)·`--kit-category-label-size`(13)·`--kit-category-icon`(26)·`--kit-category-ring`(`--color-accent`)·`--kit-grid-columns`(2)·`--kit-grid-columns-mid`(3)·`--kit-grid-columns-wide`(4)·`--kit-grid-row-gap`(24)·`--kit-grid-column-gap`(8)·`--kit-grid-row-gap-wide`(40)·`--kit-grid-column-gap-wide`(24)·`--kit-cell-ratio`(5 / 4)·`--kit-cell-rank-bg`·`--kit-cell-rank-color`·`--kit-cell-count-bg`(주 글자색)·`--kit-cell-count-color`·`--kit-cell-none-icon`(40)·`--kit-cell-none-color`·`--kit-list-thumb`(96)·`--kit-star`(#ffc233) |
 | 장바구니 | `--kit-cart-stepper`(34)·`--kit-cart-stepper-value`(28) |
 | 내 예약 | `--kit-booking-date-width`(56)·`--kit-booking-date-height`(64)·`--kit-booking-date-bg`(`--color-accent-soft`)·`--kit-booking-date-text`(`--color-accent-text`) |
 | 가계부 | `--kit-ledger-amount-size`(30)·`--kit-ledger-bar-height`(16)·`--kit-ledger-bar-radius`(4)·`--kit-ledger-track`·`--kit-ledger-fill`(`--color-accent`)·`--kit-ledger-stack-height`(14)·`--kit-ledger-mark-size`(40)·`--kit-ledger-row-height`(60)·`--kit-ledger-ink`(#fff) |
-| 예약하기·폼 | `--kit-choice-columns`(2)·`--kit-choice-columns-wide`(3)·`--kit-choice-radius`(6)·`--kit-day-count`(7)·`--kit-slot-columns`(4)·`--kit-slot-columns-wide`(6)·`--kit-slot-hover`·`--kit-accent-text`(`--color-accent-text`)·`--kit-fields-line`·`--kit-fields-radius`(8) |
-| 요약·두 열 | `--kit-aside-width`(340)·`--kit-split-gap`(72)·`--kit-sticky-top`(24)·`--kit-summary-padding`(24)·`--kit-summary-padding-wide`(32)·`--kit-summary-radius`(12)·`--kit-summary-line`·`--kit-summary-button-height`(48) |
-| 상세 | `--kit-hero-ratio`(1)·`--kit-info-name-size`(24)·`--kit-info-price-size`(20)·`--kit-pick-columns`(2)·`--kit-pick-radius`(8)·`--kit-pick-on`(`--color-accent`)·`--kit-pick-on-text`·`--kit-pick-hover`·`--kit-check-line`(#858585) |
-| 설정 | `--kit-row-height`(56)·`--kit-rows-radius`(0, 넓은 열 안 12)·`--kit-row-hover`·`--kit-chevron`(#767676) |
-| 폰 대시보드 | `--kit-answer-size`(30)·`--kit-answer-size-wide`(40)·`--kit-trend-up`(완료 초록)·`--kit-trend-down`(오류 빨강)·`--kit-goal-track`·`--kit-goal-fill`(`--color-accent`)·`--kit-metrics-columns`(2)·`--kit-metric-bg`·`--kit-metric-radius`(12)·`--kit-metric-padding`(16)·`--kit-metric-label-size`(13)·`--kit-metric-value-size`(18~22)·`--kit-metric-last-span`·`--kit-chart-height`(200)·`--kit-chart-bar-width`(28, 넓으면 40)·`--kit-chart-radius`(4)·`--kit-chart-bar`(회색)·`--kit-chart-emphasis`(`--color-accent`)·`--kit-attention`(오류 빨강)·`--kit-table-name-size`(16)·`--kit-board-aside`(320)·`--kit-board-gap`(72) |
+| 예약하기·폼 | `--kit-choice-columns`(2)·`--kit-choice-columns-wide`(3)·`--kit-choice-radius`(`--radius-media`, 6)·`--kit-day-count`(7)·`--kit-slot-columns`(4)·`--kit-slot-columns-wide`(6)·`--kit-slot-hover`·`--kit-accent-text`(`--color-accent-text`)·`--kit-fields-line`·`--kit-fields-radius`(`--radius-control`, 8) |
+| 요약·두 열 | `--kit-aside-width`(340)·`--kit-split-gap`(72)·`--kit-sticky-top`(24)·`--kit-summary-padding`(24)·`--kit-summary-padding-wide`(32)·`--kit-summary-radius`(`--radius-card`, 12)·`--kit-summary-line`·`--kit-summary-button-height`(48) |
+| 상세 | `--kit-hero-ratio`(1)·`--kit-info-name-size`(24)·`--kit-info-price-size`(20)·`--kit-pick-columns`(2)·`--kit-pick-radius`(`--radius-control`, 8)·`--kit-pick-on`(`--color-accent`)·`--kit-pick-on-text`·`--kit-pick-hover`·`--kit-check-line`(#858585) |
+| 설정 | `--kit-row-height`(56)·`--kit-rows-radius`(0, 넓은 열 안 `--radius-card` 12)·`--kit-row-hover`·`--kit-chevron`(#767676) |
+| 폰 대시보드 | `--kit-answer-size`(30)·`--kit-answer-size-wide`(40)·`--kit-trend-up`(완료 초록)·`--kit-trend-down`(오류 빨강)·`--kit-goal-track`·`--kit-goal-fill`(`--color-accent`)·`--kit-metrics-columns`(2)·`--kit-metric-bg`·`--kit-metric-radius`(`--radius-card`, 12)·`--kit-metric-padding`(16)·`--kit-metric-label-size`(13)·`--kit-metric-value-size`(18~22)·`--kit-metric-last-span`·`--kit-chart-height`(200)·`--kit-chart-bar-width`(28, 넓으면 40)·`--kit-chart-radius`(4)·`--kit-chart-bar`(회색)·`--kit-chart-emphasis`(`--color-accent`)·`--kit-attention`(오류 빨강)·`--kit-table-name-size`(16)·`--kit-board-aside`(320)·`--kit-board-gap`(72) |
 | 웹 판매 현황 | `--kit-dash-max`(1120)·`--kit-compare-height`(208)·`--kit-compare-bar-width`(26, 폰 18)·`--kit-compare-base-width`(12, 폰 8)·`--kit-compare-base`·`--kit-compare-partial`·`--kit-panel-row`(44)·`--kit-panel-head-bg`·`--kit-panel-bleed`(16) |
 | 업무 표·작업·공고 | `--kit-desk-nav-width`(224)·`--kit-desk-nav-bg`·`--kit-desk-nav-current`·`--kit-desk-table-max`(840)·`--kit-desk-table-line`(#e0e0e0)·`--kit-desk-table-head`·`--kit-desk-row`(48)·`--kit-desk-col`(`col`마다 폭)·`--kit-desk-row-hover`·`--kit-desk-row-selected`(`--color-accent-soft`)·`--kit-desk-panel`(400)·`--kit-desk-filters-width`(232)·`--kit-desk-task-columns`(작업 행 격자)·`--kit-desk-row-value`(176)·`--kit-desk-check-size`(16)·`--kit-desk-check-line`(#858585)·`--kit-desk-done-size`(18)·`--kit-desk-line-strong`(#e0e0e0)·`--kit-desk-icon`(#767676) |
 | 학습 | `--kit-learn-flame`·`--kit-learn-flame-ink`(동 보상 색)·`--kit-learn-ring-size`(96)·`--kit-learn-ring-track`·`--kit-learn-ring-fill`(`--color-accent`)·`--kit-learn-title-size`(20)·`--kit-learn-continue-sub`·`--kit-learn-day-line`·`--kit-learn-bar-track`·`--kit-learn-bar-fill`(`--color-accent`)·`--kit-learn-chart-height`(168)·`--kit-learn-goal-line`(#767676)·`--kit-learn-mark-line`(#858585)·`--kit-learn-side`(360)·`--kit-learn-max`(1120) |
 | 커뮤니티 | `--kit-comm-thumb`(72)·`--kit-comm-photo-size`(240)·`--kit-comm-avatar-bg`·`--kit-comm-avatar-ink`(#767676)·`--kit-comm-like`(오류 빨강)·`--kit-comm-like-pop`(350ms)·`--kit-comm-composer-height`(64)·`--kit-comm-write-bottom`(16) |
-| 랜딩 | `--kit-land-max`(1120)·`--kit-land-inline`(16)·`--kit-land-head-max`(640)·`--kit-land-copy-max`(640)·`--kit-land-hero-size`(30, 틀 720 이상 40)·`--kit-land-hero-gap`(32)·`--kit-land-visual-radius`(16)·`--kit-land-section-py`(48, 720 이상 64)·`--kit-land-plan-bg`·`--kit-land-plan-border`·`--kit-land-plan-radius`(16)·`--kit-land-faq-max`(760)·`--kit-land-cta-bg`(`--color-accent-soft`)·`--kit-land-cta-fg`·`--kit-land-cta-radius`(24)·`--kit-land-footer-bg` |
+| 랜딩 | `--kit-land-max`(1120)·`--kit-land-inline`(16)·`--kit-land-head-max`(640)·`--kit-land-copy-max`(640)·`--kit-land-hero-size`(30, 틀 720 이상 40)·`--kit-land-hero-gap`(32)·`--kit-land-visual-radius`(`--radius-surface`, 16)·`--kit-land-section-py`(48, 720 이상 64)·`--kit-land-plan-bg`·`--kit-land-plan-border`·`--kit-land-plan-radius`(`--radius-surface`, 16)·`--kit-land-faq-max`(760)·`--kit-land-cta-bg`(`--color-accent-soft`)·`--kit-land-cta-fg`·`--kit-land-cta-radius`(`--radius-sheet`, 24)·`--kit-land-footer-bg` |
 
 `.kit-desk`는 위 변수 가운데 버튼·탭·칩·검색칸의 높이와 여백을 데스크톱 값으로 바꾼다. 그 안에서 다시 바꾸려면 `.kit-desk`보다 안쪽에 선언한다.
 
 ## 글꼴 불러오기
 
-글꼴 파일은 이 스킬에 넣지 않는다(Pretendard의 글자 묶음 파일은 모두 3.1MB). `--font-sans`의 첫 이름이 `"Pretendard Variable"`이라, 아래 중 하나로 파일을 불러오면 부품 전체가 그 글꼴로 그려진다. Pretendard는 SIL Open Font License 1.1이다. 상업적으로 쓰고 프로그램에 넣어 배포할 수 있다. 글꼴만 따로 팔 수 없고, 고친 판에는 "Pretendard" 이름을 쓸 수 없다.
+글꼴 파일은 이 스킬에 넣지 않는다(Pretendard의 글자 묶음 파일은 모두 3.1MB). **서비스의 꼴을 정했으면** 명령 출력의 주석이 적은 꾸러미를 넣는다 — 다른 글꼴을 넣으면 화면에 쓰이지 않는다. 정하지 않았으면 `--font-sans`의 첫 이름이 `"Pretendard Variable"`이라, 아래 중 하나로 파일을 불러오면 부품 전체가 그 글꼴로 그려진다. 아래 세 길은 다른 글꼴도 꾸러미 이름과 CSS 경로만 바꿔 같다. Pretendard는 SIL Open Font License 1.1이다. 상업적으로 쓰고 프로그램에 넣어 배포할 수 있다. 글꼴만 따로 팔 수 없고, 고친 판에는 "Pretendard" 이름을 쓸 수 없다.
 
 | 길 | 방법 | 쓸 때 |
 |---|---|---|

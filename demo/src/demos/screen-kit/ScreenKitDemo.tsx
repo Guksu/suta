@@ -23,6 +23,7 @@ import { CourseScreen } from './CourseScreen'
 import { CommunityScreen } from './CommunityScreen'
 import { PostScreen } from './PostScreen'
 import { LandingScreen } from './LandingScreen'
+import { ServiceShapeControl, useServiceShape } from './ServiceShape'
 import './screen-kit-demo.css'
 
 /* ---------------- 데이터 — 언어와 무관한 값(사진·가격·분류·칸 번호)은 밖에, 보이는 문구는 COPY 두 벌에 ---------------- */
@@ -456,6 +457,7 @@ export const ScreenKitDemo = () => {
   const t = COPY[lang]
   const [toneMode, setToneMode] = useState<ToneMode>('recommended')
   const [surfaceTheme, setSurfaceTheme] = useState<'light' | 'dark'>('light')
+  const shape = useServiceShape()
   const [homeWidth, setHomeWidth] = useState<FrameWidth>('phone')
   const [ordersWidth, setOrdersWidth] = useState<FrameWidth>('phone')
   const [cartWidth, setCartWidth] = useState<FrameWidth>('phone')
@@ -533,6 +535,7 @@ export const ScreenKitDemo = () => {
             {t.themeDark}
           </button>
         </div>
+        <ServiceShapeControl service={shape.service} setService={shape.setService} identity={shape.identity} />
 
         {widthControl({ legend: t.homeWidth, name: 'skd-home-width', value: homeWidth, onChange: setHomeWidth })}
         {widthControl({ legend: t.ordersWidth, name: 'skd-orders-width', value: ordersWidth, onChange: setOrdersWidth })}
@@ -556,7 +559,7 @@ export const ScreenKitDemo = () => {
         <p className="controls-note">{t.note}</p>
       </section>
 
-      <div className="skd-frames" data-theme={surfaceTheme === 'dark' ? 'dark' : undefined}>
+      <div className="skd-frames" data-theme={surfaceTheme === 'dark' ? 'dark' : undefined} {...shape.frameProps}>
       <figure className="skd-figure">
         <figcaption>
           {t.homeCaption}

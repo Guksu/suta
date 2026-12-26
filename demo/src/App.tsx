@@ -323,6 +323,10 @@ const Credits = ({ lang }: { lang: Lang }) => {
       </ul>
       <h2>{t.creditsIcons}</h2>
       <p className="credits-note">{t.creditsIconsBody}</p>
+      <h2>{t.creditsFonts}</h2>
+      <p className="credits-note">
+        {t.creditsFontsBody} <a href={`${import.meta.env.BASE_URL}licenses/fonts-OFL.txt`}>{t.creditsFontsLicense}</a>
+      </p>
     </section>
   )
 }

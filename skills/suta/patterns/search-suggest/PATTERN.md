@@ -129,6 +129,7 @@ input.addEventListener('blur', () => search.cancel()) // 닫을 때 기다리던
 | 검색 시작 길이 | `minLength` | 1글자 |
 | "찾는 중"을 띄우기까지 | `loadingDelayMs` | 200ms |
 | 패널 최대 높이 | `--suggest-max-height` | 18rem |
+| 모서리(입력칸 · 패널) | `--suggest-radius` · `--suggest-panel-radius` | 반경 토큰 `--radius-button`(없으면 8px) · `--radius-card`(없으면 12px). 패널은 `--suggest-panel-radius`가 없고 `--suggest-radius`만 있으면 그 값을 따르므로, 입력칸만 알약으로 바꿀 때는 패널 값도 함께 준다 |
 | 활성 항목 배경 | `--suggest-active-bg` | 옅은 회색(`--color-canvas`와 같은 값) |
 | 드롭 속도 | `--suggest-duration` | 150ms(토큰 `fast`) |
 

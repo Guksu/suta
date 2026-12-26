@@ -23,7 +23,7 @@
   min-height: 48px; /* 입력칸·주 버튼과 같은 높이 */
   padding: 8px 12px;
   border: 1px solid var(--_border);
-  border-radius: 10px;
+  border-radius: var(--radius-control, 8px);
   background: var(--_bg);
   font: inherit;
   color: var(--select-color, inherit); /* 버튼의 기본 글자색(검정)이 아니라 둘레의 글자색을 따른다 — 어두운 바탕에서 글자가 묻히지 않게 */
@@ -79,7 +79,7 @@
   list-style: none;
   background: var(--select-panel-bg, var(--select-bg, var(--color-surface-elevated, var(--color-surface, #fff))));
   border: 1px solid var(--select-panel-border, var(--select-border, var(--color-line, #ededed)));
-  border-radius: 12px;
+  border-radius: var(--radius-card, 12px);
   box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
   max-height: var(--select-panel-max-height, 240px);
   overflow-y: auto;
@@ -112,7 +112,7 @@
   gap: 8px;
   min-height: 40px;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-control, 8px);
   overflow-wrap: anywhere; /* 띄어쓰기 없는 긴 글자도 패널 안에서 꺾인다 */
   cursor: pointer;
 }
@@ -131,7 +131,7 @@
 
 .select-option[aria-selected='true'] {
   color: var(--select-accent, var(--color-accent-text, var(--color-accent, #181818)));
-  font-weight: 600;
+  font-weight: var(--weight-semibold, 600);
 }
 
 .select-option[aria-selected='true']::after {

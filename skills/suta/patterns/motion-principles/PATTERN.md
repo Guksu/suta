@@ -76,7 +76,7 @@ items.forEach((item, i) => (item.style.transitionDelay = `${staggerDelay({ index
 |---|---|---|---|
 | 색·불투명도 상태 변화 | `instant` 100ms | `ease-out` | hover, pressed, 포커스 링 |
 | 작은 요소 등장·퇴장 | `fast` 150ms | `ease-out` | 툴팁, 드롭다운 메뉴, 자동완성, 입력칸 테두리 |
-| 컨트롤 자신의 상태 전환 | `fast-plus` 200ms | `ease-out` | 스위치 손잡이, 체크 표시, 세그먼트 알약, 셀렉트 펼침, 끌어 놓은 항목의 정착 |
+| 컨트롤 자신의 상태 전환 | `fast-plus` 200ms | `ease-out` | 스위치 손잡이, 체크 표시, 세그먼트의 고른 칸 배경, 셀렉트 펼침, 끌어 놓은 항목의 정착 |
 | 컴포넌트 전환 | `base` 250ms | `ease-out` | 탭 인디케이터, 길게 누르기 메뉴, 밀어서 삭제, 모달(제자리에서 커지며 뜬다) |
 | 자리를 만드는 덩어리·손을 뗀 뒤의 복귀 | `base-plus` 300ms | `ease-out` | 아코디언, 토스트, 햄버거 패널, 당겨서 새로고침·늘어나는 머리·확대의 복귀 |
 | 화면 크기의 이동 | `slow` 350ms | `drawer` | 바텀시트, 사이드 패널 |

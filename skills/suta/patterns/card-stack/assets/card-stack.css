@@ -20,7 +20,7 @@
   height: var(--stack-card-height, 180px);
   padding: 0;
   border: 0;
-  border-radius: var(--stack-radius, 16px);
+  border-radius: var(--stack-radius, var(--radius-surface, 16px));
   background: var(--stack-card-bg, linear-gradient(135deg, #3a3f4b, #1f232b));
   /* 기본 배경이 라이트·다크 공통으로 어두운 그라디언트라 --color-on-accent(다크에서 #141414)나 inherit 대신 흰색으로 폴백한다 */
   color: var(--stack-card-color, #fff);
