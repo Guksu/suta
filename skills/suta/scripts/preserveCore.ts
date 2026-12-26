@@ -107,7 +107,7 @@ const KIND_LABEL: Record<ContractKind, string> = {
   button: '버튼',
 }
 
-/** 재귀 탐색 중 들어가지 않을 의존성·빌드 폴더인가 */
+/** 재귀 탐색 중 들어가지 않을 의존성·빌드 폴더인가. 아래 판정과 함께 준 경로 기준의 상대 경로로 부른다 — 절대 경로를 주면 상위 폴더 이름까지 빌드 폴더로 읽는다 */
 export const isSkippedDir = (path: string): boolean => SKIPPED_DIR.test(path)
 
 /** 보존 검증 대상 파일인가 — HTML·JSX·TSX·Vue·Svelte 중 빌드 폴더·테스트·압축 HTML을 뺀 것 */

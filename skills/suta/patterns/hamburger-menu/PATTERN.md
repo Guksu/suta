@@ -85,7 +85,11 @@ button.addEventListener('click', () => setOpen(!isOpen()))
 backdrop.addEventListener('click', () => setOpen(false))
 // 링크·백드롭을 두 번 누른 사람의 두 번째 누름이 뒤 화면의 버튼을 누르지 않게
 createPressGuard({ targets: [drawer, backdrop], isOpen })
-window.addEventListener('keydown', (e) => e.key === 'Escape' && isOpen() && !e.defaultPrevented && setOpen(false))
+window.addEventListener('keydown', (e) => {
+  // 누르고 있는 Esc와, 드로어 위에 띄운 모달에서 누른 Esc는 드로어를 닫지 않는다
+  if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || document.querySelector('dialog:modal')) return
+  if (isOpen()) setOpen(false)
+})
 // 햄버거 버튼이 사라지는 폭에서 열린 채 남지 않게
 window.matchMedia('(min-width: 768px)').addEventListener('change', (e) => e.matches && isOpen() && setOpen(false))
 ```
@@ -104,9 +108,10 @@ Tab을 드로어 안에 가두기와 뒤로 가기로 닫기는 React 래퍼가 
 | 닫히는 동안 다른 자리를 누른다 | 드로어는 닫히기 시작하면 아직 보여도 누름을 받지 않는다(`pointer-events: none`). 사라지는 드로어의 다른 링크가 실행되지 않고, 그 자리의 뒤 화면이 바로 눌린다 | `assets` |
 | 드로어 안 검색칸의 Enter로 닫는다, 햄버거 버튼을 더블클릭한다 | Enter는 `keydown`에서 `preventDefault()`를 부르고 닫는다. 부르지 않으면 포커스를 돌려받은 햄버거 버튼을 같은 Enter가 눌러 다시 열린다. 더블클릭의 두 번째는 방금 열린 드로어나 백드롭에 떨어져 그 자리의 링크가 눌리거나 바로 닫힌다 | 프로젝트, 더블클릭은 알려진 한계 |
 | 드로어 안에 검색창·펼침 메뉴가 있다 | 안쪽 요소가 이미 쓴 Esc(`defaultPrevented`)로는 드로어를 닫지 않는다. 다음 Esc에 닫는다 | `assets`(React) |
+| 드로어 위에 모달·사진 창을 띄운다. 드로어 안에 그린 모달도 같다. 시트는 드로어를 닫으며 연다 — 드로어보다 아래 층이라 드로어에 가려진다 | Esc와 Tab은 위의 창이 받는다. Esc 한 번에 창 하나만 닫히고, 누르고 있어도 드로어까지 닫히지 않는다. 포커스는 드로어 안에서 그 창을 연 버튼으로 돌아간다. 창을 직접 만들었다면 `role="dialog"`를 달고, Esc로 닫을 때 `preventDefault()`를 부른다. 이 둘로 위의 창을 알아본다 | `assets`(React) / 직접 만든 창은 프로젝트 |
 | 열린 채 화면이 넓어진다(창 넓히기·태블릿 회전) | 햄버거 버튼이 사라지는 폭에서는 드로어가 닫을 버튼 없이 남고 뒤 화면은 잠긴 채다. `closeAboveWidth`에 그 중단점을 적으면 그 폭이 되는 순간 닫는다 | `assets`(React) — `closeAboveWidth` |
-| 뒤로 가기를 누른다 | `closeOnBack`이면 드로어만 닫히고 페이지는 그대로다. 버튼·Esc·백드롭으로 닫으면 쌓아 둔 history 항목을 걷는다 | `assets` — `createBackDismiss` |
-| 드로어 안 링크를 누른다 | 페이지를 새로 부르는 사이트는 드로어가 함께 사라진다. 주소만 바꾸는 사이트(SPA)는 드로어가 열린 채 남으므로 링크의 `onClick`이나 경로 변화에서 `onClose`를 부른다. 이때 `closeOnBack`은 새 화면의 history를 건드리지 않는다 | 프로젝트 |
+| 뒤로 가기를 누른다 | `closeOnBack`이면 드로어만 닫히고 페이지는 그대로다. 버튼·Esc·백드롭으로 닫으면 쌓아 둔 history 항목을 걷는다. 드로어 위의 창과 한 번에 닫혀도 남는 항목이 없다. `onClose`에서 닫지 않으면 다음 뒤로 가기도 드로어가 받는다 | `assets` — `createBackDismiss` |
+| 드로어 안 링크를 누른다 | 페이지를 새로 부르는 사이트는 드로어가 함께 사라진다. 주소만 바꾸는 사이트(SPA)는 드로어가 열린 채 남으므로 링크의 `onClick`이나 경로 변화에서 `onClose`를 부른다. 이때 `closeOnBack`은 history를 건드리지 않는다. 링크가 그대로 듣고, 새 화면에서 뒤로 가면 한 번에 앞 화면이 나온다. 전화·새 탭·내려받기 링크는 이 화면에 남으므로 쌓아 둔 항목을 걷는다. `<a href>`가 아니라 버튼에서 라우터로 옮기면 경로가 바뀐 뒤에 닫는다. 자료를 받는 동안 닫으면 그 이동이 취소될 수 있다 | 프로젝트 |
 | 링크가 화면 높이보다 많다 | 드로어가 세로로 스크롤한다(`overflow-y: auto`). 끝에서 더 굴려도 뒤 페이지는 움직이지 않는다(`overscroll-behavior: contain`). 노치·홈 표시줄만큼 위아래 안쪽 여백이 붙는다 | `assets` |
 | 뒤 화면에 스크롤바가 있다(데스크톱) | `body`를 `overflow: hidden`으로 잠그고, 스크롤바가 사라져 넓어진 만큼 `padding-right`로 채운다. `position: fixed`인 머리글은 그래도 흔들리므로 `html { scrollbar-gutter: stable }`을 둔다 | `assets`(React) / 고정 요소는 프로젝트 |
 | 고대비(`forced-colors`) | 막대는 배경색으로 그리므로 그대로 두면 사라진다. `ButtonText`로 다시 칠한다. 드로어는 열리는 쪽 가장자리에 1px 선을 긋는다 | `assets` |
@@ -133,4 +138,4 @@ Tab을 드로어 안에 가두기와 뒤로 가기로 닫기는 React 래퍼가 
 - Tab을 가두는 방식은 "처음과 끝에서 반대편으로 넘기기"다. 드로어 밖 요소를 `inert`로 만들지는 않으므로 스크린 리더의 읽기 커서는 드로어 밖으로 나갈 수 있다(`aria-modal="true"`를 따르는 리더는 나가지 않는다).
 - `side`의 기본값 `start`는 글이 시작하는 쪽이다. 왼쪽에서 오른쪽으로 쓰는 화면에서는 왼쪽, `dir="rtl"` 화면에서는 오른쪽에서 나온다. `end`는 그 반대쪽이다. `left`·`right`는 글의 방향과 무관하게 그쪽에서 나온다. 순수 HTML로 쓸 때는 `data-side`에 같은 값을 적는다(없으면 왼쪽).
 - `closeOnBack`은 history에 주소가 같은 항목을 하나 쌓는다. 같은 주소의 `popstate`에 데이터를 다시 불러오는 라우터에서는 닫을 때마다 그 동작이 돈다. 그런 프로젝트는 라우터의 방식(쿼리 문자열·해시로 열림 상태 두기)으로 대신한다.
-- 드로어 안에서 `patterns/modal-dialog`를 열면 모달이 맨 위 층에 뜬다. 그동안 드로어는 그대로 열려 있고, 모달이 쓴 Esc는 드로어를 닫지 않는다.
+- 드로어 안에서 `patterns/modal-dialog`를 열면 모달이 맨 위 층에 뜬다. 그동안 드로어는 그대로 열려 있고, 모달이 쓴 Esc는 드로어를 닫지 않는다. 모달을 드로어 안에 그려도 같다.

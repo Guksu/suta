@@ -133,3 +133,30 @@ test('모달 — 바깥을 누르면 닫히고, 나가는 움직임 뒤에 자�
   await expect(dialog).toHaveCount(0)
   await expect.poll(() => page.locator('dialog.modal').first().evaluate((el) => getComputedStyle(el).display)).toBe('none')
 })
+
+/** 도장 9개까지 채우고 열 번째를 찍으면 축하가 뜬다 */
+const openCelebration = async (page: Page) => {
+  await openDemo({ page, slug: 'celebration' })
+  const [stamp, fill] = [0, 1].map((index) => page.locator('.celebration-demo-card').first().locator('button').nth(index))
+  await fill.click()
+  await stamp.click()
+  const dialog = page.locator('dialog[open]')
+  await settle(dialog.getByRole('button'))
+  return { stamp, dialog, action: dialog.getByRole('button') }
+}
+
+test('축하 — 닫는 버튼을 두 번 눌러도 뒤 화면이 눌리지 않고, 여는 버튼으로 돌아온다', async ({ page }) => {
+  const { stamp, dialog, action } = await openCelebration(page)
+  await recordClicks(page)
+  await pressTwice({ page, target: action })
+  await page.waitForTimeout(700)
+  expect((await readClicks(page)).filter((click) => click.startsWith('뒤'))).toEqual([])
+  await expect(dialog).toHaveCount(0)
+  await expect(stamp).toBeFocused()
+})
+
+test('축하 — 휴대전화를 눕혀도 닫는 버튼이 화면 안에 있다', async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 360 })
+  const { action } = await openCelebration(page)
+  await expect(action).toBeInViewport({ ratio: 1 })
+})

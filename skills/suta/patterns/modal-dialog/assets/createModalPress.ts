@@ -1,3 +1,4 @@
+/* @shared-core createModalPress.ts origin: modal-dialog — 다른 패턴 assets에 복사될 때 이 헤더를 유지한다(validateSkills가 원본과 해시 비교) */
 /** 모달의 누름 규칙 — React에 의존하지 않는 바닐라 코어.
  * 1) 바깥(어두운 배경)을 누르면 알린다. 안에서 누르기 시작한 것과 더블클릭의 두 번째는 바깥 누름이 아니다.
  * 2) 창을 닫은 누름의 두 번째가 뒤 화면으로 떨어지지 않게 한다. close()를 곧바로 부르면 같은 자리의 두 번째 누름을 뒤 버튼이 받는다(createPressGuard.ts).

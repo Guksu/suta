@@ -27,7 +27,8 @@ try {
   const { changedLines, editedFiles, hookResponse } = await import('./hookCore.ts')
   const { auditAll, isAuditTarget } = await import('./auditAll.ts')
   const cwd = typeof input.cwd === 'string' && input.cwd ? input.cwd : process.cwd()
-  const files = editedFiles({ input, cwd }).filter((file) => isAuditTarget(file) && existsSync(file) && statSync(file).isFile())
+  // 건너뛸 폴더인지는 작업 폴더 기준 경로로 정한다 — 프로젝트가 ~/build나 ~/out 아래에 있어도 돈다
+  const files = editedFiles({ input, cwd }).filter((file) => isAuditTarget(relative(cwd, file)) && existsSync(file) && statSync(file).isFile())
   if (files.length === 0) process.exit(0)
   // 결과에는 작업 폴더 기준 경로를 보인다. 작업 폴더 밖의 파일이면 절대 경로 그대로
   const shown = (file) => {

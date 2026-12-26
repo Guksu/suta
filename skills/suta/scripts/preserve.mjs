@@ -13,7 +13,7 @@
  * 의존성·빌드 폴더(node_modules·dist·build·.next 등)와 테스트·타입 선언·압축 HTML은 건너뛴다.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import {
   compareSnapshots,
   createSnapshot,
@@ -95,27 +95,29 @@ const parseArgs = (argv) => {
   return { mode, snapshotPath, outPath, json, strict, ignores, targets }
 }
 
-/** 대상 경로에서 마크업 파일을 재귀 수집한다 — node_modules·dist 등 제외 폴더는 진입 전에 건너뛴다 */
-const collectFiles = ({ target, seen, out }) => {
+/**
+ * 대상 경로에서 마크업 파일을 재귀 수집한다 — node_modules·dist 등 제외 폴더는 진입 전에 건너뛴다.
+ * 건너뛸지는 준 경로(root)부터 아래만 보고 정한다. 프로젝트가 ~/build나 ~/out 아래에 있어도 본다
+ */
+const collectFiles = ({ target, root = target, seen, out }) => {
   if (!existsSync(target)) failUsage(`경로를 찾을 수 없다: ${target}`)
   const stats = statSync(target)
   if (stats.isDirectory()) {
-    if (isSkippedDir(target)) return
     const entries = readdirSync(target, { withFileTypes: true }).sort((a, b) =>
       a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
     )
     for (const entry of entries) {
       const child = join(target, entry.name)
       if (entry.isDirectory()) {
-        if (!isSkippedDir(child)) collectFiles({ target: child, seen, out })
-      } else if (entry.isFile() && isPreserveTarget(child) && !seen.has(child)) {
+        if (!isSkippedDir(relative(root, child))) collectFiles({ target: child, root, seen, out })
+      } else if (entry.isFile() && isPreserveTarget(relative(root, child)) && !seen.has(child)) {
         seen.add(child)
         out.push({ file: child, text: readFileSync(child, 'utf8') })
       }
     }
     return
   }
-  if (isPreserveTarget(target) && !seen.has(target)) {
+  if (isPreserveTarget(relative(dirname(target), target)) && !seen.has(target)) {
     seen.add(target)
     out.push({ file: target, text: readFileSync(target, 'utf8') })
   }
@@ -125,6 +127,8 @@ const loadSources = (targets) => {
   const seen = new Set()
   const out = []
   for (const target of targets) collectFiles({ target, seen, out })
+  // 빈 스냅샷은 무엇을 지워도 통과한다. 만들지 않고 알린다
+  if (out.length === 0) failUsage(`마크업 파일이 없다: ${targets.join(' ')} (html·jsx·tsx·vue·svelte. 의존성·빌드 폴더와 테스트는 건너뛴다)`)
   return out
 }
 

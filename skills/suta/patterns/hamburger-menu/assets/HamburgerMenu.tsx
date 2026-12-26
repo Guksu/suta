@@ -52,6 +52,19 @@ type DrawerProps = {
 const TABBABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
+/** 드로어 위에 뜬 창(모달·시트·뷰어)의 키인가 — 그 창이 쓰게 둔다. 드로어 안에 그린 <dialog>도 드로어 위에 뜬다.
+ *  <dialog>의 Esc는 브라우저가 닫아 쓴 표시(defaultPrevented)가 없다. 안에 그린 메뉴·뷰어는 스스로 표시하므로 여기서 가르지 않는다 */
+const isForWindowAbove = ({ event, drawer }: { event: KeyboardEvent; drawer: HTMLElement }) => {
+  const target = event.target instanceof Element ? event.target : null
+  const layer = target?.closest(drawer.contains(target) ? 'dialog' : 'dialog, [role="dialog"], [role="alertdialog"]')
+  if (layer) return !layer.contains(drawer)
+  const active = document.activeElement
+  if (active && active !== document.body) return false
+  // 포커스가 풀린 채 온 키다. 모달에 가려진 드로어는 focus()가 듣지 않는다 — 되찾을 수 있을 때만 드로어의 키다
+  drawer.focus({ preventScroll: true })
+  return document.activeElement !== drawer
+}
+
 /**
  * 사이드 드로어 — 백드롭 클릭·Esc(·뒤로 가기) 로 닫힌다.
  * 언마운트하지 않고 data-open으로 여닫아 닫힘 애니메이션을 CSS에 맡긴다.
@@ -104,12 +117,14 @@ export const Drawer = ({
 
       const handleKeydown = (event: KeyboardEvent) => {
         if (event.key !== 'Escape' && event.key !== 'Tab') return
+        // 안쪽의 검색 자동완성·메뉴나 위에 뜬 창이 이미 쓴 키다 — 같은 키로 드로어까지 닫지 않는다
+        if (event.defaultPrevented || isForWindowAbove({ event, drawer })) return
         const active = document.activeElement
-        // 포커스가 드로어 밖의 다른 창(드로어 위에 뜬 모달 등)에 있으면 그 창의 몫이다 — Escape는 그 창만 닫고, Tab은 그 창이 가둔다
-        if (active && active !== document.body && active !== opener && !drawer.contains(active)) return
+        // 포커스가 드로어 밖에 있다(드로어 위에 뜬 확대본·알림의 버튼) — 드로어를 연 버튼이 아니면 그쪽의 키다
+        if (active !== opener && !drawer.contains(active)) return
         if (event.key === 'Escape') {
-          // 안쪽의 검색 자동완성·메뉴가 이미 쓴 Escape다 — 같은 키로 드로어까지 닫지 않는다
-          if (event.defaultPrevented) return
+          if (event.repeat) return // 위의 창을 닫은 Escape를 아직 누르고 있다 — 드로어까지 닫지 않는다
+          event.preventDefault() // 드로어 아래의 창까지 같은 키로 닫히지 않게 — 여기서 쓴 키라고 표시한다
           onCloseRef.current()
           return
         }
@@ -162,7 +177,18 @@ export const Drawer = ({
   useEffect(
     function closeOnBackButton() {
       if (!open || !closeOnBack) return
-      return createBackDismiss({ onDismiss: () => onCloseRef.current() })
+      let release = () => {}
+      // 알리기 전에 다시 걸어 둔다. 부모가 닫으면 아래 정리가 바로 풀고, 닫기를 거부하면 다음 뒤로 가기도 창이 받는다
+      const hold = () => {
+        release = createBackDismiss({
+          onDismiss: () => {
+            hold()
+            onCloseRef.current()
+          },
+        })
+      }
+      hold()
+      return () => release()
     },
     [open, closeOnBack],
   )

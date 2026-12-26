@@ -9,13 +9,13 @@
  *   node audit.mjs src/ --errors-only    # error만 출력 — CI 로그를 짧게(요약 줄에는 warn 수도 나온다)
  *   node audit.mjs --url <URL|HTML파일>  # 브라우저 렌더 검사(audit-render.mjs로 위임, --widths·--locale·--wait·--click·--json 전달)
  *
- * 종료 코드: error가 하나라도 있으면 1, 사용법 오류(또는 렌더 브라우저 미설치) 2, 아니면 0.
+ * 종료 코드: error가 하나라도 있으면 1, 사용법 오류·검사할 파일 없음(또는 렌더 브라우저 미설치) 2, 아니면 0.
  * 요구: Node 22.18 이상(코어 .ts를 그대로 import한다). 그 이하는 `node --experimental-strip-types audit.mjs …`.
  * 의존성·빌드 폴더(node_modules·dist·build 등)와 테스트·타입 선언·압축 파일은 건너뛴다.
  */
 import { spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { auditAll, formatFindings, isAuditTarget, summarize } from './auditAll.ts'
 
@@ -70,19 +70,26 @@ if (targets.length === 0) {
   process.exit(2)
 }
 
-const collect = (path, out = []) => {
+// 건너뛸 폴더인지는 준 경로부터 아래만 보고 정한다 — 프로젝트가 ~/build나 ~/out 아래에 있어도 검사한다
+const collect = (path, root = statSync(path).isDirectory() ? path : dirname(path), out = []) => {
   if (statSync(path).isDirectory()) {
     for (const name of readdirSync(path)) {
       const child = join(path, name)
-      if (statSync(child).isDirectory() || isAuditTarget(child)) collect(child, out)
+      if (statSync(child).isDirectory() || isAuditTarget(relative(root, child))) collect(child, root, out)
     }
-  } else if (isAuditTarget(path)) {
+  } else if (isAuditTarget(relative(root, path))) {
     out.push({ file: path, text: readFileSync(path, 'utf8') })
   }
   return out
 }
 
 const sources = targets.flatMap((target) => collect(target))
+// "error 0"만 보이면 통과로 읽는다 — 아무것도 보지 않았다고 알린다
+if (sources.length === 0) {
+  console.error(`검사할 파일이 없다: ${targets.join(' ')}`)
+  console.error('CSS·마크업·스크립트 파일이 있는 폴더나 파일을 준다. 의존성·빌드 폴더와 테스트·타입 선언·압축 파일은 건너뛴다.')
+  process.exit(2)
+}
 const all = auditAll(sources)
 const summary = summarize(all)
 const shown = warnOnly ? all.filter((f) => f.severity === 'warn') : errorsOnly ? all.filter((f) => f.severity === 'error') : all

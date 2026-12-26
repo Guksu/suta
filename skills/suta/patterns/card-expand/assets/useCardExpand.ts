@@ -26,6 +26,19 @@ const focusElement = (element: HTMLElement | null) => {
   element.focus({ preventScroll: true })
 }
 
+/** 상세 위에 뜬 창(모달·시트·뷰어)의 키인가 — 그 창이 쓰게 둔다. 상세 안에 그린 <dialog>도 상세 위에 뜬다.
+ *  <dialog>의 Esc는 브라우저가 닫아 쓴 표시(defaultPrevented)가 없다. 안에 그린 메뉴·뷰어는 스스로 표시하므로 여기서 가르지 않는다 */
+const isForWindowAbove = ({ event, detail }: { event: KeyboardEvent; detail: HTMLElement }) => {
+  const target = event.target instanceof Element ? event.target : null
+  const layer = target?.closest(detail.contains(target) ? 'dialog' : 'dialog, [role="dialog"], [role="alertdialog"]')
+  if (layer) return !layer.contains(detail)
+  const active = document.activeElement
+  if (active && active !== document.body) return false
+  // 포커스가 풀린 채 온 키다. 모달에 가려진 상세는 focus()가 듣지 않는다 — 되찾을 수 있을 때만 상세의 키다
+  focusElement(detail)
+  return document.activeElement !== detail
+}
+
 /**
  * 카드 확장 상태 훅 — expand로 열고 collapse로 닫는다.
  *
@@ -109,14 +122,17 @@ export const useCardExpand = ({ containerRef, detailRef, names, closeOnBack = fa
     function handleKeysWhileOpen() {
       if (expandedId === null) return
       const handleKeydown = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' && event.key !== 'Tab') return
+        const detail = detailRef.current
+        // 안쪽의 메뉴·자동완성이나 위에 뜬 확대본·뷰어가 이미 쓴 키다 — 같은 키로 상세까지 접지 않는다
+        if (!detail || event.defaultPrevented || isForWindowAbove({ event, detail })) return
         if (event.key === 'Escape') {
+          if (event.repeat) return // 위의 창을 닫은 Esc를 아직 누르고 있다 — 상세까지 접지 않는다
+          event.preventDefault() // 상세를 품은 창까지 같은 키로 닫히지 않게 — 여기서 쓴 키라고 표시한다
           void collapseRef.current()
           return
         }
-        if (event.key !== 'Tab') return
         // 상세는 aria-modal이다 — Tab이 컨테이너 밖(헤더·탭 바)으로 나가지 않고 상세 안에서 돈다
-        const detail = detailRef.current
-        if (!detail) return
         const items = Array.from(detail.querySelectorAll<HTMLElement>(FOCUSABLE))
         if (items.length === 0) {
           event.preventDefault()
