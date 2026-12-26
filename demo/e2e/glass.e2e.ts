@@ -73,3 +73,21 @@ test.describe('흐림이 실제로 그려진다', () => {
     })
   }
 })
+
+/** 캡처가 흐림을 담지 못하는 브라우저에서도 확인할 수 있는 것 — 선언을 알아듣고 요소에 걸었는가 */
+const DECLARED = [
+  { slug: 'glass-surface', selector: '.glass-stage .glass-nav' },
+  { slug: 'glass-nav', selector: '.gnav-bar' },
+  { slug: 'sticky-header', selector: '.sticky-header' },
+] as const
+
+for (const { slug, selector } of DECLARED) {
+  test(`${slug} — 브라우저가 흐림 선언을 알아듣는다`, async ({ page }) => {
+    await openDemo({ page, slug })
+    const value = await page.locator(selector).first().evaluate((element) => {
+      const style = getComputedStyle(element)
+      return style.getPropertyValue('backdrop-filter') || style.getPropertyValue('-webkit-backdrop-filter')
+    })
+    expect(value).toContain('blur(')
+  })
+}

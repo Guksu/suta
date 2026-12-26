@@ -28,8 +28,9 @@ for (const slug of ['', 'credits', ...SLUGS]) {
       const { axe } = window as unknown as {
         axe: { run: (context: object, options: object) => Promise<{ violations: { id: string; nodes: { target: unknown[] }[] }[] }> }
       }
+      // iframes: 첫 화면의 가둔 창 안은 다른 출처라 axe가 말을 걸면 Firefox·WebKit이 콘솔 오류를 남긴다. 그 안은 보존한 산출물이라 보지 않는다
       // layout-principles의 '고치기 전'(lp-b-*)은 일부러 틀리게 만든 예시다 — 그 안의 위반은 세지 않는다
-      const result = await axe.run({ exclude: ['[class*="lp-b-"]'] }, { resultTypes: ['violations'] })
+      const result = await axe.run({ exclude: ['[class*="lp-b-"]'] }, { resultTypes: ['violations'], iframes: false })
       return result.violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(' | ')}`)
     })
     expect.soft(violations, '접근성 위반').toEqual([])
