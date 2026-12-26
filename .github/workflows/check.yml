@@ -48,7 +48,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright install-deps ${{ matrix.browser }}
+        working-directory: demo
+      # 브라우저 내려받기가 가끔 멈춘다 — 3분 안에 끝나지 않으면 끊고 다시 받는다
+      - run: for i in 1 2 3; do timeout -k 10 180 npx playwright install ${{ matrix.browser }} && exit 0; done; exit 1
         working-directory: demo
       - run: npm run e2e -- --project=${{ matrix.project }}
       # 실패한 화면과, 페이지마다의 캡처(e2e-results/shots)

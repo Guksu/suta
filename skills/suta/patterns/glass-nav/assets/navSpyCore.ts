@@ -54,8 +54,17 @@ export const pillFrame = ({ offsetLeft, offsetWidth }: LinkBox) => ({
 })
 
 /**
- * 알약 바탕의 폭 — 마지막 링크의 끝까지. 링크 줄(overflow: hidden)이 좁아 옆으로 스크롤되면 줄의 보이는 폭(100%)은 뒤쪽 링크에 닿지 않는다.
+ * 알약 바탕의 폭 — 마지막 링크의 끝까지. 링크 줄이 좁아 옆으로 스크롤되면 줄의 보이는 폭(100%)은 뒤쪽 링크에 닿지 않는다.
  * 그러면 그 링크의 clip-path가 바탕 밖이라 알약이 사라지거나 잘린다. 링크가 없으면 빈 문자열(CSS 기본값 100%)
  */
 export const pillTrack = ({ links }: { links: LinkBox[] }) =>
   links.length ? `${Math.max(...links.map((link) => link.offsetLeft + link.offsetWidth))}px` : ''
+
+/**
+ * 링크 줄이 화면보다 길 때 활성 링크가 가운데 오는 scrollLeft. 줄에 다 들어가면 null(넘길 것이 없다).
+ * 줄 폭이 링크보다 좁으면(compact로 접힌 동안은 0) 링크의 앞을 줄 앞에 맞춘다 — 펼쳤을 때 링크가 잘리지 않는다
+ */
+export const linkRowLeft = ({ link, row }: { link: LinkBox; row: { clientWidth: number; scrollWidth: number } }): number | null => {
+  if (row.scrollWidth <= row.clientWidth + 1) return null
+  return row.clientWidth < link.offsetWidth ? link.offsetLeft : link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2
+}

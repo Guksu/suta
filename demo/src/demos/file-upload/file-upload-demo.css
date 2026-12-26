@@ -49,6 +49,7 @@
 }
 
 .fu-stage .fu-footer button:disabled {
-  opacity: 0.45;
+  color: var(--text-dim);
+  background: transparent;
   cursor: not-allowed;
 }

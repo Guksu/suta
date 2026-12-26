@@ -53,9 +53,18 @@
 
 .segment-card-body {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+
+/* 이름과 가격 — 한 줄에 다 안 들어가면 가격이 이름 아래로 내려간다 */
+.segment-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--space-3);
 }
 
 .segment-card-body p {

@@ -287,23 +287,32 @@ node <skill folder>/scripts/audit-render.mjs http://localhost:5173/ --click ".me
 | `--widths 320,390,1280` | `320,390,1280` | Viewport widths to measure, in px, separated by commas. Each value must be between 200 and 4000 |
 | `--locale ko-KR` | `ko-KR` | Browser locale |
 | `--wait 250` | `250` | Time to wait after the page loads, in ms. It waits once more after `--click`. The value must be between 0 and 30000 |
-| `--click <selector>` | none | Clicks the first element that matches the selector once before measuring. Use it to measure a panel or menu in its open state. If nothing matches, it measures without clicking |
+| `--click <selector>` | none | Clicks the first element that matches the CSS selector once before measuring. Use it to measure a panel or menu in its open state. If it cannot be clicked at any width, the command ends with exit code 2. If it fails at some widths only, the command names them and measures those before the click |
 | `--json` | off | Prints the result as JSON |
 
 A width under 768 opens as a mobile viewport 844 high. A wider one opens 800 high. The static audit's `--warn-only` and `--errors-only` cannot be combined with `--url`.
 
 ### What it measures
 
-It measures six things. All of them are errors.
+It measures six things on the rendered page. All of them are errors, except the contrast of disabled controls, which is a warning.
 
 | Rule | What it catches |
 |---|---|
 | `horizontal-overflow` | The document is more than 1px wider than the viewport |
 | `tiny-text` | Text under 12px |
-| `small-touch-target` | Buttons, links and form controls under 24px wide or tall. Links inside a paragraph are excluded. Checkboxes and radios are measured by their label |
+| `small-touch-target` | Buttons, links and form controls under 24px wide or tall. Links inside a paragraph are excluded. Checkboxes and radios are measured by their label. Skip links that stay hidden until focused are excluded. A small box is not reported when the area that takes the press is at least 24px, such as a link stretched over its whole cell |
 | `clipped-text` | Text extends more than 1px past an `overflow: hidden` area or a cell that has a border or background. Text with `text-overflow: ellipsis` is excluded |
 | `occluded-content` | A bar fixed to the bottom, or a floating side panel, covers body text or table cells. For a bottom bar, it checks the overlap with the last content when the page is scrolled to the end. `aria-modal="true"` dialogs and panels that cover 85% or more of the viewport width are excluded |
-| `low-contrast` | Text contrast against its background is under 4.5:1. Text 24px or larger, and bold (700 or more) text 18.66px or larger, is caught under 3.0:1 |
+| `low-contrast` | Text contrast against its background is under 4.5:1. Text 24px or larger, and bold (700 or more) text 18.66px or larger, is caught under 3.0:1. Text in `disabled` controls is exempt in WCAG, so it is reported as a warning |
+
+It also checks that the measured page is the real one.
+
+| Rule | What it catches |
+|---|---|
+| `empty-page` | A page with no text and nothing to press. This is an error. If only images, canvas, iframes or web components are visible, it is a warning that their contents cannot be measured |
+| `resource-failed` | A file that did not load. It is an error for a stylesheet from the same place as the page. Scripts, files from elsewhere (such as web fonts) and an error response from the page address itself (such as 404) are warnings |
+
+A build opened as a file cannot find addresses that start with `/assets/`. Start a server (for example `npx vite preview`) and measure that address instead. When a page is opened as a file, its scripts can also read other files on your computer, so do not open HTML you do not trust this way.
 
 The output below is from a page whose table overflows on a narrow screen. The exit code is 1. The finding says the document is 376px wide at a 320px viewport, 56px over.
 
@@ -322,7 +331,7 @@ The output below is from a page whose table overflows on a narrow screen. The ex
 |---|---|
 | 0 | No errors at any width |
 | 1 | One or more errors |
-| 2 | Usage error, an HTML file that does not exist, no browser found, or the page could not be opened |
+| 2 | Usage error, an HTML file that does not exist, no browser found, the page could not be opened, or the `--click` target could not be clicked at any width |
 
 ### How it finds a browser
 

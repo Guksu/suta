@@ -83,8 +83,10 @@ export const ThemeToggleDemo = () => {
             {MENUS.map((menu) => (
               <li key={menu.id} className="tt-menu">
                 <DishPhoto dish={menu.dish} className="tt-menu-thumb" />
-                <span className="tt-menu-name">{t.menus[menu.id]}</span>
-                <span className="tt-menu-price">{t.price(menu.price)}</span>
+                <span className="tt-menu-text">
+                  <span>{t.menus[menu.id]}</span>
+                  <span className="tt-menu-price">{t.price(menu.price)}</span>
+                </span>
               </li>
             ))}
           </ul>

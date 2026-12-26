@@ -244,6 +244,9 @@ button:hover {
 }
 
 .sidebar footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: var(--text-dim);
   font-size: var(--text-small);
 }
@@ -300,6 +303,9 @@ button:hover {
 }
 
 .home-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: var(--text);
   font-weight: var(--weight-semibold);
 }
@@ -407,6 +413,9 @@ button:hover {
 
 .home-case-diffs a,
 .home-case-try a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: var(--text);
   font-weight: var(--weight-semibold);
 }
@@ -729,6 +738,9 @@ button:hover {
 }
 
 .credits-body a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: var(--text-dim);
 }
 
@@ -769,6 +781,9 @@ button:hover {
 }
 
 .usage-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: var(--accent);
   font-size: var(--text-small);
   text-decoration: none;
@@ -826,6 +841,8 @@ button:hover {
 .controls input[type='range'] {
   accent-color: var(--accent);
   width: 100%;
+  height: 24px;
+  margin: 0;
 }
 
 /* 세로 배치 라벨 안의 체크박스는 늘어난 칸의 가운데가 아니라 왼쪽 선에 둔다 */
@@ -867,6 +884,11 @@ button:hover {
   align-items: center;
   column-gap: var(--space-2);
   row-gap: 0;
+  min-height: 24px;
+}
+
+.controls-note kbd {
+  font-size: var(--text-caption);
 }
 
 .controls-note {
@@ -886,6 +908,7 @@ button:hover {
 /* label에 붙었을 때는 .controls label의 세로 배치를 이겨야 한다 — 체크박스와 문구는 한 줄이다 */
 .controls label.controls-inline {
   flex-direction: row;
+  min-height: 24px;
 }
 
 .controls-inline input[type='checkbox'] {

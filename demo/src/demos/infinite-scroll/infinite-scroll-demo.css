@@ -57,8 +57,9 @@
   letter-spacing: 1px;
 }
 
+/* 안 채운 별도 글자라 4.5:1을 지킨다 — 채운 별과는 색으로 갈린다 */
 .is-stars-off {
-  color: var(--border);
+  color: var(--text-dim);
 }
 
 .is-review-text {

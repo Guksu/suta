@@ -63,11 +63,18 @@
   border-radius: var(--radius-control);
 }
 
-.dr-name {
+/* 이름과 가격 — 한 줄에 다 안 들어가면 가격이 이름 아래로 내려간다 */
+.dr-text {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--space-3);
 }
 
 .dr-price {
+  white-space: nowrap;
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { activeSectionFor, pillFrame, pillTrack, scrollTargetFor } from '@skills/glass-nav/assets/navSpyCore'
+import { activeSectionFor, linkRowLeft, pillFrame, pillTrack, scrollTargetFor } from '@skills/glass-nav/assets/navSpyCore'
 import { createGlassNav } from '@skills/glass-nav/assets/createGlassNav'
 
 const SECTIONS = [
@@ -42,6 +42,14 @@ describe('navSpyCore — 스크롤 위치로 활성 섹션을 정한다', () => 
     const links = [{ offsetLeft: 0, offsetWidth: 62 }, { offsetLeft: 66, offsetWidth: 68 }, { offsetLeft: 138, offsetWidth: 70 }]
     expect(pillTrack({ links })).toBe('208px')
     expect(pillTrack({ links: [] })).toBe('')
+  })
+
+  it('링크 줄이 화면보다 길면 활성 링크를 줄 가운데로 넘긴다. 다 들어가면 그대로 둔다', () => {
+    const link = { offsetLeft: 138, offsetWidth: 70 }
+    expect(linkRowLeft({ link, row: { clientWidth: 150, scrollWidth: 208 } })).toBe(98) // 138 − (150 − 70) / 2
+    expect(linkRowLeft({ link, row: { clientWidth: 208, scrollWidth: 208 } })).toBeNull()
+    // 접힌(compact) 줄은 폭이 0이다 — 펼쳤을 때 링크가 줄 앞에 오게 둔다
+    expect(linkRowLeft({ link, row: { clientWidth: 0, scrollWidth: 208 } })).toBe(138)
   })
 })
 

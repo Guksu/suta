@@ -1,5 +1,5 @@
 import { INITIAL_NAV_STATE, reduceNavState, type NavOptions, type NavState } from './navScrollCore'
-import { activeSectionFor, pillFrame, pillTrack, scrollTargetFor, type SectionOffset } from './navSpyCore'
+import { activeSectionFor, linkRowLeft, pillFrame, pillTrack, scrollTargetFor, type SectionOffset } from './navSpyCore'
 
 /**
  * 프레임워크 무관 GNB 스크롤 반응 코어 (의존성 0).
@@ -86,8 +86,20 @@ export const createGlassNav = ({ container = document, nav, onChange, spy, ...op
     return pairs.map(({ id, section }) => ({ id, top: section.getBoundingClientRect().top - originTop + scrollTop }))
   }
 
+  /** 링크가 많아 줄이 옆으로 넘어가면 활성 링크를 보이는 자리로 — 스크롤로 섹션이 바뀌었는데 표시가 화면 밖에 있지 않게 */
+  let rowPlaced = false
+  const revealActive = () => {
+    const active = pairs.find((pair) => pair.id === activeId)?.link
+    const row = active?.closest('.gnav-links')?.firstElementChild
+    if (!active || !row || active.offsetWidth === 0) return
+    const left = linkRowLeft({ link: active, row })
+    if (left !== null && typeof row.scrollTo === 'function') row.scrollTo({ left, behavior: rowPlaced && !prefersReducedMotion() ? 'smooth' : 'auto' })
+    rowPlaced = true
+  }
+
   let pillPlaced = false
   const placePill = () => {
+    revealActive()
     if (!pill) return
     const active = pairs.find((pair) => pair.id === activeId)?.link
     // 숨긴 채(display: none) 마운트되면 폭이 0이다 — 놓지 않고, 보일 때(refresh·resize)의 첫 배치를 전이 없이 놓는다

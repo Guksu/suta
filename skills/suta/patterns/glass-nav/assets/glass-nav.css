@@ -97,7 +97,15 @@
   display: flex;
   gap: 4px;
   min-width: 0;
-  overflow: hidden;
+  /* 링크가 화면보다 길면 옆으로 넘긴다. 막대는 숨긴다 — 끝에 걸친 링크가 더 있음을 알린다 */
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.gnav-links > *::-webkit-scrollbar {
+  display: none;
 }
 
 .gnav-links a {
@@ -124,7 +132,7 @@
   }
 }
 
-/* 포커스 링은 안쪽으로 긋는다 — 링크 줄이 overflow: hidden이라 바깥 링은 위아래가 잘려 보이지 않는다.
+/* 포커스 링은 안쪽으로 긋는다 — 링크 줄이 넘친 것을 자르므로 바깥 링은 위아래가 잘려 보이지 않는다.
  * 링 색은 강조색이 아니라 글자색 — 유리 머리는 사진·어두운 바탕 위에도 놓여 글자색이 곧 그 바탕에서 보이는 색이다 */
 .gnav-links a:focus-visible {
   opacity: 1;

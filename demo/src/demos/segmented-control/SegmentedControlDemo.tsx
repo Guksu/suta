@@ -106,11 +106,13 @@ export const SegmentedControlDemo = () => {
         <article className="segment-card" aria-live="polite">
           <DishPhoto dish={item.dish} className="segment-card-photo" />
           <div className="segment-card-body">
-            <strong>{t.menu[noodle].name}</strong>
+            <div className="segment-card-head">
+              <strong>{t.menu[noodle].name}</strong>
+              <span className="segment-card-price">{t.price(price)}</span>
+            </div>
             <p>{t.menu[noodle].note}</p>
             <p>{t.orderNote[order]}</p>
           </div>
-          <span className="segment-card-price">{t.price(price)}</span>
         </article>
       </div>
     </div>

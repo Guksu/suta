@@ -134,8 +134,10 @@ export const DragToReorderDemo = () => {
               </button>
               <span className="dr-rank">{index + 1}</span>
               <DishPhoto dish={menu.dish} className="dr-thumb" />
-              <span className="dr-name">{nameOf(menu)}</span>
-              <span className="dr-price">{t.price(menu.price)}</span>
+              <span className="dr-text">
+                <span>{nameOf(menu)}</span>
+                <span className="dr-price">{t.price(menu.price)}</span>
+              </span>
             </li>
           ))}
         </ul>

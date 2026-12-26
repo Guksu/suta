@@ -32,6 +32,8 @@ export type RenderRule =
   | 'clipped-text'
   | 'occluded-content'
   | 'low-contrast'
+  | 'empty-page'
+  | 'resource-failed'
 
 export type RenderFinding = {
   viewport: number
@@ -56,6 +58,8 @@ export type TextProbe = {
   /** 테두리나 바탕으로 눈에 보이는 가장 가까운 칸 — 없으면 null */
   frame?: Box | null
   ellipsis?: boolean
+  /** 잠긴 조작 요소의 글자 — WCAG 1.4.3의 예외 */
+  disabled?: boolean
 }
 
 export type TargetProbe = {
@@ -86,6 +90,16 @@ export type ContentBoxProbe = {
   occluderSelector?: string | null
 }
 
+/** 받지 못한 것(문서는 오류 응답) — 빠지면 잰 화면이 실제 화면이 아닐 수 있다 */
+export type FailedResource = {
+  url: string
+  type: 'script' | 'stylesheet' | 'document'
+  /** 응답 코드(404) 또는 브라우저가 알린 이유(net::ERR_FAILED) */
+  reason: string
+  /** 화면과 같은 곳(같은 origin·로컬 파일)에서 불러온 것 */
+  own: boolean
+}
+
 export type ViewportProbe = {
   viewport: { width: number; height: number }
   scrollWidth: number
@@ -93,6 +107,9 @@ export type ViewportProbe = {
   targets?: TargetProbe[]
   occluders?: OccluderProbe[]
   contentBoxes?: ContentBoxProbe[]
+  failedResources?: FailedResource[]
+  /** 글자·누를 것이 없을 때, 재지 못하는 것(그림·캔버스·iframe·웹 컴포넌트)은 보이는가 */
+  hasUnmeasurable?: boolean
 }
 
 export type ViewportEvaluation = {
@@ -110,6 +127,8 @@ export type RenderReport = {
   errors: number
   warnings: number
   ok: boolean
+  /** --click 대상을 누르지 못해 누르기 전 화면을 잰 폭 */
+  clickMissed?: number[]
 }
 
 // 하위 픽셀 반올림으로 생기는 1px 이내 차이는 넘침·잘림으로 보지 않는다
@@ -307,6 +326,39 @@ export const parseWidths = (raw: string): number[] => {
   return widths
 }
 
+const originOf = (raw: string): string => {
+  // file:의 origin은 늘 'null'이라 스킴으로 견준다
+  if (raw.startsWith('file:')) return 'file:'
+  try {
+    return new URL(raw).origin
+  } catch {
+    return raw
+  }
+}
+
+/**
+ * 화면이 열리는 동안 받지 못한 문서·스크립트·스타일을 모은다. 브라우저를 모는 두 길(Playwright·CDP)이 함께 쓴다.
+ * - 화면이 스스로 취소한 요청은 담지 않는다
+ * - 같은 주소를 나중에 받았으면 지운다(다시 시도해 성공)
+ * - 화면이 새로 열리면 비운다(개발 서버가 준비된 뒤 스스로 새로고침하는 꼴)
+ */
+export const createResourceLog = () => {
+  const failed = new Map<string, Omit<FailedResource, 'own'>>()
+  return {
+    fail: ({ url, type, reason }: { url: string; type: string; reason: string }) => {
+      const kind = type.toLowerCase()
+      if ((kind !== 'script' && kind !== 'stylesheet' && kind !== 'document') || /ERR_ABORTED/.test(reason)) return
+      if (!failed.has(url)) failed.set(url, { url, type: kind, reason })
+    },
+    succeed: ({ url }: { url: string }) => {
+      failed.delete(url)
+    },
+    reset: () => failed.clear(),
+    /** 다른 주소로 넘어간 화면도 있으므로 마지막 주소(pageUrl)와 견줘 화면 자신의 파일인지 가른다 */
+    list: ({ pageUrl }: { pageUrl: string }): FailedResource[] => [...failed.values()].map((item) => ({ ...item, own: originOf(item.url) === originOf(pageUrl) })),
+  }
+}
+
 const isTinyBox = (bound: Box): boolean =>
   bound.right - bound.left < MIN_VISIBLE_BOX || bound.bottom - bound.top < MIN_VISIBLE_BOX
 
@@ -334,10 +386,46 @@ const horizontalSpill = ({ box, bound }: { box: Box; bound: Box | null | undefin
 const isLargeText = ({ fontSize, fontWeight = 400 }: { fontSize: number; fontWeight?: number }): boolean =>
   fontSize >= LARGE_TEXT_PX || (fontSize >= LARGE_BOLD_TEXT_PX && fontWeight >= LARGE_BOLD_WEIGHT)
 
-/** 단일 뷰포트 탐침 데이터에서 6가지 렌더 결함을 판정한다 */
+/** 단일 뷰포트 탐침 데이터에서 6가지 렌더 결함과, 잰 화면이 실제 화면인지(빈 화면·받지 못한 파일)를 판정한다 */
 export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
-  const { viewport, scrollWidth, texts = [], targets = [], occluders = [], contentBoxes = [] } = probe
+  const { viewport, scrollWidth, texts = [], targets = [], occluders = [], contentBoxes = [], failedResources = [], hasUnmeasurable = false } = probe
   const findings: RenderFinding[] = []
+
+  // 0. 잰 화면이 실제 화면인가 — 스크립트가 막혀 비어 버린 화면은 아래 규칙에 걸릴 것이 없어 통과로 읽힌다
+  for (const { url, type, reason, own } of failedResources) {
+    const isPage = type === 'document'
+    findings.push({
+      viewport: viewport.width,
+      rule: 'resource-failed',
+      // 화면 자신의 스타일이 빠지면 잰 값이 모두 틀리다. 스크립트는 없어도 그려지는 화면이 있어(통계·선택 모듈) 알리기만 한다.
+      // 스크립트가 없어 비어 버린 화면은 empty-page가 막는다
+      severity: type === 'stylesheet' && own ? 'error' : 'warn',
+      selector: 'document',
+      message: isPage
+        ? `대상 주소가 ${reason}(으)로 답했다 — 오류 화면을 잰 것일 수 있다`
+        : `${type === 'script' ? '스크립트를' : '스타일을'} 받지 못했다 — 잰 화면이 실제 화면과 다를 수 있다`,
+      fix: isPage
+        ? '주소가 맞는지 본다. 오류 응답으로도 화면을 그리는 앱이면 그대로 둔다'
+        : own
+          ? '주소가 맞는지 본다. 파일로 연 빌드 결과는 /assets/처럼 절대 경로를 풀지 못한다. 서버를 띄우고 그 주소로 다시 잰다(예: npx vite preview)'
+          : '다른 곳의 파일(웹 글꼴 등)이다. 네트워크가 막힌 환경이면 받을 수 있는 곳에서 다시 잰다',
+      detail: `url=${url}, reason=${reason}`,
+    })
+  }
+  if (probe.texts && probe.targets && texts.length === 0 && targets.length === 0) {
+    findings.push({
+      viewport: viewport.width,
+      rule: 'empty-page',
+      severity: hasUnmeasurable ? 'warn' : 'error',
+      selector: 'document',
+      message: hasUnmeasurable
+        ? '글자나 누를 것을 찾지 못했다 — 그림·캔버스·iframe·웹 컴포넌트 안은 재지 못한다'
+        : '글자도 누를 것도 없는 빈 화면이다 — 잴 것이 없어 다른 규칙은 판정하지 못했다',
+      fix: hasUnmeasurable
+        ? '이 화면의 글자 크기·대비·누르는 자리는 눈으로 확인한다'
+        : '화면이 그려지는 주소인지 본다. 파일로 열었으면 서버를 띄우고 그 주소로, 늦게 그려지면 --wait를 늘려 다시 잰다',
+    })
+  }
 
   // 1. 가로 넘침 — 1px 하위 픽셀 오차를 넘으면 모바일·좁은 화면에서 가로 스크롤이 생긴다
   if (scrollWidth > viewport.width + SUBPIXEL_TOLERANCE) {
@@ -400,9 +488,10 @@ export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
           findings.push({
             viewport: viewport.width,
             rule: 'low-contrast',
-            severity: 'error',
+            // 잠긴 요소는 WCAG 예외다. 그래도 무엇이 잠겼는지는 읽혀야 하므로 알리기는 한다
+            severity: item.disabled ? 'warn' : 'error',
             selector: item.selector,
-            message: `글자 명도 대비 ${ratio.toFixed(2)}:1 — 기준 ${threshold.toFixed(1)}:1 미만(${large ? '큰 글자' : '일반 글자'})`,
+            message: `글자 명도 대비 ${ratio.toFixed(2)}:1 — 기준 ${threshold.toFixed(1)}:1 미만(${item.disabled ? '잠긴 요소' : large ? '큰 글자' : '일반 글자'})`,
             fix: '글자색·바탕색 대비를 WCAG AA 기준(일반 4.5:1, 큰 글자 3.0:1) 이상으로 맞춘다',
             detail: `text="${previewText(cleanText)}", ratio=${ratio.toFixed(2)}, threshold=${threshold.toFixed(1)}, fg=${item.color}, bg=${item.background}`,
           })
@@ -415,6 +504,8 @@ export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
   for (const target of targets) {
     if (target.inlineLink) continue
     if (target.width <= 0 || target.height <= 0) continue
+    // 포커스가 갈 때만 나타나는 건너뛰기 버튼 등은 평소 1×1로 숨어 있다
+    if (target.width < MIN_VISIBLE_BOX && target.height < MIN_VISIBLE_BOX) continue
     if (Math.min(target.width, target.height) < MIN_TOUCH_TARGET) {
       const labelPart = target.label ? `label="${previewText(target.label)}", ` : ''
       findings.push({
@@ -470,9 +561,11 @@ export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
 export const evaluateRenderReport = ({
   target,
   probes,
+  clickMissed = [],
 }: {
   target: string
   probes: ViewportProbe[]
+  clickMissed?: number[]
 }): RenderReport => {
   const viewports = probes.map((probe) => evaluateViewport(probe))
   const findings = viewports.flatMap((vp) => vp.findings)
@@ -485,6 +578,7 @@ export const evaluateRenderReport = ({
     errors,
     warnings,
     ok: errors === 0,
+    ...(clickMissed.length > 0 ? { clickMissed } : {}),
   }
 }
 

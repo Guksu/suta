@@ -1,6 +1,7 @@
 import {
   blendRgba,
   contrastRatio,
+  createResourceLog,
   evaluateRenderReport,
   evaluateViewport,
   formatRenderReport,
@@ -167,6 +168,84 @@ describe('evaluateViewport — 6가지 렌더 검사 규칙', () => {
       severity: 'error',
       selector: 'button.kit-desk-open',
     })
+  })
+
+  it('small-touch-target: 화면에 보이지 않게 숨긴 것(건너뛰기 버튼의 1×1 상자)은 재지 않는다', () => {
+    const result = evaluateViewport({
+      viewport: { width: 390, height: 844 },
+      scrollWidth: 390,
+      targets: [
+        { selector: 'button.skip', label: '본문으로 건너뛰기', width: 2, height: 2 },
+        { selector: 'button.thin', label: '접기', width: 200, height: 3 },
+      ],
+    })
+    expect(result.findings.map((f) => f.selector)).toEqual(['button.thin'])
+  })
+
+  it('empty-page: 아무것도 없는 화면은 error, 그림·캔버스처럼 재지 못하는 것만 있으면 warn이다', () => {
+    const at = { viewport: { width: 390, height: 844 }, scrollWidth: 390 }
+    const empty = evaluateViewport({ ...at, texts: [], targets: [] })
+    expect(empty.findings.map((f) => [f.rule, f.severity])).toEqual([['empty-page', 'error']])
+    expect(empty.findings[0].fix).toContain('서버')
+    const picture = evaluateViewport({ ...at, texts: [], targets: [], hasUnmeasurable: true })
+    expect(picture.findings.map((f) => [f.rule, f.severity])).toEqual([['empty-page', 'warn']])
+    // 글자나 누를 것이 하나라도 있으면 빈 화면이 아니다
+    expect(evaluateViewport({ ...at, texts: [makeText()], targets: [] }).findings).toEqual([])
+    expect(evaluateViewport({ ...at, texts: [], targets: [{ selector: 'button', label: '닫기', width: 44, height: 44 }] }).findings).toEqual([])
+  })
+
+  it('resource-failed: 화면 자신의 스타일이 빠지면 error, 스크립트·다른 곳의 파일·오류 응답은 warn이다', () => {
+    const result = evaluateViewport({
+      viewport: { width: 390, height: 844 },
+      scrollWidth: 390,
+      texts: [makeText()],
+      targets: [],
+      failedResources: [
+        { url: 'http://localhost/app.css', type: 'stylesheet', reason: '404', own: true },
+        { url: 'http://localhost/_vercel/insights/script.js', type: 'script', reason: '404', own: true },
+        { url: 'https://fonts.example.com/css?family=A', type: 'stylesheet', reason: '503', own: false },
+        { url: 'http://localhost/menu', type: 'document', reason: '404', own: true },
+      ],
+    })
+    expect(result.findings.map((f) => [f.rule, f.severity])).toEqual([['resource-failed', 'error'], ['resource-failed', 'warn'], ['resource-failed', 'warn'], ['resource-failed', 'warn']])
+    expect(result.findings[0].detail).toContain('/app.css')
+    expect(result.findings[1].message).toContain('스크립트')
+    expect(result.findings[3].message).toContain('404')
+    expect(result.errors).toBe(1)
+  })
+
+  it('createResourceLog: 스크립트·스타일·문서만 담고, 취소된 요청은 빼고, 화면과 같은 곳에서 온 것을 가른다', () => {
+    const log = createResourceLog()
+    log.fail({ url: 'http://localhost:5173/a.js', type: 'Script', reason: '404' })
+    log.fail({ url: 'http://localhost:5173/a.js', type: 'Script', reason: '404' })
+    log.fail({ url: 'https://cdn.example.com/a.css', type: 'stylesheet', reason: 'net::ERR_FAILED' })
+    log.fail({ url: 'http://localhost:5173/a.png', type: 'image', reason: '404' })
+    log.fail({ url: 'http://localhost:5173/b.js', type: 'script', reason: 'net::ERR_ABORTED' })
+    expect(log.list({ pageUrl: 'http://localhost:5173/menu' })).toEqual([
+      { url: 'http://localhost:5173/a.js', type: 'script', reason: '404', own: true },
+      { url: 'https://cdn.example.com/a.css', type: 'stylesheet', reason: 'net::ERR_FAILED', own: false },
+    ])
+    const local = createResourceLog()
+    local.fail({ url: 'file:///assets/a.css', type: 'stylesheet', reason: 'net::ERR_FILE_NOT_FOUND' })
+    expect(local.list({ pageUrl: 'file:///home/a/index.html' })[0].own).toBe(true)
+  })
+
+  it('createResourceLog: 다시 받아 성공했거나 화면이 새로 열리면 앞의 실패를 지운다', () => {
+    const log = createResourceLog()
+    const list = () => log.list({ pageUrl: 'http://localhost/' }).map(({ url }) => url)
+    log.fail({ url: 'http://localhost/a.js', type: 'script', reason: '503' })
+    log.fail({ url: 'http://localhost/b.js', type: 'script', reason: '504' })
+    log.succeed({ url: 'http://localhost/a.js' })
+    expect(list()).toEqual(['http://localhost/b.js'])
+    log.reset()
+    expect(list()).toEqual([])
+  })
+
+  it('low-contrast: 잠긴 버튼의 글자는 WCAG 예외라 error가 아니라 warn이다', () => {
+    const at = { viewport: { width: 390, height: 844 }, scrollWidth: 390 }
+    const pale = makeText({ color: 'rgb(180, 180, 180)' })
+    expect(evaluateViewport({ ...at, texts: [pale] }).findings.map((f) => f.severity)).toEqual(['error'])
+    expect(evaluateViewport({ ...at, texts: [{ ...pale, disabled: true }] }).findings.map((f) => f.severity)).toEqual(['warn'])
   })
 
   it('clipped-text: clip·frame 밖으로 1px 넘게 잘린 글자를 잡고, ellipsis·sr-only·영역 밖 요소는 건너뛴다', () => {
