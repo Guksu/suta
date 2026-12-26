@@ -1,7 +1,13 @@
 import { createBackDismiss } from '@skills/bottom-sheet/assets/createBackDismiss'
 
-/** jsdom의 history.back()은 다음 작업에서 popstate를 낸다 */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+/**
+ * 걸려 있는 작업을 모두 흘려보낸다. 정한 시간(20ms)을 기다리면 기계가 바쁠 때 뒤로 가기가 그 안에 끝나지 않는다.
+ * 0ms 타이머는 건 순서대로 돌므로, 한 바퀴를 돌면 앞서 건 작업은 기계가 느려도 끝나 있다.
+ * 가장 긴 길이 세 바퀴다 — 닫힐 때 항목 걷기를 예약하고(1), jsdom의 history.back()이 작업 둘을 이어 건 뒤 popstate를 낸다(2·3)
+ */
+const settle = async () => {
+  for (let turn = 0; turn < 3; turn += 1) await new Promise((resolve) => setTimeout(resolve, 0))
+}
 
 describe('createBackDismiss — 뒤로 가기로 오버레이 닫기', () => {
   afterEach(async () => {

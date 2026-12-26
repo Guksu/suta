@@ -52,11 +52,11 @@ export const STRINGS = {
     menu: (count: number) => `패턴 목록 ${count}`,
     navLabel: '패턴',
     homeIntro: (count: number) =>
-      `suta는 Claude Code·Codex가 React UI를 만들거나 고칠 때 쓰는 스킬입니다. 사용 문제를 먼저 막고, 디자인 기준이 없는 새 화면에는 4가지 편안한 비주얼 톤 프리셋을 제공합니다. 여기서 핵심·특수 패턴 ${count}종을 직접 만져 볼 수 있습니다.`,
+      `suta는 Claude Code와 Codex가 React 화면을 만들거나 고칠 때 읽는 스킬입니다. 쓰기 불편한 곳을 먼저 막고, 디자인 기준이 없는 새 화면은 톤 프리셋 3종 중 하나로 시작합니다. 여기서 패턴 ${count}종을 직접 눌러 볼 수 있습니다.`,
     values: [
-      { title: '편안한 톤 · 사용 문제 기준', body: '키보드·포커스 복귀·320px 넘침·동작 줄이기를 먼저 지키고, 기준이 없는 새 화면에는 4가지 검증된 비주얼 톤 프리셋으로 시작합니다.' },
-      { title: '핵심 24종 · 특수 34종 패턴', body: '자주 쓰는 모달·바텀시트·토스트·폼·화면 부품(핵심)과 요청 시 쓰는 제스처·연출(특수)을 의존성 없는 코드로 복사해 맞춥니다.' },
-      { title: '사용 문제 중심 편집 후 검사', body: '플러그인으로 설치하면 편집마다 error와 사용 문제 warn만 file:line으로 알려 디자인을 위축시키지 않습니다.' },
+      { title: '쓰는 데 문제가 없는 것이 먼저', body: '키보드 조작, 포커스 복귀, 320px 폭에서의 넘침, 동작 줄이기를 먼저 지킵니다. 쓰던 디자인이 있으면 그대로 따릅니다.' },
+      { title: '핵심 24종 · 특수 34종 패턴', body: '모달·바텀시트·토스트·폼처럼 자주 쓰는 것이 핵심, 제스처와 연출처럼 필요할 때만 쓰는 것이 특수입니다. 의존성이 없는 코드라 복사해서 고쳐 씁니다.' },
+      { title: '고칠 때마다 검사', body: '플러그인으로 설치하면 파일을 고칠 때마다 오류와 사용 문제를 파일 이름과 줄 번호로 알려 줍니다.' },
     ],
     installTitle: '설치하고 첫 요청 보내기',
     installStep: 'Claude Code 대화창에서 실행합니다.',
@@ -97,11 +97,11 @@ export const STRINGS = {
     menu: (count: number) => `Patterns (${count})`,
     navLabel: 'Patterns',
     homeIntro: (count: number) =>
-      `suta is a skill Claude Code and Codex use when they build or fix React UI. It prevents usability issues first, keeps the project’s design system when there is one, and provides 4 comfort-first visual tone presets for new screens. Try all ${count} core and specialty patterns here.`,
+      `suta is a skill that Claude Code and Codex read when they build or fix React screens. Usability problems come first. A new screen with no design standard starts from one of 3 tone presets. You can try all ${count} patterns here.`,
     values: [
-      { title: 'Comfort-first tones & usability rules', body: 'Enforces keyboard access, focus return, 320px fit and reduced motion first, with 4 verified visual tone presets when there is no existing design system.' },
-      { title: '24 core · 34 specialty patterns', body: 'Everyday modals, sheets, toasts, forms and screen parts (core) separated from on-demand gestures and expressive motion (specialty), all dependency-free.' },
-      { title: 'Usability-focused post-edit check', body: 'As a plugin, it reports only errors and usability warnings with file:line after edits so style warnings never make designs rigid.' },
+      { title: 'Usability comes first', body: 'Keyboard access, focus return, no sideways scroll at 320px and reduced motion come before looks. If the project already has a design, suta follows it.' },
+      { title: '24 core · 34 specialty patterns', body: 'Core is what most screens need: modals, sheets, toasts, forms. Specialty is for when you ask: gestures and expressive motion. The code has no dependencies, so you copy it and change it.' },
+      { title: 'A check after every edit', body: 'Installed as a plugin, suta reports errors and usability problems with the file and line each time a file changes.' },
     ],
     installTitle: 'Install and send a first request',
     installStep: 'Run these in the Claude Code chat.',

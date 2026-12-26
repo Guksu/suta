@@ -50,19 +50,25 @@ const Harness = ({
 describe('useSearchSuggest — 콤보박스 조작과 ARIA', () => {
   const input = () => screen.getByRole('combobox', { name: '메뉴 검색' })
 
-  /** 실제 시간을 흘린다. act 안에서 쌓인 갱신은 act가 끝날 때 그려지므로, 타이머가 이어지는 구간은 나눠서 부른다 */
+  // 디바운스·응답·"찾는 중" 지연을 한 가짜 시계로 흘린다 — 실제 시간이면 바쁜 기계에서 5ms를 기다리는 사이 10ms 뒤의 응답까지 와 버린다
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  /** 시계를 흘린다. act 안에서 쌓인 갱신은 act가 끝날 때 그려지므로, 타이머가 이어지는 구간은 나눠서 부른다 */
   const wait = async (ms: number) => {
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, ms))
+      await vi.advanceTimersByTimeAsync(ms)
     })
   }
 
   /** 글자를 치고 디바운스 타이머와 응답이 모두 흘러가게 둔다 */
   const type = async (value: string) => {
     fireEvent.change(input(), { target: { value } })
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20))
-    })
+    await wait(20)
   }
 
   it('입력하면 제안 목록이 열리고 콤보박스로 연결된다', async () => {
@@ -201,7 +207,8 @@ describe('useSearchSuggest — 콤보박스 조작과 ARIA', () => {
   it('응답이 loadingDelayMs 안에 오면 "찾는 중"을 띄우지 않는다 — 패널이 깜빡이지 않는다', async () => {
     render(<Harness latencyMs={10} loadingDelayMs={80} />)
     fireEvent.change(input(), { target: { value: '국수' } })
-    await wait(5)
+    await wait(1) // 요청이 나간다 — 기다리는 상태가 그려져야 "찾는 중" 지연이 시작된다
+    await wait(8) // 응답 바로 앞까지
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
     expect(screen.queryByText('찾는 중…')).not.toBeInTheDocument()
 

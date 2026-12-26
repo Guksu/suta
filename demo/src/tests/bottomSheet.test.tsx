@@ -160,8 +160,10 @@ describe('BottomSheet — 포커스·Esc·스크롤 잠금', () => {
     expect(history.length).toBe(before + 1)
 
     await act(async () => {
+      // 정해진 시간이 아니라 실제 popstate를 기다린다 — 검사를 여럿 함께 돌리면 20ms 안에 오지 않는다
+      const popped = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }))
       history.back()
-      await new Promise((resolve) => setTimeout(resolve, 20))
+      await popped
     })
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(sheet()).toHaveAttribute('data-open', 'false')
