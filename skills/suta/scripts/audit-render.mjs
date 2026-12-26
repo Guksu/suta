@@ -6,8 +6,8 @@
  *   node audit-render.mjs ./dist/index.html --widths 320,390,1280
  *   node audit-render.mjs --url ./page.html --click ".kit-desk-open" --wait 300 --json
  *
- * 검사 항목(6가지):
- *   horizontal-overflow · tiny-text · small-touch-target · clipped-text · occluded-content · low-contrast
+ * 검사 항목(7가지):
+ *   horizontal-overflow · tiny-text · small-touch-target · clipped-text · occluded-content · low-contrast · text-overlap
  * 잰 화면이 실제 화면인지도 본다:
  *   empty-page(글자도 누를 것도 없음 — 재지 못하는 그림·캔버스만 있으면 warn) · resource-failed(화면 자신의 스타일을 받지 못하면 error, 스크립트·다른 곳의 파일은 warn)
  *
@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url'
 import {
   createResourceLog,
   evaluateRenderReport,
+  findTextOverlaps,
   formatRenderReport,
   normalizeTargetUrl,
   parseWidths,
@@ -275,10 +276,26 @@ const collectViewportProbe = async ({ width, height }) => {
       .join('')
       .trim()
 
+  // oklch()·oklab()·color()는 계산된 값도 rgb()로 바뀌지 않는다(Tailwind 4의 기본 색, color-mix) — 1×1 캔버스에 칠해 읽는다
+  const painter = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  const readColors = new Map()
+  const readByPainting = (raw) => {
+    if (!painter) return null
+    const slash = raw.match(/\/\s*([\d.]+)(%?)\s*\)$/)
+    painter.fillStyle = '#010203'
+    painter.fillStyle = slash ? `${raw.slice(0, slash.index)})` : raw
+    if (painter.fillStyle === '#010203') return null
+    painter.fillRect(0, 0, 1, 1)
+    const [r, g, b] = painter.getImageData(0, 0, 1, 1).data
+    return { r, g, b, a: slash ? Number(slash[1]) / (slash[2] ? 100 : 1) : 1 }
+  }
   const parseRgbColor = (raw) => {
-    if (!raw || raw === 'transparent') return { r: 0, g: 0, b: 0, a: 0 }
-    const m = raw.match(/rgba?\(\s*([^)]+)\s*\)/i)
-    if (!m) return null
+    if (!raw || raw === 'transparent' || raw === 'none') return { r: 0, g: 0, b: 0, a: 0 }
+    const m = raw.match(/^rgba?\(\s*([^)]+)\s*\)$/i)
+    if (!m) {
+      if (!readColors.has(raw)) readColors.set(raw, readByPainting(raw.trim()))
+      return readColors.get(raw)
+    }
     const parts = m[1].split(/[ ,/]+/).filter(Boolean).map(Number.parseFloat)
     if (parts.length < 3 || parts.slice(0, 3).some(Number.isNaN)) return null
     const a = parts.length > 3 && !Number.isNaN(parts[3]) ? parts[3] : 1
@@ -298,7 +315,7 @@ const collectViewportProbe = async ({ width, height }) => {
 
   /** 그라데이션 배경의 색상 정지점 평균을 계산해 배경색이 transparent일 때 생기는 거짓 대비 오류를 줄인다 */
   const gradientColorOf = (bgImage) => {
-    const matches = [...bgImage.matchAll(/rgba?\([^)]+\)/gi)]
+    const matches = [...bgImage.matchAll(/(?:rgba?|oklch|oklab|lch|lab|color)\([^()]+\)/gi)]
     if (matches.length === 0) return null
     const parsed = matches.map((m) => parseRgbColor(m[0])).filter((c) => c && c.a > 0)
     if (parsed.length === 0) return null
@@ -427,8 +444,60 @@ const collectViewportProbe = async ({ width, height }) => {
   const topVw = window.innerWidth
   const topVh = window.innerHeight
 
-  // 1. 보이는 글자 탐침 수집
+  /** el을 화면 가운데로 옮기고, 움직인 스크롤을 되돌리는 함수를 돌려준다 */
+  const bringIntoView = (el) => {
+    const moved = []
+    // 웹 컴포넌트가 내용을 <slot>으로 받으면 스크롤 칸이 shadow DOM 안에 있다
+    const outerOf = (node) => node.assignedSlot ?? node.parentElement ?? node.getRootNode().host
+    for (let node = outerOf(el); node; node = outerOf(node)) {
+      if (node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth) moved.push([node, node.scrollLeft, node.scrollTop])
+    }
+    el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+    return () => {
+      for (const [node, left, top] of moved) node.scrollTo({ left, top, behavior: 'instant' })
+    }
+  }
+
+  // 1. 보이는 글자 탐침 수집 — 글자끼리 겹친 것을 찾게 줄마다의 상자도 모은다
   const texts = []
+  const textNodes = []
+  const lines = []
+  const knownTraits = new Map()
+  /** 조상까지 따진 성질 — 돌아간 글자인지, 고정된 층 안인지, 곱한 불투명도 */
+  const traitsOf = (el) => {
+    if (!el) return { tilted: false, pinned: false, opacity: 1 }
+    if (!knownTraits.has(el)) {
+      const cs = getComputedStyle(el)
+      const above = traitsOf(el.parentElement)
+      const matrix = new DOMMatrix(cs.transform === 'none' ? '' : cs.transform)
+      const opacity = Number.parseFloat(cs.opacity)
+      knownTraits.set(el, {
+        tilted: above.tilted || !matrix.is2D || Math.abs(matrix.b) > 0.01 || Math.abs(matrix.c) > 0.01 || (cs.rotate ?? 'none') !== 'none',
+        pinned: above.pinned || /^(fixed|sticky)$/.test(cs.position),
+        opacity: above.opacity * (Number.isFinite(opacity) ? opacity : 1),
+      })
+    }
+    return knownTraits.get(el)
+  }
+  /**
+   * 글자가 그려지는 자리의 상자를 줄마다 낸다. 글자 상자의 위아래에는 빈 여백이 있어 행간이 좁으면 이웃 줄과 겹친다 — 가운데 절반만 남긴다.
+   * 잘림 영역 밖(말줄임, 옆에 세워 둔 슬라이드, 낭독 전용)은 보이지 않으므로 잘라 낸다. 돌아간 글자는 상자와 모양이 달라 재지 않는다
+   */
+  const inkBoxesOf = (node) => {
+    const el = node.parentElement
+    if (!el || traitsOf(el).tilted) return []
+    const vertical = getComputedStyle(el).writingMode.startsWith('vertical')
+    const { clip } = clipOf(el)
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    return [...range.getClientRects()]
+      .map((rect) => {
+        const [dx, dy] = vertical ? [rect.width / 4, 0] : [0, rect.height / 4]
+        const box = { left: rect.left + dx, right: rect.right - dx, top: rect.top + dy, bottom: rect.bottom - dy }
+        return clip ? intersect({ a: box, b: clip }) : box
+      })
+      .filter((box) => box.right > box.left && box.bottom > box.top)
+  }
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = (node.textContent ?? '').trim()
@@ -438,6 +507,8 @@ const collectViewportProbe = async ({ width, height }) => {
     range.selectNodeContents(node)
     const rect = range.getBoundingClientRect()
     if (rect.width <= 0 || rect.height <= 0) continue
+    for (const box of inkBoxesOf(node)) lines.push({ id: textNodes.length, box })
+    textNodes.push(node)
     const cs = getComputedStyle(el)
     const { clip, ellipsis } = clipOf(el)
     texts.push({
@@ -451,6 +522,8 @@ const collectViewportProbe = async ({ width, height }) => {
       clip,
       frame: frameOf(el),
       ellipsis,
+      pinned: traitsOf(el).pinned,
+      parentOpacity: traitsOf(el.parentElement).opacity,
       disabled: Boolean(el.closest(':disabled, [aria-disabled="true"]') || el.closest('label')?.control?.disabled),
     })
   }
@@ -462,14 +535,8 @@ const collectViewportProbe = async ({ width, height }) => {
   // 보이는 상자가 작아도 누르는 자리는 넓을 수 있다(상품 이름 링크의 ::after가 칸 전체를 덮는 꼴) — 상자 가운데에서
   // 네 방향으로 1px씩 짚어, 누르면 이 요소가 받는 폭과 높이를 잰다. 한쪽으로 24px이면 충분해 거기서 멈춘다
   const hitSizeOf = (el) => {
-    const moved = []
-    // 웹 컴포넌트가 내용을 <slot>으로 받으면 스크롤 칸이 shadow DOM 안에 있다
-    const outerOf = (node) => node.assignedSlot ?? node.parentElement ?? node.getRootNode().host
-    for (let node = outerOf(el); node; node = outerOf(node)) {
-      if (node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth) moved.push([node, node.scrollLeft, node.scrollTop])
-    }
     // elementFromPoint는 화면 안만 짚는다
-    el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+    const putBack = bringIntoView(el)
     const rect = el.getBoundingClientRect()
     const [x, y] = [rect.left + rect.width / 2, rect.top + rect.height / 2]
     // 라벨을 눌러도 입력칸이 눌린다. 막대(range)와 고르는 칸(select)은 라벨로 값을 바꾸지 못한다
@@ -485,7 +552,7 @@ const collectViewportProbe = async ({ width, height }) => {
       return px
     }
     const size = isHit(0, 0) ? { width: reach(-1, 0) + reach(1, 0), height: reach(0, -1) + reach(0, 1) } : { width: 0, height: 0 }
-    for (const [node, left, top] of moved) node.scrollTo({ left, top, behavior: 'instant' })
+    putBack()
     return size
   }
   for (const el of document.body.querySelectorAll(targetSelector)) {
@@ -601,6 +668,83 @@ const collectViewportProbe = async ({ width, height }) => {
     }
   }
 
+  // 5. 글자끼리 겹침 — 좌표로 찾은 짝(findTextOverlaps)이 화면에서 정말 둘 다 보이는지 그 자리를 짚어 확인한다.
+  //    짝은 Node 쪽 순수 함수가 찾으므로, 확인하는 함수를 페이지에 남겨 두었다가 한 번 더 부른다
+  window.__sutaConfirmOverlaps = (pairs) => {
+    delete window.__sutaConfirmOverlaps
+    // 전체 화면 캔버스(폭죽 등)는 밑이 비친다. 누름을 받지 않게 둔 것으로 가린다
+    const seeThrough = new Set([...document.querySelectorAll('canvas')].filter((el) => getComputedStyle(el).pointerEvents === 'none'))
+    /** 이 요소가 그 자리에서 밑에 있는 글자를 가리는가 */
+    const hides = ({ el, x, y }) => {
+      const { opacity } = traitsOf(el)
+      if (opacity <= 0.5) return false
+      if (/^(IMG|VIDEO|IFRAME)$/.test(el.tagName)) return true
+      if (el.tagName === 'CANVAS') return !seeThrough.has(el)
+      const covers = (cs) => cs.backgroundImage !== 'none' || (parseRgbColor(cs.backgroundColor)?.a ?? 1) * opacity > 0.5
+      const cs = getComputedStyle(el)
+      if (covers(cs) || (cs.backdropFilter ?? 'none') !== 'none') return true
+      if (el instanceof SVGGeometryElement) return /^url/.test(cs.fill) || (parseRgbColor(cs.fill)?.a ?? 0) * opacity > 0.5
+      // 바탕을 ::before로 칠한 말풍선·배지
+      const own = el.getBoundingClientRect()
+      const byPseudo = ['::before', '::after'].some((name) => {
+        const pseudo = getComputedStyle(el, name)
+        return pseudo.content !== 'none' && pseudo.position === 'absolute' && covers(pseudo) && Number.parseFloat(pseudo.width) >= own.width * 0.8 && Number.parseFloat(pseudo.height) >= own.height * 0.8
+      })
+      return byPseudo || Boolean(el.shadowRoot?.elementsFromPoint(x, y).some((inner) => el.shadowRoot.contains(inner) && hides({ el: inner, x, y })))
+    }
+    // 그 자리를 위에서부터 한 겹씩 걷어 내며, 가리는 것을 만나기 전에 두 글자가 모두 나오는지 본다.
+    // elementsFromPoint는 상자를 넘쳐 나온 글자를 빼고 돌려줘서 쓰지 못한다
+    const showsBoth = ({ first, second, x, y }) => {
+      const left = new Set([first, second])
+      const peeled = new Map()
+      let shown = false
+      for (let el = document.elementFromPoint(x, y); el && el !== document.documentElement && !peeled.has(el); el = document.elementFromPoint(x, y)) {
+        left.delete(el)
+        shown = left.size === 0
+        if (shown || hides({ el, x, y })) break
+        peeled.set(el, { value: el.style.getPropertyValue('pointer-events'), priority: el.style.getPropertyPriority('pointer-events'), had: el.hasAttribute('style') })
+        el.style.setProperty('pointer-events', 'none', 'important')
+      }
+      // style 속성을 통째로 되쓰면 CSP(style-src)에 막힌다
+      for (const [el, { value, priority, had }] of peeled) {
+        el.style.removeProperty('pointer-events')
+        if (value) el.style.setProperty('pointer-events', value, priority)
+        if (!had) el.removeAttribute('style')
+      }
+      return shown
+    }
+    // pointer-events: none인 글자도 짚이게 한다. <style>과 달리 CSP에 막히지 않는다
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync('* { pointer-events: auto !important }')
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+    const found = pairs.flatMap(({ a, b }) => {
+      // 시계·숫자 세기처럼 그사이 글자를 새로 그린 화면이면 지난 노드는 화면에 없다
+      if (!textNodes[a].isConnected || !textNodes[b].isConnected) return []
+      const [first, second] = [textNodes[a].parentElement, textNodes[b].parentElement]
+      const putBack = bringIntoView(first)
+      const crossing = () => {
+        for (const x of inkBoxesOf(textNodes[a])) {
+          for (const y of inkBoxesOf(textNodes[b])) {
+            const box = intersect({ a: x, b: y })
+            if (box.right - box.left >= 3 && box.bottom - box.top >= 3) return box
+          }
+        }
+        return null
+      }
+      let box = crossing()
+      // 긴 문단은 가운데로 옮겨도 그 줄이 화면 밖일 수 있다
+      if (box && (box.top < 0 || box.bottom > window.innerHeight)) {
+        window.scrollBy({ top: (box.top + box.bottom) / 2 - window.innerHeight / 2, behavior: 'instant' })
+        box = crossing()
+      }
+      const shown = box !== null && showsBoth({ first, second, x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 })
+      putBack()
+      return shown ? [{ a, b, width: box.right - box.left, height: box.bottom - box.top }] : []
+    })
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((other) => other !== sheet)
+    return found
+  }
+
   // 글자도 누를 것도 없을 때 — 재지 못하는 것은 보이는지. 웹 컴포넌트 안(shadow DOM)과 SVG 글자는 훑지 않는다
   const hasUnmeasurable =
     texts.length === 0 &&
@@ -612,6 +756,7 @@ const collectViewportProbe = async ({ width, height }) => {
     scrollWidth,
     hasUnmeasurable,
     texts,
+    lines,
     targets,
     occluders,
     contentBoxes,
@@ -620,6 +765,23 @@ const collectViewportProbe = async ({ width, height }) => {
 
 // 파일로 연 화면은 ES 모듈이 막혀 비어 버린다 — 로컬 파일을 잴 때만 허용한다. 그 화면의 스크립트가 다른 로컬 파일도 읽을 수 있게 된다
 const browserArgsFor = (targetUrl) => (targetUrl.startsWith('file:') ? ['--allow-file-access-from-files'] : [])
+
+/** 화면에서 값을 모은다. 글자 줄의 좌표가 겹친 짝이 있으면 둘 다 보이는지 화면에서 한 번 더 확인한다 */
+const probePage = async ({ evaluate, width, height }) => {
+  const { lines, ...probe } = await evaluate(`(${collectViewportProbe.toString()})(${JSON.stringify({ width, height })})`)
+  // 짝이 이보다 많으면 이미 크게 깨진 화면이다. 하나 확인할 때마다 스크롤하므로 앞의 것만 본다
+  const pairs = findTextOverlaps({ lines, texts: probe.texts }).slice(0, 300)
+  const confirmed = pairs.length > 0 ? await evaluate(`window.__sutaConfirmOverlaps(${JSON.stringify(pairs)})`) : []
+  const overlaps = confirmed.map(({ a, b, width, height }) => ({
+    selector: probe.texts[b].selector,
+    text: probe.texts[b].text,
+    otherSelector: probe.texts[a].selector,
+    otherText: probe.texts[a].text,
+    width,
+    height,
+  }))
+  return { ...probe, overlaps }
+}
 
 /** 개발 서버가 준비를 마치고 스스로 새로고침하면 재던 화면이 사라진다 — 한 번만 다시 잰다 */
 const measureAgainIfReloaded = async ({ measure, settle }) => {
@@ -693,7 +855,7 @@ const runWithPlaywright = async ({ pw, executablePath, targetUrl, widths, locale
           if (!clicked) missed.push(width)
         }
         const probe = await measureAgainIfReloaded({
-          measure: () => page.evaluate(collectViewportProbe, { width, height }),
+          measure: () => probePage({ evaluate: (expression) => page.evaluate(expression), width, height }),
           settle: async () => {
             await page.waitForLoadState('load')
             await page.waitForTimeout(waitMs)
@@ -892,22 +1054,18 @@ const runWithCdp = async ({ executablePath, targetUrl, widths, locale, waitMs, c
           if (!clickRes?.result?.value) missed.push(width)
         }
 
-        const evalRes = await measureAgainIfReloaded({
-          measure: () =>
-            cdp.send({
-              method: 'Runtime.evaluate',
-              params: {
-                expression: `(${collectViewportProbe.toString()})(${JSON.stringify({ width, height })})`,
-                returnByValue: true,
-                awaitPromise: true,
-              },
-            }),
+        const evaluate = async (expression) => {
+          const answer = await cdp.send({ method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })
+          if (answer?.exceptionDetails) {
+            throw new Error(answer.exceptionDetails.exception?.description || answer.exceptionDetails.text || '브라우저 탐침 실행 오류')
+          }
+          return answer.result.value
+        }
+        const probe = await measureAgainIfReloaded({
+          measure: () => probePage({ evaluate, width, height }),
           settle: () => sleep(waitMs + 1000),
         })
-        if (evalRes?.exceptionDetails) {
-          throw new Error(evalRes.exceptionDetails.text || '브라우저 탐침 실행 오류')
-        }
-        probes.push({ ...evalRes.result.value, failedResources: resources.list({ pageUrl }) })
+        probes.push({ ...probe, failedResources: resources.list({ pageUrl }) })
       } finally {
         cdp.close()
         if (pageTarget.id) {

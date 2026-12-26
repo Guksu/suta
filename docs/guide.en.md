@@ -294,7 +294,7 @@ A width under 768 opens as a mobile viewport 844 high. A wider one opens 800 hig
 
 ### What it measures
 
-It measures six things on the rendered page. All of them are errors, except the contrast of disabled controls, which is a warning.
+It measures seven things on the rendered page. All of them are errors, except the contrast of disabled controls, which is a warning.
 
 | Rule | What it catches |
 |---|---|
@@ -304,6 +304,7 @@ It measures six things on the rendered page. All of them are errors, except the 
 | `clipped-text` | Text extends more than 1px past an `overflow: hidden` area or a cell that has a border or background. Text with `text-overflow: ellipsis` is excluded |
 | `occluded-content` | A bar fixed to the bottom, or a floating side panel, covers body text or table cells. For a bottom bar, it checks the overlap with the last content when the page is scrolled to the end. `aria-modal="true"` dialogs and panels that cover 85% or more of the viewport width are excluded |
 | `low-contrast` | Text contrast against its background is under 4.5:1. Text 24px or larger, and bold (700 or more) text 18.66px or larger, is caught under 3.0:1. Text in `disabled` controls is exempt in WCAG, so it is reported as a warning |
+| `text-overlap` | Two different pieces of text overlap by 3px or more and both are visible, such as a long name running under its price. Text that is covered or clipped, symbols such as stars, faint decorative text and rotated text are excluded. So are overlaps where only one side is `fixed` or `sticky` |
 
 It also checks that the measured page is the real one.
 

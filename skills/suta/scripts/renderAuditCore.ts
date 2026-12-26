@@ -32,6 +32,7 @@ export type RenderRule =
   | 'clipped-text'
   | 'occluded-content'
   | 'low-contrast'
+  | 'text-overlap'
   | 'empty-page'
   | 'resource-failed'
 
@@ -60,6 +61,10 @@ export type TextProbe = {
   ellipsis?: boolean
   /** 잠긴 조작 요소의 글자 — WCAG 1.4.3의 예외 */
   disabled?: boolean
+  /** 고정(fixed·sticky)된 층 안의 글자 */
+  pinned?: boolean
+  /** 조상의 불투명도를 모두 곱한 값(글자 자신의 불투명도는 color에 들어 있다) */
+  parentOpacity?: number
 }
 
 export type TargetProbe = {
@@ -77,6 +82,18 @@ export type OccluderProbe = {
   selector: string
   kind: OccluderKind
   box: Box
+}
+
+/** 글자 한 줄이 그려지는 상자 — id는 texts의 순서(줄바꿈된 줄들은 같은 번호) */
+export type TextLine = { id: number; box: Box }
+
+export type OverlapProbe = {
+  selector: string
+  text: string
+  otherSelector: string
+  otherText: string
+  width: number
+  height: number
 }
 
 export type ContentBoxKind = 'table-cell' | 'text'
@@ -108,6 +125,8 @@ export type ViewportProbe = {
   occluders?: OccluderProbe[]
   contentBoxes?: ContentBoxProbe[]
   failedResources?: FailedResource[]
+  /** 서로 겹쳐 둘 다 보이는 글자 짝 */
+  overlaps?: OverlapProbe[]
   /** 글자·누를 것이 없을 때, 재지 못하는 것(그림·캔버스·iframe·웹 컴포넌트)은 보이는가 */
   hasUnmeasurable?: boolean
 }
@@ -326,6 +345,51 @@ export const parseWidths = (raw: string): number[] => {
   return widths
 }
 
+// 겹침으로 보는 최소 크기(px) — 자간·기울임으로 1px쯤 닿는 것은 읽는 데 지장이 없다
+const MIN_TEXT_OVERLAP_PX = 3
+// 이보다 대비가 낮은 글자는 읽으라고 둔 것이 아니다(제목 뒤에 크게 깐 옅은 숫자·상호)
+const MIN_READABLE_RATIO = 1.5
+// 그림자·분수 별점처럼 같은 글자를 겹쳐 그릴 때 어긋나는 폭(px)
+const SAME_TEXT_SHIFT_PX = 6
+
+/** 겹치면 읽기 어려워지는 글자인가 — 따옴표·별표 같은 기호뿐이거나 바탕에 묻히는 장식은 아니다 */
+const isReadableText = ({ text, color, background, parentOpacity = 1 }: TextProbe): boolean => {
+  if (!/[\p{L}\p{N}]/u.test(text)) return false
+  const ink = parseRgba(color)
+  if (!ink) return true
+  const seen = { ...ink, a: ink.a * parentOpacity }
+  // 바탕이 사진이면 대비를 모른다 — 거의 투명한 글자만 뺀다
+  return (contrastRatio({ foreground: seen, background }) ?? (seen.a > 0.15 ? Infinity : 0)) >= MIN_READABLE_RATIO
+}
+
+/**
+ * 좌표가 겹친 글자 짝을 찾는다. lines의 id는 texts의 순서다. 화면에서 둘 다 보이는지는 브라우저가 확인한다.
+ * 한쪽만 고정(fixed·sticky)된 짝은 뺀다 — 스크롤하면 벗어나고, 끝까지 가려지는 것은 occluded-content가 본다
+ */
+export const findTextOverlaps = ({ lines, texts }: { lines: TextLine[]; texts: TextProbe[] }): { a: number; b: number }[] => {
+  const readable = texts.map(isReadableText)
+  const sorted = lines.filter(({ id }) => readable[id]).sort((x, y) => x.box.top - y.box.top)
+  const pairs = new Map<string, { a: number; b: number }>()
+  sorted.forEach((first, index) => {
+    for (let next = index + 1; next < sorted.length; next += 1) {
+      const second = sorted[next]
+      // 위에서 아래로 늘어놓았다 — 시작이 이 줄의 끝보다 아래면 그 뒤도 모두 아래다
+      if (second.box.top >= first.box.bottom) break
+      if (second.id === first.id || Boolean(texts[first.id].pinned) !== Boolean(texts[second.id].pinned)) continue
+      const size = overlapSize({ a: first.box, b: second.box })
+      if (size.x < MIN_TEXT_OVERLAP_PX || size.y < MIN_TEXT_OVERLAP_PX) continue
+      const isRedrawn =
+        texts[first.id].text === texts[second.id].text &&
+        Math.abs(first.box.left - second.box.left) <= SAME_TEXT_SHIFT_PX &&
+        Math.abs(first.box.top - second.box.top) <= SAME_TEXT_SHIFT_PX
+      if (isRedrawn) continue
+      const [a, b] = [Math.min(first.id, second.id), Math.max(first.id, second.id)]
+      pairs.set(`${a}:${b}`, { a, b })
+    }
+  })
+  return [...pairs.values()]
+}
+
 const originOf = (raw: string): string => {
   // file:의 origin은 늘 'null'이라 스킴으로 견준다
   if (raw.startsWith('file:')) return 'file:'
@@ -388,7 +452,7 @@ const isLargeText = ({ fontSize, fontWeight = 400 }: { fontSize: number; fontWei
 
 /** 단일 뷰포트 탐침 데이터에서 6가지 렌더 결함과, 잰 화면이 실제 화면인지(빈 화면·받지 못한 파일)를 판정한다 */
 export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
-  const { viewport, scrollWidth, texts = [], targets = [], occluders = [], contentBoxes = [], failedResources = [], hasUnmeasurable = false } = probe
+  const { viewport, scrollWidth, texts = [], targets = [], occluders = [], contentBoxes = [], failedResources = [], overlaps = [], hasUnmeasurable = false } = probe
   const findings: RenderFinding[] = []
 
   // 0. 잰 화면이 실제 화면인가 — 스크립트가 막혀 비어 버린 화면은 아래 규칙에 걸릴 것이 없어 통과로 읽힌다
@@ -498,6 +562,19 @@ export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
         }
       }
     }
+  }
+
+  // 7. 글자끼리 겹침 — 넘친 것은 없는데 이름 위에 가격이 얹히는 꼴(min-width: 0만 주고 줄바꿈을 두지 않을 때)
+  for (const overlap of overlaps) {
+    findings.push({
+      viewport: viewport.width,
+      rule: 'text-overlap',
+      severity: 'error',
+      selector: overlap.selector,
+      message: `글자가 "${previewText(overlap.otherText)}"와 겹쳐 읽히지 않는다(${round1(overlap.width)}×${round1(overlap.height)}px)`,
+      fix: '자리가 모자라면 아래 줄로 내려가게(flex-wrap: wrap) 하거나, 줄어드는 쪽에 줄바꿈·말줄임을 준다',
+      detail: `text="${previewText(overlap.text)}", other=${overlap.otherSelector}`,
+    })
   }
 
   // 3. 조작 영역 크기 — WCAG 2.2 2.5.8 기준 24px 미만 검출(문장 안 인라인 링크는 예외)

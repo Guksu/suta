@@ -294,7 +294,7 @@ node <스킬 폴더>/scripts/audit-render.mjs http://localhost:5173/ --click ".m
 
 ### 재는 항목
 
-그려진 화면에서 여섯 가지를 잽니다. 잠긴 버튼의 대비(warn)만 빼고 모두 error입니다.
+그려진 화면에서 일곱 가지를 잽니다. 잠긴 버튼의 대비(warn)만 빼고 모두 error입니다.
 
 | 규칙 | 잡는 것 |
 |---|---|
@@ -304,6 +304,7 @@ node <스킬 폴더>/scripts/audit-render.mjs http://localhost:5173/ --click ".m
 | `clipped-text` | 글자가 `overflow: hidden` 영역이나 테두리·바탕이 있는 칸 밖으로 1px 넘게 나갑니다. `text-overflow: ellipsis`를 준 글자는 뺍니다 |
 | `occluded-content` | 하단 고정 바나 떠 있는 옆 패널이 본문 글자·표 칸을 가립니다. 하단 바는 문서 끝까지 내렸을 때 마지막 본문과 겹치는지를 봅니다. `aria-modal="true"` 대화상자와 화면 폭의 85% 이상을 덮는 패널은 뺍니다 |
 | `low-contrast` | 글자와 바탕의 대비가 4.5:1 미만입니다. 24px 이상 글자와 18.66px 이상 굵은(700 이상) 글자는 3.0:1 미만일 때 잡습니다. 잠긴(`disabled`) 요소의 글자는 WCAG 예외라 warn으로 알립니다 |
+| `text-overlap` | 서로 다른 글자가 3px 이상 겹쳐 둘 다 보입니다. 긴 이름이 가격 밑으로 뻗어 나간 꼴입니다. 가려지거나 잘려 보이지 않는 글자, 별표 같은 기호, 바탕에 묻히는 옅은 장식, 돌아간 글자는 뺍니다. 한쪽만 고정(`fixed`·`sticky`)된 글자와의 겹침도 뺍니다 |
 
 잰 화면이 실제 화면인지도 함께 봅니다.
 
