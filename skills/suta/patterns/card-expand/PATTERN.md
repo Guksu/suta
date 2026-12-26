@@ -44,7 +44,7 @@ import { useCardExpand } from './useCardExpand'
 
 const Today = () => {
   const containerRef = useRef<HTMLDivElement>(null)
-  const detailRef = useRef<HTMLElement>(null)
+  const detailRef = useRef<HTMLDivElement>(null)
   const { expandedId, expand, collapse } = useCardExpand({ containerRef, detailRef })
   const current = PICKS.find((pick) => pick.id === expandedId)
 
@@ -63,14 +63,14 @@ const Today = () => {
       </ul>
 
       {current && (
-        <article ref={detailRef} className="card-expand-detail" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+        <div ref={detailRef} className="card-expand-detail" role="dialog" aria-modal="true" aria-labelledby="detail-title">
           <button type="button" className="card-expand-close" aria-label="닫기" onClick={collapse}>×</button>
           <div className="card-expand-detail-scroll">
             <img data-card-expand-part="media" src={current.photo} alt={current.title} />
             <h2 id="detail-title" data-card-expand-part="title">{current.title}</h2>
             <div className="card-expand-detail-body">…소개·가격·버튼…</div>
           </div>
-        </article>
+        </div>
       )}
     </div>
   )

@@ -156,12 +156,12 @@ export const LongPressMenuDemo = () => {
               <article className="lpm-card">
                 <DishPhoto dish={item.dish} className="lpm-card-photo" />
                 {/* 즐겨찾기 표시는 사진 위가 아니라 이름 옆에 — 사진마다 밝기가 달라 위에 얹으면 안 보일 때가 있다 */}
-                <h3>
+                <h2>
                   {t.menu[item.id].name}
                   {favorites.includes(item.id) && (
                     <Icon name="star" filled label={t.favoriteMark} className="lpm-card-star" />
                   )}
-                </h3>
+                </h2>
                 <p>{t.menu[item.id].desc}</p>
                 <strong>{t.price(item.price)}</strong>
               </article>

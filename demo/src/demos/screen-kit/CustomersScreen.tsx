@@ -93,7 +93,7 @@ const PER_PAGE = 12
 const COPY = defineCopy({
   ko: {
     brand: '성수 국수집 관리자',
-    navLabel: '관리 메뉴',
+    navLabel: '고객 화면 관리 메뉴',
     menu: '메뉴 열기',
     alarm: '알림',
     nav: { orders: '주문', menu: '메뉴', customers: '고객', settle: '정산' },
@@ -155,7 +155,7 @@ const COPY = defineCopy({
   },
   en: {
     brand: 'Seongsu Noodle Admin',
-    navLabel: 'Admin menu',
+    navLabel: 'Admin menu, customers',
     menu: 'Open menu',
     alarm: 'Notifications',
     nav: { orders: 'Orders', menu: 'Menu', customers: 'Customers', settle: 'Payouts' },
@@ -508,6 +508,7 @@ export const CustomersScreen = () => {
               checkState={pageCheckState({ selected, pageIds })}
               onToggleAll={() => setSelected(togglePage({ selected, pageIds }))}
               allLabel={t.pageAll}
+              checkLabel={t.selectMode}
               selectedCount={selected.length}
               selectedText={t.picked(selected.length)}
               actions={(['grade', 'message', 'export'] as const).map((id) => (

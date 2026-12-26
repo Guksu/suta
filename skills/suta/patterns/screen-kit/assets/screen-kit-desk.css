@@ -1711,10 +1711,16 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
     }
   }
 
-  .kit-desk-table td.kit-desk-checkcell,
-  .kit-desk-table td.kit-desk-menucell,
+  /* 체크·메뉴 칸은 머리에서도 함께 숨긴다 — 행에서만 빼면 열의 수가 어긋나 낭독기가 옆 열의 이름을 읽는다 */
+  .kit-desk-table :is(th, td).kit-desk-checkcell,
+  .kit-desk-table :is(th, td).kit-desk-menucell,
   .kit-desk-table td:has(> .kit-status:not([data-attention])) {
     display: none;
+  }
+
+  .kit-desk-table[data-picking] th.kit-desk-checkcell,
+  .kit-desk-table[data-narrow='menu'] th.kit-desk-menucell {
+    display: block;
   }
 
   .kit-desk-table td.kit-table-name {

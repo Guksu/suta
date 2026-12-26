@@ -742,9 +742,10 @@ const CustomerList = () => (
     <div className="kit-desk-tools">
       <SearchField label="고객 검색" placeholder="이름, 회사, 전화번호" value={query} onChange={setQuery} />
       <ChoiceMenu label="등급" value={grade} options={GRADES} onChange={setGrade} className="kit-button kit-button-outline" srLabel={false}>등급 <span className="kit-desk-filter-value">{gradeName}</span></ChoiceMenu>
+      <div className="kit-desk-push"><ChoiceMenu label="정렬" value={order?.key ?? 'date'} options={SORTS} onChange={(key) => setOrder({ key, direction: 'descending' })} className="kit-desk-text-button" /></div>
     </div>
     <table className="kit-table kit-desk-table">
-      <DeskTableHead checkState={pageCheckState({ selected, pageIds })} onToggleAll={() => setSelected(togglePage({ selected, pageIds }))} allLabel="이 쪽 모두 선택"
+      <DeskTableHead checkState={pageCheckState({ selected, pageIds })} onToggleAll={() => setSelected(togglePage({ selected, pageIds }))} allLabel="이 쪽 모두 선택" checkLabel="선택"
         selectedCount={selected.length} selectedText={`${selected.length}명 선택`} span={3} clearLabel="선택 해제" onClear={() => setSelected([])}
         actions={<button type="button" className="kit-button kit-button-outline kit-button-small">등급 바꾸기</button>}>
         <th scope="col">이름 · 회사</th>
@@ -783,6 +784,7 @@ const CustomerList = () => (
 - 마지막 행의 메뉴 — 아래에 자리가 없으면 위로 연다.
 - 결과가 없다 — 표 대신 한 줄로 무엇을 바꿔 볼지 적는다. 조건 칩과 "모두 지우기"는 남긴다.
 - 틀 600 미만 — 정상 상태와 행 메뉴는 숨고(`data-narrow="menu"`면 메뉴를 남긴다), 체크는 "선택"을 눌러야 보인다.
+- 틀 600 미만의 머리 줄 — 보이지 않고 열 이름만 낭독한다. 정렬 버튼과 머리 체크는 사라져 Tab이 서지 않는다. 그래서 정렬은 도구 줄의 메뉴로도 할 수 있게 둔다. 머리 칸에 버튼을 직접 넣으면 열 이름을 `.kit-table-head-name`으로 한 번 더 적는다(`SortHeader`가 한다).
 
 ## 작업 목록·채용 공고
 

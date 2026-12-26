@@ -54,8 +54,9 @@ export const App = () => {
           <a className="brand" href="#/">
             suta
           </a>
-          <button type="button" className="lang-toggle" onClick={toggle} aria-label={t.langToggleLabel} lang={lang === 'ko' ? 'en' : 'ko'}>
-            {t.langToggle}
+          {/* 이름은 보이는 글자로 시작한다 — 소리로 조작하는 사람은 보이는 글자("English")로 부른다. 덧붙인 설명은 낭독기만 읽는다 */}
+          <button type="button" className="lang-toggle" onClick={toggle}>
+            <span lang={lang === 'ko' ? 'en' : 'ko'}>{t.langToggle}</span> <span className="sr-only">{t.langToggleLabel}</span>
           </button>
         </div>
         <p className="tagline">{t.tagline}</p>
@@ -162,7 +163,7 @@ const UsageBlock = ({ demo, lang }: { demo: DemoEntry; lang: Lang }) => {
         </div>
       </div>
       {/* 긴 줄은 가로로 스크롤된다 — 키보드로도 스크롤할 수 있게 초점을 받는다 */}
-      <pre className="usage-code" tabIndex={0} aria-label={t.usage}>
+      <pre className="usage-code" tabIndex={0} role="group" aria-label={t.usage}>
         <code>{demo.usage}</code>
       </pre>
     </section>
@@ -214,7 +215,7 @@ const Home = ({ lang }: { lang: Lang }) => {
           <CopyButton text={INSTALL_COMMANDS} lang={lang} />
         </div>
         <p className="home-install-step">{t.installStep}</p>
-        <pre className="usage-code">
+        <pre className="usage-code" tabIndex={0} role="group" aria-label={t.installTitle}>
           <code>{INSTALL_COMMANDS}</code>
         </pre>
         <div className="home-install-request">

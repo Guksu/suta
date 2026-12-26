@@ -25,6 +25,20 @@ beforeAll(() => {
 
 afterEach(cleanup)
 
+describe('언어 전환 버튼', () => {
+  it.each([
+    ['ko', 'English 영어로 보기', 'English', 'en'],
+    ['en', '한국어 View in Korean', '한국어', 'ko'],
+  ] as const)('%s 화면 — 이름이 보이는 글자로 시작하고, 보이는 글자는 그 언어로 읽힌다', (lang, name, visible, visibleLang) => {
+    openHome(lang)
+    const button = screen.getByRole('button', { name })
+    // 소리로 조작하는 사람은 보이는 글자("English 눌러")로 부른다 — 이름표가 글자를 덮으면 부를 수 없다(WCAG 2.5.3)
+    expect(button).not.toHaveAttribute('aria-label')
+    expect(within(button).getByText(visible)).toHaveAttribute('lang', visibleLang)
+    expect(button.closest('[lang]')).not.toBe(button)
+  })
+})
+
 describe('데모 첫 화면', () => {
   it('대표 사례가 패턴 목록보다 먼저 나오고, 설치 안내도 패턴 목록보다 앞이다', () => {
     openHome('ko')
@@ -73,6 +87,11 @@ describe('데모 첫 화면', () => {
       ['alt', 'aria-label'].map((name) => element.getAttribute(name) ?? '').filter((value) => HANGUL.test(value)),
     )
     expect([...leaked, ...attributes]).toEqual([])
+  })
+
+  it('설치 명령 칸은 키보드로도 스크롤할 수 있다 — 폭 320에서 긴 명령이 칸을 넘친다', () => {
+    openHome('ko')
+    expect(screen.getByRole('group', { name: '설치하고 첫 요청 보내기' })).toHaveAttribute('tabindex', '0')
   })
 
   it('핵심·특수 필터로 패턴 목록을 24종·34종·58종으로 나눠 볼 수 있다', () => {

@@ -68,7 +68,7 @@ export const Drawer = ({
   closeOnBack = false,
   className,
 }: DrawerProps) => {
-  const drawerRef = useRef<HTMLElement | null>(null)
+  const drawerRef = useRef<HTMLDivElement | null>(null)
   const backdropRef = useRef<HTMLDivElement | null>(null)
   // 최신 콜백을 ref로 들고 있어 인라인 함수를 넘겨도 리스너가 재등록되지 않는다
   const onCloseRef = useRef(onClose)
@@ -182,7 +182,7 @@ export const Drawer = ({
         data-open={open ? 'true' : 'false'}
         onClick={() => onCloseRef.current()}
       />
-      <aside
+      <div
         ref={drawerRef}
         className={className ? `drawer ${className}` : 'drawer'}
         data-open={open ? 'true' : 'false'}
@@ -196,7 +196,7 @@ export const Drawer = ({
         tabIndex={-1}
       >
         {children}
-      </aside>
+      </div>
     </>
   )
 }

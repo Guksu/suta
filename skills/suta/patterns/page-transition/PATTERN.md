@@ -71,6 +71,8 @@ const boxRef = useRef<HTMLDivElement>(null)
 const stack = usePageStack({ initial: { name: 'list' }, scrollRef: boxRef })
 ```
 
+`<main>`은 페이지에 하나만 둔다. 레이아웃에 `<main>`이 이미 있으면 전환 영역은 `<div data-page-view>`로 둔다. 코드는 `data-page-view`만 찾으므로 태그는 무엇이든 된다.
+
 브라우저의 뒤로 가기 버튼과 가장자리 쓸기도 화면 스택을 따라가게 하려면 `syncHistory`를 켠다. 들어갈 때마다 history에 항목을 하나 쌓고, `back()`은 `history.back()`을 부른다. 주소는 바뀌지 않는다.
 
 ```tsx

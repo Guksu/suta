@@ -675,7 +675,7 @@ const PhotoAfter = () => {
 const DetailBefore = () => {
   const t = useCopy()
   return (
-    <div className="lp-b-detail" tabIndex={0} aria-label={t.detailBeforeLabel}>
+    <div className="lp-b-detail" tabIndex={0} role="region" aria-label={t.detailBeforeLabel}>
       <div className="lp-b-card">
         <img className="lp-b-detail-photo" src={DETAIL_PHOTO} alt={t.detailAlt} width={480} height={360} />
       </div>
@@ -714,7 +714,7 @@ const DetailAfter = () => {
 
   return (
     <div className="lp-a-detail">
-      <div className="lp-a-detail-scroll" tabIndex={0} aria-label={t.detailAfterLabel}>
+      <div className="lp-a-detail-scroll" tabIndex={0} role="region" aria-label={t.detailAfterLabel}>
         <img className="lp-a-detail-photo" src={DETAIL_PHOTO} alt={t.detailAlt} width={480} height={360} />
         <div className="lp-a-detail-body">
           <div className="lp-a-detail-head">

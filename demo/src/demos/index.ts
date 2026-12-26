@@ -1012,11 +1012,11 @@ const { expandedId, expand, collapse } = useCardExpand({ containerRef, detailRef
     </button>
   </ul>
   {current && (
-    <article ref={detailRef} className="card-expand-detail" role="dialog">
+    <div ref={detailRef} className="card-expand-detail" role="dialog">
       <button className="card-expand-close" onClick={collapse}>×</button>
       <img data-card-expand-part="media" src={current.photo} alt={current.title} />
       <h2 data-card-expand-part="title">{current.title}</h2>
-    </article>
+    </div>
   )}
 </div>`,
     Component: CardExpandDemo,

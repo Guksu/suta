@@ -164,7 +164,7 @@ export const GlassSurfaceDemo = () => {
             {MENU.map((item) => (
               <Glass key={item.id} as="article" variant="card" tone={tone} opaque={opaque} interactive>
                 <DishPhoto dish={item.dish} className="glass-card-photo" />
-                <h3>{t.menu[item.id].name}</h3>
+                <h2>{t.menu[item.id].name}</h2>
                 <p>{t.menu[item.id].desc}</p>
                 <strong className="glass-card-price">{t.price(item.price)}</strong>
               </Glass>
@@ -179,7 +179,7 @@ export const GlassSurfaceDemo = () => {
           </div>
 
           <Glass as="section" variant="card" tone={tone} opaque={opaque} className="glass-cta">
-            <h3>{t.ctaTitle}</h3>
+            <h2>{t.ctaTitle}</h2>
             <p>{t.ctaDesc}</p>
             <button type="button" onClick={() => dialogRef.current?.showModal()}>
               {t.ctaButton}
@@ -188,7 +188,7 @@ export const GlassSurfaceDemo = () => {
         </div>
 
         <dialog ref={dialogRef} className="glass glass-modal" data-tone={tone} data-opaque={opaque ? 'true' : undefined} aria-labelledby="glass-modal-title">
-          <h3 id="glass-modal-title">{t.modalTitle}</h3>
+          <h2 id="glass-modal-title">{t.modalTitle}</h2>
           <p>{t.modalSummary(t.price(ORDER_TOTAL))}</p>
           <div className="glass-modal-actions">
             <button type="button" onClick={() => dialogRef.current?.close()}>

@@ -147,8 +147,9 @@ export const PageTransitionDemo = () => {
           </header>
 
           <div className="pt-scroll" ref={scrollRef}>
-            {/* 전환되는 영역은 여기 하나뿐이다 — data-page-view는 문서에 하나만 있어야 한다 */}
-            <main data-page-view className="pt-view">
+            {/* 전환되는 영역은 여기 하나뿐이다 — data-page-view는 문서에 하나만 있어야 한다.
+             * 데모 페이지에 main이 이미 있어 여기서는 div다(앱 하나가 페이지 전체면 main) */}
+            <div data-page-view className="pt-view">
               {screen.name === 'list' && (
                 <ul className="pt-list">
                   {MENUS.map((item) => (
@@ -186,7 +187,7 @@ export const PageTransitionDemo = () => {
                   ))}
                 </ul>
               )}
-            </main>
+            </div>
           </div>
 
           <nav className="pt-tabbar" aria-label={t.tabbarLabel}>

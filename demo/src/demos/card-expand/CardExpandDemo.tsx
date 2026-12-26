@@ -112,7 +112,7 @@ export const CardExpandDemo = () => {
   const t = COPY[useDemoLang()]
   const [durationMs, setDurationMs] = useState(420)
   const containerRef = useRef<HTMLDivElement>(null)
-  const detailRef = useRef<HTMLElement>(null)
+  const detailRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const { expandedId, expand, collapse } = useCardExpand({ containerRef, detailRef, closeOnBack: true })
   const current = PICKS.find((pick) => pick.id === expandedId)
@@ -191,7 +191,7 @@ export const CardExpandDemo = () => {
             </ul>
 
             {current && (
-              <article
+              <div
                 ref={detailRef}
                 className="card-expand-detail ce-detail"
                 role="dialog"
@@ -206,9 +206,9 @@ export const CardExpandDemo = () => {
                     <DishPhoto dish={current.dish} alt={t.picks[current.id].title} />
                   </div>
                   <div className="ce-detail-content">
-                    <h3 id="ce-detail-title" className="ce-detail-title" data-card-expand-part="title">
+                    <h2 id="ce-detail-title" className="ce-detail-title" data-card-expand-part="title">
                       {t.picks[current.id].title}
-                    </h3>
+                    </h2>
                     <div className="card-expand-detail-body">
                       <p className="ce-detail-subtitle">{t.picks[current.id].subtitle}</p>
                       <p className="ce-detail-story">{t.picks[current.id].story}</p>
@@ -221,7 +221,7 @@ export const CardExpandDemo = () => {
                     </div>
                   </div>
                 </div>
-              </article>
+              </div>
             )}
           </div>
         </div>

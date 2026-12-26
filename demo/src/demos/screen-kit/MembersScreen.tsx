@@ -33,7 +33,7 @@ const ROLES: Role[] = ['admin', 'manager', 'staff']
 const COPY = defineCopy({
   ko: {
     brand: '모아 국수 본점',
-    navLabel: '관리 메뉴',
+    navLabel: '직원 화면 관리 메뉴',
     menu: '메뉴 열기',
     nav: { orders: '주문', menu: '메뉴', customers: '고객', members: '직원 계정', settings: '설정' },
     title: '직원 계정',
@@ -61,7 +61,7 @@ const COPY = defineCopy({
   },
   en: {
     brand: 'Moa Noodles, main shop',
-    navLabel: 'Admin menu',
+    navLabel: 'Admin menu, staff',
     menu: 'Open menu',
     nav: { orders: 'Orders', menu: 'Menu', customers: 'Customers', members: 'Staff accounts', settings: 'Settings' },
     title: 'Staff accounts',
