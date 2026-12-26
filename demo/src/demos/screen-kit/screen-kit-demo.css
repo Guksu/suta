@@ -17,7 +17,7 @@
   /* clip — hidden과 달리 스크롤 칸을 만들지 않아, 넓은 틀 안의 요약 패널이 창을 기준으로 붙어 따라온다(sticky) */
   overflow: clip;
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border-radius: 12px; /* 데모 틀이지 서비스의 화면이 아니다 — 고른 꼴을 따르지 않는다 */
   background: var(--color-surface);
   color: var(--color-text);
   color-scheme: light;
@@ -93,11 +93,56 @@
   flex: none;
 }
 
+.skd-shape-form {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* .controls label(세로 배치)보다 앞서게 폼 안으로 좁힌다 — 버튼과 한 줄에 선다 */
+.skd-shape-form .skd-shape-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-inline-size: 0;
+  white-space: nowrap;
+  gap: var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--text-small);
+}
+
+.skd-shape-field input {
+  inline-size: 10rem;
+  min-inline-size: 0;
+  flex: 0 1 auto;
+  min-block-size: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-body, 16px);
+}
+
+.skd-shape-field input:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--text);
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.skd-shape-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--text-small);
+}
+
 .skd-tone-tag {
   display: inline-block;
   margin-inline-start: var(--space-2);
   padding: 2px var(--space-2);
-  border-radius: var(--radius-tag);
+  border-radius: 6px;
   background: var(--surface);
   color: var(--text);
   font-size: var(--text-caption);

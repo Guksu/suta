@@ -35,7 +35,7 @@
   display: block;
   overflow: hidden;
   aspect-ratio: var(--art-ratio, 1);
-  border-radius: var(--art-radius, 8px);
+  border-radius: var(--art-radius, var(--radius-control, 8px));
   background-color: var(--art-a);
   isolation: isolate;
 }
@@ -238,7 +238,7 @@
   top: 26%;
   width: 13%;
   height: 13%;
-  border-radius: 2px 40% 2px 40%;
+  border-radius: 2px 40% 2px 40%; /* 토큰 밖: 귀 모양 */
   background: var(--art-c);
   transform: rotate(45deg);
 }
@@ -249,7 +249,7 @@
 .art--mark {
   display: grid;
   place-items: center;
-  border-radius: var(--art-radius, 50%);
+  border-radius: var(--art-radius, var(--radius-mark, var(--radius-full, 999px)));
   background: var(--art-c);
   color: var(--art-d);
   font-size: 16px;
@@ -266,7 +266,7 @@
 .art--tile {
   display: grid;
   place-items: center;
-  border-radius: var(--art-radius, 16px);
+  border-radius: var(--art-radius, min(var(--radius-surface, 16px), 16px)); /* 16에서 멈춘다 — 작은 칸이라 더 둥글면 원이 된다 */
   background: var(--art-a);
   color: var(--art-c);
 }

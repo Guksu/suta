@@ -220,7 +220,7 @@ describe('CompareBars — 앞 기간과 견주는 막대', () => {
 
 describe('웹 판매 현황 CSS', () => {
   it('흰 칸은 1px 옅은 테두리·모서리 8이고, 폰 폭에서는 테두리 없이 폭 가득한 구역이 된다', () => {
-    expect(bare).toMatch(/\.kit-panel \{[^}]*border: 1px solid var\(--color-line[^}]*border-radius: var\(--radius-control, 8px\)/)
+    expect(bare).toMatch(/\.kit-panel \{[^}]*border: 1px solid var\(--color-line[^}]*border-radius: var\(--radius-panel, var\(--radius-control, 8px\)\)/)
     const narrow = bare.slice(bare.indexOf('@container kit (width < 600px)'))
     expect(narrow).toMatch(/\.kit-panel \{[^}]*border: 0[^}]*border-radius: 0/)
   })

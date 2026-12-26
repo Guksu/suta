@@ -20,7 +20,7 @@
   max-height: min(80vh, 640px);
   padding: 0;
   border: 1px solid var(--modal-border, var(--color-line-elevated, transparent));
-  border-radius: var(--modal-radius, 16px);
+  border-radius: var(--modal-radius, var(--radius-surface, 16px));
   background: var(--modal-bg, var(--color-surface-elevated, var(--color-surface, #fff)));
   /* 다크 셸이 --modal-bg만 덮어쓰는 경우를 위해 기본은 부모 글자색을 상속한다 */
   color: var(--modal-color, inherit);

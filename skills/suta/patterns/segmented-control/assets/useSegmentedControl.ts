@@ -23,7 +23,7 @@ export const useSegmentedControl = ({ activeIndex }: { activeIndex: number }) =>
       const target = segmentsRef.current[activeIndex]
       if (!thumb) return
       if (!target) {
-        // 고른 값이 옵션에 없다(activeIndex -1) — 아무 칸도 선택되지 않았는데 알약이 옛 칸에 남으면 거짓 표시다.
+        // 고른 값이 옵션에 없다(activeIndex -1) — 아무 칸도 선택되지 않았는데 thumb가 옛 칸에 남으면 거짓 표시다.
         // 거두고, 다음에 고를 때는 빈 자리에서 미끄러져 오지 않게 첫 배치로 되돌린다
         thumb.style.width = '0px'
         initializedRef.current = false

@@ -68,7 +68,7 @@
 
 @keyframes card-expand-unround {
   from {
-    border-radius: var(--card-expand-radius, 16px);
+    border-radius: var(--card-expand-radius, var(--radius-surface, 16px));
   }
   to {
     border-radius: 0;
@@ -80,7 +80,7 @@
     border-radius: 0;
   }
   to {
-    border-radius: var(--card-expand-radius, 16px);
+    border-radius: var(--card-expand-radius, var(--radius-surface, 16px));
   }
 }
 
@@ -141,7 +141,7 @@
   height: 32px;
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--radius-chip, var(--radius-full, 999px));
   background: var(--card-expand-close-bg, rgba(0, 0, 0, 0.45));
   color: var(--card-expand-close-color, #fff);
   font-size: 18px;

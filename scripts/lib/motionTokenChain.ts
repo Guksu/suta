@@ -25,8 +25,10 @@ const EASE_KEYWORD = /(?<![\w-])ease(?:-in-out|-in|-out)?(?![\w-])/g
 // 바로 앞이 `var(--motion-이름, `이면 토큰 사슬의 맨 끝 기본값이다
 const CHAINED = /var\(\s*--motion-[\w-]+\s*,\s*$/
 
-// 주석과 문자열을 같은 길이의 공백으로 — 위치(줄 번호)는 그대로 두고 내용만 지운다
-const mask = (css: string) =>
+// mask·lineAt·declarations는 반경 사슬 검사(radiusTokenChain.ts)도 쓴다
+
+/** 주석과 문자열을 같은 길이의 공백으로 — 위치(줄 번호)는 그대로 두고 내용만 지운다 */
+export const mask = (css: string) =>
   css
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
     .replace(/(["'])(?:(?!\1)[^\\\n]|\\.)*\1/g, (m) => ' '.repeat(m.length))
@@ -47,10 +49,10 @@ const reducedRanges = (masked: string) => {
   return ranges
 }
 
-const lineAt = (text: string, offset: number) => text.slice(0, offset).split('\n').length
+export const lineAt = (text: string, offset: number) => text.slice(0, offset).split('\n').length
 
 /** 선언 하나 — 속성 이름과 값의 시작 위치 */
-const declarations = (masked: string) => {
+export const declarations = (masked: string) => {
   const result: Array<{ prop: string; value: string; valueStart: number }> = []
   let start = 0
   for (let i = 0; i <= masked.length; i += 1) {

@@ -105,7 +105,7 @@ render() // 뼈대가 한 번도 안 떴으면 onChange가 불리지 않으므�
 | 바탕색·반짝임 색 | `--skeleton-base`·`--skeleton-sheen` (라이트 테마면 밝은 회색 계열로) |
 | 시머 속도 | `--skeleton-speed` (기본 1.4s — 1~2s 밖은 산만하거나 멈춰 보인다) |
 | 글줄 막대 두께 | `--skeleton-line` (기본 1em). `Skeleton`의 text 변형은 `height`를 이 값으로 넘긴다. 줄이 차지하는 높이는 바뀌지 않는다 |
-| 모서리 | `border-radius` 덮어쓰기 — 실제 콘텐츠와 맞춘다. 글줄(`skeleton-text`)은 4px 고정이다 |
+| 모서리 | 기본은 반경 토큰 `--radius-control`(없으면 8px). 실제 콘텐츠의 모서리가 다르면 `border-radius`를 그 토큰으로 덮어쓴다(사진은 `--radius-media`). 글줄(`skeleton-text`)은 4px 고정이다 |
 | 띄우기까지의 지연 | `delayMs` (기본 200ms). 서버에서 뼈대를 그려 보내는 첫 화면은 0으로 둔다 |
 | 최소 유지 시간 | `minVisibleMs` (기본 400ms) |
 

@@ -19,7 +19,7 @@
   min-width: 0;
   height: calc(var(--_size) * 1.2);
   border: 1.5px solid var(--otp-border, var(--color-line-strong, #858585));
-  border-radius: var(--otp-radius, 10px);
+  border-radius: var(--otp-radius, var(--radius-control, 8px));
   background: var(--otp-bg, var(--color-surface, #fff));
   color: var(--otp-color, var(--color-text, #181818));
   font: inherit;

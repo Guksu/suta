@@ -71,7 +71,7 @@ console.log(formatFindings(findings))
 | 규칙 | 심각도·종류 | 잡는 것 | 원칙 |
 |------|--------|---------|------|
 | `tiny-text` | 11px 미만 error, 11px대 warn · 사용 | CSS `font-size`·`font`, Tailwind `text-[10px]`, 인라인 스타일 `fontSize`. 화면 낭독기 전용(`sr-only`)과 아이콘 글꼴(`icon`·`fa-`·`material-icons` 등)은 뺀다 | P7 |
-| `nested-card` | warn · 취향 | 둥근 모서리 + 테두리·그림자·배경을 가진 요소 안의 같은 요소. JSX·HTML 태그 중첩(Tailwind 클래스, CSS가 상자로 정의한 클래스, `Card` 컴포넌트)과 CSS 자손 선택자·중첩으로 판정한다. 입력칸·버튼·링크·배지·컨트롤 부속은 뺀다. 높이 28px 이하의 작은 표시(개수 배지·꼬리표·순위 칩·상태 칩, 글자 옆에 놓인 `inline-flex`는 최소 높이로도 본다, Tailwind `h-7`까지)와 반경이 짧은 변의 절반 이상인 알약 모양(칩 안 글자 면)도 상자가 아니다 — 주문 바 버튼 안의 개수 배지를 상자 안 상자로 세던 오탐(0.25 시험 실행). `role="img"`·`aria-hidden="true"` 안(제품 화면을 본뜬 그림)은 세지 않는다 | P5 |
+| `nested-card` | warn · 취향 | 둥근 모서리 + 테두리·그림자·배경을 가진 요소 안의 같은 요소. JSX·HTML 태그 중첩(Tailwind 클래스, CSS가 상자로 정의한 클래스, `Card` 컴포넌트)과 CSS 자손 선택자·중첩으로 판정한다. 입력칸·버튼·링크·배지·컨트롤 부속은 뺀다. 높이 28px 이하의 작은 표시(개수 배지·꼬리표·순위 칩·상태 칩, 글자 옆에 놓인 `inline-flex`는 최소 높이로도 본다, Tailwind `h-7`까지)와 반경이 짧은 변의 절반 이상인 알약 모양(칩 안 글자 면)도 상자가 아니다 — 주문 바 버튼 안의 개수 배지를 상자 안 상자로 세던 오탐(0.25 시험 실행). 버튼·칩·분류 아이콘의 반경 역할(`--radius-button`·`-button-small`·`-cta`·`-chip`·`-mark`)로 둥글린 요소도 누르는 것·표식이라 뺀다 — 각진 벌에서는 칩도 4px라 모양만으로는 상자와 가를 수 없다. `role="img"`·`aria-hidden="true"` 안(제품 화면을 본뜬 그림)은 세지 않는다 | P5 |
 | `effect-overuse` | warn · 취향 | 색 그라데이션·`backdrop-filter`·큰 그림자(흐림 16px 이상)가 한 파일에 3곳 이상. 검은 스크림·흰 반짝임, 전이의 시작 상태(`blur(0)`·완전히 투명한 그림자)는 세지 않는다 | P3 |
 | `gradient-text` | warn · 취향 | `background-clip: text`·`bg-clip-text` | P3 |
 | `glow-shadow` | warn · 취향 | 유채색이 번지는 바깥 그림자 — `box-shadow`·그림자 변수(`--*shadow*`)·`filter: drop-shadow()`의 흐림 8px 이상 + 채도(OKLCH) 0.08 이상, Tailwind `shadow-blue-500/50`·`shadow-[…]`. 높이가 아니라 빛나는 효과로 읽힌다. 포커스 링(흐림 0)·안쪽 그림자·투명한 시작 상태·푸른 회색 그림자는 뺀다 | `elevation.md` |
@@ -79,7 +79,7 @@ console.log(formatFindings(findings))
 | `font-size-variety` | warn · 취향 | 한 파일의 글자 크기 9종 이상이고 그중 토큰(12·13·14·15·16·17·18·20·24·30·40) 밖 값이 2종 이상. 토큰 값만 쓰거나 토큰 밖 값이 하나뿐이면(매체의 큰 제목 56 등) 조용하다. 지표 칸의 값 22도 정해 둔 크기라 토큰 밖으로 세지 않는다 — 부품 파일을 한 파일에 이어 붙여도 나지 않는다. 토큰 사슬(`var(--x, var(--text-body, 16px))`)·대체값 없는 토큰 참조(`var(--text-body)`)·같은 블록의 내부 변수(`--_size`)는 값으로 풀고, 값을 알 수 없는 변수는 세지 않는다 | P2·P10 |
 | `font-weight-variety` | warn · 취향 | 굵기 4종 이상. 앱·업무 화면은 세 단계다 — 바탕 400, 이름·보조 버튼 500, 제목·금액·주 버튼·고른 것 600(승인된 초안, 2026-12-24). 700·800을 40px 이상 큰 제목(랜딩·매체, `clamp()`는 가장 큰 값)에만 쓰면 종류로 세지 않는다. `var(--weight-medium)`처럼 토큰을 거친 값은 그 값으로 센다 | P2 |
 | `bold-overuse` | warn · 취향 | 글자 규칙(글자 크기나 굵기를 적은 선택자 하나, Tailwind는 요소 하나)이 8개 이상인 파일에서 ① 60% 이상이 굵기 600 이상이고 700 이상이 38%·2곳 이상이거나 ② 75% 이상이 600 이상일 때. 이름·값·버튼이 모두 굵으면 아무것도 앞에 서지 않는다. 40px 이상 큰 제목의 700·800, 아이콘 글꼴, 크기 없이 굵기만 400·500으로 되돌린 규칙, 넓은 화면에서 같은 선택자를 다시 적은 것은 빼고 센다. **규칙 수만 보므로 실제 글자 비율과 다를 수 있다**(아래 "굵은 글자 과다의 문턱") | P2 |
-| `radius-variety` | warn · 취향 | 모서리 반경 4종 이상이고 그중 토큰(6·8·12·16·24) 밖 값이 있을 때. 토큰 값만 쓰면 다섯 종이어도 조용하다(사진·꼬리표 6, 입력칸·버튼 8, 하단 큰 주 버튼·회색 상자·넓은 화면의 카드 12, 채운 덩어리·랜딩 그림 16, 시트 24). 그래프 막대(이름에 bar·slice·segment)나 높이 16 이하 막대의 4px 이하 모서리는 데이터 표식의 모양이라 세지 않는다. 0·원(50%)·알약(999px)·반경이 짧은 변의 절반 이상인 알약 모양(높이 36의 18)·`inherit`·`calc()` 파생값은 뺀다. 반경 토큰 이름(`var(--radius-card)`)과 같은 파일에서 정의한 변수는 값으로 읽는다. 고칠 방법은 가까운 토큰(10px → 8px)이다 | P10 |
+| `radius-variety` | warn · 취향 | 모서리 반경 4종 이상이고 그중 토큰(6·8·12·16·24) 밖 값이 있을 때. 각진·둥근 벌을 통째로 선언한 화면은 벌 밖 값 하나부터. 토큰 값만 쓰면 다섯 종이어도 조용하다. 역할과 기본값은 꼬리표 `tag` 6, 입력칸 `control` 8, 한 줄 버튼·검색칸 `button` 8, 스테퍼·업무 화면 버튼 `button-small` 6, 하단 큰 주 버튼 `cta` 12, 상품·장소 사진 `media` 6, 회색 상자·넓은 화면의 카드 `card` 12, 업무 화면의 흰 카드·표 `panel` 8, 채운 덩어리·모달 `surface` 16, 시트 `sheet` 24, 거르개 칩 `chip`과 분류 아이콘 `mark`는 알약이다. **서비스의 꼴**(각진 벌·둥근 벌)이 이 역할 이름(`--radius-{이름}`)을 선언했으면 그 값이 토큰이다(아래 "서비스의 꼴과 반경"). 그래프 막대(이름에 bar·slice·segment)나 높이 16 이하 막대의 4px 이하 모서리는 데이터 표식의 모양이라 세지 않는다. 0·원(50%)·알약(999px)·반경이 짧은 변의 절반 이상인 알약 모양(높이 36의 18)·`inherit`·파생값(`calc()`, 토큰을 누른 `min(var(--radius-media), 12px)`)은 뺀다. 토큰 사슬(`var(--x, var(--radius-button, var(--radius-control, 8px)))`)과 같은 파일에서 정의한 변수는 값으로 읽는다. 고칠 방법은 가까운 토큰(10px → 8px)과 역할 이름이다 | P10 |
 | `spacing-off-scale` | warn · 취향 | 4px 격자 밖 margin·padding·gap(1·2px 선 두께는 허용). 파일마다 한 번 요약하고 가까운 척도를 제안한다 | P4·P10 |
 | `centered-text-block` | warn · 취향 | 문단의 가운데 정렬 — CSS는 문단·설명류 선택자, JSX·HTML은 `text-center` 안에서 글자로 적힌 부분이 40자 이상인 `<p>`(`{설명}` 같은 식은 길이를 몰라 세지 않는다) | P6 |
 | `image-distort` | warn · 사용 | `object-fit: fill`·`object-fill` | P9 |
@@ -113,6 +113,14 @@ console.log(formatFindings(findings))
 - 놓치는 쪽과 잘못 알리는 쪽이 모두 있는 까닭: 규칙 하나가 글자 두 개에 쓰이는지 이백 개에 쓰이는지 코드로는 모른다. `h1`·`strong`의 브라우저 기본 굵기와 스크립트가 그려 넣는 글자도 세지 못한다. 조용해도 렌더한 화면에서 굵은 글자가 절반을 넘지 않는지 본다.
 
 **콘텐츠 그림:** `.art`·`.art--장면` 선택자(`layout-principles/assets/content-art.css`의 그림)와 `--art-*` 변수는 사진처럼 내용이다. 색(`hue-count`·`tinted-surface`)·효과(`effect-overuse`)·반경(`radius-variety`)·상자(`nested-card`)로 세지 않는다. 글자 크기·간격은 그대로 본다.
+
+**서비스의 꼴과 반경:** 진입 스킬의 `scripts/identity.mjs`가 내는 각진 벌(2·4·8)이나 둥근 벌(8·12·20·24·28·알약)을 쓰는 화면은 `radius-variety`가 그 벌로 판정한다.
+
+- 알려진 역할 이름만 본다 — `tag`·`control`·`card`·`surface`·`sheet`·`button`·`button-small`·`cta`·`media`·`panel`·`chip`·`mark`. `--radius-foo`나 `--my-radius`로 옮겨 적은 눈대중 값은 그대로 알린다.
+- 바탕 다섯(`tag`·`control`·`card`·`surface`·`sheet`)을 모두 선언했으면 그 벌의 값만 토큰이다. 기본값 6·16이나 눈대중 10·14를 섞으면 하나부터 알리고, 그 벌에서 가장 가까운 값을 권한다. 각진 벌은 값이 셋뿐이고 둥근 벌은 버튼·칩이 알약이라, 기본 문턱(4종)으로는 섞인 값을 놓친다. 일부만 선언했으면 선언한 값과 기본 토큰을 함께 인정한다.
+- 벌을 따로 둔 파일(`identity.css`)은 함께 검사할 때만 보인다. 폴더째 넘긴다. 역할 이름(`var(--radius-card)`)만 쓰는 파일은 혼자 검사해도 조용하다.
+- 토큰 파일과 벌이 함께 있으면 기본값에서 바뀐 쪽을 쓴다. 토큰과 부품을 한 파일에 두고 벌만 따로 두어도 같다. 순서를 거꾸로 불러와 벌이 지는 것은 잡지 못한다 — 렌더한 화면에서 본다.
+- 획이 가는 글꼴(SUIT)의 벌은 굵기 토큰을 한 단계 올린다(500 → 600, 600 → 700). 한 파일에 그 값이 선언돼 있으면 `bold-overuse`와 `font-weight-variety`는 원래 단계로 센다.
 
 **React Native:** `.ts·.tsx·.js·.jsx`의 `StyleSheet.create({…})` 안 숫자·문자열 값을 CSS로 옮겨 위 규칙으로 본다 — `fontSize`·`fontWeight`(tiny-text·종류 수·bold-overuse), `padding*`·`margin*`·`gap`(spacing-off-scale), `border*Radius`(radius-variety), `color`·`backgroundColor`·`border*Color`(hue-count·tinted-surface, 스타일 이름의 뜻 단어로 짝을 지은 cvd-pair — `dotUp`·`dotDown`), `shadowRadius` 16 이상(effect-overuse). 줄 번호는 RN 코드의 그 줄이다. 토큰 참조(`space.lg`·`colors.accent`)·스프레드·조건식은 값을 모르니 세지 않는다(`layout-principles/references/react-native.md`).
 

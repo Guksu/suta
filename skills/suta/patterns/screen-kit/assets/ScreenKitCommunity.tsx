@@ -218,7 +218,7 @@ type LikeToggleProps = {
   className?: string
 }
 
-/** 윤곽선 알약 36(누르는 영역 44). 이름은 보이는 글자 "공감 31" 그대로(aria-pressed가 켜짐을 말한다).
+/** 윤곽선 버튼 36(누르는 영역 44), 모서리는 기본 알약(--radius-chip). 이름은 보이는 글자 "공감 31" 그대로(aria-pressed가 켜짐을 말한다).
  * 하트는 방금 누른 때만 한 번 튄다 — 이미 누른 채로 그려진 화면은 튀지 않는다 */
 export const LikeToggle = ({ liked, count, onChange, label, icon, className }: LikeToggleProps) => {
   const [seen, setSeen] = useState(liked)

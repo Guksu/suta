@@ -590,7 +590,7 @@ describe('screen-kit-desk.css — 기존 부품은 변수만 바꿔 쓴다', () 
     const wide = desk.slice(desk.indexOf('@container kit (min-width: 600px)'))
     const table = wide.match(/\.kit-desk-table \{[^}]*\}/)?.[0] ?? ''
     expect(table).toMatch(/border: 1px solid var\(--kit-desk-table-line, var\(--color-line-control/)
-    expect(table).toMatch(/border-radius: var\(--radius-control, 8px\)/)
+    expect(table).toMatch(/border-radius: var\(--radius-panel, var\(--radius-control, 8px\)\)/)
     expect(table).toMatch(/border-collapse: separate/)
     expect(table).not.toMatch(/overflow/)
     expect(wide).toMatch(/block-size: var\(--kit-desk-row, var\(--_row, 48px\)\)/)

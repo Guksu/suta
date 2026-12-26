@@ -54,7 +54,7 @@
   padding-block: 0;
   padding-inline: var(--space-2, 8px) calc((var(--tap-min, 44px) - 24px) / 2);
   border: 0;
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-chip, var(--radius-full, 999px));
   background: none;
   color: var(--color-text, #181818);
   font: inherit;
@@ -186,7 +186,7 @@
 /* ---------------- L3 이어서 하기 카드 — 강조색 채움(주 행동 버튼의 확장), 흰 글자, 흰 버튼 ----------------
  * 화면에 하나. 좁은 화면에서는 흰 구역(.kit-learn-lead) 안에서 본문과 같은 좌우 선에 선다. 모서리 16, 안쪽 20.
  * 윗줄 13/400 → 레슨 이름 20/600 두 줄까지 → 칸 막대 → 메타 14 → 버튼 48.
- * 받은 표지가 있으면 왼쪽 위 64(모서리 6). 안쪽 버튼은 바탕 파일의 .kit-button을 쓰고 색만 뒤집는다(누름·포커스는 그대로).
+ * 받은 표지가 있으면 왼쪽 위 64(모서리 기본 6, 많아야 12). 안쪽 버튼은 바탕 파일의 .kit-button을 쓰고 색만 뒤집는다(누름·포커스는 그대로).
  * 보조 줄도 흰색 그대로다 — 옅게 하면 맑은 강조색 위에서 4.5:1에 못 미친다(92%에서 4.14:1). 위계는 크기와 굵기로 만든다 */
 .kit-learn-continue {
   --_fg: var(--color-on-accent, #fff);
@@ -220,7 +220,7 @@
   flex: none;
   inline-size: 64px;
   block-size: 64px;
-  border-radius: var(--radius-tag, 6px);
+  border-radius: min(var(--radius-media, var(--radius-tag, 6px)), 12px);
   object-fit: cover;
   background-color: color-mix(in srgb, var(--color-on-accent, #fff) 12%, transparent);
 }
@@ -384,7 +384,7 @@
   color: var(--color-text, #181818);
 }
 
-/* ---------------- L5 강의 진도 행 — (받은 표지 96×54, 모서리 6) + 이름 16/500 두 줄 + 강사·단원 13 옅게 + "46%" 14/600 + 가는 막대 4 ---------------- */
+/* ---------------- L5 강의 진도 행 — (받은 표지 96×54, 모서리 기본 6) + 이름 16/500 두 줄 + 강사·단원 13 옅게 + "46%" 14/600 + 가는 막대 4 ---------------- */
 .kit-learn-courses {
   margin: 0;
   padding: 0;
@@ -422,7 +422,7 @@
   flex: none;
   inline-size: 96px;
   aspect-ratio: 16 / 9;
-  border-radius: var(--radius-tag, 6px);
+  border-radius: min(var(--radius-media, var(--radius-tag, 6px)), 12px);
   object-fit: cover;
   background-color: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
 }

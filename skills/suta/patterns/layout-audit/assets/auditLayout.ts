@@ -16,7 +16,7 @@
  *  font-size-variety   warn — 한 파일의 글자 크기 9종 이상이고 토큰(12·13·14·15·16·17·18·20·24·30·40) 밖 값이 2종 이상 섞임(지표 칸의 22는 뺀다, 토큰 사슬 var(--x, var(--text-*, 값))·내부 변수는 값으로 푼다)  P2·P10
  *  font-weight-variety warn — 굵기 4종 이상(앱 화면은 바탕 400·500·600 세 단계, 40px 이상 큰 제목에만 쓴 700·800은 세지 않는다, var(--weight-*)는 값으로 푼다)  P2
  *  bold-overuse        warn — 글자 규칙(글자 크기나 굵기를 적은 규칙)의 대부분이 굵기 600 이상 — 이름·값·버튼이 모두 굵은 화면. 규칙 수만 보므로 실제 글자 비율과 다를 수 있다  P2
- *  radius-variety      warn — 모서리 반경 4종 이상이고 토큰(6·8·12·16·24) 밖 값이 섞임(0·원·알약 제외)          P10
+ *  radius-variety      warn — 모서리 반경 4종 이상이고 토큰(6·8·12·16·24, 서비스의 꼴이 반경 역할을 선언했으면 그 값) 밖 값이 섞임. 각진·둥근 벌이면 벌 밖 값 하나부터(0·원·알약·토큰을 누른 min() 제외)  P10
  *  spacing-off-scale   warn — 4px 격자 밖 margin·padding·gap. 파일마다 한 번 요약                           P4·P10
  *  centered-text-block warn — 문단(여러 줄 글)의 가운데 정렬                                                P6
  *  image-distort       warn — object-fit: fill·object-fill (사진이 늘어난다)                                 P9
@@ -51,7 +51,7 @@
 
 import { cvdPairCheck, CVD_MIN_DISTANCE, CVD_MIN_LIGHTNESS, NORMAL_MIN_DISTANCE } from './cvd.ts'
 import { blank, blankComments, callsOf, codeWithoutComments, cssBlocks, declarationsOf, ignoredLines, lineOf, matchingClose, sortFindings, splitTopLevelCode, type CssBlock, type Finding, type Severity, type Source } from './auditCore.ts'
-import { CHART, CHART_OTHER, RADIUS, TEXT, WEIGHT, isOnGrid, nearestSpace, toPx } from './layoutTokens.ts'
+import { CHART, CHART_OTHER, RADIUS, RADIUS_ROLE, TEXT, WEIGHT, isOnGrid, nearestSpace, toPx } from './layoutTokens.ts'
 
 // 결과 형식은 공통 코어(auditCore.ts)가 정본이다 — motion-audit와 결과를 합칠 수 있게 같은 형식을 쓴다
 export type { Finding, Severity } from './auditCore.ts'
@@ -85,8 +85,8 @@ const HEAVY_MIN = 2
 /** 700이 없어도 이만큼이 600 이상이면 모두 굵은 화면이다 */
 const FLAT_BOLD_SHARE = 0.75
 const RADIUS_VARIETY = 4
-/** 반경 토큰 — 이 값만 쓰면 다섯 종이어도 역할로 고른 것이다(사진·꼬리표 6, 입력칸·버튼 8, 하단 큰 주 버튼·회색 상자·넓은 화면의 카드 12, 채운 덩어리·랜딩 그림 16, 시트 24) */
-const RADIUS_SCALE: number[] = Object.values(RADIUS).filter((px) => px < 999)
+/** 이 값부터는 완전 둥근 것(알약·원)이다 */
+const PILL_PX = 999
 /** 이 높이 이하는 글자 한 마디를 담은 표시(개수 배지·꼬리표·순위 칩)다 — 카드가 아니다. 앱 화면의 상태 칩이 28 이하다 */
 const SMALL_MARK_PX = 28
 const EFFECT_LIMIT = 3
@@ -475,17 +475,127 @@ const isExcludedCompound = (compound: Compound) => (compound.tag != null && EXCL
 
 /* ---------------- CSS 블록 판정 ---------------- */
 
-type BlockFacts = { block: CssBlock; decls: ReturnType<typeof declarationsOf>; isBox: boolean }
-
-const isRoundedValue = (value: string) =>
-  splitValues(value).some((part) => {
-    const raw = unwrapVar(part).toLowerCase()
-    if (raw === '0' || raw === '50%' || raw === '100%' || /full|pill|round|circle/.test(raw)) return false
-    const px = toPx(raw)
-    return px == null ? /var\(|calc\(/.test(raw) : px > 0 && px < 999
-  })
+type Block = { block: CssBlock; decls: ReturnType<typeof declarationsOf> }
+type RadiusFact = { prop: string; line: number; parts: RadiusValue[] }
+type BlockFacts = Block & { isBox: boolean; radii: RadiusFact[] }
 
 const RADIUS_PROP = /^border(-(top|bottom)-(left|right)|-(start|end)-(start|end))?-radius$/
+
+/** 반경 역할 이름(--radius-{이름}) — 토큰 파일이 아는 이름만. 아무 이름이나 받으면 변수로 옮겨 적는 것만으로 눈대중 값이 토큰이 된다 */
+type RadiusRole = keyof typeof RADIUS | keyof typeof RADIUS_ROLE
+const RADIUS_BASES = Object.keys(RADIUS) as Array<keyof typeof RADIUS>
+const RADIUS_ALIASES = Object.keys(RADIUS_ROLE) as Array<keyof typeof RADIUS_ROLE>
+const RADIUS_ROLES: RadiusRole[] = [...RADIUS_BASES, ...RADIUS_ALIASES]
+const radiusRoleOf = (name: string) => RADIUS_ROLES.find((role) => name === `--radius-${role}`)
+/** 역할의 기본값 — 바탕 이름은 px, 역할 이름은 바탕 토큰을 가리킨다(control을 바꾸면 button도 따라간다) */
+const defaultRadiusOf = (role: RadiusRole) => (role in RADIUS_ROLE ? `var(--radius-${RADIUS_ROLE[role as keyof typeof RADIUS_ROLE]})` : `${RADIUS[role as keyof typeof RADIUS]}px`)
+/** 누르는 것·표식의 역할 — 이 이름으로 둥글린 요소는 카드가 아니다. 각진 벌에서는 칩도 4px라 모양만으로는 상자와 가를 수 없다 */
+const CONTROL_ROLES: ReadonlySet<RadiusRole> = new Set<RadiusRole>(['button', 'button-small', 'cta', 'chip', 'mark'])
+
+type Vars = Map<string, string>
+/** 반경을 읽을 때 보는 변수 — locals는 파일의 모든 변수, roles는 선언한 반경 역할마다의 값(가장 뒤가 쓰이는 값) */
+type RadiusVars = { locals: Vars; roles: Map<RadiusRole, string[]> }
+const NO_VARS: Vars = new Map()
+const NO_RADIUS_VARS: RadiusVars = { locals: NO_VARS, roles: new Map() }
+
+/** 반경 값 하나 — raw는 px로 푼 값(모르면 원문), roles는 거쳐 간 역할 이름, capped는 토큰을 min()·max()로 누른 값 */
+type RadiusValue = { raw: string; roles: RadiusRole[]; capped: boolean }
+
+/** 식 안의 가장 바깥 var(…)들 — 대체값 안의 var는 바깥 것이 품는다 */
+const outerVarsOf = (text: string) => {
+  const found: string[] = []
+  for (let at = text.indexOf('var('); at >= 0; ) {
+    const close = matchingClose(text, at + 3)
+    if (close < 0) break
+    found.push(text.slice(at, close + 1))
+    at = text.indexOf('var(', close)
+  }
+  return found
+}
+
+/**
+ * 반경 값의 사슬(공개 변수 → 역할 이름 → 바탕 토큰 → 기본값)을 푼다. 역할 이름은 선언한 값이 대체값을 이긴다 — 브라우저가 쓰는 값이다.
+ * 그 밖의 변수는 같은 블록의 정의 → 대체값 → 파일의 정의 순서다. 공개 변수는 다른 선택자가 한 자리에서만 바꾸는 일이 흔하다.
+ */
+const resolveRadius = ({ value, own = NO_VARS, vars, depth = 0 }: { value: string; own?: Vars; vars: RadiusVars; depth?: number }): RadiusValue => {
+  const raw = value.trim().toLowerCase()
+  const unknown = { raw, roles: [], capped: false }
+  // 서로를 가리키는 변수는 끝나지 않는다
+  if (depth > 8) return unknown
+  const follow = (next: string) => resolveRadius({ value: next, own, vars, depth: depth + 1 })
+  const reference = raw.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*([\s\S]+))?\)$/)
+  if (reference) {
+    const [, name, fallback] = reference
+    const role = radiusRoleOf(name)
+    const defined = own.get(name) ?? (role ? vars.roles.get(role)?.at(-1) : undefined) ?? (fallback == null ? vars.locals.get(name) : undefined)
+    const next = defined ?? fallback ?? (role ? defaultRadiusOf(role) : null)
+    if (next == null) return unknown
+    const inner = follow(next)
+    return role ? { ...inner, roles: [role, ...inner.roles] } : inner
+  }
+  // 바깥 반경에서 여백을 뺀 안쪽 반경(calc(var(--radius-button) - 2px)) — 값은 계산하지 않고 어느 역할에서 왔는지만 남긴다
+  if (/^calc\(/.test(raw)) return { raw, roles: outerVarsOf(raw).flatMap((part) => follow(part).roles), capped: false }
+  const limit = raw.match(/^(min|max|clamp)\(([\s\S]+)\)$/)
+  if (limit) {
+    const parts = splitTopLevel(limit[2]).map(follow)
+    const roles = parts.flatMap((part) => part.roles)
+    const capped = roles.length > 0 || parts.some((part) => part.capped)
+    const px = parts.map((part) => toPx(part.raw)).filter((amount): amount is number => amount != null)
+    if (px.length < parts.length) return { raw, roles, capped }
+    const result = limit[1] === 'min' ? Math.min(...px) : limit[1] === 'max' ? Math.max(...px) : Math.max(px[0], Math.min(...px.slice(1)))
+    return { raw: `${result}px`, roles, capped }
+  }
+  return unknown
+}
+
+/** 역할의 기본값과 다른 선언인가 — 토큰 파일을 그대로 옮긴 선언은 벌을 고른 것이 아니다 */
+const isChangedRadius = ({ role, value }: { role: RadiusRole; value: string }) =>
+  resolveRadius({ value, vars: NO_RADIUS_VARS }).raw !== resolveRadius({ value: defaultRadiusOf(role), vars: NO_RADIUS_VARS }).raw
+
+/** 이 파일의 선언과 함께 검사한 파일의 선언을 합친다 — 이 파일이 앞서지만, 기본값 그대로인 선언은 다른 파일이 고른 벌에 진다
+ *  (토큰과 부품을 globals.css에 두고 identity.css를 따로 둔 프로젝트) */
+const mergeRoles = ({ own, shared }: { own: RadiusVars['roles']; shared: RadiusVars['roles'] }) => {
+  const kept = [...own].filter(([role, values]) => !shared.has(role) || values.some((value) => isChangedRadius({ role, value })))
+  return new Map([...shared, ...kept])
+}
+
+/** 블록들이 정의한 변수에서 반경 역할을 모은다. 한 파일에 토큰 파일과 서비스의 꼴을 함께 두면 역할이 두 번 정의된다 — 기본값 그대로인 정의는 덮어쓴 정의에 진다 */
+const radiusVarsOf = (blocks: { decls: { prop: string; value: string }[] }[]): RadiusVars => {
+  const vars = blocks.flatMap(({ decls }) => decls.filter((d) => d.prop.startsWith('--')))
+  const roles = new Map<RadiusRole, string[]>()
+  for (const { prop, value } of vars) {
+    const role = radiusRoleOf(prop)
+    if (role) roles.set(role, [...(roles.get(role) ?? []), value])
+  }
+  for (const [role, values] of roles) {
+    const changed = values.filter((value) => isChangedRadius({ role, value }))
+    if (changed.length > 0) roles.set(role, changed)
+  }
+  return { locals: new Map(vars.map((d) => [d.prop, d.value] as const)), roles }
+}
+
+/** 이 파일이 따르는 반경 단계 — allowed는 토큰으로 치는 값, steps는 고칠 값을 권할 단계, own은 파일(이나 함께 검사한 토큰 파일)이 벌을 통째로 선언했는가,
+ *  chosen은 그 벌이 기본값과 다른가(서비스의 꼴로 각진·둥근 벌을 골랐다).
+ *  일부 역할만 선언했으면 기본 단계도 함께 인정한다 — 나머지 역할은 기본 토큰을 쓰는 화면이다 */
+const radiusScaleOf = (vars: RadiusVars) => {
+  const pxOf = (value: string) => toPx(resolveRadius({ value, vars }).raw)
+  const tidy = (values: Array<number | null>) => [...new Set(values.filter((px): px is number => px != null && px < PILL_PX))].sort((a, b) => a - b)
+  const base = tidy(Object.values(RADIUS))
+  const declared = [...vars.roles.values()].flat().map(pxOf)
+  const own = RADIUS_BASES.every((role) => role === 'full' || vars.roles.has(role))
+  const used = tidy([...RADIUS_ROLES.map((role) => pxOf(`var(--radius-${role})`)), ...declared])
+  // 모두 알약인 벌은 권할 단계가 없다
+  const steps = used.length > 0 ? used : base
+  const chosen = own && RADIUS_BASES.some((role) => role !== 'full' && pxOf(`var(--radius-${role})`) !== RADIUS[role])
+  return { allowed: own ? steps : tidy([...base, ...declared]), steps, own, chosen }
+}
+
+const isRoundedValue = ({ raw, roles }: RadiusValue) => {
+  if (roles.some((role) => CONTROL_ROLES.has(role))) return false
+  if (raw === '0' || raw === '50%' || raw === '100%' || /full|pill|round|circle/.test(raw)) return false
+  const px = toPx(raw)
+  return px == null ? /var\(|calc\(/.test(raw) : px > 0 && px < PILL_PX
+}
 
 /** 블록의 크기 — 정해진 높이(height·block-size·max-height)·최소 높이·폭. px로 읽히는 값만 */
 const blockHeightOf = (decls: { prop: string; value: string }[]) => {
@@ -497,15 +607,12 @@ const blockHeightOf = (decls: { prop: string; value: string }[]) => {
 }
 
 /** 작은 표시(높이 28 이하)나 알약(반경이 높이의 절반 이상) — 개수 배지·칩 안 글자 면. 상자로도, 반경 종류로도 세지 않는다 */
-const markShapeOf = (decls: { prop: string; value: string }[]) => {
+const markShapeOf = ({ decls, radii: radiusFacts }: Pick<BlockFacts, 'decls' | 'radii'>) => {
   const { fixed, min, width } = blockHeightOf(decls)
   // 짧은 변 — 높이 44·폭 36의 반경 18은 폭 방향으로 완전히 둥글다(세로 알약)
   const sides = [fixed ?? min, width].filter((px): px is number => px != null)
   const height = sides.length > 0 ? Math.min(...sides) : null
-  const radii = decls
-    .filter((d) => RADIUS_PROP.test(d.prop))
-    .flatMap((d) => splitValues(d.value).map((part) => toPx(unwrapVar(part).toLowerCase())))
-    .filter((px): px is number => px != null && px > 0)
+  const radii = radiusFacts.flatMap(({ parts }) => parts.map((part) => toPx(part.raw))).filter((px): px is number => px != null && px > 0)
   // 최소 높이만 적은 칩은 글자 옆에 놓였을 때(inline-*)만 작다고 본다 — 블록은 안의 내용만큼 자란다
   const inline = decls.some((d) => d.prop === 'display' && /^inline-(?:flex|block|grid)$/i.test(d.value.trim()))
   const smallest = fixed ?? (inline ? min : null)
@@ -515,17 +622,18 @@ const markShapeOf = (decls: { prop: string; value: string }[]) => {
   return { small, thin, pill }
 }
 
-const factsOf = (block: CssBlock): BlockFacts => {
-  const decls = declarationsOf({ body: block.ownBody, line: block.line })
+const factsOf = ({ block, decls, vars }: Block & { vars: RadiusVars }): BlockFacts => {
+  const own = new Map(decls.filter((d) => d.prop.startsWith('--')).map((d) => [d.prop, d.value] as const))
+  const radii = decls.filter((d) => RADIUS_PROP.test(d.prop)).map(({ prop, value, line }) => ({ prop, line, parts: splitValues(value).map((part) => resolveRadius({ value: part, own, vars })) }))
   const has = (pattern: RegExp, valueOk: (value: string) => boolean) => decls.some((d) => pattern.test(d.prop) && valueOk(d.value))
-  const rounded = has(RADIUS_PROP, isRoundedValue)
+  const rounded = radii.some(({ parts }) => parts.some(isRoundedValue))
   const bordered = has(/^border(-(top|right|bottom|left|inline|block)(-(start|end))?)?(-width)?$/, (v) => !/^(none|0|0px|hidden)$/i.test(v.trim()) && !/^none\b/i.test(v.trim()))
   const shadowed = has(/^box-shadow$/, (v) => !/^none$/i.test(v.trim()))
   const filled = has(/^background(-color|-image)?$/, (v) => !/^(none|transparent|inherit|initial|unset|currentcolor)$/i.test(unwrapVar(v)))
-  const mark = markShapeOf(decls)
+  const mark = markShapeOf({ decls, radii })
   // content를 변수로 켜고 끄는 가상 요소(넓은 화면에서만 뜨는 흰 판) — 그려지는지 정적 검사로는 알 수 없어 상자로 세지 않는다
   const switched = decls.some((d) => d.prop === 'content' && /^var\(/i.test(d.value.trim()))
-  return { block, decls, isBox: rounded && (bordered || shadowed || filled) && !mark.small && !mark.pill && !switched }
+  return { block, decls, radii, isBox: rounded && (bordered || shadowed || filled) && !mark.small && !mark.pill && !switched }
 }
 
 const isVisuallyHidden = (facts: BlockFacts) =>
@@ -611,6 +719,12 @@ const TW_RADIUS: Record<string, number> = { '': 4, xs: 2, sm: 2, md: 6, lg: 8, x
 const twArbitraryPx = (inner: string) => toPx(inner.replace(/_/g, ' '))
 
 const twIsRounded = (base: string) => /^rounded(-|$)/.test(base) && !/-(none|full)$/.test(base)
+/** 변수로 준 반경(rounded-[var(--radius-chip)]·rounded-(--radius-chip))까지 풀어서 본 상자 모서리 */
+const twIsBoxCorner = ({ base, vars }: { base: string; vars: RadiusVars }) => {
+  const [, arbitrary, name] = base.match(/^rounded(?:-[a-z]{1,2})?-(?:\[([^\]]*var\([^\]]*)\]|\((--[\w-]+)\)?)$/) ?? []
+  const value = arbitrary?.replace(/_/g, ' ') ?? (name ? `var(${name})` : null)
+  return value == null ? twIsRounded(base) : isRoundedValue(resolveRadius({ value, vars }))
+}
 const twIsBordered = (base: string) => /^border(-[xytrblse])?(-\d+|-\[[^\]]+\])?$/.test(base) && !/-0$/.test(base)
 const twIsShadowed = (base: string) => /^shadow(-(xs|sm|md|lg|xl|2xl|inner|\[[^\]]+\]))?$/.test(base)
 const twIsFilled = (base: string) => /^bg-/.test(base) && !/^bg-(transparent|none|inherit|current|clip-|origin-|blend-|repeat|no-repeat|fixed|local|scroll|auto|cover|contain|center|top|bottom|left|right|opacity-)/.test(base)
@@ -803,11 +917,11 @@ const isInputSelector = (selector: string) => {
 // 아이콘 글꼴의 font-size는 글자가 아니라 아이콘 크기다 — 작은 글자·글자 크기 종류에서 뺀다
 const ICON_SELECTOR = /icon|glyph|(?:^|[\s.#>+~])fa(?:-|$|[\s.:#[])|material-(?:symbols|icons)|(?:^|[\s.])(?:bi|ri)-/i
 
-/** CSS 부분 → 블록별 사실(선언·상자 여부). @keyframes 안은 모션의 일이라 뺀다 */
-const factsFor = (css: string) =>
+/** CSS 부분 → 블록별 선언. @keyframes 안은 모션의 일이라 뺀다 */
+const blocksFor = (css: string): Block[] =>
   cssBlocks(css)
     .filter((block) => !/@keyframes/i.test(block.selector) && !/@keyframes/i.test(block.fullSelector))
-    .map(factsOf)
+    .map((block) => ({ block, decls: declarationsOf({ body: block.ownBody, line: block.line }) }))
 
 /** 글자 크기·굵기 토큰 이름 → 값(--text-body → 16px, --weight-medium → 500). 토큰이 아니면 null */
 const typeTokenOf = (name: string): string | null => {
@@ -834,18 +948,7 @@ const resolveTypeValue = ({ value, own, locals, depth = 0 }: { value: string; ow
   return fallback == null ? typeTokenOf(name) : resolveTypeValue({ value: fallback, own, locals, depth: depth + 1 })
 }
 
-/** var(--x) 한 겹을 값으로 — 같은 묶음에서 정의한 변수, 없으면 반경 토큰 이름(--radius-card → 12px). 모르면 그대로 */
-const resolveRadiusVar = ({ raw, locals }: { raw: string; locals: Map<string, string> }) => {
-  const name = raw.match(/^var\(\s*(--[\w-]+)\s*\)$/)?.[1]
-  if (!name) return raw
-  const local = locals.get(name)
-  if (local != null) return unwrapVar(local).toLowerCase()
-  const token = name.match(/^--radius-(\w+)$/)?.[1]
-  return token != null && token in RADIUS ? `${RADIUS[token as keyof typeof RADIUS]}px` : raw
-}
-
 const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockFacts[]; boxKeys: Set<string>; tally: Tally; push: Push; remBase: number }) => {
-  const locals = new Map(facts.flatMap((fact) => fact.decls.filter((d) => d.prop.startsWith('--')).map((d) => [d.prop, d.value] as const)))
   // 글자 크기·굵기용 — 파일 안에서 다른 값으로 두 번 이상 정의한 변수는 null(어느 값인지 블록마다 다르다)
   const typeLocals = new Map<string, string | null>()
   for (const fact of facts) {
@@ -853,6 +956,10 @@ const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockF
       const value = unwrapVar(d.value)
       typeLocals.set(d.prop, typeLocals.has(d.prop) && typeLocals.get(d.prop) !== value ? null : value)
     }
+  }
+  // 획이 가는 글꼴(SUIT)의 보정 — 서비스의 꼴이 굵기 토큰을 한 단계씩 올렸으면(500 → 600, 600 → 700) 원래 단계로 센다. 화면에 보이는 굵기가 그 단계다
+  if (typeLocals.get('--weight-medium') === '600' && typeLocals.get('--weight-semibold') === '700') {
+    for (const step of Object.keys(WEIGHT)) typeLocals.delete(`--weight-${step}`)
   }
   const defs = customPropsOf(facts)
   const typeKeyOf = (block: CssBlock) => block.fullSelector.replace(/\s+/g, ' ').trim()
@@ -873,7 +980,7 @@ const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockF
     const dynamicHeights = new Set(decls.filter((d) => DYNAMIC_VIEWPORT.test(d.value)).map((d) => d.prop))
     let clipReported = false
     let backdropCounted = false
-    const mark = markShapeOf(decls)
+    const mark = markShapeOf(fact)
     const own = new Map(decls.filter((d) => d.prop.startsWith('--')).map((d) => [d.prop, d.value] as const))
     const typeRule = { rules: tally.typeRules, key: typeKeyOf(block), narrowed: /@(?:media|container)\b/i.test(block.selector) }
     const ownSize = decls.filter((d) => d.prop === 'font-size').at(-1)?.value ?? sizeOfSelector.get(typeRule.key)
@@ -912,17 +1019,6 @@ const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockF
           if (!isDisplayTitle({ size: blockSize, weight })) remember({ map: tally.weights, key: String(WEIGHT_NAMES[raw] ?? raw), line })
           if (!hidden && !icon && Number.isFinite(weight)) rememberType({ ...typeRule, line, weight })
         }
-      } else if (RADIUS_PROP.test(prop)) {
-        // 알약·원(반경이 높이의 절반 이상)은 '완전 둥근 것'이다 — 높이 36의 반경 18, 배지 24의 반경 12
-        if (art || mark.pill) continue
-        for (const part of splitValues(value)) {
-          const raw = resolveRadiusVar({ raw: unwrapVar(part).toLowerCase(), locals })
-          if (raw === '0' || raw === '50%' || raw === '100%' || /^(inherit|initial|unset|revert|revert-layer)$/.test(raw) || /full|pill|round|circle|^calc\(/.test(raw)) continue
-          const px = toPx(raw)
-          if (px != null && (px === 0 || px >= 999)) continue
-          if (px != null && px <= BAR_RADIUS_PX && (mark.thin || inkOf.words.some((word) => BAR_WORD.test(word)))) continue
-          remember({ map: tally.radii, key: lengthKey(raw), line })
-        }
       } else if (/^(margin|padding)(-(top|right|bottom|left|inline|block)(-(start|end))?)?$|^(row-|column-)?gap$/.test(prop)) {
         for (const part of splitValues(value)) {
           const px = pxOf({ value: part, remBase })
@@ -959,6 +1055,21 @@ const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockF
       tallyColors({ prop, value, line, tally, defs, chartInk: isChartInk({ prop, ...inkOf }) })
     }
 
+    // 알약·원(반경이 높이의 절반 이상)은 '완전 둥근 것'이다 — 높이 36의 반경 18, 배지 24의 반경 12
+    if (!art && !mark.pill) {
+      for (const { line, parts } of fact.radii) {
+        for (const { raw, capped } of parts) {
+          // 토큰을 누르거나 뺀 값(min(var(--radius-media), 12px)·calc())은 파생값이라 종류로 세지 않는다
+          if (capped || /calc\(/.test(raw)) continue
+          if (raw === '0' || raw === '50%' || raw === '100%' || /^(inherit|initial|unset|revert|revert-layer)$/.test(raw) || /full|pill|round|circle/.test(raw)) continue
+          const px = toPx(raw)
+          if (px != null && (px === 0 || px >= PILL_PX)) continue
+          if (px != null && px <= BAR_RADIUS_PX && (mark.thin || inkOf.words.some((word) => BAR_WORD.test(word)))) continue
+          remember({ map: tally.radii, key: lengthKey(raw), line })
+        }
+      }
+    }
+
     // 상자 안 상자 — 이 블록이 상자이고, 선택자의 조상 중에 상자가 있다
     if (fact.isBox) {
       const nested = splitTopLevel(block.fullSelector).some((selector) => {
@@ -988,7 +1099,7 @@ const isInteractive = ({ name, attrs }: { name: string; attrs: string }) => {
   return focusable && !/(?:^|\s)tabindex\s*=\s*["']?\{?\s*-1\b/.test(attrs)
 }
 
-const auditMarkup = ({ markup, boxKeys, tally, push, remBase }: { markup: string; boxKeys: Set<string>; tally: Tally; push: Push; remBase: number }) => {
+const auditMarkup = ({ markup, boxKeys, tally, push, remBase, radiusVars }: { markup: string; boxKeys: Set<string>; tally: Tally; push: Push; remBase: number; radiusVars: RadiusVars }) => {
   const stack: Element[] = []
   for (const tag of scanTags(markup)) {
     if (tag.closing) {
@@ -1109,7 +1220,7 @@ const auditMarkup = ({ markup, boxKeys, tally, push, remBase }: { markup: string
       const px = h == null ? null : h.startsWith('[') ? twArbitraryPx(h.slice(1, -1)) : Number(h) * 4
       return px != null && px > 0 && px <= SMALL_MARK_PX
     })
-    const twBox = !twSmall && plain.some(twIsRounded) && plain.some((c) => twIsBordered(c) || twIsShadowed(c) || twIsFilled(c))
+    const twBox = !twSmall && plain.some((base) => twIsBoxCorner({ base, vars: radiusVars })) && plain.some((c) => twIsBordered(c) || twIsShadowed(c) || twIsFilled(c))
     const cssBox = [...plain.map((c) => `.${c}`), lowerName].some((key) => boxKeys.has(key))
     const namedCard = CARD_COMPONENT.test(name) || plain.some((c) => CARD_CLASS.test(c))
     const isBox = !excluded && (twBox || cssBox || namedCard)
@@ -1344,7 +1455,23 @@ const auditFrameOverflow = ({ facts, allFacts, text, markup, script, push }: { f
 /** 굵기를 고르는 기준 — 두 규칙이 같은 말을 한다. 옛 단계(500·600·700·800)를 권하면 모델이 굵은 화면으로 되돌아간다 */
 const WEIGHT_ROLES = '바탕 400, 이름·보조 버튼 500, 제목·금액·주 버튼·고른 것만 600(--weight-regular·medium·semibold). 700·800은 랜딩·매체의 40px 이상 큰 제목에만'
 
-const summarizeTally = ({ tally, push }: { tally: Tally; push: Push }) => {
+/** 반경 역할의 쓰는 곳 — 고칠 방법이 이름과 값을 함께 든다 */
+const RADIUS_USES: Record<Exclude<RadiusRole, 'full'>, string> = {
+  tag: '꼬리표·상태 칩',
+  control: '입력칸',
+  button: '한 줄 버튼·검색칸',
+  'button-small': '스테퍼·업무 화면 버튼',
+  cta: '하단 큰 주 버튼',
+  chip: '거르개 칩',
+  mark: '분류 아이콘',
+  media: '상품·장소 사진',
+  card: '회색 상자·넓은 화면의 카드',
+  panel: '업무 화면의 흰 카드·표',
+  surface: '채운 덩어리·모달',
+  sheet: '시트',
+}
+
+const summarizeTally = ({ tally, radiusVars, push }: { tally: Tally; radiusVars: RadiusVars; push: Push }) => {
   const allLines = (lines: number[]) => [...new Set(lines)].sort((a, b) => a - b)
   const linesOf = (map: Map<string, number[]>) => allLines([...map.values()].flat())
   const firstLine = (map: Map<string, number[]>) => linesOf(map)[0]
@@ -1370,12 +1497,18 @@ const summarizeTally = ({ tally, push }: { tally: Tally; push: Push }) => {
     const lines = allLines(boldRules.map((rule) => rule.weightLine ?? rule.line))
     push({ line: lines[0], lines, rule: 'bold-overuse', severity: 'warn', message: `글자 규칙 ${textRules.length}개 중 ${boldRules.length}개가 굵기 600 이상${heavyRules.length > 0 ? `(700 이상 ${heavyRules.length}곳)` : ''} — 이름·값·버튼이 모두 굵으면 아무것도 앞에 서지 않는다. 실제 앱 화면은 글자의 16~33%만 굵었다`, fix: `${WEIGHT_ROLES}. 먼저 목록의 이름·값과 보조 버튼에서 굵기를 뺀다 (P2)` })
   }
-  // 토큰 값만 쓰면 역할로 고른 것이다 — 토큰 밖 값(눈대중 10·14·20px)이 섞여 4종 이상일 때만 알린다. 값을 모르는 변수는 종류로만 센다
-  const offRadii = [...tally.radii.keys()].map((key) => toPx(key)).filter((px): px is number => px != null && !RADIUS_SCALE.includes(px))
-  if (tally.radii.size >= RADIUS_VARIETY && offRadii.length > 0) {
-    const nearestRadius = (px: number) => RADIUS_SCALE.reduce((best, step) => (Math.abs(step - px) < Math.abs(best - px) ? step : best))
+  // 토큰 값만 쓰면 역할로 고른 것이다 — 토큰 밖 값(눈대중 10·14·18px)이 섞여 4종 이상일 때만 알린다. 값을 모르는 변수는 종류로만 센다.
+  // 각진·둥근 벌을 골랐으면 하나부터 알린다 — 각진 벌은 값이 2·4·8뿐이고 둥근 벌은 버튼·칩이 알약이라 4종에 닿지 않는다
+  const scale = radiusScaleOf(radiusVars)
+  const offRadii = [...tally.radii.keys()].map((key) => toPx(key)).filter((px): px is number => px != null && !scale.allowed.includes(px))
+  if (offRadii.length > 0 && (scale.chosen || tally.radii.size >= RADIUS_VARIETY)) {
+    const nearestRadius = (px: number) => scale.steps.reduce((best, step) => (Math.abs(step - px) < Math.abs(best - px) ? step : best))
     const examples = offRadii.slice(0, 3).map((px) => `${formatPx(px)} → ${formatPx(nearestRadius(px))}`)
-    push({ line: firstLine(tally.radii), lines: linesOf(tally.radii), rule: 'radius-variety', severity: 'warn', message: `모서리 반경 ${tally.radii.size}종(${list(tally.radii)}) — 토큰 밖 ${offRadii.map(formatPx).join('·')}이 섞여 같은 역할이 화면마다 달라 보인다`, fix: `반경 토큰(${RADIUS_SCALE.join('·')}px) + 완전 둥근 것에서 역할로 고른다 — ${examples.join(', ')}. 사진·꼬리표·상태 칩 6, 입력칸·버튼 8, 하단 큰 주 버튼·회색 상자·넓은 화면의 카드 12, 채운 덩어리·랜딩 그림 16, 시트 24 (P10)` })
+    const roles = Object.entries(RADIUS_USES).map(([role, use]) => {
+      const px = toPx(resolveRadius({ value: `var(--radius-${role})`, vars: radiusVars }).raw)
+      return `${role}${px == null ? '' : px >= PILL_PX ? ' 알약' : ` ${+px.toFixed(1)}`}(${use})`
+    })
+    push({ line: firstLine(tally.radii), lines: linesOf(tally.radii), rule: 'radius-variety', severity: 'warn', message: `모서리 반경 ${tally.radii.size}종(${list(tally.radii)}) — ${scale.own ? '선언한 벌' : '토큰'} 밖 ${offRadii.map(formatPx).join('·')}이 섞여 같은 역할이 화면마다 달라 보인다`, fix: `${scale.own ? '선언한 반경 벌' : '반경 토큰'}(${scale.steps.join('·')}px) + 완전 둥근 것에서 역할로 고른다 — ${examples.join(', ')}. --radius-* 이름으로 쓴다: ${roles.join(', ')} (P10)` })
   }
   if (tally.offScale.length > 0) {
     const sorted = [...tally.offScale].sort((a, b) => a.line - b.line)
@@ -2066,9 +2199,8 @@ const DOT_STATUS_NAME = /status|state|condition/i
 const STATUS_COLOR_VAR = /--[\w-]*(?:danger|success|warning|error|positive|negative|caution|info|green|red|orange|yellow|amber|blue|accent|primary|brand|attention)/i
 
 const dotSizePx = (value: string) => toPx(unwrapVar(value).toLowerCase())
-const isRoundDot = (value: string, size: number) => {
-  const raw = unwrapVar(value).toLowerCase()
-  if (raw === '50%' || raw === '100%' || /full|pill|round|circle/.test(value.toLowerCase())) return true
+const isRoundDot = ({ raw, size }: { raw: string; size: number }) => {
+  if (raw === '50%' || raw === '100%' || /full|pill|round|circle/.test(raw)) return true
   const px = toPx(raw)
   return px != null && px * 2 >= size
 }
@@ -2097,17 +2229,17 @@ const dotFillOf = (fact: BlockFacts): DotFill => {
 const isDotShape = (fact: BlockFacts) => {
   let width: number | null = null
   let height: number | null = null
-  let radius: string | null = null
+  const radius = fact.radii.filter(({ prop }) => prop === 'border-radius').at(-1)
   let floating = false
   for (const { prop, value } of fact.decls) {
     if (prop === 'width' || prop === 'inline-size') width = dotSizePx(value)
     else if (prop === 'height' || prop === 'block-size') height = dotSizePx(value)
-    else if (prop === 'border-radius') radius = value
     else if (prop === 'position' && /^(?:absolute|fixed)$/i.test(value.trim())) floating = true
   }
   if (width == null || height == null || radius == null || floating) return false
   const inRange = (px: number) => px >= DOT_MIN_PX && px <= DOT_MAX_PX
-  return inRange(width) && inRange(height) && isRoundDot(radius, Math.min(width, height))
+  const size = Math.min(width, height)
+  return inRange(width) && inRange(height) && radius.parts.every(({ raw }) => isRoundDot({ raw, size }))
 }
 
 const isPseudoDot = (selector: string) => /::?(?:before|after)\s*$/i.test(selector.trim())
@@ -2294,10 +2426,17 @@ const collectBoxKeys = (factsByFile: BlockFacts[][]) => {
 
 export const auditLayout = (sources: Source[]): Finding[] => {
   const findings: Finding[] = []
-  const prepared = sources.map((source) => {
+  const parsed = sources.map((source) => {
     const parts = partsOf(source)
     const tally = newTally()
-    return { source, parts, tally, facts: parts.css ? factsFor(parts.css) : [] }
+    return { source, parts, tally, blocks: parts.css ? blocksFor(parts.css) : [] }
+  })
+  // 서비스의 꼴은 따로 둔 파일(identity.css)에 적는 일이 많다 — 이 파일이 선언하지 않은 역할은 함께 검사한 파일의 선언을 따른다
+  const sharedRoles = radiusVarsOf(parsed.flatMap((p) => p.blocks)).roles
+  const prepared = parsed.map((p) => {
+    const own = radiusVarsOf(p.blocks)
+    const radiusVars: RadiusVars = { locals: own.locals, roles: mergeRoles({ own: own.roles, shared: sharedRoles }) }
+    return { ...p, radiusVars, facts: p.blocks.map((block) => factsOf({ ...block, vars: radiusVars })) }
   })
   const boxKeys = collectBoxKeys(prepared.map((p) => p.facts))
   const displayRules = collectDisplayRules(prepared.map((p) => p.facts))
@@ -2306,7 +2445,7 @@ export const auditLayout = (sources: Source[]): Finding[] => {
   const dots = indexDots(allFacts)
   const markupClasses = new Set(prepared.flatMap((p) => (p.parts.markup ? scanTags(p.parts.markup).flatMap((tag) => (tag.closing ? [] : classTokensOf(tag.attrs))) : [])))
 
-  for (const { source, parts, tally, facts } of prepared) {
+  for (const { source, parts, tally, facts, radiusVars } of prepared) {
     const script = (JSX_FILE.test(source.file) || SCRIPT_FILE.test(source.file)) && !DECLARATION_FILE.test(source.file)
     const copyTarget = script || SFC_FILE.test(source.file)
     if (!parts.css && !parts.markup && !copyTarget) continue
@@ -2321,7 +2460,7 @@ export const auditLayout = (sources: Source[]): Finding[] => {
     const scriptText = SFC_FILE.test(source.file) ? [...source.text.matchAll(SCRIPT_BLOCK)].map((m) => m[0]).join('\n') : ''
     auditFrameOverflow({ facts, allFacts, text: source.text, markup: parts.markup, script: scriptText, push })
     if (parts.markup) {
-      auditMarkup({ markup: parts.markup, boxKeys, tally, push, remBase })
+      auditMarkup({ markup: parts.markup, boxKeys, tally, push, remBase, radiusVars })
       auditStackedButtons({ markup: parts.markup, rules: displayRules, push })
       auditLegendOnBorder({ markup: parts.markup, facts: allFacts, push })
       auditTableSqueeze({ markup: parts.markup, facts: allFacts, push })
@@ -2334,7 +2473,7 @@ export const auditLayout = (sources: Source[]): Finding[] => {
       auditCopy({ text: source.text, push })
       auditNumberedMarkers({ text: source.text, push })
     }
-    summarizeTally({ tally: withoutIgnored({ tally, ignored }), push })
+    summarizeTally({ tally: withoutIgnored({ tally, ignored }), radiusVars, push })
   }
   return sortFindings(findings)
 }

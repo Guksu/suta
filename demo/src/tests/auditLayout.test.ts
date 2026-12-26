@@ -2,6 +2,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { auditLayout, formatFindings, summarize } from '@skills/layout-audit/assets/auditLayout'
+import { CORNERS, formatIdentityCss, pickIdentity, type CornerId } from '@skills/layout-principles/assets/identity'
+import { RADIUS_ROLE } from '@skills/layout-principles/assets/layoutTokens'
 import { restorePlan, type Bundle } from '../../../scripts/lib/runArchive'
 
 type Findings = ReturnType<typeof auditLayout>
@@ -2058,5 +2060,182 @@ describe('auditLayout — 상태·등급 값의 강조색 채움 (filled-status)
   it('무시 주석이 있으면 건너뛴다', () => {
     const css = '/* layout-audit-ignore: filled-status — 브랜드 가이드가 VIP 칩을 채움으로 정했다 */\n.chip--vip { background: #1c1c1c; color: #fff; }'
     expect(found(css)).toEqual([])
+  })
+})
+
+describe('auditLayout — 서비스의 꼴이 정한 반경 벌 (radius-variety·nested-card·status-dot)', () => {
+  // 꼴 명령(scripts/identity.mjs)이 내는 CSS 그대로 — 값을 여기에 다시 적으면 벌이 바뀌어도 테스트가 모른다
+  const setOf = (corner: CornerId) => formatIdentityCss({ name: '모아살림', identity: pickIdentity({ name: '모아살림', fixed: { corner } }) })
+  const pageOf = ({ css, body = '<main></main>' }: { css: string; body?: string }) => `<!doctype html>\n<html lang="ko"><head><style>\n${css}\n</style></head>\n<body>${body}</body></html>`
+  const radii = (values: string[]) => values.map((value, i) => `.r${i} { border-radius: ${value}; }`).join('\n')
+  const varietyOf = (findings: Findings) => findings.find((f) => f.rule === 'radius-variety')
+  const variety = (text: string, file = 'a.css') => varietyOf(audit(file, text))
+  const TOKENS_CSS = readFileSync(resolve(process.cwd(), '../skills/suta/patterns/layout-principles/assets/layout-tokens.css'), 'utf8')
+  // 부품을 옮긴 화면의 사슬 — 공개 변수 → 역할 이름 → 바탕 토큰 → 기본값, 그리고 큰 반경을 누르는 min()
+  const CHAINS = radii([
+    'var(--kit-button-radius, var(--radius-button, var(--radius-control, 8px)))',
+    'var(--kit-field-radius, var(--radius-control, 8px))',
+    'var(--kit-cta-radius, var(--radius-cta, var(--radius-card, 12px)))',
+    'var(--kit-photo-radius, var(--radius-media, var(--radius-tag, 6px)))',
+    'min(var(--radius-media, var(--radius-tag, 6px)), 12px)',
+    'min(var(--radius-button-small, var(--radius-tag, 6px)), 12px)',
+    'min(var(--radius-tag, 6px), 6px)',
+    'var(--radius-chip, var(--radius-full, 999px))',
+    'var(--radius-card)',
+    'var(--radius-surface)',
+    'var(--radius-sheet) var(--radius-sheet) 0 0',
+  ])
+
+  it('각진·중간·둥근 벌을 선언한 파일은 그 벌의 값을 토큰으로 친다 — 사슬로 써도, 값을 바로 적어도 조용하다', () => {
+    for (const corner of Object.keys(CORNERS) as CornerId[]) {
+      const values = [...new Set(Object.values(CORNERS[corner].radius))].map((px) => `${px}px`)
+      for (const css of [`${setOf(corner)}\n${radii(values)}`, `${setOf(corner)}\n${CHAINS}`]) {
+        expect(variety(css), corner).toBeUndefined()
+        expect(variety(pageOf({ css }), 'index.html'), corner).toBeUndefined()
+      }
+    }
+  })
+
+  it('아무 이름이나 선언해서는 피하지 못한다 — 알려진 역할 이름만 토큰이다', () => {
+    const declared = ':root { --radius-foo: 20px; --my-radius: 28px; --radius: 18px; --radius-constructor: 14px; }'
+    const finding = variety(`${declared}\n${radii(['8px', '12px', 'var(--radius-foo)', 'var(--my-radius)', 'var(--radius)', '14px'])}`)
+    expect(finding?.message).toContain('토큰 밖 20px·28px·18px·14px')
+    expect(finding?.fix).toContain('6·8·12·16·24')
+  })
+
+  it('벌을 선언하고 벌 밖의 값을 섞으면 알리고, 선언한 벌에서 가까운 값을 권한다', () => {
+    const round = variety(`${setOf('round')}\n${radii(['8px', '12px', '20px', '28px', '10px', '14px'])}`)
+    expect(round?.message).toContain('10px·14px')
+    expect(round?.message).not.toContain('밖 20px')
+    expect(round?.fix).toContain('8·12·20·24·28')
+    expect(round?.fix).toContain('10px → 8px, 14px → 12px')
+    expect(round?.fix).not.toContain('6·8·12·16·24')
+    // 다른 벌의 값(기본 벌의 6·16)도 벌 밖이다
+    expect(variety(`${setOf('round')}\n${radii(['8px', '12px', '20px', '6px', '16px'])}`)?.message).toContain('6px·16px')
+    const square = variety(`${setOf('square')}\n${radii(['2px', '4px', '8px', '12px'])}`)
+    expect(square?.fix).toContain('2·4·8')
+    expect(square?.fix).toContain('12px → 8px')
+  })
+
+  it('사슬은 대체값이 아니라 선언한 값으로 센다 — 브라우저가 그 값을 쓴다', () => {
+    const finding = variety(`${setOf('round')}\n${CHAINS}\n.x { border-radius: 10px; }`)
+    // 버튼·주 버튼·칩은 알약, 입력칸 12, 사진·카드 20, 채운 덩어리 24, 시트 28 + 섞인 10. 눌러 만든 값(min)은 파생값이라 빠진다
+    expect(finding?.message).toContain('5종(12px·20px·24px·28px·10px)')
+  })
+
+  it('토큰 파일이 따로 있으면 역할 이름은 기본값으로 읽는다', () => {
+    const names = ['tag', 'control', 'card', 'surface', 'sheet', 'full', ...Object.keys(RADIUS_ROLE)].map((name) => `var(--radius-${name})`)
+    expect(variety(radii(names))).toBeUndefined()
+    // button·panel은 control(8), cta는 card(12), button-small·media는 tag(6), chip·mark는 알약 — 종류가 늘지 않는다
+    expect(variety(radii([...names, '10px']))?.message).toContain('6종(6px·8px·12px·16px·24px·10px)')
+  })
+
+  it('일부 역할만 선언하면 나머지는 기본 토큰이다', () => {
+    const own = ':root { --radius-control: 10px; }'
+    expect(variety(`${own}\n${radii(['6px', 'var(--radius-control)', '12px', '16px', '8px'])}`)).toBeUndefined()
+    // 선언하지 않은 button은 control을 따른다
+    expect(variety(`${own}\n${radii(['6px', 'var(--radius-button, var(--radius-control, 8px))', '12px', '14px'])}`)?.message).toContain('4종(6px·10px·12px·14px) — 토큰 밖 14px')
+  })
+
+  it('한 파일에 토큰 파일과 벌을 함께 두면 뒤에 덮어쓴 벌이 이긴다', () => {
+    expect(variety(`${TOKENS_CSS}\n${setOf('round')}\n${CHAINS}\n${radii(['20px', '28px'])}`)).toBeUndefined()
+    expect(variety(`${TOKENS_CSS}\n${setOf('round')}\n${CHAINS}\n.x { border-radius: 16px; }`)?.fix).toContain('8·12·20·24·28')
+    expect(variety(`${TOKENS_CSS}\n${CHAINS}`)).toBeUndefined()
+  })
+
+  it('화면 바탕 부품을 벌과 함께 한 파일에 옮겨도 반경·상자 warn이 없다 — 세 벌 모두', () => {
+    const kit = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
+    const parts = readdirSync(kit).filter((name) => name.endsWith('.css')).map((name) => readFileSync(join(kit, name), 'utf8')).join('\n')
+    for (const corner of Object.keys(CORNERS) as CornerId[]) {
+      const found = audit('index.html', pageOf({ css: [TOKENS_CSS, setOf(corner), parts].join('\n') })).filter((f) => /^(radius-variety|nested-card|status-dot)$/.test(f.rule))
+      expect({ corner, found: found.map((f) => `${f.line} ${f.message}`) }).toEqual({ corner, found: [] })
+    }
+  })
+
+  it('벌을 다른 파일(identity.css)에 두고 함께 검사하면 그 벌로 본다', () => {
+    const app = { file: 'src/app.css', text: radii(['8px', '12px', '20px', '28px']) }
+    const set = { file: 'src/identity.css', text: setOf('round') }
+    const tokens = { file: 'src/layout-tokens.css', text: TOKENS_CSS }
+    expect(varietyOf(auditLayout([app]))).toBeDefined()
+    expect(varietyOf(auditLayout([app, set, tokens]))).toBeUndefined()
+    const mixed = { ...app, text: `${app.text}\n.x { border-radius: 14px; }` }
+    expect(varietyOf(auditLayout([mixed, set, tokens]))?.fix).toContain('14px → 12px')
+  })
+
+  it('토큰과 부품을 한 파일(globals.css)에 두고 벌만 따로 두어도 그 벌로 본다 — 기본값 그대로인 선언은 다른 파일의 벌에 진다', () => {
+    const set = { file: 'src/identity.css', text: setOf('round') }
+    const globals = (values: string[]) => ({ file: 'src/globals.css', text: `${TOKENS_CSS}\n${CHAINS}\n${radii(values)}` })
+    expect(varietyOf(auditLayout([globals(['20px', '28px']), set]))).toBeUndefined()
+    const mixed = varietyOf(auditLayout([globals(['6px', '16px']), set]))
+    expect(mixed?.message).toContain('선언한 벌 밖 6px·16px')
+    expect(mixed?.fix).toContain('8·12·20·24·28')
+    // 파일 스스로 바꾼 값은 다른 파일의 벌보다 앞선다
+    const own = { file: 'src/globals.css', text: `${setOf('square')}\n${radii(['2px', '4px', '8px'])}` }
+    expect(varietyOf(auditLayout([own, set]))).toBeUndefined()
+  })
+
+  it('고른 벌이 기본값과 다르면 벌 밖 값 하나부터 알린다 — 각진·둥근 벌은 값이 적어 4종에 닿지 않는다', () => {
+    expect(variety(`${setOf('square')}\n${radii(['4px', '12px'])}`)?.message).toContain('선언한 벌 밖 12px')
+    expect(variety(`${setOf('round')}\n${radii(['var(--radius-button)', '10px'])}`)?.fix).toContain('10px → ')
+    // 얇은 막대의 끝·원·눌러 만든 값은 여전히 세지 않는다
+    expect(variety(`${setOf('square')}\n${CHAINS}\n.bar { block-size: 4px; border-radius: 2px; }\n.dot { border-radius: 50%; }`)).toBeUndefined()
+    // 중간 벌은 토큰 기본값이라 지금까지의 문턱(4종)을 쓴다
+    expect(variety(`${setOf('soft')}\n${radii(['8px', '10px'])}`)).toBeUndefined()
+  })
+
+  it('획이 가는 글꼴에 맞춰 한 단계 올린 굵기는 원래 단계로 센다 — 보정을 되돌리라고 권하지 않는다', () => {
+    const rulesOf = (weights: string) => `:root { ${weights} }\n${Array.from({ length: 12 }, (_, i) => `.t${i} { font-size: 16px; font-weight: var(--weight-${i < 9 ? 'medium' : 'semibold'}); }`).join('\n')}`
+    expect(rules(audit('a.css', rulesOf('--weight-medium: 600; --weight-semibold: 700; --weight-bold: 800; --weight-extrabold: 900;')))).not.toContain('bold-overuse')
+    // 보정이 아니라 이름까지 굵힌 화면은 그대로 알린다
+    expect(rules(audit('a.css', rulesOf('--weight-medium: 700; --weight-semibold: 700;')))).toContain('bold-overuse')
+  })
+
+  it('토큰을 min()으로 누른 값은 calc()처럼 파생값이고, 토큰 없는 min()은 계산한 값으로 센다', () => {
+    const roles = ['6px', '8px', '12px']
+    // 네모 체크 상자의 6, 작은 사진의 상한 12 — 식의 글자가 종류로 세어지지 않는다
+    const capped = ['min(var(--radius-media, var(--radius-tag, 6px)), 12px)', 'min(var(--radius-tag, 6px), 5px)', 'max(0px, calc(var(--radius-card, 12px) - 4px))']
+    expect(variety(radii([...roles, ...capped, '10px']))?.message).toContain('4종(6px·8px·12px·10px)')
+    expect(variety(`:root { --_photo: min(var(--radius-media, 6px), 5px); }\n${radii([...roles, 'var(--_photo)'])}`)).toBeUndefined()
+    expect(variety(radii([...roles, 'min(10px, 40px)']))?.message).toContain('토큰 밖 10px')
+  })
+
+  it('모두 알약인 벌, 값을 모르는 선언에서도 멈추지 않는다', () => {
+    const pill = `:root { ${['tag', 'control', 'card', 'surface', 'sheet'].map((name) => `--radius-${name}: 999px;`).join(' ')} }`
+    expect(variety(`${pill}\n${radii(['6px', '8px', '12px', '10px'])}`)?.fix).toContain('10px → 8px')
+    const loop = ':root { --radius-card: var(--radius-surface); --radius-surface: var(--radius-card); --radius-tag: calc(2px * 2); }'
+    expect(() => variety(`${loop}\n${radii(['6px', '8px', 'var(--radius-card)', 'var(--radius-tag)', '10px'])}`)).not.toThrow()
+  })
+
+  it('고칠 방법은 역할 이름과 그 벌의 값을 함께 든다', () => {
+    const base = variety(radii(['6px', '8px', '12px', '10px']))?.fix
+    for (const part of ['tag 6', 'control 8', 'button 8', 'cta 12', 'media 6', 'panel 8', 'surface 16', 'sheet 24', 'chip 알약']) expect(base).toContain(part)
+    const round = variety(`${setOf('round')}\n${radii(['8px', '12px', '20px', '10px'])}`)?.fix
+    for (const part of ['tag 8', 'control 12', 'button 알약', 'cta 알약', 'media 20', 'sheet 28']) expect(round).toContain(part)
+  })
+
+  it('버튼·칩·분류 원의 역할 이름으로 둥글린 요소는 상자가 아니다 — 어느 벌에서도 카드 안의 칸을 nested-card로 세지 않는다', () => {
+    const card = '.card { border-radius: var(--radius-card); background: #fff; }'
+    const inner = (radius: string) => `.card .filter { padding: 0 12px; background: #f2f2f2; border-radius: ${radius}; }`
+    // 각진 벌의 칩·버튼은 4px라 모양만 보면 상자와 같다 — 역할 이름으로 가른다
+    for (const css of [card, ...(Object.keys(CORNERS) as CornerId[]).map((corner) => `${setOf(corner)}\n${card}`)]) {
+      for (const radius of ['var(--radius-chip)', 'var(--radius-mark)', 'var(--kit-slot-radius, var(--radius-button, var(--radius-control, 8px)))', 'min(var(--radius-button-small, var(--radius-tag, 6px)), 12px)', 'max(0px, calc(var(--radius-button, var(--radius-control, 8px)) - 2px))']) {
+        expect(rules(audit('a.css', `${css}\n${inner(radius)}`)), radius).not.toContain('nested-card')
+      }
+      // 회색 상자·업무 화면의 카드·사진 틀은 여전히 상자다
+      for (const radius of ['var(--radius-card)', 'var(--radius-panel, var(--radius-control, 8px))', 'min(var(--radius-media, 6px), 12px)', 'calc(var(--radius-surface) - 4px)']) {
+        expect(rules(audit('a.css', `${css}\n${inner(radius)}`)), radius).toContain('nested-card')
+      }
+    }
+  })
+
+  it('Tailwind 임의값으로 쓴 역할 이름도 같은 기준으로 본다', () => {
+    const jsx = (radius: string) => `<div className="rounded-[var(--radius-card)] bg-white"><span className="h-9 ${radius} bg-gray-100 px-3">잔치국수</span></div>`
+    for (const radius of ['rounded-[var(--radius-chip)]', 'rounded-(--radius-chip)', 'rounded-[var(--radius-full)]']) expect(rules(audit('a.tsx', jsx(radius))), radius).not.toContain('nested-card')
+    for (const radius of ['rounded-[var(--radius-panel)]', 'rounded-(--radius-panel)', 'rounded-[8px]', 'rounded-[var(--app-radius)]']) expect(rules(audit('a.tsx', jsx(radius))), radius).toContain('nested-card')
+  })
+
+  it('역할 이름으로 둥글린 색 점도 상태 점으로 본다', () => {
+    const css = (radius: string) => `.status::before { width: 8px; height: 8px; border-radius: ${radius}; background: #16a34a; content: ""; }`
+    for (const radius of ['var(--radius-mark)', 'var(--radius-mark, var(--radius-full, 999px))']) expect(rules(audit('a.css', css(radius))), radius).toContain('status-dot')
   })
 })

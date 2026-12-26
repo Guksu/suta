@@ -472,8 +472,8 @@ describe('앱 화면 CSS — 승인된 꼴의 값', () => {
     }
   })
 
-  it('사진 틀의 기본 모서리는 6(--radius-tag), 상세의 사진 머리는 0이다', () => {
-    expect(read('screen-kit.css')).toMatch(/--_radius:\s*var\(--kit-frame-radius,\s*var\(--radius-tag,\s*6px\)\)/)
+  it('사진 틀의 기본 모서리는 6(--radius-media), 상세의 사진 머리는 0이다', () => {
+    expect(read('screen-kit.css')).toMatch(/--_radius:\s*var\(--kit-frame-radius,\s*var\(--radius-media,\s*var\(--radius-tag,\s*6px\)\)\)/)
     expect(read('screen-kit-detail.css')).toMatch(/\.kit-hero\s*\{[^}]*--kit-frame-radius:\s*0px/)
   })
 

@@ -122,6 +122,7 @@ const otp = createOtpInput({
 | 칸 수 | `length` | 6 |
 | 허용 문자 | `isAllowed` (코어 옵션) — 영문 코드면 `(c) => /[0-9A-Za-z]/.test(c)` | 숫자만 |
 | 칸 크기·간격 | `--otp-cell-size`·`--otp-gap` | 3rem / 0.5rem |
+| 모서리 | `--otp-radius` | 반경 토큰 `--radius-control`(없으면 8px) |
 | 색 | `--otp-accent`·`--otp-border`·`--otp-error`·`--otp-bg` | 강조색 토큰 `--color-accent`(없으면 #181818) / 회색 / 빨강 / 면 토큰 `--color-surface`(없으면 흰색) |
 | 칸 이름 | `digitLabel({ label, position })` — position은 1부터 | "{label} {position}번째 자리" |
 

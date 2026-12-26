@@ -41,7 +41,7 @@
 | 요청 | 토큰 | 패턴 | 공개 변수 |
 |---|---|---|---|
 | 탭 밑줄 이동 | base / out | tab-indicator | `--tab-indicator-duration` |
-| 세그먼트 알약 이동 | fast-plus / out | segmented-control | `--segment-duration` |
+| 세그먼트의 고른 칸 배경 이동 | fast-plus / out | segmented-control | `--segment-duration` |
 | 목록 재배치(FLIP) | 거리 기준 / in-out | flip-list | (훅 옵션 `durationMs`) |
 | 카드 묶음 펼침 | page / drawer + stagger(8장까지) | card-stack | `--stack-duration` |
 | 아코디언 펼침 | base-plus / out | accordion | `--accordion-duration` |

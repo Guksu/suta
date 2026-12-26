@@ -31,9 +31,9 @@
   /* 줄 수가 다른 토스트가 섞여도 각자 제 높이를 갖고 기준선(하단)에 붙는다 — 기본값 stretch면 가장 긴 것만큼 다 늘어난다 */
   align-self: end;
   padding: 0.75rem 1.25rem;
-  /* 한 줄이면 알약, 줄이 꺾이면 둥근 사각형 — 999px는 두세 줄에서 양 끝이 반원으로 부푼다 */
+  /* 기본 24 — 한 줄이면 알약, 줄이 꺾이면 둥근 사각형이다. 999px는 두세 줄에서 양 끝이 반원으로 부푼다 */
   border: 1px solid var(--toast-border, var(--color-line, #ededed));
-  border-radius: 1.5rem;
+  border-radius: var(--radius-sheet, 24px);
   /* 토큰 없이 단독 사용할 때도 글자 폴백(#181818)과 짝을 맞춰 고대비를 유지하도록 밝은 면으로 끝낸다 */
   background: var(--toast-bg, var(--color-surface-elevated, var(--color-surface, #fff)));
   color: var(--toast-color, var(--color-text, #181818));

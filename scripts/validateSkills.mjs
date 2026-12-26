@@ -21,6 +21,10 @@
  *  - 모션 토큰 사슬: assets/*.css의 transition·animation 계열과 --변수 값의 시간·이징이 var(--x, var(--motion-…, 기본값))으로 토큰을 거치거나,
  *    같은 줄에 "토큰 밖" 주석으로 이유를 적어야 한다(동작 줄이기 블록은 빼고). 사슬 맨 끝의 숫자는 토큰 파일의 값과 같아야 한다
  *    (--motion-·--focus-ring-·--hover-·--disabled-), 그 이름은 토큰 파일에 있어야 한다. 판정은 scripts/lib/motionTokenChain.ts
+ *  - 반경 토큰 사슬: assets/*.css의 border-radius 계열과 이름에 radius가 든 --변수의 길이가 var(--x, var(--radius-역할, 기본값))으로 토큰을 거치거나,
+ *    같은 줄에 "토큰 밖" 주석으로 이유를 적어야 한다(0·퍼센트·999px, min()의 상한, calc()의 더하고 빼는 값은 뺀다). 사슬 맨 끝의 숫자는 토큰 값과 같고,
+ *    역할 이름은 바탕 토큰을 거치고, 그 이름은 토큰 파일에 있어야 한다. 판정은 scripts/lib/radiusTokenChain.ts
+ *  - 굵기 토큰 사슬: assets/*.css의 font-weight가 var(--weight-단계, 숫자)를 거친다(획이 가는 글꼴은 토큰만 한 단계 올린다). 판정은 scripts/lib/weightTokenChain.ts
  * 문서·지침
  *  - README.md·README.ko.md 배지 숫자(패턴 수, 테스트 수)가 실제와 일치
  *  - AGENTS.md 존재, CLAUDE.md가 @AGENTS.md를 가져옴, .claude/skills/add-skill이 .agents/skills/add-skill을 가리킴,
@@ -32,6 +36,8 @@ import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { expectedDocuments } from './buildCatalog.mjs'
 import { findStaleFallbacks, findUnchainedMotion, findUnknownTokens, parseTokenDefaults } from './lib/motionTokenChain.ts'
+import { findUnchainedWeight } from './lib/weightTokenChain.ts'
+import { findRadiusMismatches, findUnchainedRadius, findUnknownRadiusTokens } from './lib/radiusTokenChain.ts'
 
 const hash = (text) => createHash('sha256').update(text).digest('hex')
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
@@ -194,9 +200,10 @@ for (const name of readdirSync(patternsDir).sort()) {
 }
 // 모션 토큰 사슬 — 패턴 CSS가 숫자로 끝나면 프로젝트가 토큰 파일을 넣어도 패턴이 따라오지 않는다(0.22까지 토큰 참조 0개, 기본 시간 14종).
 // 토큰 단계와 다른 값은 같은 줄의 "토큰 밖" 주석으로 이유를 남긴다. 사슬 끝 숫자가 토큰과 다르면 토큰 파일 유무에 따라 화면이 달라진다
+// 반경 토큰 사슬도 같은 규칙이다 — 서비스마다 각진·중간·둥근 벌을 고를 때 숫자로 끝난 부품만 따라오지 않아 한 화면의 모서리가 어긋난다
 const TOKEN_FILES = ['motion-principles/assets/motion-tokens.css', 'layout-principles/assets/layout-tokens.css']
 const tokenDefaults = Object.assign({}, ...TOKEN_FILES.map((file) => parseTokenDefaults(readFileSync(join(patternsDir, file), 'utf8'))))
-const CHAINED_TOKENS = /^--(motion|focus-ring|hover|disabled)-/
+const CHAINED_TOKENS = /^--(motion|focus-ring|hover|disabled|weight)-/
 for (const name of readdirSync(patternsDir).sort()) {
   const assetsDir = join(patternsDir, name, 'assets')
   if (!existsSync(assetsDir)) continue
@@ -212,6 +219,18 @@ for (const name of readdirSync(patternsDir).sort()) {
     }
     for (const unknown of findUnknownTokens({ css, tokens: tokenDefaults, prefix: CHAINED_TOKENS })) {
       errors.push(`${path}:${unknown.line}: ${unknown.token}은(는) 토큰 파일에 없는 이름 — 사슬이 늘 맨 끝 숫자로 떨어져 토큰을 바꿔도 따라오지 않는다`)
+    }
+    for (const found of findUnchainedWeight(css)) {
+      errors.push(`${path}:${found.line}: 굵기 ${found.value}이(가) 굵기 토큰을 거치지 않음 — var(--weight-semibold, 600)처럼 잇거나, 이유를 같은 줄에 "/* 토큰 밖: 이유 */"로 적는다`)
+    }
+    for (const found of findUnchainedRadius(css)) {
+      errors.push(`${path}:${found.line}: 반경 ${found.value}이(가) 반경 토큰을 거치지 않음 — var(--x, var(--radius-역할, 기본값))으로 잇거나, 벌을 따르지 않는 이유를 같은 줄에 "/* 토큰 밖: 이유 */"로 적는다`)
+    }
+    for (const mismatch of findRadiusMismatches({ css, tokens: tokenDefaults })) {
+      errors.push(`${path}:${mismatch.line}: var(${mismatch.token}, ${mismatch.fallback})의 기본값이 토큰 파일과 다름 — ${mismatch.expected}로 끝나야 한다(토큰 파일이 있을 때와 없을 때 모서리가 달라진다)`)
+    }
+    for (const unknown of findUnknownRadiusTokens({ css, tokens: tokenDefaults })) {
+      errors.push(`${path}:${unknown.line}: ${unknown.token}은(는) 토큰 파일에 없는 이름 — 서비스의 꼴을 바꿔도 이 부품만 따라오지 않는다`)
     }
   }
 }

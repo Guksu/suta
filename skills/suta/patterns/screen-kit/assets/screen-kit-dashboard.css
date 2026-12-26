@@ -167,7 +167,7 @@
   gap: var(--space-2, 8px);
 }
 
-/* ---------------- 지표 — 회색 상자 하나(모서리 12) 안의 2열, 화면 틀 600px 이상 한 줄 ----------------
+/* ---------------- 지표 — 회색 상자 하나(모서리 기본 12) 안의 2열, 화면 틀 600px 이상 한 줄 ----------------
  * 칸마다 상자를 띄우지 않는다. 라벨 13/400 보조 → 값 22/600 → 보조 13/400. 손봐야 할 보조 줄만 빨강(data-tone="danger").
  * 흰 칸(.kit-panel) 안에 두면 상자가 사라지고 1px 선으로 나뉜 한 줄이 된다(아래 웹 판매 현황) */
 .kit-metrics {
@@ -269,7 +269,7 @@
   inline-size: min(var(--kit-chart-bar-width, 28px), 100%);
   block-size: calc(var(--kit-chart-value, 0) * (100% - 52px));
   /* layout-audit-ignore: radius-variety — 막대 끝 4는 상자가 아니라 데이터 표식의 모서리다(폭 8~28 막대에 6은 알약처럼 둥글다) */
-  border-radius: var(--kit-chart-radius, 4px) var(--kit-chart-radius, 4px) 0 0;
+  border-radius: var(--kit-chart-radius, 4px) var(--kit-chart-radius, 4px) 0 0; /* 토큰 밖: 막대 끝의 모양 — 어느 벌에서나 같다 */
   background: var(--kit-chart-bar, color-mix(in srgb, var(--color-icon-muted, #767676) 35%, var(--color-surface, #fff))); /* 비교 막대의 앞 기간과 같은 회색 */
 }
 
@@ -463,11 +463,11 @@
   color: var(--color-text-tertiary, #6a6a6a);
 }
 
-/* ---------------- 흰 칸 — 1px 옅은 테두리·모서리 8·사이 16. 그림자 없음 ---------------- */
+/* ---------------- 흰 칸 — 1px 옅은 테두리·모서리 기본 8(--radius-panel)·사이 16. 그림자 없음 ---------------- */
 .kit-panel {
   max-inline-size: var(--kit-dash-max, var(--content-max, 1120px));
   border: 1px solid var(--color-line, #ededed);
-  border-radius: var(--radius-control, 8px);
+  border-radius: var(--radius-panel, var(--radius-control, 8px));
   background: var(--color-surface, #fff);
 }
 
@@ -543,7 +543,7 @@
   inline-size: 8px;
   block-size: 8px;
   /* layout-audit-ignore: radius-variety — 8px 견본의 모서리 2는 상자가 아니라 막대 끝(4)을 줄인 것이다 */
-  border-radius: 2px;
+  border-radius: 2px; /* 토큰 밖: 막대 견본 — 막대 끝처럼 어느 벌에서나 같다 */
   background: var(--_swatch);
   content: '';
 }
@@ -651,7 +651,7 @@
   inline-size: var(--kit-compare-bar-width, 26px);
   block-size: calc(var(--kit-chart-value, 0) * 100%);
   /* layout-audit-ignore: radius-variety — 막대 끝 4는 상자가 아니라 데이터 표식의 모서리다(폭 8~28 막대에 6은 알약처럼 둥글다) */
-  border-radius: var(--kit-chart-radius, 4px) var(--kit-chart-radius, 4px) 0 0;
+  border-radius: var(--kit-chart-radius, 4px) var(--kit-chart-radius, 4px) 0 0; /* 토큰 밖: 막대 끝의 모양 — 어느 벌에서나 같다 */
   background: var(--_now);
 }
 

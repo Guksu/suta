@@ -135,7 +135,7 @@
 .gnav-brand:focus-visible {
   outline: var(--focus-ring-width, 2px) solid currentColor;
   outline-offset: var(--focus-ring-offset, 2px);
-  border-radius: 4px;
+  border-radius: 4px; /* 토큰 밖: 유리 알약 안의 상호 — 바가 서비스의 모서리를 따르지 않으므로 링도 그대로 둔다 */
 }
 
 /* 활성 알약 — 링크 전체 폭에 깔고, spy가 활성 링크 부분만 clip-path inset(… round --gnav-pill-radius)으로 남긴다. 링크 사이를 미끄러진다.

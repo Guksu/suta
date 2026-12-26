@@ -30,7 +30,7 @@
   /* 버튼은 글자색을 물려받지 않는다(기본 buttontext) — 어두운 바탕에서 검은 글자가 되지 않게 */
   color: inherit;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-semibold, 600);
   /* 긴 제목은 두 줄로 꺾인다 — 글이 시작하는 쪽에 붙이고(rtl이면 오른쪽), 한글은 단어 단위로 꺾는다 */
   text-align: start;
   word-break: keep-all;

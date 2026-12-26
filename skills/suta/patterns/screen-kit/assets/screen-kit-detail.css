@@ -47,7 +47,7 @@
  *   <div class="kit-info"><h1 class="kit-info-name">소고기 장조림</h1>…</div> */
 .kit-hero {
   --kit-frame-ratio: var(--kit-hero-ratio, 1);
-  /* 화면 폭 가득한 사진은 모서리 0 — 모서리 6은 목록·썸네일 사진이다 */
+  /* 화면 폭 가득한 사진은 어느 벌에서나 모서리 0 — --radius-media는 목록·썸네일 사진의 모서리다 */
   --kit-frame-radius: 0px;
   position: relative;
 }
@@ -79,7 +79,7 @@
   min-block-size: 0; /* 전역 button { min-height }가 원을 타원으로 늘이지 않게 */
   padding: 0;
   border: 0;
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-chip, var(--radius-full, 999px));
   background: color-mix(in srgb, var(--color-surface, #fff) 92%, transparent);
   color: var(--color-text, #181818);
   box-shadow: var(--shadow-low, 0 1px 3px rgb(0 0 0 / 0.2));
@@ -104,7 +104,7 @@
   inset-inline-end: var(--space-4, 16px);
   inset-block-end: var(--space-4, 16px);
   padding: 2px var(--space-2, 8px);
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-chip, var(--radius-full, 999px));
   background: rgb(28 28 28 / 0.72);
   color: #fff;
   font-size: var(--text-caption, 12px);
@@ -200,7 +200,8 @@
 }
 
 /* ---------------- 하나 고르는 칸 — 숨긴 라디오 + 회색 채움 칸 ----------------
- * 라디오라 화살표 키·폼 제출은 브라우저가 한다. 고른 칸은 강조색 채움 + 600(색만으로 알리지 않는다) */
+ * 라디오라 화살표 키·폼 제출은 브라우저가 한다. 고른 칸은 강조색 채움 + 600(색만으로 알리지 않는다).
+ * 이름이 길면 두 줄이 되는 칸이라 버튼의 모서리가 아니라 입력칸의 모서리(--radius-control)다 — 두 줄 칸이 알약이 되지 않게 */
 .kit-picks {
   display: grid;
   grid-template-columns: repeat(var(--kit-pick-columns, 2), minmax(0, 1fr));
@@ -296,7 +297,7 @@
   inline-size: 22px;
   block-size: 22px;
   border: 1.5px solid var(--kit-check-line, var(--color-line-strong, #858585));
-  border-radius: var(--radius-tag, 6px);
+  border-radius: min(var(--radius-tag, 6px), 6px); /* 22 상자가 이보다 둥글면 라디오처럼 보인다 */
   background: var(--color-surface, #fff);
 }
 

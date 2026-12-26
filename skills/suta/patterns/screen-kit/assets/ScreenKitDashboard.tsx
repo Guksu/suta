@@ -223,7 +223,7 @@ type PanelProps = {
   className?: string
 }
 
-/** 옅은 바탕 위 흰 칸 — 1px 옅은 테두리·모서리 8. 폰 폭이면 테두리 없는 폭 가득한 구역이 된다 */
+/** 옅은 바탕 위 흰 칸 — 1px 옅은 테두리·모서리 기본 8(--radius-panel). 폰 폭이면 테두리 없는 폭 가득한 구역이 된다 */
 export const Panel = ({ title, sub, aside, level = 2, children, className }: PanelProps) => {
   const id = useId()
   const name = className ? `kit-panel ${className}` : 'kit-panel'

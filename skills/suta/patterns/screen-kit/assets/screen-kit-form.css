@@ -134,7 +134,7 @@
 }
 
 .kit-choice .kit-frame {
-  --kit-frame-radius: var(--kit-choice-radius, var(--radius-tag, 6px));
+  --kit-frame-radius: var(--kit-choice-radius, var(--radius-media, var(--radius-tag, 6px)));
   outline: 2px solid transparent;
   outline-offset: 3px;
 }
@@ -202,7 +202,7 @@
   cursor: not-allowed;
 }
 
-/* ---------------- 날짜 띠 — 요일 글자 + 숫자, 고른 날은 강조색 원 ---------------- */
+/* ---------------- 날짜 띠 — 요일 글자 + 숫자, 고른 날은 강조색 원(각진 벌에서는 모서리 4의 칸) ---------------- */
 .kit-days {
   display: grid;
   grid-template-columns: repeat(var(--kit-day-count, 7), minmax(0, 1fr));
@@ -240,7 +240,7 @@
   place-items: center;
   inline-size: min(44px, 100%);
   aspect-ratio: 1;
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-chip, var(--radius-full, 999px));
   font-size: var(--text-section, 18px);
 }
 
@@ -279,7 +279,8 @@
 
 /* ---------------- 시간 칸 — 구간(오전·오후) 라벨 + 칸 격자 ----------------
  * 촘촘한 격자라 칸마다 테두리를 두면 선이 칸보다 많아진다. 옅은 회색 채움 칩, 고른 칸은 강조색 채움 + 굵은 글자,
- * 고를 수 없는 칸은 채움 없이 옅은 글자 + 줄(disabled). 회색 채움이 "잠김"으로 읽히지 않게, 잠긴 칸에서 채움을 뺀다 */
+ * 고를 수 없는 칸은 채움 없이 옅은 글자 + 줄(disabled). 회색 채움이 "잠김"으로 읽히지 않게, 잠긴 칸에서 채움을 뺀다.
+ * 시각 하나만 드는 한 줄 칸이라 모서리는 버튼과 같다(--radius-button) */
 .kit-slot-band {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -311,7 +312,7 @@
   min-block-size: var(--tap-min, 44px);
   padding: 0;
   border: 0;
-  border-radius: var(--radius-control, 8px);
+  border-radius: min(var(--radius-button, var(--radius-control, 8px)), 22px); /* 한 줄(44)의 절반 — 글자를 크게 키워 두 줄이 되면 알약의 모서리가 숫자를 자른다 */
   background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
   color: var(--color-text, #181818);
   font: inherit;
@@ -355,13 +356,15 @@
 
 /* ---------------- 입력칸 묶음 — 한 면에 쌓고 1px 선으로 나눈다 ----------------
  * 좁은 화면: 라벨 위·입력 아래(칸 높이 64). 화면 틀 480px 이상: 라벨 왼쪽 열(120) + 입력.
- * 입력칸 자체에는 테두리가 없고, 묶음 둘레 1px + 칸 사이 1px 선이 칸을 나눈다 */
+ * 입력칸 자체에는 테두리가 없고, 묶음 둘레 1px + 칸 사이 1px 선이 칸을 나눈다. 모서리는 --radius-control —
+ * 여러 줄이 쌓인 묶음이라 둥근 벌에서도 알약이 되지 않는다 */
 .kit-fields {
+  --_fields-radius: var(--kit-fields-radius, var(--radius-control, 8px));
   margin: 0;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--kit-fields-line, var(--color-line, #ededed));
-  border-radius: var(--kit-fields-radius, var(--radius-control, 8px));
+  border-radius: var(--_fields-radius);
   background: var(--color-surface, #fff);
 }
 
@@ -376,6 +379,23 @@
 
 .kit-field + .kit-field {
   border-block-start: 1px solid var(--kit-fields-line, var(--color-line, #ededed));
+}
+
+/* 묶음이 넘침을 자르므로 첫 칸·끝 칸의 포커스 링(안쪽 2px)도 묶음의 모서리를 따라야 한다 — 네모로 두면 둥근 벌(12)에서 링의
+ * 귀퉁이가 잘려 끊긴다. 모서리가 8까지면 링이 잘려도 이어져 있어 0으로 둔다(기본 꼴의 그림을 바꾸지 않는다) */
+.kit-field:first-child,
+.kit-field:last-child {
+  --_corner: clamp(0px, calc((var(--_fields-radius, 0px) - 8px) * 4), calc(var(--_fields-radius, 0px) - 1px));
+}
+
+.kit-field:first-child {
+  border-start-start-radius: var(--_corner);
+  border-start-end-radius: var(--_corner);
+}
+
+.kit-field:last-child {
+  border-end-start-radius: var(--_corner);
+  border-end-end-radius: var(--_corner);
 }
 
 .kit-field-label {

@@ -128,7 +128,7 @@ const control = createGlassNav({ nav, mode: 'compact', hideAfterPx: 120, spy: { 
 | 속도 | `--gnav-duration` (250ms — 컴포넌트 전환 단계) |
 | 유리 색·흐림 | `--gnav-tint`(기본 검은 유리 `rgba(17, 19, 26, 0.72)` — 더 옅게 하면 밝은 내용이 지나갈 때 글자가 안 읽힌다)·`--gnav-border`·`--gnav-blur`(16px) |
 | 흐림이 없을 때의 판 | `--gnav-fallback-bg` (기본 `rgba(28, 28, 28, 0.92)` — 흰 글자 기준) |
-| 알약 모서리 | `--gnav-radius` (999px — 각진 바를 원하면 8px) |
+| 알약 모서리 | `--gnav-radius` (999px — 각진 바를 원하면 8px). 떠 있는 유리 알약이 이 패턴의 꼴이라 반경 토큰을 따르지 않는다 |
 | 활성 알약 모서리 | `--gnav-pill-radius` (999px) — 활성 링크 아래 알약. 바를 각지게 했으면 같은 값으로 |
 | 글자·활성 배경 | `--gnav-color`·`--gnav-active-bg` |
 

@@ -110,7 +110,7 @@ apply()
 | 겹침 높이 | `peekPx` prop / `cardTransform({ peekPx })` (기본 56px — 제목 한 줄이 들어가는 최소) |
 | 펼침 간격 | `fanGapPx` prop / `cardTransform({ fanGapPx })` (기본 72px — 카드 상단 제목+한 줄 정보가 보이는 정도) |
 | 카드 높이 | `cardHeight` prop (기본 180px) → `--stack-card-height` |
-| 모서리·기본 배경 | `--stack-radius`(기본 16px)·`--stack-card-bg` |
+| 모서리·기본 배경 | `--stack-radius`(기본은 반경 토큰 `--radius-surface`, 없으면 16px)·`--stack-card-bg` |
 | 포커스 링 색 | `--stack-focus-color` (기본 `--focus-ring-color-inverse` = 흰색 — 진한 카드 배경 기준) |
 | 스태거 간격 | 모션 토큰 `--motion-stagger`(30ms)와 상한 8칸(`card-stack.css`의 `min(…, 8)`) — 9장째부터 뒤쪽 카드는 함께 움직인다 |
 | 뒤 카드 축소율 | `stackLayout.ts`의 `SCALE_STEP`(0.02) — 원근을 더 주려면 0.03, 없애려면 0. `MAX_SCALE_DEPTH`(7)장째부터는 더 줄지 않는다 |

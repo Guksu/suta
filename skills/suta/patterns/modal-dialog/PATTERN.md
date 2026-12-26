@@ -102,7 +102,7 @@ createModalPress({ dialog, onBackdrop: () => dialog.close() })
 |------|------|
 | 속도 | `--modal-duration` (기본 250ms = 토큰 `base` — 닫힘은 자동으로 0.75배, 퇴장은 진입보다 짧게) |
 | 크기 | `--modal-width`(min(420px, 100vw-32px)), 높이는 내용 기준·최대 80vh |
-| 배경·모서리 | `--modal-bg`(기본은 `--color-surface-elevated`, 없으면 `--color-surface`, 그것도 없으면 흰색), `--modal-border`·`--modal-color`, `--modal-radius`(16px), `--modal-backdrop`(기본은 `--scrim`, 없으면 검정 50%) |
+| 배경·모서리 | `--modal-bg`(기본은 `--color-surface-elevated`, 없으면 `--color-surface`, 그것도 없으면 흰색), `--modal-border`·`--modal-color`, `--modal-radius`(기본은 반경 토큰 `--radius-surface`, 없으면 16px), `--modal-backdrop`(기본은 `--scrim`, 없으면 검정 50%) |
 | 진입 방향 | `@starting-style` 안의 `translateY(12px)` — 아래에서 떠오름. 위에서 내려오게 하려면 음수로 |
 
 ## 함께 쓰는 패턴
