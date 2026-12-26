@@ -32,7 +32,8 @@ const COPY = defineCopy({
     myLinks: ['주문 내역', '쿠폰', '자주 가는 가게', '설정'],
     shopName: '국수집',
     price: (n: number) => `${n.toLocaleString('ko-KR')}원`,
-    cart: (count: number) => (count > 0 ? `장바구니, ${count}개 담김` : '장바구니'),
+    /** 배지 숫자 앞뒤의 낭독 글자 — 보이는 숫자가 버튼 이름 안에 낱말로 든다 */
+    cart: { name: '장바구니', before: ', 담은 메뉴 ', after: '개' },
     controlsLabel: '탭 바 옵션',
     wishBadge: '찜 개수 배지',
     duration: '숨김 속도',
@@ -64,7 +65,7 @@ const COPY = defineCopy({
     myLinks: ['Orders', 'Coupons', 'Favorite shops', 'Settings'],
     shopName: 'Noodle House',
     price: (n: number) => `₩${n.toLocaleString('en-US')}`,
-    cart: (count: number) => (count > 0 ? `Cart, ${count} items` : 'Cart'),
+    cart: { name: 'Cart', before: ', ', after: ' in it' },
     controlsLabel: 'Tab bar options',
     wishBadge: 'Saved count badge',
     duration: 'Hide speed',
@@ -102,12 +103,17 @@ export const BottomNavDemo = () => {
   const vars = { '--bottom-nav-duration': `${durationMs}ms` } as CSSProperties
 
   const cartButton = (
-    <button type="button" className="tbd-icon-btn" aria-label={t.cart(cartCount)}>
+    <button type="button" className="tbd-icon-btn">
       <Icon name="cart" />
+      <span className="sr-only">
+        {t.cart.name}
+        {cartCount > 0 && t.cart.before}
+      </span>
       {cartCount > 0 && (
-        <span className="tbd-count" aria-hidden="true">
-          {cartCount}
-        </span>
+        <>
+          <span className="tbd-count">{cartCount}</span>
+          <span className="sr-only">{t.cart.after}</span>
+        </>
       )}
     </button>
   )

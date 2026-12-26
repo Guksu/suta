@@ -53,7 +53,7 @@ const COPY = defineCopy({
   ko: {
     site: '국수집 채용',
     siteNav: { jobs: '채용 공고', branches: '지점 소개' },
-    siteNavLabel: '주 메뉴',
+    siteNavLabel: '채용 사이트 주 메뉴',
     searchLabel: '공고 검색',
     searchPlaceholder: '직무, 지점 이름',
     scraps: (n: number) => `스크랩 ${n}`,
@@ -115,7 +115,7 @@ const COPY = defineCopy({
   en: {
     site: 'Noodle House Jobs',
     siteNav: { jobs: 'Jobs', branches: 'Our branches' },
-    siteNavLabel: 'Main menu',
+    siteNavLabel: 'Jobs site main menu',
     searchLabel: 'Search jobs',
     searchPlaceholder: 'Role, branch',
     scraps: (n: number) => `Saved ${n}`,

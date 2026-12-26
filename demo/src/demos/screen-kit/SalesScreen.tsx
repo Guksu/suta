@@ -11,7 +11,7 @@ import { DAYS, ORDERS, TODAY, orderAmount, salesSummary, type MenuId, type Metri
 const COPY = defineCopy({
   ko: {
     brand: '모아 국수 본점',
-    navLabel: '관리 메뉴',
+    navLabel: '매출 화면 관리 메뉴',
     menuButton: '메뉴 열기',
     nav: { sales: '판매 현황', orders: '주문', menu: '메뉴', payouts: '정산', settings: '설정' },
     title: '이번 주 판매 현황',
@@ -40,7 +40,7 @@ const COPY = defineCopy({
   },
   en: {
     brand: 'Moa Noodles, main shop',
-    navLabel: 'Admin menu',
+    navLabel: 'Admin menu, sales',
     menuButton: 'Open menu',
     nav: { sales: 'Sales', orders: 'Orders', menu: 'Menu', payouts: 'Payouts', settings: 'Settings' },
     title: 'Sales this week',

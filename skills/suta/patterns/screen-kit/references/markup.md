@@ -100,13 +100,13 @@ React 래퍼 없이 클래스로 쓰는 부품의 마크업이다. 값과 규칙
       <table class="kit-table kit-desk-table">
         <colgroup><col /><col /><col style="--kit-desk-col: 96px" /><col style="--kit-desk-col: 128px" /><col style="--kit-desk-col: 144px" /><col style="--kit-desk-col: 120px" /><col style="--kit-desk-col: 56px" /></colgroup>
         <thead>
-          <!-- 고른 행이 없을 때 -->
+          <!-- 고른 행이 없을 때. 틀 600 미만에서는 머리 줄이 보이지 않아 버튼·체크가 사라지고 .kit-table-head-name(열 이름)만 낭독된다 -->
           <tr>
-            <th class="kit-desk-checkcell" scope="col"><span class="kit-desk-check"><input type="checkbox" class="kit-desk-check-input" aria-label="이 쪽 모두 선택" /><span class="kit-desk-check-box" aria-hidden="true"></span></span></th>
+            <th class="kit-desk-checkcell" scope="col"><span class="kit-table-head-name">선택</span><span class="kit-desk-check"><input type="checkbox" class="kit-desk-check-input" aria-label="이 쪽 모두 선택" /><span class="kit-desk-check-box" aria-hidden="true"></span></span></th>
             <th scope="col">이름 · 회사</th>
             <th scope="col">등급</th>
-            <th scope="col" aria-sort="descending"><button type="button" class="kit-desk-sort">최근 주문일<!-- 꺾쇠 아래 --></button></th>
-            <th scope="col" class="kit-table-num" aria-sort="none"><button type="button" class="kit-desk-sort">누적 금액<!-- 꺾쇠 --></button></th>
+            <th scope="col" aria-sort="descending"><span class="kit-table-head-name">최근 주문일</span><button type="button" class="kit-desk-sort">최근 주문일<!-- 꺾쇠 아래 --></button></th>
+            <th scope="col" class="kit-table-num" aria-sort="none"><span class="kit-table-head-name">누적 금액</span><button type="button" class="kit-desk-sort">누적 금액<!-- 꺾쇠 --></button></th>
             <th scope="col">상태</th>
             <th scope="col" class="kit-desk-menucell"><span class="kit-sr">더 보기</span></th>
           </tr>

@@ -61,7 +61,7 @@ const Header = () => {
   <span class="hamburger-bar"></span><span class="hamburger-bar"></span><span class="hamburger-bar"></span>
 </button>
 <div class="drawer-backdrop" data-open="false"></div>
-<aside class="drawer" data-open="false" role="dialog" aria-modal="true" aria-label="전체 메뉴" tabindex="-1"><!-- 링크들 --></aside>
+<div class="drawer" data-open="false" role="dialog" aria-modal="true" aria-label="전체 메뉴" tabindex="-1"><!-- 링크들 --></div>
 ```
 
 ```js

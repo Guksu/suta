@@ -197,7 +197,7 @@ export const InfiniteScrollDemo = () => {
                     {t.names[review.index % t.names.length]}
                     {review.index}
                   </strong>
-                  <span className="is-stars" aria-label={t.stars(review.stars)}>
+                  <span className="is-stars" role="img" aria-label={t.stars(review.stars)}>
                     {'★'.repeat(review.stars)}
                     <span className="is-stars-off">{'★'.repeat(5 - review.stars)}</span>
                   </span>

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { useState } from 'react'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import {
   CellSelect,
   ChosenChips,
@@ -24,6 +24,27 @@ import { auditAll } from '../../../skills/suta/scripts/auditAll'
 
 const assetsDir = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '')
+
+const tableCss = ['screen-kit-dashboard.css', 'screen-kit-desk.css'].map((file) => stripComments(readFileSync(resolve(assetsDir, file), 'utf8')))
+
+/** 넓은 화면은 @로 시작하는 묶음을 뺀 규칙, 좁은 화면은 그 뒤에 @container kit (width < 600px)의 안쪽 규칙을 덧붙인다.
+ * jsdom은 컨테이너 쿼리와 명시도를 계산하지 않고 뒤에 온 규칙을 쓴다 — 명시도까지는 브라우저에서 확인한다 */
+const tableRules = (width: 'wide' | 'narrow') => {
+  let base = ''
+  let narrow = ''
+  for (const css of tableCss) {
+    let at = 0
+    for (let next = css.indexOf('@'); next >= 0; next = css.indexOf('@', at)) {
+      base += css.slice(at, next)
+      const start = css.indexOf('{', next) + 1
+      at = start
+      for (let depth = 1; depth > 0; at++) depth += css[at] === '{' ? 1 : css[at] === '}' ? -1 : 0
+      if (css.slice(next, start).startsWith('@container kit (width < 600px)')) narrow += css.slice(start, at - 1)
+    }
+    base += css.slice(at)
+  }
+  return width === 'narrow' ? base + narrow : base
+}
 
 /* ---------------- 체크·표 머리·일괄 처리 ---------------- */
 
@@ -110,14 +131,17 @@ describe('SortHeader — 정렬 머리', () => {
   const Harness = () => {
     const [sort, setSort] = useState<SortState>({ key: 'date', direction: 'descending' })
     return (
-      <table>
-        <thead>
-          <tr>
-            <SortHeader label="최근 주문일" sortKey="date" sort={sort} onSort={setSort} />
-            <SortHeader label="누적 금액" sortKey="amount" sort={sort} onSort={setSort} numeric />
-          </tr>
-        </thead>
-      </table>
+      <>
+        <style>{tableRules('wide')}</style>
+        <table>
+          <thead>
+            <tr>
+              <SortHeader label="최근 주문일" sortKey="date" sort={sort} onSort={setSort} />
+              <SortHeader label="누적 금액" sortKey="amount" sort={sort} onSort={setSort} numeric />
+            </tr>
+          </thead>
+        </table>
+      </>
     )
   }
 
@@ -133,6 +157,97 @@ describe('SortHeader — 정렬 머리', () => {
     fireEvent.click(screen.getByRole('button', { name: '누적 금액' }))
     expect(amount).toHaveAttribute('aria-sort', 'descending')
     expect(date).toHaveAttribute('aria-sort', 'none')
+  })
+})
+
+describe('좁은 화면의 표 머리 — 보이지 않는 줄의 조작은 포커스를 받지 않고 열 이름은 남는다', () => {
+  const Members = ({ width, picking, narrow, selectedCount = 0 }: { width: 'wide' | 'narrow'; picking?: boolean; narrow?: 'menu'; selectedCount?: number }) => (
+    <>
+      <style>{tableRules(width)}</style>
+      <table className="kit-table kit-desk-table" data-picking={picking || undefined} data-narrow={narrow}>
+        <DeskTableHead
+          checkState={selectedCount > 0 ? 'some' : 'none'}
+          onToggleAll={() => {}}
+          allLabel="이 쪽 모두 선택"
+          checkLabel="선택"
+          selectedCount={selectedCount}
+          selectedText={`${selectedCount}명 선택`}
+          actions={<button type="button">등급 바꾸기</button>}
+          clearLabel="선택 해제"
+          onClear={() => {}}
+          span={3}
+        >
+          <th scope="col">이름</th>
+          <SortHeader label="최근 주문일" sortKey="date" sort={{ key: 'date', direction: 'descending' }} onSort={() => {}} />
+          <th scope="col" className="kit-desk-menucell">
+            <span className="kit-sr">더 보기</span>
+          </th>
+        </DeskTableHead>
+        <tbody>
+          <tr>
+            <td className="kit-desk-checkcell">
+              <DeskCheck checked={false} onChange={() => {}} label="박지아 선택" />
+            </td>
+            <td className="kit-table-name">
+              <button type="button" className="kit-desk-open">
+                박지아
+              </button>
+            </td>
+            <td className="kit-table-sub">2026.11.21</td>
+            <td className="kit-desk-menucell">
+              <button type="button">박지아 더 보기</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </>
+  )
+  // 숨기지 않은 조작 — 역할로 찾으면 display·visibility로 숨은 것은 빠진다
+  const headControls = () => (['button', 'checkbox'] as const).flatMap((role) => within(document.querySelector('thead')!).queryAllByRole(role))
+
+  const expectHeadNames = (names: string[]) => {
+    const heads = screen.getAllByRole('columnheader')
+    expect(heads).toHaveLength(names.length)
+    heads.forEach((head, index) => expect(head).toHaveAccessibleName(names[index]))
+  }
+
+  it('정렬 버튼은 없고, 열 이름과 정렬한 방향은 낭독된다', () => {
+    render(<Members width="narrow" />)
+    expect(headControls()).toEqual([])
+    expect(screen.getByRole('columnheader', { name: '최근 주문일' })).toHaveAttribute('aria-sort', 'descending')
+  })
+
+  it('행에서 숨긴 체크·메뉴 칸은 머리에서도 숨긴다 — 열의 수가 어긋나면 낭독기가 옆 열의 이름을 읽는다', () => {
+    render(<Members width="narrow" />)
+    expectHeadNames(['이름', '최근 주문일'])
+    expect(screen.getAllByRole('cell')).toHaveLength(2)
+  })
+
+  it('행 메뉴를 남기는 표(data-narrow="menu")는 머리에도 메뉴 열의 이름이 있다', () => {
+    render(<Members width="narrow" narrow="menu" />)
+    expect(headControls()).toEqual([])
+    expectHeadNames(['이름', '최근 주문일', '더 보기'])
+    expect(screen.getAllByRole('cell')).toHaveLength(3)
+  })
+
+  it('고르기 모드에서는 체크 칸이 머리와 행에 함께 있고, 머리 체크 대신 열 이름만 있다', () => {
+    render(<Members width="narrow" picking />)
+    expect(headControls()).toEqual([])
+    expectHeadNames(['선택', '이름', '최근 주문일'])
+    expect(screen.getAllByRole('cell')).toHaveLength(3)
+    expect(screen.getByRole('checkbox', { name: '박지아 선택' })).toBeInTheDocument()
+  })
+
+  it('고른 행이 있어도 일괄 처리 줄의 버튼은 포커스를 받지 않고, "3명 선택"은 낭독된다', () => {
+    render(<Members width="narrow" picking selectedCount={3} />)
+    expect(headControls()).toEqual([])
+    expect(screen.getByRole('status')).toHaveTextContent('3명 선택')
+  })
+
+  it('넓은 화면에서는 머리의 조작이 그대로 있고 이름을 두 번 읽지 않는다', () => {
+    render(<Members width="wide" />)
+    expect(headControls()).toHaveLength(2)
+    expectHeadNames(['이 쪽 모두 선택', '이름', '최근 주문일', '더 보기'])
   })
 })
 

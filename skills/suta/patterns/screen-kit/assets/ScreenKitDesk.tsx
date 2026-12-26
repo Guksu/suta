@@ -219,6 +219,8 @@ type DeskTableHeadProps = {
   checkState: CheckState
   onToggleAll: () => void
   allLabel: string
+  /** 틀 600 미만에서 낭독할 체크 열의 이름("선택") — 그 폭에는 머리 체크가 없다. 비우면 allLabel */
+  checkLabel?: string
   /** 고른 행 수 — 1 이상이면 열 머리 줄이 일괄 처리 줄로 바뀐다 */
   selectedCount: number
   /** "3명 선택" */
@@ -235,7 +237,7 @@ type DeskTableHeadProps = {
 
 /** 고른 행이 생기면 머리 줄이 같은 자리에서 "N명 선택 · 행동 · 선택 해제"로 바뀐다. 머리 체크는 두 줄에서 같은 요소라 포커스가 그대로다.
  * "선택 해제"를 누르면 그 버튼이 사라지므로 포커스를 머리 체크로 옮긴다 */
-export const DeskTableHead = ({ checkState, onToggleAll, allLabel, selectedCount, selectedText, actions, clearLabel, onClear, span, children }: DeskTableHeadProps) => {
+export const DeskTableHead = ({ checkState, onToggleAll, allLabel, checkLabel = allLabel, selectedCount, selectedText, actions, clearLabel, onClear, span, children }: DeskTableHeadProps) => {
   const checkRef = useRef<HTMLInputElement>(null)
   const refocus = useRef(false)
 
@@ -250,6 +252,7 @@ export const DeskTableHead = ({ checkState, onToggleAll, allLabel, selectedCount
 
   const check = (
     <th className="kit-desk-checkcell" scope="col">
+      <span className="kit-table-head-name">{checkLabel}</span>
       <DeskCheck checked={checkState === 'all' ? true : checkState === 'some' ? 'mixed' : false} onChange={onToggleAll} label={allLabel} inputRef={checkRef} />
     </th>
   )
@@ -300,9 +303,11 @@ type SortHeaderProps = {
   numeric?: boolean
 }
 
-/** th에 aria-sort(정렬한 열에만), 안에 버튼. 정렬된 열만 주 글자색 + 화살표 */
+/** th에 aria-sort(정렬한 열에만), 안에 버튼. 정렬된 열만 주 글자색 + 화살표.
+ * 틀 600 미만에서는 버튼이 사라지고 .kit-table-head-name만 낭독된다(정렬은 도구 줄의 메뉴로) */
 export const SortHeader = ({ label, sortKey, sort, onSort, first = 'descending', numeric }: SortHeaderProps) => (
   <th scope="col" className={numeric ? 'kit-table-num' : undefined} aria-sort={ariaSortOf({ sort, key: sortKey })}>
+    <span className="kit-table-head-name">{label}</span>
     <button type="button" className="kit-desk-sort" onClick={() => onSort(nextSort({ sort, key: sortKey, first }))}>
       {label}
       <ChevronDown />
