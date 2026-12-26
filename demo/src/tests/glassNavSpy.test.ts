@@ -47,7 +47,6 @@ describe('navSpyCore — 스크롤 위치로 활성 섹션을 정한다', () => 
 
 describe('createGlassNav spy — 링크 클릭 → 섹션 스크롤, 스크롤 → 활성 링크', () => {
   const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-  const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
   /** jsdom은 레이아웃이 없다 — 컨테이너·섹션·GNB 치수를 손으로 준다 */
   const build = () => {
@@ -202,22 +201,27 @@ describe('createGlassNav spy — 링크 클릭 → 섹션 스크롤, 스크롤 �
     vi.unstubAllGlobals()
   })
 
-  it('클릭 스크롤 중에는 바가 숨지 않고, 잠금이 풀린 뒤 스크롤 추적이 다시 돈다', async () => {
+  it('클릭 스크롤 중에는 바가 숨지 않고, 잠금이 풀린 뒤 스크롤 추적이 다시 돈다', () => {
+    // 잠금(40ms)과 프레임을 같은 가짜 시계로 흘린다 — 실제 시간이면 바쁜 기계에서 첫 프레임이 40ms를 넘겨 잠금이 먼저 풀린다
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'requestAnimationFrame', 'cancelAnimationFrame'] })
     const { container, nav, links } = build()
     const ctl = createGlassNav({ container, nav, mode: 'hide', spy: { lockMs: 40 } })
     links[2].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
-    // 부드러운 스크롤이 진행되는 중간 위치 — 아래 방향 큰 이동이지만 잠금이라 숨기지 않는다
+    // 부드러운 스크롤이 진행되는 중간 위치 둘 — 둘째는 아래 방향 큰 이동이지만 잠금이라 숨기지 않는다
     container.scrollTop = 700
     container.dispatchEvent(new Event('scroll'))
-    await nextFrame()
+    vi.advanceTimersByTime(16)
+    container.scrollTop = 1100
+    container.dispatchEvent(new Event('scroll'))
+    vi.advanceTimersByTime(16)
     expect(nav.dataset.hidden).toBe('false')
     expect(links[2].getAttribute('aria-current')).toBe('page') // 중간 섹션을 지나도 활성은 목표에 고정
 
-    await wait(60)
+    vi.advanceTimersByTime(40)
     // 잠금 해제 후 사용자가 위로 올리면 추적이 다시 돈다
     container.scrollTop = 400
     container.dispatchEvent(new Event('scroll'))
-    await nextFrame()
+    vi.advanceTimersByTime(16)
     expect(links[0].getAttribute('aria-current')).toBe('page')
     expect(nav.querySelector('.gnav-current')!.textContent).toBe('메뉴')
     ctl.destroy()

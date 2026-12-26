@@ -25,5 +25,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/tests/setup.ts'],
     globals: true,
+    // 화면을 통째로 그리는 테스트(screen-kit 등)는 컴퓨터가 바쁘면 기본 5초를 넘긴다. 멈춘 테스트를 잡는 장치라 넉넉히 둔다
+    testTimeout: 20_000,
   },
 })

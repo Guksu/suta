@@ -981,7 +981,8 @@ describe('auditLayout — 저장소의 패턴 코드', () => {
     const sources = collect(root)
     expect(sources.length).toBeGreaterThan(50)
     expect(auditLayout(sources).filter((f) => f.severity === 'error')).toEqual([])
-  })
+    // 기다림 없이 계산만 1초 가까이 한다 — 기본 제한 5초는 바쁜 기계에서 결과가 맞아도 넘긴다
+  }, 60_000)
 })
 
 describe('auditLayout — React Native StyleSheet', () => {
