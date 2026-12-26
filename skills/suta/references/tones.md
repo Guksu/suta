@@ -83,7 +83,7 @@
 @import './tone-presets.css';
 ```
 
-루트나 화면 틀에 `data-suta-tone`을 붙인다. 다크 모드는 같은 요소나 조상(`html`)에 `data-theme="dark"`를 붙이면 바뀐다(`theme-toggle` 패턴과 맞물린다).
+루트나 화면 틀에 `data-suta-tone`을 붙인다. 다크 모드는 같은 요소나 조상(`html`)에 `data-theme="dark"`를 붙이면 바뀐다(`theme-toggle` 패턴과 맞물린다). `<body>`에 직접 그리는 것(사진 확대·장바구니로 날아가는 사진)은 화면 틀 밖이라 뿌리의 색을 쓴다. 앱 전체가 한 톤이면 `<html>`에 붙인다.
 
 ```html
 <!-- 라이트 -->

@@ -227,6 +227,15 @@
   --disabled-text: var(--color-text-tertiary);
 }
 
+/* 포커스 링은 강조색을 따라간다. :root에서 이은 값은 뿌리의 강조색으로 굳으므로, 톤이나 다크를 화면 틀에 붙이면
+ * 링만 거의 검정으로 남아 어두운 면에서 보이지 않는다. 강조색이 바뀌는 요소에서 다시 잇는다.
+ * 링 색을 따로 정한 프로젝트는 톤을 붙인 요소에 적는다 */
+[data-suta-tone],
+[data-theme="dark"] {
+  --focus-ring-color: var(--color-accent);
+  --focus-ring-color-inverse: var(--color-on-accent);
+}
+
 /* 넓은 화면 — 좌우 여백과 구역 사이만 넓힌다. 글자 크기를 화면 폭에 따라 키우지 않는다(위계 비율이 흔들린다) */
 @media (min-width: 768px) {
   :root {

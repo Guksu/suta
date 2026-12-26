@@ -334,6 +334,13 @@ describe('layoutTokens — 상호작용 상태 한 벌', () => {
     expect(cssVar('--disabled-text')).toBe('var(--color-text-tertiary)')
   })
 
+  it('톤이나 다크를 화면 틀에 붙여도 포커스 링이 그 자리의 강조색을 따른다 — :root에서 굳은 거의 검정이 남지 않게', () => {
+    const css = readFileSync(resolve(process.cwd(), '../skills/suta/patterns/layout-principles/assets/layout-tokens.css'), 'utf8')
+    const block = css.match(/\[data-suta-tone\],\s*\[data-theme="dark"\]\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(block).toMatch(/--focus-ring-color:\s*var\(--color-accent\);/)
+    expect(block).toMatch(/--focus-ring-color-inverse:\s*var\(--color-on-accent\);/)
+  })
+
   it('포커스 링 간격은 바깥 하나·안쪽 하나뿐이고 굵기와 크기가 같다', () => {
     expect(STATE.focusRingOffsetPx).toBe(STATE.focusRingWidthPx)
     expect(STATE.focusRingInsetPx).toBe(-STATE.focusRingWidthPx)
