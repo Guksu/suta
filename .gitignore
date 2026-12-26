@@ -7,3 +7,4 @@ demo/dist/
 .agents/harness-backups/
 .agents/hooks/verifierGate.*.state.json
 .agents/hooks/verifierGate.*.tmp
+demo/e2e-results/

@@ -31,9 +31,10 @@
   color: inherit;
 }
 
-/* 어두운 유리 — 밝은 배경 위에서 밝은 글자를 쓸 때. 흰 유리는 밝은 배경에서 사라진다. */
+/* 어두운 유리 — 뒤에 밝은 것이 지나갈 때(사진·스크롤되는 목록·밝은 페이지). 흰 유리 + 흰 글자는 밝은 배경에서 사라진다.
+ * 0.72는 뒤가 순백이어도 흰 글자가 4.5:1을 넘는 값이다. 유리 위에 옅은 흰 버튼 칸(0.16)이 얹혀도 그렇다. 더 옅게 하면 그 보장이 깨진다 */
 .glass[data-tone='dark'] {
-  --_tint: var(--glass-tint, rgba(17, 19, 26, 0.5));
+  --_tint: var(--glass-tint, rgba(17, 19, 26, 0.72));
   --_border: var(--glass-border, rgba(255, 255, 255, 0.14));
   --_highlight: var(--glass-highlight, rgba(255, 255, 255, 0.2));
   --_fallback-bg: var(--glass-fallback-bg, #171a21);

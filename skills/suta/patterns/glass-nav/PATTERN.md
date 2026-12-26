@@ -109,7 +109,7 @@ const control = createGlassNav({ nav, mode: 'compact', hideAfterPx: 120, spy: { 
 | 숨거나 접힌 바에 Tab으로 들어간다 | 포커스가 들어오는 순간(`focusin`) 바를 다시 펼친다. 화면 밖이나 폭 0인 링크에 포커스가 머물지 않는다. 펼친 자리가 새 기준점이라 그 자리에서 곧바로 다시 숨지 않는다 | `assets` — `createGlassNav` |
 | 링크에 포커스가 간다 | 링을 안쪽으로 긋는다(`--focus-ring-offset-inset`, −2px). 색은 강조색이 아니라 글자색이다(유리는 어떤 바탕 위에도 놓인다). 링크 줄이 `overflow: hidden`이라 바깥 링은 위아래가 잘린다 | `assets` |
 | 링크가 많거나 라벨이 길어 바가 화면보다 넓다 | 바는 화면 폭에서 멈추고(`max-width: 100%`) 넘친 링크는 잘린다. Tab으로는 닿지만 손가락으로는 넘길 수 없다. 브랜드와 링크가 한 줄에 드는지 가장 좁은 화면(320px)에서 확인하고, 넘치면 그 폭에서 `mode: 'compact'`를 쓰거나 `patterns/hamburger-menu`로 바꾼다 | 프로젝트 |
-| 밝은 바탕(흰 페이지) 위에 둔다 | 기본 글자는 흰색, 유리는 흰 14%라 글자가 보이지 않는다. `--gnav-color`를 어둡게, `--gnav-tint`를 `rgba(255, 255, 255, 0.72)`쯤으로, `--gnav-fallback-bg`를 밝은 단색으로 함께 바꾼다 | 프로젝트 |
+| 밝은 바탕(흰 페이지) 위에 둔다 | 유리가 된 뒤에는 어두운 유리라 흰 글자가 읽힌다(뒤가 순백이어도 4.5:1 이상). 그러나 맨 위의 투명한 상태에서는 흰 글자가 흰 바탕에 묻힌다. `--gnav-color`를 어둡게, `--gnav-tint`를 `rgba(255, 255, 255, 0.72)`쯤으로, `--gnav-fallback-bg`를 밝은 단색으로 함께 바꾼다 | 프로젝트 |
 | 흐림을 못 쓴다(미지원 브라우저·투명도 줄이기·대비 높이기) | 유리가 된 바의 배경을 `--gnav-fallback-bg`(기본 `rgba(28, 28, 28, 0.92)`)로 바꾸고 흐림을 끈다. 맨 위의 투명 상태는 그대로다 | `assets` |
 | 고대비(`forced-colors`) | 활성 링크의 배경과 알약이 사라진다. 활성 링크에 2px 밑줄을 긋고 모든 링크의 투명도를 1로 둔다 | `assets` |
 | spy 링크를 Ctrl·Cmd·Shift나 가운데 버튼으로 누른다 | 가로채지 않는다. 브라우저가 새 탭·새 창으로 연다 | `assets` |
@@ -126,7 +126,7 @@ const control = createGlassNav({ nav, mode: 'compact', hideAfterPx: 120, spy: { 
 | 미세 튐 무시 | `minDeltaPx` (기본 6) |
 | 섹션 이동·활성 추적 | `spy: true` 또는 `{ offsetPx: 8, lockMs: 900, onActive }` |
 | 속도 | `--gnav-duration` (250ms — 컴포넌트 전환 단계) |
-| 유리 색·흐림 | `--gnav-tint`·`--gnav-border`·`--gnav-blur`(16px) |
+| 유리 색·흐림 | `--gnav-tint`(기본 검은 유리 `rgba(17, 19, 26, 0.72)` — 더 옅게 하면 밝은 내용이 지나갈 때 글자가 안 읽힌다)·`--gnav-border`·`--gnav-blur`(16px) |
 | 흐림이 없을 때의 판 | `--gnav-fallback-bg` (기본 `rgba(28, 28, 28, 0.92)` — 흰 글자 기준) |
 | 알약 모서리 | `--gnav-radius` (999px — 각진 바를 원하면 8px) |
 | 활성 알약 모서리 | `--gnav-pill-radius` (999px) — 활성 링크 아래 알약. 바를 각지게 했으면 같은 값으로 |

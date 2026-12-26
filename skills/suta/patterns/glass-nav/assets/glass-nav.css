@@ -22,8 +22,9 @@
   --_duration: var(--gnav-duration, var(--motion-duration-base, 250ms));
   --_ease: var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   --_blur: var(--gnav-blur, 16px);
-  --_tint: var(--gnav-tint, rgba(255, 255, 255, 0.14));
-  --_border: var(--gnav-border, rgba(255, 255, 255, 0.3));
+  /* 어두운 유리 0.72 — 바 밑으로 무엇이 지나갈지 모른다. 뒤가 순백이어도 흰 글자가 4.5:1을 넘는 값이다(고르지 않은 링크·활성 칸 포함) */
+  --_tint: var(--gnav-tint, rgba(17, 19, 26, 0.72));
+  --_border: var(--gnav-border, rgba(255, 255, 255, 0.14));
   --_radius: var(--gnav-radius, 999px);
   --_color: var(--gnav-color, #fff);
   --_active-bg: var(--gnav-active-bg, rgba(255, 255, 255, 0.18));
@@ -68,7 +69,7 @@
   background: var(--_tint);
   border-color: var(--_border);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
     0 8px 32px rgba(0, 0, 0, 0.18);
   -webkit-backdrop-filter: blur(var(--_blur)) saturate(160%);
   backdrop-filter: blur(var(--_blur)) saturate(160%);

@@ -8,7 +8,7 @@ import './glass-surface-demo.css'
 
 type Tone = 'light' | 'dark'
 
-const DEFAULT_ALPHA: Record<Tone, number> = { light: 0.14, dark: 0.5 }
+const DEFAULT_ALPHA: Record<Tone, number> = { light: 0.14, dark: 0.72 }
 
 const tintFor = ({ tone, alpha }: { tone: Tone; alpha: number }) =>
   tone === 'light' ? `rgba(255, 255, 255, ${alpha})` : `rgba(17, 19, 26, ${alpha})`
@@ -42,7 +42,7 @@ const COPY = defineCopy({
     light: '흰 유리',
     dark: '검은 유리',
     opaque: '불투명 폴백 미리보기',
-    note: '흐림을 못 쓰는 환경(미지원 브라우저·투명도 줄이기·대비 높이기 설정)에서는 자동으로 이 폴백 모양이 됩니다. 상단 바 아래로 메뉴 타일을 스크롤해 보세요.',
+    note: '검은 유리는 뒤에 밝은 사진이 지나가도 흰 글자가 읽힙니다. 흰 유리는 뒤가 늘 어두운 자리에만 씁니다. 흐림을 못 쓰는 환경(미지원 브라우저·투명도 줄이기·대비 높이기 설정)에서는 자동으로 이 폴백 모양이 됩니다. 상단 바 아래로 메뉴 타일을 스크롤해 보세요.',
     headerLabel: '국수집 상단 바',
     brand: '국수집',
     navLabel: '주메뉴',
@@ -70,7 +70,7 @@ const COPY = defineCopy({
     light: 'White glass',
     dark: 'Dark glass',
     opaque: 'Preview the opaque fallback',
-    note: 'Where blur is not available (unsupported browsers, or the Reduce transparency and Increase contrast settings), the surface switches to this fallback on its own. Scroll the menu tiles under the top bar.',
+    note: 'White text stays readable on dark glass even when a bright photo passes behind it. Use white glass only where the background is always dark. Where blur is not available (unsupported browsers, or the Reduce transparency and Increase contrast settings), the surface switches to this fallback on its own. Scroll the menu tiles under the top bar.',
     headerLabel: 'Noodle House top bar',
     brand: 'Noodle House',
     navLabel: 'Main menu',
@@ -88,8 +88,8 @@ const COPY = defineCopy({
 export const GlassSurfaceDemo = () => {
   const t = COPY[useDemoLang()]
   const [blurPx, setBlurPx] = useState(16)
-  const [tone, setTone] = useState<Tone>('light')
-  const [alpha, setAlpha] = useState(DEFAULT_ALPHA.light)
+  const [tone, setTone] = useState<Tone>('dark')
+  const [alpha, setAlpha] = useState(DEFAULT_ALPHA.dark)
   const [opaque, setOpaque] = useState(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
 
