@@ -22,9 +22,26 @@ description: 모바일 앱·웹뷰의 하단 탭 바(GNB, bottom navigation bar)
 - **모양**
   - 아이콘 약 24 + 라벨 10~12px, 높이 49~66 + 홈 표시줄 34.
   - 위에 1px 옅은 선을 두고, 칸 폭은 같다.
-  - 현재 탭은 주 글자색(거의 검정) + 라벨 600, 나머지는 회색 + 라벨 500이다. 아이콘은 모두 선이고, 모든 탭에 채운 모양이 있을 때만 현재 탭을 채운다(일부 탭만 채워지면 한 벌로 읽히지 않는다). 강조색은 쓰지 않는다 — 그 색은 화면의 주 버튼이 쓴다.
+  - 현재 탭은 주 글자색(거의 검정) + 라벨 600, 나머지는 회색 + 라벨 500이다. 강조색은 쓰지 않는다 — 그 색은 화면의 주 버튼이 쓴다.
+  - 아이콘을 선으로 그리나 채우나는 서비스마다 다르다. 아래 "서비스마다 다른 꼴"에서 정한다.
 - **배지** — 빨강 원 + 흰 숫자, 또는 빨간 점(약 6~8px). 아이콘 오른쪽 위에 둔다.
 - **떠 있는 것**(토스트·맨 위로·글쓰기 버튼)은 탭 바 위에 띄운다. 탭 바를 가리지 않는다.
+
+## 서비스마다 다른 꼴
+
+탭 바가 보이는 실제 앱 23곳에서 아이콘이 늘 채워진 곳은 14, 선인 곳은 8이었다. 모든 앱을 같은 선 아이콘으로 그리면 한 곳에서 만든 화면으로 보인다.
+화면 틀(`data-suta-tone`을 붙인 요소)에 `data-suta-nav`를 붙이면 꼴이 바뀐다. 값은 서비스 이름에서 정한다(진입 스킬의 서비스의 꼴 문서, identity.md). 한 서비스의 모든 화면은 같은 값을 쓴다.
+
+| 값 | 안 고른 칸 | 고른 칸 | 높이 |
+|---|---|---|---|
+| `line`(속성이 없을 때) | 회색 선 | 주 글자색 선 | 52 |
+| `fill` | 회색 선 | 채운 아이콘 | 52 |
+| `solid` | 회색으로 채운 아이콘 | 주 글자색으로 채운 아이콘 | 52 |
+| `pill` | 회색 선 | 채운 아이콘 + 뒤에 옅은 알약(56×32) | 64 |
+
+- **아이콘은 `withSolid`로 그린다.** SVG 하나에 선과 채움이 함께 들어 있어 속성만 바꾸면 된다.
+- **채운 꼴이 없는 아이콘이 하나라도 섞이면 모두 선으로 그려진다.** 선과 면이 섞인 탭 바는 한 벌로 읽히지 않는다. 채운 꼴이 있는 이름은 `icons.ts`의 `SOLID_ICONS`에 있다. 검색·메뉴·더하기는 채우는 대신 굵은 선이다.
+- **속성은 탭 바를 감싼 요소에 붙인다.** 탭 바가 화면 틀 밖에 있으면 `<body>`나 `<html>`에 붙인다.
 
 **기술 선택:** 모양·고정·숨김은 CSS가 맡는다. `position: fixed` + `env(safe-area-inset-bottom)`, 숨김은 `transform`이다. TypeScript는 판정만 한다.
 - 지금 탭: 홈 `/`이 모든 경로의 앞부분이라 직접 짜면 홈이 늘 켜진다.
@@ -34,7 +51,7 @@ description: 모바일 앱·웹뷰의 하단 탭 바(GNB, bottom navigation bar)
 | 파일 | 층 | 복사 대상 |
 |------|-----|----------|
 | `assets/bottomNavCore.ts` | 코어 — `isCurrentTab`·`shouldShowBottomNav`·`formatBadge`·`badgeLabel`·`isEditable`·`watchKeyboard` | 모든 프로젝트 |
-| `assets/bottom-nav.css` | 고정·안전 영역·현재 탭·배지·숨김·누름 피드백·reduced-motion | 모든 프로젝트 |
+| `assets/bottom-nav.css` | 고정·안전 영역·현재 탭·꼴 넷(`data-suta-nav`)·배지·숨김·누름 피드백·reduced-motion | 모든 프로젝트 |
 | `assets/BottomNav.tsx` | React 래퍼 — 링크 목록·배지 낭독·다시 누르면 맨 위로·키보드 숨김. `bottom-nav.css`를 직접 불러온다 | React 프로젝트만 |
 
 아이콘은 `patterns/layout-principles/assets/icons.ts`(선 아이콘 한 벌)에서 가져온다. React면 같은 폴더의 `Icon.tsx`를 함께 복사한다. 이모지나 손으로 그린 아이콘은 쓰지 않는다.
@@ -49,11 +66,11 @@ import { shouldShowBottomNav } from './bottomNavCore'
 import { Icon } from './Icon' // bottom-nav.css는 BottomNav.tsx가 불러온다 — 함께 복사한다
 
 const TABS = [
-  { href: '/', label: '홈', icon: <Icon name="home" /> },
-  { href: '/category', label: '카테고리', icon: <Icon name="category" /> },
-  { href: '/search', label: '검색', icon: <Icon name="search" /> },
-  { href: '/wish', label: '찜', icon: <Icon name="heart" /> },
-  { href: '/my', label: '마이', icon: <Icon name="user" /> },
+  { href: '/', label: '홈', icon: <Icon name="home" withSolid /> },
+  { href: '/category', label: '카테고리', icon: <Icon name="category" withSolid /> },
+  { href: '/search', label: '검색', icon: <Icon name="search" withSolid /> },
+  { href: '/wish', label: '찜', icon: <Icon name="heart" withSolid /> },
+  { href: '/my', label: '마이', icon: <Icon name="user" withSolid /> },
 ]
 
 const AppShell = ({ path, navigate, wishCount }: { path: string; navigate: (to: string) => void; wishCount: number }) => {
@@ -62,7 +79,7 @@ const AppShell = ({ path, navigate, wishCount }: { path: string; navigate: (to: 
   const items = TABS.map((tab) => (tab.href === '/wish' ? { ...tab, badge: wishCount } : tab))
 
   return (
-    <div className="app" data-tabs={showTabs ? 'true' : undefined}>
+    <div className="app" data-tabs={showTabs ? 'true' : undefined} data-suta-nav="solid">
       {/* …화면… */}
       <BottomNav
         items={items}
@@ -94,20 +111,20 @@ const AppShell = ({ path, navigate, wishCount }: { path: string; navigate: (to: 
 
 ## 사용 방법 — 순수 JS (React 없음)
 
-마크업은 링크 목록이다. 현재 탭에는 `aria-current="page"`를 단다.
+마크업은 링크 목록이다. 현재 탭에는 `aria-current="page"`를 단다. 꼴은 `<main data-suta-nav="solid">`처럼 감싼 요소의 속성 하나로 바꾼다.
 
 ```html
 <nav class="bottom-nav" aria-label="주요 메뉴">
   <ul class="bottom-nav-list">
     <li class="bottom-nav-item">
       <a class="bottom-nav-link" href="/" aria-current="page">
-        <span class="bottom-nav-icon" aria-hidden="true"><!-- iconSvg({ name: 'home' }) --></span>
+        <span class="bottom-nav-icon" aria-hidden="true"><!-- iconSvg({ name: 'home', withSolid: true }) --></span>
         <span class="bottom-nav-label">홈</span>
       </a>
     </li>
     <li class="bottom-nav-item">
       <a class="bottom-nav-link" href="/wish">
-        <span class="bottom-nav-icon" aria-hidden="true"><!-- iconSvg({ name: 'heart' }) --><span class="bottom-nav-badge" aria-hidden="true">3</span></span>
+        <span class="bottom-nav-icon" aria-hidden="true"><!-- iconSvg({ name: 'heart', withSolid: true }) --><span class="bottom-nav-badge" aria-hidden="true">3</span></span>
         <span class="bottom-nav-label">찜</span><span class="bottom-nav-sr"> 새 항목 3개</span>
       </a>
     </li>
@@ -156,13 +173,15 @@ onRouteChange() // 라우터의 화면 전환 때마다 부른다
 | Ctrl·Cmd·Shift를 누른 채 탭을 누른다 | 새 탭·새 창으로 연다. `onNavigate`·`onReselect`를 부르지 않고 링크의 기본 동작에 맡긴다 | `assets` — `BottomNav` |
 | 화면이 창 전체가 아니라 안쪽 상자에서 스크롤된다 | 지금 탭을 다시 눌러도 기본 동작(`window.scrollTo`)으로는 맨 위로 가지 않는다. `onReselect`에서 그 상자를 스크롤한다 | `프로젝트` |
 | `dir="rtl"` | 칸 순서가 오른쪽부터로 뒤집히고, 배지는 아이콘의 왼쪽 위로 간다(`inset-inline-start`) | `assets` — `bottom-nav.css` |
-| 고대비 모드(`forced-colors: active`) | 색이 시스템 색으로 강제돼 현재 탭은 굵은 라벨(채웠다면 채운 아이콘도)로만 구별된다. 점 배지는 `Highlight`로 그리고, 숫자 배지는 원 없이 숫자만 남는다 | `assets`(굵기·점 배지) · `프로젝트`(`currentIcon`에 채운 아이콘을 준다) |
+| 고대비 모드(`forced-colors: active`) | 색이 시스템 색으로 강제돼 현재 탭은 굵은 라벨과 채운 아이콘(`fill`·`pill`), 알약의 테두리로만 구별된다. 점 배지는 `Highlight`로 그리고, 숫자 배지는 원 없이 숫자만 남는다 | `assets`(굵기·점 배지·알약 테두리) |
 
 ## 커스터마이즈 포인트
 
 | 대상 | 방법 | 기본값 |
 |------|------|--------|
-| 높이 | `--bottom-nav-height` | 52px (+ 안전 영역). 라벨 12/500, 현재 탭 600(승인된 초안, 2026-12-24) |
+| 꼴 | 감싼 요소의 `data-suta-nav` — `line`·`fill`·`solid`·`pill` | 없으면 `line` |
+| 알약 바탕 | `--bottom-nav-pill` | 고른 색을 바 배경에 10% 섞은 회색 |
+| 높이 | `--bottom-nav-height` | 52px, `pill`은 64px (+ 안전 영역). 라벨 12/500, 현재 탭 600(승인된 초안, 2026-12-24) |
 | 색 | `--bottom-nav-color`(나머지 탭)·`--bottom-nav-current`(현재 탭)·`--bottom-nav-bg`·`--bottom-nav-line` | 옅은 글자 `--color-text-tertiary`(없으면 #6a6a6a) / 주 글자색 `--color-text`(없으면 #181818) / 면 토큰 `--color-surface`(없으면 흰색) / 선 토큰 `--color-line`(없으면 #ededed) |
 | 배지 | `--bottom-nav-badge-bg` | 빨강 토큰 `--color-danger`(없으면 #cf2626) |
 | 넓은 화면 | `--bottom-nav-max-width` — 모바일 화면을 넓은 창에서 열 때 본문 열 폭에 맞춘다 | 없음(폭 가득) |
@@ -177,14 +196,14 @@ onRouteChange() // 라우터의 화면 전환 때마다 부른다
 - `patterns/page-transition` — 탭마다 스크롤 위치를 기억할 때. 홈에서 내려 본 뒤 마이에 갔다가 돌아오면 같은 자리여야 한다(`usePageStack`의 스크롤 복원). 상세로 들어가는 전환 동안 탭 바는 `hidden`으로 함께 내려간다.
 - `patterns/toast-stack` — 토스트는 탭 바 위에 띄운다. 탭 바가 보이는 화면에서는 토스트의 아래 여백에 `var(--bottom-nav-height, 52px)`를 더한다.
 - `patterns/glass-nav`·`patterns/sticky-header` — 위쪽 머리. 탭 바와 함께 쓰면 본문은 위아래를 모두 비운다. 상세 화면에서는 탭 바를 숨기고 머리에 뒤로를 둔다.
-- `patterns/layout-principles` — 탭 아이콘. `patterns/layout-principles/assets/icons.ts`의 선 아이콘과 채운 모양(`filled`)을 한 벌로 쓴다.
+- `patterns/layout-principles` — 탭 아이콘. `patterns/layout-principles/assets/icons.ts`의 선 아이콘과 채운 꼴을 한 벌로 쓴다(`withSolid`).
 
 ## 주의사항
 
 - **하위 화면에서는 탭 바와 하단 고정 바를 함께 쌓지 않는다.** 상세의 구매 바, 장바구니의 주문 바가 있는 화면에서는 탭 바를 숨긴다(`shouldShowBottomNav`). 두 줄이 쌓이면 화면 아래 20%가 고정 영역이 된다. 예외는 바로 담는 홈·메뉴 목록(탭의 첫 화면) 하나다 — 담은 것이 있을 때만 주문 바를 탭 바 바로 위에 붙인다(`inset-block-end: var(--bottom-nav-height)`).
 - **장바구니는 머리 오른쪽 아이콘에 개수 배지로 둔다.** 탭에 넣으면 장바구니 화면에서도 탭 바가 보여 주문 바와 겹친다.
 - **라벨을 지우지 않는다.** 아이콘만 있는 탭은 뜻을 짐작해야 한다.
-- **현재 탭은 색과 굵기를 함께 바꾼다.** 색만 바꾸면 색을 구별하기 어려운 사람이 알아보지 못한다. 모든 탭에 채운 모양이 있으면 채운 아이콘(`currentIcon`)을 함께 쓸 수 있다.
+- **현재 탭은 색과 굵기를 함께 바꾼다.** 색만 바꾸면 색을 구별하기 어려운 사람이 알아보지 못한다. 직접 그린 채운 아이콘을 쓰는 서비스는 `currentIcon`으로 넘긴다 — 모든 탭에 있을 때만.
 - **배지 숫자는 화면 낭독기에 말로 읽힌다**(`badgeLabel` — "새 항목 3개"). 숫자 글자는 `aria-hidden`이다.
 - **지금 탭을 다시 누르면 맨 위로 간다.** 앱의 관례다. 탭 안에 화면이 쌓여 있으면 `onReselect`에서 그 탭의 첫 화면으로 돌아가게 한다.
 - **`position: fixed`의 부모에 `transform`·`filter`가 있으면 안 된다.** 그 부모가 기준이 되어 탭 바가 화면 아래가 아니라 부모 아래에 붙는다.

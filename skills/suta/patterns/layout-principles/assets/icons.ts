@@ -87,7 +87,7 @@ export const ICONS = {
   /** 선물 */
   'gift': [['rect', { x: '3', y: '8', width: '18', height: '4', rx: '1' }], ['path', { d: 'M12 8v13' }], ['path', { d: 'M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7' }], ['path', { d: 'M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5' }]],
   /** 주문 내역 */
-  'receipt': [['path', { d: 'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z' }], ['path', { d: 'M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8' }], ['path', { d: 'M12 17.5v-11' }]],
+  'receipt': [['path', { d: 'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z' }], ['path', { d: 'M14 8H8' }], ['path', { d: 'M16 12H8' }], ['path', { d: 'M13 16H8' }]],
   /** 문의·후기 */
   'message': [['path', { d: 'M7.9 20A9 9 0 1 0 4 16.1L2 22Z' }]],
   /** 시간·최근 본 */
@@ -230,7 +230,7 @@ export const SOLID_ICONS: Partial<Record<IconName, SolidPart[]>> = {
   'play': ICONS.play,
   'shirt': ICONS.shirt,
   'message': ICONS.message,
-  'receipt': [ICONS.receipt[0], ...draw('cut', [ICONS.receipt[1], ICONS.receipt[2]])],
+  'receipt': [ICONS.receipt[0], ...draw('cut', ICONS.receipt.slice(1))],
   'clock': [ICONS.clock[0], ...draw('cut', [ICONS.clock[1]])],
   'map-pin': [ICONS['map-pin'][0], circle({ cx: '12', cy: '10', r: '3', kind: 'hole' })],
   'camera': [ICONS.camera[0], circle({ cx: '12', cy: '13', r: '3.4', kind: 'hole' })],

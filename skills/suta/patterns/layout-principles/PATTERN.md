@@ -27,14 +27,14 @@ description: 화면의 순서·위계·묶음·정렬·강조를 정하는 레�
 | `assets/layoutTokens.ts` | 같은 값의 TS 상수 + `toPx`·`isOnGrid`·`nearestSpace`·`groupGapOk` | JS에서 같은 값이 필요할 때 |
 | `assets/tone-presets.css` | 톤 프리셋 3종 — `clean-product`(맑은 파랑, 기본값)·`editorial-calm`(글 중심)·`crisp-commerce`(사진이 첫 화면을 이끄는 화면). `layout-tokens.css` 뒤에 두고 `data-suta-tone`으로 적용 | 브랜드색이 없는 새 화면의 색을 정할 때 |
 | `assets/tonePresets.ts` | 같은 톤 프리셋의 TS 정본 + `pickTonePreset`·`formatPresetCss`. CLI는 `scripts/palette.mjs --preset <이름>` | 화면 성격에 맞는 프리셋을 고르거나 런타임에 전환할 때 |
-| `assets/identity.ts` | 서비스의 꼴 — 서비스 이름 → 모서리 세 벌(각진·중간·둥근)·글꼴(한국어 5종·영어 5종)·탭(밑줄·회색 통) 한 벌. 같은 이름은 늘 같은 벌이고, 받은 근거는 `fixed`로 고정한다. CLI는 스킬의 `scripts/identity.mjs` | 새 프로젝트의 첫 화면을 그리기 전 |
+| `assets/identity.ts` | 서비스의 꼴 — 서비스 이름 → 모서리 세 벌(각진·중간·둥근)·글꼴(한국어 5종·영어 5종)·탭(밑줄·회색 통)·하단 탭 바(선·고른 칸만 채움·늘 채움·알약) 한 벌. 같은 이름은 늘 같은 벌이고, 받은 근거는 `fixed`로 고정한다. CLI는 스킬의 `scripts/identity.mjs` | 새 프로젝트의 첫 화면을 그리기 전 |
 | `assets/palette.ts` | 색 조합 — 강조색 하나 → 주 버튼 면·위 글자·강조 글자·선택 바탕·무채색 한 벌(대비 4.5:1 유지), 탁한 색·파스텔 진단. CLI는 스킬의 `scripts/palette.mjs` | 강조색을 정할 때, 테마를 런타임에 만들 때 |
 | `assets/cvd.ts` | 색각 이상 시뮬레이션(`simulateCvd` — 적색·녹색 계열 Viénot 1999, 청색 계열 Brettel 1997)과 색 짝 검사(`cvdPairCheck` — 정상·세 유형의 OKLab 거리·밝기 차와 판정). `palette.ts`가 다시 내보낸다. CLI는 `scripts/palette.mjs --check` | 뜻이 반대인 색 짝(오류·완료, 등락, 금·은·동)을 정할 때 |
-| `assets/icons.ts` | 선 아이콘 한 벌 79개(24 격자·선 1.75, Lucide 경로) — 홈·카테고리·검색·찜·마이·장바구니·설정·알림·꺾쇠·닫기·더하기·빼기·별·공유·쿠폰·포인트·배송·전화·재생·트로피·메달·자물쇠·불꽃·출석, 음식 분류(커피·피자·샐러드·치킨·회·케이크·빵 등)·옷, 금융 거래 분류(교통·카드·이체·장보기·통신·저축·입금·은행), 업무 도구(사람 묶음·내보내기·스크랩·프로젝트·받은 알림·정렬), 커뮤니티 글쓰기(연필) 등. `iconSvg()`가 SVG 문자열을 낸다 | 아이콘이 필요한 모든 프로젝트 |
+| `assets/icons.ts` | 선 아이콘 한 벌 80개(24 격자·선 1.75, Lucide 경로) — 홈·카테고리·검색·찜·마이·장바구니·설정·알림·꺾쇠·닫기·더하기·빼기·별·공유·쿠폰·포인트·배송·전화·재생·트로피·메달·자물쇠·불꽃·출석, 음식 분류(커피·피자·샐러드·치킨·회·케이크·빵 등)·옷, 금융 거래 분류(교통·카드·이체·장보기·통신·저축·입금·은행), 업무 도구(사람 묶음·내보내기·스크랩·프로젝트·받은 알림·정렬), 커뮤니티 글쓰기(연필), 책 등. 이 가운데 39개는 채운 꼴(`SOLID_ICONS`)이 함께 있다 — 선 아이콘과 외곽이 같아 하단 탭 바와 눌린 찜에서 그림이 튀지 않는다. `iconSvg()`가 SVG 문자열을 낸다 | 아이콘이 필요한 모든 프로젝트 |
 | `assets/content-art.css` | 콘텐츠 그림(그림인 자리의 단순한 장면) — `.art` + 장면 14종(food·bowl·dish·drink·room·outdoor·city·product·box·shirt·bag·person·pet·shapes)·표시 2종(mark·tile) + 색 한 벌 7종. 요소 하나와 CSS만으로 그린다. 검사는 `.art`의 색을 UI 색으로 세지 않는다 | 그림인 것이 분명한 자리 — 배너 바탕, 실제 로고가 없는 로고 자리(`art--mark`). 상품·메뉴·가게 사진 자리와 글 목록 썸네일에는 쓰지 않는다(사진이 없으면 `screen-kit`의 사진 없는 칸·행 목록) |
 | `assets/illustrations.ts` | 콘텐츠 자리의 그림 아이콘 57개(색이 든 평면 그림, 32 격자, Microsoft Fluent Emoji Flat — MIT) — 음식·쇼핑·금융·여행·알림 분류. `illustrationSvg()`가 SVG 문자열을 낸다 | 빈 상태·배너·혜택·계좌와 지출 분류. 음식·상품 분류 줄의 칸과 상품·메뉴·가게 사진 대역에는 쓰지 않는다(그 항목의 사진, 없으면 회색 칸 + 선 아이콘이나 행 목록) |
 | `assets/Illustration.tsx` | 그림 아이콘 React 래퍼 — 그림만으로 뜻을 전할 때만 `label`, 옆에 이름 글자가 있으면 숨긴다 | React 프로젝트만 |
-| `assets/Icon.tsx` | 아이콘 React 래퍼 — `label`이 있으면 이름을 읽히고 없으면 숨긴다, `filled`로 채운 모양(안쪽 선은 `--icon-cutout` 바탕색으로 남는다) | React 프로젝트만 |
+| `assets/Icon.tsx` | 아이콘 React 래퍼 — `label`이 있으면 이름을 읽히고 없으면 숨긴다, `filled`로 채운 꼴(안쪽 선은 `--icon-cutout` 바탕색으로 남는다), `withSolid`로 선과 채움을 함께 담아 CSS가 고르게 한다(하단 탭 바) | React 프로젝트만 |
 | `references/principles.md` | 원칙별 상세(왜·AI 슬롭 증상·코드 기준·검사)와 AI 슬롭 대응표 | 화면을 다듬거나 리뷰할 때 |
 | `references/screen-conventions.md` | 모든 화면 공통(상태·하단 탭 바·모바일 웹뷰·콘텐츠 그림) + 데스크톱 웹 기준 + 28종 화면 유형과 웹사이트 안내 표 | 화면을 새로 짤 때(공통 기준·유형 파일 찾기) |
 | `references/conventions-commerce.md` | 커머스·탐색·결제 8종(홈·목록·격자·상세·검색·필터·장바구니·쇼핑 앱)의 뼈대·값·하지 말 것 | 커머스·목록·상세·결제 화면을 짤 때 |

@@ -508,7 +508,7 @@ node <스킬 폴더>/scripts/audit-render.mjs http://localhost:5173/ --click ".m
 - 콘텐츠 그림(`content-art.css`) — 배너·빈 상태·로고 자리에 쓰는 단순한 장면 14종과 로고·바로가기 표시 2종, 색 한 벌 7종
 - 글자·색·면 기준(무채색 + 강조색 하나 + 상태 색 4종인 정보·완료·주의·오류, 시세 화면은 상승·하락 색 짝을, 게이미피케이션은 보상 그림의 금·은·동을 따로 — 밝은 채움 원판 위 같은 계열 짙은 잉크로 아이콘·순위 숫자)
 - 톤 프리셋 3종(`tone-presets.css`·`tonePresets.ts`). 브랜드색이 없는 새 화면에서 고르는 색 한 벌입니다. 이름은 `clean-product`(맑은 파랑, 기본)·`editorial-calm`·`crisp-commerce`(거의 검정, 사진이 색을 채우는 상품 화면)이고, 화면 틀에 `data-suta-tone`을 붙여 씁니다. 같은 요소나 조상에 `data-theme="dark"`를 붙이면 다크 값으로 바뀝니다. 고르는 기준은 `references/tones.md`에 있습니다
-- 서비스의 꼴(`identity.ts`·`scripts/identity.mjs`). 서비스 이름에서 모서리(각진·중간·둥근)·글꼴(한국어 5종, 영어 5종)·탭(밑줄·회색 통) 한 벌을 정해 CSS로 냅니다. 같은 이름은 늘 같은 벌입니다. 받은 근거는 `--corner`·`--font`·`--tabs`로 고정하고, `--design`은 `DESIGN.md`에 적을 줄을 냅니다. 색은 정하지 않습니다. 기준은 `references/identity.md`에 있습니다
+- 서비스의 꼴(`identity.ts`·`scripts/identity.mjs`). 서비스 이름에서 모서리(각진·중간·둥근)·글꼴(한국어 5종, 영어 5종)·탭(밑줄·회색 통)·하단 탭 바(선·고른 칸만 채움·늘 채움·알약) 한 벌을 정해 CSS로 냅니다. 같은 이름은 늘 같은 벌입니다. 받은 근거는 `--corner`·`--font`·`--tabs`·`--nav`로 고정하고, `--design`은 `DESIGN.md`에 적을 줄을 냅니다. 색은 정하지 않습니다. 기준은 `references/identity.md`에 있습니다
 - 색 역할 토큰. 표면 4단계(`canvas`·`surface`·`surface-elevated`·`surface-subtle`), 글자 3단계, 선 3종과 보조 아이콘 색, 호버·눌림 색, 상태 색 4종(색마다 옅은 바탕색과 채운 면 위 글자색)입니다. 토큰 파일에 다크 값(`data-theme="dark"`)이 함께 들어 있습니다
 - 색 조합 기준과 도구 — 맑은 강조색(잘 만든 앱 31곳의 밝기·채도 범위), 강조색에 맞춘 무채색, `scripts/palette.mjs '<강조색>'`가 대비 4.5:1을 지킨 한 벌을 출력(`--both`는 라이트·다크 두 벌, `--preset <이름>`은 톤 프리셋의 값). `--check`는 뜻이 반대인 색 짝(오류·완료, 등락, 금·은·동)을 색각 이상 시뮬레이션(Viénot 1999·Brettel 1997)으로 재서 OKLab 거리를 표로 낸다
 - 글꼴 기준 — 한국어 UI 글꼴 한 벌(`--font-sans`), 제목용 글꼴은 짧은 제목에만. 업종과 읽는 조건에 따른 본문 크기·큰 글자의 굵기와 자간·명조(`--font-serif`)와 고정폭(`--font-mono`)을 쓰는 자리(업종 9개 웹사이트 48곳에서 잰 값)
@@ -525,7 +525,7 @@ skills/suta/                         설치되는 스킬
 ├─ SKILL.md                         늘 읽는 진입 문서: 우선순위 · 사용 문제의 선 · 사실 정보 · 읽을 문서 표 · 끝내기 전 확인 · 패턴 색인
 ├─ references/
 │  ├─ tones.md                      비주얼 톤 프리셋 3종과 적용법
-│  ├─ identity.md                   서비스마다 다른 꼴: 모서리·글꼴·탭 한 벌과 역할 토큰 표
+│  ├─ identity.md                   서비스마다 다른 꼴: 모서리·글꼴·탭·하단 탭 바 한 벌과 역할 토큰 표
 │  ├─ design.md                     화면 설계 순서: 화면의 일에서 뼈대를 끌어낸다 · 맞는 화면 유형이 없을 때 빌리는 법
 │  ├─ detail.md                     디테일 기준: 견본 데이터 · 값의 종류에 맞는 조작 · 컴포넌트 상태 · 마감
 │  ├─ defaults.md                   디자인 기준이 없을 때의 기본값 · 레이아웃·모션 값
@@ -540,7 +540,7 @@ skills/suta/                         설치되는 스킬
 │  ├─ audit-render.mjs              브라우저 실측: 그려진 화면의 넘침·글자 크기·터치 영역·잘림·가림·대비
 │  ├─ preserve.mjs                  보존 검사: 고치기 전후의 링크·폼 필드·핸들러·id 비교
 │  ├─ palette.mjs                   색 조합 도구: 강조색 하나나 톤 프리셋에서 라이트·다크 한 벌
-│  ├─ identity.mjs                  서비스의 꼴 도구: 서비스 이름에서 모서리·글꼴·탭 한 벌
+│  ├─ identity.mjs                  서비스의 꼴 도구: 서비스 이름에서 모서리·글꼴·탭·하단 탭 바 한 벌
 │  ├─ kit-css.mjs                   부품 CSS 추리기: 화면 파일이 쓰는 부품 규칙만 뽑아 CSS 한 벌로
 │  ├─ post-edit-hook.mjs            편집 후 검사 훅 (Claude Code·Codex 플러그인)
 │  └─ *.ts                          위 스크립트의 순수 로직 (auditAll · hookCore · preserveCore · renderAuditCore · kitCssCore)

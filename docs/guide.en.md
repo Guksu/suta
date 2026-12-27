@@ -508,7 +508,7 @@ The layout principles pattern contains these parts.
 - Content art (`content-art.css`): 14 simple scenes, a logo mark and a shortcut tile in 7 palettes for banner, empty-state and logo slots.
 - Guidance on type, color and surfaces: neutrals, one accent and four status colors (info, success, warning, danger), plus a separate rise/fall pair for market data and gold, silver and bronze for reward graphics, drawn as a light fill disc with the icon or rank number in a dark ink of the same hue.
 - Three tone presets (`tone-presets.css`, `tonePresets.ts`): a color set to pick for a new screen with no brand color. They are named `clean-product` (clear blue, the default), `editorial-calm` and `crisp-commerce` (near-black, for product screens where photos carry the color), and are applied by putting `data-suta-tone` on the screen frame. Adding `data-theme="dark"` to the same element or an ancestor switches to the dark values. `references/tones.md` explains how to choose.
-- The service's shape (`identity.ts`, `scripts/identity.mjs`): one set of corners (square, soft or round), font (5 Korean, 5 Latin) and tab style (underline or gray track), picked from the service name and printed as CSS. The same name always gets the same set. `--corner`, `--font` and `--tabs` pin what you were given, and `--design` prints the lines for `DESIGN.md`. It does not pick colors. `references/identity.md` has the rules.
+- The service's shape (`identity.ts`, `scripts/identity.mjs`): one set of corners (square, soft or round), font (5 Korean, 5 Latin), tab style (underline or gray track) and bottom bar (outline, filled when selected, always filled, or a pill), picked from the service name and printed as CSS. The same name always gets the same set. `--corner`, `--font`, `--tabs` and `--nav` pin what you were given, and `--design` prints the lines for `DESIGN.md`. It does not pick colors. `references/identity.md` has the rules.
 - Color role tokens: four surface levels (`canvas`, `surface`, `surface-elevated`, `surface-subtle`), three text levels, three line tokens and a muted icon color, hover and pressed colors, and four status colors (each with a soft background and a text color for the filled surface). The token file includes the dark values (`data-theme="dark"`).
 - Color pairing guidance and a tool: a clear accent (the lightness and chroma range of 31 well-made apps), neutrals that match it, and `scripts/palette.mjs '<accent>'`, which prints a full set that keeps 4.5:1 contrast (`--both` prints light and dark sets, `--preset <name>` prints a tone preset's values). `--check` simulates color vision deficiency (Viénot 1999, Brettel 1997) and prints the OKLab distance of meaning pairs (error and success, rise and fall, gold, silver and bronze).
 - Font guidance: one Korean UI font (`--font-sans`), with a display face only for short titles, plus body size, display weight and tracking, serif (`--font-serif`) and monospace (`--font-mono`) chosen by industry and reading conditions (measured on 48 websites in 9 industries).
@@ -525,7 +525,7 @@ skills/suta/                         The skill that gets installed
 ├─ SKILL.md                         Entry document read every time: priorities · usability rules · factual content · which doc to read · final checks · pattern index
 ├─ references/
 │  ├─ tones.md                      3 visual tone presets and how to apply them
-│  ├─ identity.md                   A different shape for each service: one set of corners, font and tabs, and the role token table
+│  ├─ identity.md                   A different shape for each service: one set of corners, font, tabs and bottom bar, and the role token table
 │  ├─ design.md                     Screen design order: derive the skeleton from the screen's job · what to borrow when no screen type fits
 │  ├─ detail.md                     Detail standard: sample data · controls by value type · component states · finish
 │  ├─ defaults.md                   Defaults for projects without a design standard · layout and motion values
@@ -540,7 +540,7 @@ skills/suta/                         The skill that gets installed
 │  ├─ audit-render.mjs              Browser check: overflow, text size, touch targets, clipping, occlusion and contrast on the rendered page
 │  ├─ preserve.mjs                  Preservation check: compares links, form fields, handlers and ids before and after a change
 │  ├─ palette.mjs                   Palette tool: a light and dark set from one accent or a tone preset
-│  ├─ identity.mjs                  Service shape tool: one set of corners, font and tabs from the service name
+│  ├─ identity.mjs                  Service shape tool: one set of corners, font, tabs and bottom bar from the service name
 │  ├─ kit-css.mjs                   Kit CSS picker: only the kit rules your markup uses, in one CSS file
 │  ├─ post-edit-hook.mjs            Post-edit check hook (Claude Code and Codex plugins)
 │  └─ *.ts                          Pure logic for the scripts above (auditAll · hookCore · preserveCore · renderAuditCore · kitCssCore)

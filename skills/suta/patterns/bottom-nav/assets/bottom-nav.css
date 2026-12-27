@@ -188,7 +188,7 @@ html:has([data-suta-nav='pill'] .bottom-nav:not([data-hidden='true'])) {
 }
 
 :where([data-suta-nav='pill']) .bottom-nav-link {
-  gap: 3px;
+  gap: 4px;
 }
 
 :where([data-suta-nav='pill']) .bottom-nav-icon {
@@ -226,14 +226,19 @@ html:has([data-suta-nav='pill'] .bottom-nav:not([data-hidden='true'])) {
   --icon-cutout: var(--_pill);
 }
 
-/* 아이콘 칸이 알약 폭으로 넓어졌다 — 배지는 넓어진 칸이 아니라 24 아이콘의 오른쪽 위에 그대로 둔다 */
+/* 아이콘 칸이 알약 폭으로 넓어졌다 — 배지는 넓어진 칸이 아니라 24 아이콘의 오른쪽 위에 둔다. 테 2px까지 알약 안에 드는 자리다 */
 :where([data-suta-nav='pill']) .bottom-nav-badge {
-  top: 0;
-  inset-inline-start: calc(50% + 4px);
+  top: 2px;
+  inset-inline-start: calc(50% + 3px);
+}
+
+/* 배지 둘레 — 알약 위에서 바 색 테를 두르면 알약을 베어 문 것처럼 보인다 */
+:where([data-suta-nav='pill']) .bottom-nav-link[aria-current='page'] .bottom-nav-badge {
+  box-shadow: 0 0 0 2px var(--_pill);
 }
 
 :where([data-suta-nav='pill']) .bottom-nav-badge[data-dot='true'] {
-  top: 2px;
+  top: 3px;
   inset-inline-start: calc(50% + 8px);
 }
 

@@ -3,6 +3,7 @@ import { BottomNav } from '@skills/bottom-nav/assets/BottomNav'
 import { shouldShowBottomNav } from '@skills/bottom-nav/assets/bottomNavCore'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { defineCopy, useDemoLang } from '../../demoLang'
+import { NavLooks } from './NavLooks'
 import './bottom-nav-demo.css'
 
 // 언어와 무관한 데이터(경로·아이콘·가격)는 밖에, 화면에 보이거나 읽히는 문구는 COPY 두 벌에 둔다
@@ -249,6 +250,8 @@ export const BottomNavDemo = () => {
           }}
         />
       </div>
+
+      <NavLooks />
     </div>
   )
 }
