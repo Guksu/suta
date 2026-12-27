@@ -8,6 +8,13 @@
   font-display: swap;
 }
 
+/* 손님이 신청 칸에 적는 가게 이름의 글자 — 그 칸에 커서가 들어오거나 그 글자가 나올 때만 받는다 */
+@font-face {
+  font-family: 'Soban Pen More';
+  src: url('/fonts/landing-pen-more.woff2') format('woff2');
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'Soban Form';
   src: url('/fonts/landing-form.woff2') format('woff2');
@@ -38,6 +45,10 @@
   --ink-seal: #d01f17;
 }
 
+.skd-land {
+  --typed: 'Nanum Myeongjo', 'AppleMyungjo', 'Noto Serif KR', 'Batang', serif;
+}
+
 .skd-ink {
   position: absolute;
 }
@@ -61,14 +72,19 @@
   }
 }
 
-/* 볼펜 글꼴에 없는 글자가 섞인 이름 */
+.skd-hand.is-more {
+  font-family: 'Soban Pen', 'Soban Pen More', 'Nanum Pen Script', cursive;
+}
+
+/* 볼펜 글꼴에 없는 글자가 하나라도 섞인 말 — 그 줄 전체를 명조로 인쇄한다. 양식 글꼴(Soban Form)은 글자를 덜어 낸 파일이라 여기에 쓰지 않는다 */
 .skd-hand.is-typed {
-  overflow: hidden;
+  overflow: clip; /* hidden은 상자의 밑선을 바닥으로 내려 옆의 "귀하"가 처진다 */
   max-inline-size: 100%;
-  font-family: inherit;
-  font-size: calc(var(--hand, 41px) * 0.62);
-  font-weight: var(--weight-semibold, 600);
-  line-height: 1.6;
+  font-family: var(--typed);
+  font-size: var(--typed-size, 21px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
   text-overflow: ellipsis;
 }
 
@@ -139,7 +155,7 @@
 }
 
 .skd-seal:lang(en) {
-  font-size: calc(var(--seal) * 0.2);
+  font-size: calc(var(--seal) * 0.4); /* 영어 상호는 머리글자 둘 */
 }
 
 /* ---------------- 명세서 양식의 머리 — 첫 화면과 닫는 장면이 함께 쓴다 ---------------- */
@@ -293,6 +309,10 @@
   line-height: 1;
 }
 
+.skd-slip:lang(en) {
+  --hand: 20px;
+}
+
 .skd-slip-cap {
   display: flex;
   align-items: center;
@@ -307,7 +327,7 @@
   }
 
   .skd-form:lang(en) {
-    font-size: 15px;
+    font-size: 13px; /* 옆의 상호와 28px은 떨어진다 */
     letter-spacing: 0.06em;
   }
 
@@ -319,7 +339,7 @@
 
   .skd-stamp {
     margin-inline-end: 34px;
-    font-size: 11px;
+    font-size: 12px;
 
     > b {
       font-size: 15px;
@@ -332,13 +352,10 @@
   }
 
   .skd-seal {
-    --seal: 36px;
+    --seal: 40px;
     inset-inline-start: calc(100% - 0.1em - 9px);
     border-width: 2px;
-  }
-
-  .skd-seal:lang(en) {
-    font-size: 8px;
+    opacity: 1; /* 작은 도장은 옅으면 글자가 읽히지 않는다 */
   }
 }
 
@@ -372,7 +389,7 @@
 .skd-slip-r.is-head {
   block-size: 24px;
   border-block-end-color: var(--ink-form);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 
   > span {

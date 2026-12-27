@@ -920,6 +920,7 @@
   font-weight: var(--weight-semibold, 600);
   letter-spacing: -0.035em;
   outline: 0; /* 링은 칸 전체에 */
+  box-shadow: none !important;
 }
 
 :is(.kit-land-sign-field > p, .kit-land-sign-fail) {

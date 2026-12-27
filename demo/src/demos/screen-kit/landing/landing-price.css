@@ -37,7 +37,7 @@
   > button {
     min-block-size: 44px;
     padding: 0 20px;
-    border: 1.5px solid #c9ced5;
+    border: 1.5px solid var(--edge);
     border-radius: 8px;
     background: var(--color-surface, #fff);
     color: inherit;
@@ -50,9 +50,10 @@
 
   > button:hover {
     border-color: currentColor;
+    background: var(--color-surface, #fff);
   }
 
-  > [aria-pressed='true'] {
+  > button[aria-pressed='true'] {
     border-color: var(--color-text, #14171c);
     background: var(--color-text, #14171c);
     color: var(--color-surface, #fff);
@@ -147,7 +148,7 @@
   inset-inline-start: 0;
   display: flex;
   align-items: center;
-  color: #3b4149;
+  color: var(--firm);
   font-size: 15px;
   font-weight: var(--weight-semibold, 600);
   letter-spacing: -0.02em;
@@ -170,7 +171,7 @@
   overflow: visible;
   opacity: 0;
   fill: none;
-  stroke: #d01f17;
+  stroke: #bc0021; /* 오른 색. 흰 종이에 그은 것이라 어두운 화면에서도 종이의 빨강이다 */
   stroke-linecap: round;
   stroke-width: 3;
   transition: opacity 200ms;
@@ -189,7 +190,7 @@
   flex-direction: column;
   align-items: flex-end;
   inline-size: calc((100% - var(--tag)) * var(--gap));
-  color: #3b4149;
+  color: var(--firm);
   font-size: 32px;
   font-weight: var(--weight-bold, 700);
   line-height: 1;
@@ -283,6 +284,15 @@
     }
   }
 
+  /* 영어 글자는 한글보다 낮아 같은 크기로는 숫자에 눌린다. 단위(bch)는 제 열에 들 만큼만 */
+  .skd-strip-r:lang(en) > span:nth-child(2) {
+    --hand: 35px;
+  }
+
+  .skd-strip-r:lang(en) > span:nth-child(3) {
+    --hand: 32px;
+  }
+
   .skd-strip-tag {
     font-size: 19px;
     transform: translateX(calc((100cqi - var(--tag)) * var(--part) + 14px));
@@ -307,11 +317,16 @@
 /* 좁은 웹 — 칸을 덜어 내고 글씨를 줄인다 */
 @container kit (min-width: 901px) and (max-width: 1179px) {
   .skd-strip-r {
-    grid-template-columns: 84px 108px 52px 52px 116px 1fr;
+    grid-template-columns: 84px 108px 52px 52px 116px 150px 1fr;
+  }
 
-    > span:nth-child(6) {
-      display: none;
-    }
+  .skd-strip-r:lang(en) > span:nth-child(2) {
+    --hand: 27px;
+  }
+
+  .skd-strip-r:lang(en) > span:nth-child(3) {
+    --hand: 26px;
+    padding: 0 8px;
   }
 
   .skd-ring {
@@ -319,23 +334,34 @@
   }
 }
 
+@container kit (min-width: 901px) and (max-width: 1119px) {
+  .skd-strip-r {
+    grid-template-columns: 84px 108px 52px 52px 116px 130px 1fr;
+  }
+}
+
 /* 좁은 폰 */
 @container kit (max-width: 379px) {
-  .skd-price > .skd-strips {
-    --hand: 28px;
+  .skd-price {
+    --tag: 66px;
   }
 
+  .skd-price > .skd-strips {
+    --hand: 25px;
+  }
+
+  /* 가장 짧은 띠에서도 단가가 찢긴 끝에 닿지 않는 폭 */
   .skd-strip-r {
-    grid-template-columns: 58px 32px 72px 1fr;
+    grid-template-columns: 50px 26px 65px 1fr;
 
     > span {
-      padding: 0 6px;
+      padding: 0 5px;
     }
   }
 
   .skd-ring {
-    inset-inline-start: 82px;
-    inline-size: 92px;
+    inset-inline-start: 71px;
+    inline-size: 80px;
     block-size: 52px;
   }
 }

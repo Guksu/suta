@@ -1053,6 +1053,7 @@ const Room = ({ photos, isFull, takenOn }: { photos: RoomPhoto[]; isFull: (day: 
 - 색 면은 화면 틀의 style에 `landPanel({ panel, ink })`로 준다. 첫 화면과 닫는 장면, 두 곳까지다.
 - 여러 구역을 이을 때는 같은 꼴을 한 번만 쓰고, 큰 문장(`loud`)은 한 쪽에 두 번까지다. 확인한 차례: `Wide` → `Before` → `Records`(loud) → `Line`(회색 바탕) → `FeeTable` → `Closing` + 바닥글(같은 색).
 - 닫는 장면에 넣는 물건은 제 글자색을 정한다. 정하지 않으면 색 면의 흰 글자를 물려받는다.
+- 색 바닥에 얹힌 머리 밑으로 지나는 그림이 없으면 `--kit-land-nav-floor`에 바닥색을 적는다. 채운 버튼의 글자색(`--kit-land-button-ink`)을 고정색으로 주면 어두운 테마에서 검은 버튼 위 검은 글자가 되므로 따로 되돌린다.
 
 기본 틀(`LandingHero`의 `center`·`split`, `LandingFeature`)은 화면 한 장으로 말할 수 있고 위의 꼴이 모두 맞지 않을 때만 쓴다. 그 값은 히어로 제목 30/600(틀 720 이상 40/700), 구역 제목 24/600(720 이상 30), 리드 16, 요금 30/600, 질문 16/500, 본문 최대 1120, 구역 위아래 48(720 이상 64)이다.
 

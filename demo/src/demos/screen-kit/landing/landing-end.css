@@ -2,6 +2,11 @@
 
 .skd-end {
   --kit-land-closing-size-phone: min(16.6cqi, 96px);
+
+  .kit-land-lead {
+    font-size: 19px;
+    font-weight: var(--weight-medium, 500);
+  }
 }
 
 .skd-end:lang(en) {
@@ -91,6 +96,54 @@
     --kit-button-radius: 0;
     background: none;
   }
+
+  /* 가게 이름과 번호도 손으로 적은 칸이다 — 위의 양식과 같은 볼펜, 같은 왼쪽 선 */
+  .kit-land-sign-field {
+    padding: 14px;
+
+    > label {
+      font-weight: 600;
+      line-height: 20px;
+    }
+
+    > input {
+      block-size: 44px;
+      margin-block-start: 4px;
+      color: var(--ink-pen);
+      font-family: 'Soban Pen', 'Nanum Pen Script', cursive;
+      font-size: 34px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+  }
+
+  &[data-pen='more'] input[name='shop'] {
+    font-family: 'Soban Pen', 'Soban Pen More', 'Nanum Pen Script', cursive;
+  }
+
+  &[data-pen='typed'] input[name='shop'] {
+    font-family: var(--typed);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* 적은 이름과 "귀하"는 한 밑선에 선다. 칸보다 긴 이름은 칸에서 끊긴다 */
+.skd-bill-shop {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  max-inline-size: 100%;
+
+  > .skd-hand {
+    min-inline-size: 0;
+  }
+
+  > b {
+    flex: none;
+    margin: 0;
+  }
 }
 
 .skd-bill:lang(en) {
@@ -165,7 +218,7 @@
   gap: 4px;
 
   .skd-hand {
-    white-space: normal;
+    margin-inline-end: 0.12em;
   }
 
   > small {
@@ -177,9 +230,48 @@
 }
 
 @container kit (min-width: 901px) {
+  .skd-end {
+    --kit-land-closing-size: clamp(64px, 8.2cqi, 108px);
+
+    /* 세 줄 가운데 가장 긴 줄이 폭이다 — 덩어리의 오른쪽 끝이 명세서의 끝과 맞는다 */
+    .kit-land-lead {
+      display: grid;
+      max-inline-size: none;
+      font-size: 24px;
+    }
+
+    .kit-land-closing-fine {
+      margin-block-start: 32px;
+      font-size: 19px;
+      font-weight: var(--weight-medium, 500);
+    }
+  }
+
   .skd-bill {
     --hand: 52px;
+    --typed-size: 26px;
     padding: 0 32px 32px;
+
+    .kit-land-sign {
+      --kit-land-sign-height: 106px;
+    }
+
+    .kit-land-sign-field {
+      padding: 18px 24px 14px;
+
+      > input {
+        block-size: 50px;
+        font-size: 40px;
+      }
+    }
+
+    &[data-pen='typed'] input[name='shop'] {
+      font-size: 26px;
+    }
+
+    .kit-land-sign-go {
+      --kit-button-size: 20px;
+    }
 
     .skd-note-top {
       block-size: 88px;
@@ -282,6 +374,52 @@
   .skd-sent {
     --hand: 48px;
   }
+
+  /* 바닥글은 두 줄이다 — 이름과 갈 곳이 한 줄, 연락처와 견본 안내가 한 줄 */
+  .skd-foot {
+    padding-block-end: 28px;
+
+    .kit-land-end-in {
+      display: grid;
+      grid-template: 'brand links policies' auto 'help legal legal' auto / auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px 24px;
+      padding-block-start: 24px;
+    }
+
+    .kit-land-end-row {
+      display: contents;
+    }
+
+    .kit-land-end-links {
+      grid-area: links;
+
+      a {
+        font-size: 14px;
+      }
+    }
+
+    .kit-land-end-policies {
+      grid-area: policies;
+    }
+
+    ul {
+      gap: 0 24px;
+    }
+
+    .kit-land-end-help {
+      grid-area: help;
+      margin: 0;
+    }
+
+    .kit-land-end-legal {
+      grid-area: legal;
+      align-self: end;
+      justify-self: end;
+      margin: 0;
+      text-align: end;
+    }
+  }
 }
 
 /* 좁은 웹 — 칸을 덜어 내고 글씨를 줄인다 */
@@ -297,5 +435,32 @@
 
   .skd-bill:lang(en) {
     --hand: 33px;
+  }
+}
+
+/* 좁은 폰 */
+@container kit (max-width: 379px) {
+  .skd-bill {
+    --hand: 31px;
+
+    .skd-note-r {
+      grid-template-columns: minmax(0, 1fr) 96px;
+    }
+
+    .kit-land-sign-field > input {
+      font-size: 30px;
+    }
+  }
+
+  .skd-bill:lang(en) {
+    --hand: 28px;
+
+    .skd-note-to {
+      --hand: 28px;
+    }
+
+    .skd-note-from > .skd-stamp > b {
+      font-size: 20px;
+    }
   }
 }

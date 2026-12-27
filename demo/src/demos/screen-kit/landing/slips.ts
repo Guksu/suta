@@ -1,7 +1,7 @@
 import type { Lang } from '../../../i18n'
 import type { Text } from '../siteData'
 
-/* 소프트웨어 소개("소반장부")의 자료 — 성수 국수집이 2026년 12월에 받은 명세서. 화면의 숫자는 모두 여기서 셈한다.
+/* 소프트웨어 소개("소반장부")의 자료 — 성수 국수집이 2026년 11월 16일부터 12월까지 받은 명세서. 화면의 숫자는 모두 여기서 셈한다.
  * 가계부 화면(LedgerScreen)과 같은 가게의 같은 달이다. 그쪽의 "청과 도매 178,000원"은 여기 명세서 두 장을 모아 보낸 돈이라 합이 맞는다(PAID, 테스트가 지킨다) */
 
 export type VendorId = 'sungho' | 'daewon' | 'hanbat' | 'namhae' | 'pureun'
@@ -9,10 +9,10 @@ type UnitId = 'dan' | 'mang' | 'gae' | 'kg' | 'bong' | 'box' | 'tong' | 'po'
 
 /** 거래처마다 종이가 다르게 생겼다 — 손으로 쓴 양식 · 도트 프린터 · 계산대 영수증 */
 export const VENDORS: Record<VendorId, { name: Text; paper: 'hand' | 'dot' | 'receipt'; seal?: Text; place?: Text }> = {
-  sungho: { name: { ko: '성호청과', en: 'Sungho Produce' }, paper: 'hand', seal: { ko: '성호\n청과', en: 'Sungho\nProduce' }, place: { ko: '중앙시장 나동 14호', en: 'Jungang Market, B-14' } },
+  sungho: { name: { ko: '성호청과', en: 'Sungho Produce' }, paper: 'hand', seal: { ko: '성호\n청과', en: 'SP' }, place: { ko: '중앙시장 나동 14호', en: 'Jungang Market, B-14' } },
   daewon: { name: { ko: '대원축산', en: 'Daewon Meats' }, paper: 'dot' },
   hanbat: { name: { ko: '한밭제분', en: 'Hanbat Flour' }, paper: 'dot' },
-  namhae: { name: { ko: '남해건어물', en: 'Namhae Seafood' }, paper: 'hand', seal: { ko: '남해\n건어', en: 'Namhae\nSeafood' }, place: { ko: '중앙시장 가동 3호', en: 'Jungang Market, A-3' } },
+  namhae: { name: { ko: '남해건어물', en: 'Namhae Seafood' }, paper: 'hand', seal: { ko: '남해\n건어', en: 'NS' }, place: { ko: '중앙시장 가동 3호', en: 'Jungang Market, A-3' } },
   pureun: { name: { ko: '푸른식자재', en: 'Pureun Foods' }, paper: 'receipt' },
 }
 
@@ -68,7 +68,25 @@ export const STAFF = {
 type StaffId = keyof typeof STAFF
 
 /** [거래처, 날, 찍은 때, 찍은 사람, "품목 수량@단가"] */
-const BOOK: [VendorId, number, string, StaffId, string][] = [
+type Written = [VendorId, number, string, StaffId, string]
+
+/** 11월 — 장부를 16일에 처음 열어 보름치만 있다 */
+const NOVEMBER: Written[] = [
+  ['daewon', 16, '8:07', 'jung', 'apdari20@12500 yangji7@28000'],
+  ['hanbat', 16, '9:11', 'min', 'flour15@27000'],
+  ['sungho', 17, '7:42', 'jung', 'daepa5@1900 yangpa1@19200 mu4@2000 aehobak8@1800'],
+  ['pureun', 18, '10:26', 'min', 'oil1@49800 soy1@21900'],
+  ['sungho', 19, '7:40', 'jung', 'daepa4@1900 baechu2@9200 jukini6@1400 kkaennip3@2200'],
+  ['sungho', 21, '7:47', 'oh', 'daepa6@1900 gamja1@32000 gochu1@9500 kkaennip5@2200'],
+  ['daewon', 23, '8:05', 'jung', 'apdari15@12800 yangji4@28000'],
+  ['sungho', 24, '7:39', 'jung', 'daepa5@2000 yangpa1@19800 mu5@2000 aehobak10@1800'],
+  ['pureun', 25, '10:30', 'min', 'chili3@17900 dangmyeon2@6200'],
+  ['sungho', 26, '7:41', 'jung', 'daepa6@2000 baechu3@9400 jukini8@1400 gochu1@9500'],
+  ['sungho', 28, '7:45', 'oh', 'daepa7@2100 gamja1@32000 aehobak12@1800 kkaennip5@2200 mu2@2000'],
+  ['namhae', 30, '9:38', 'jung', 'myeolchi8@32000 dasima3@17000'],
+]
+
+const DECEMBER: Written[] = [
   ['sungho', 1, '7:38', 'jung', 'daepa5@2100 yangpa1@19800 mu5@2000 gochu2@9500 aehobak10@1800'],
   ['pureun', 2, '10:24', 'min', 'oil1@49800 soy1@21900'],
   ['sungho', 3, '7:41', 'jung', 'daepa6@2100 aehobak20@1800 baechu2@9400'],
@@ -102,14 +120,15 @@ const BOOK: [VendorId, number, string, StaffId, string][] = [
 ]
 
 export type SlipLine = { item: ItemId; qty: number; price: number; sum: number; prev?: number; diff: number }
-export type Slip = { id: string; vendor: VendorId; day: number; weekday: number; time: string; by: StaffId; lines: SlipLine[]; total: number }
+export type Slip = { id: string; vendor: VendorId; month: number; day: number; weekday: number; time: string; by: StaffId; lines: SlipLine[]; total: number }
 
-export const MONTH = { year: 2026, month: 12 }
+export const YEAR = 2026
 
-const readBook = () => {
-  // 같은 거래처의 같은 품목을 지난번 단가와 견준다
-  const last = new Map<string, number>()
-  return BOOK.map(([vendor, day, time, by, written]): Slip => {
+/** 같은 거래처의 같은 품목을 지난번 단가와 견준다 — 달이 바뀌어도 이어진다 */
+const last = new Map<string, number>()
+
+const readBook = ({ month, book }: { month: number; book: Written[] }) =>
+  book.map(([vendor, day, time, by, written]): Slip => {
     const lines = written.split(' ').map((text): SlipLine => {
       const [, name, qty, price] = text.match(/^([a-z]+)(\d+)@(\d+)$/)!
       const key = `${vendor}/${name}`
@@ -117,11 +136,16 @@ const readBook = () => {
       last.set(key, Number(price))
       return { item: name as ItemId, qty: Number(qty), price: Number(price), sum: Number(qty) * Number(price), prev, diff: prev === undefined ? 0 : Number(price) - prev }
     })
-    return { id: `${vendor}-${day}`, vendor, day, weekday: new Date(MONTH.year, MONTH.month - 1, day).getDay(), time, by, lines, total: lines.reduce((all, { sum }) => all + sum, 0) }
+    return { id: `${vendor}-${month}-${day}`, vendor, month, day, weekday: new Date(YEAR, month - 1, day).getDay(), time, by, lines, total: lines.reduce((all, { sum }) => all + sum, 0) }
   })
-}
 
-export const SLIPS = readBook()
+/** 장부에 쌓인 달 — 앞의 달부터 읽어야 지난번 단가가 이어진다 */
+export const MONTHS = [
+  { month: 11, slips: readBook({ month: 11, book: NOVEMBER }) },
+  { month: 12, slips: readBook({ month: 12, book: DECEMBER }) },
+]
+/** 이번 달(12월) */
+export const SLIPS = MONTHS[1].slips
 /** 첫 화면에서 막 찍은 명세서 */
 export const NOW = SLIPS[SLIPS.length - 1]
 
@@ -130,8 +154,12 @@ export const sumOf = (slips: Slip[]) => slips.reduce((all, { total }) => all + t
 export const monthOf = (vendor: VendorId) => sumOf(SLIPS.filter((slip) => slip.vendor === vendor))
 export const upIn = (lines: SlipLine[]) => lines.find(({ diff }) => diff > 0)
 
-/** 가계부(LedgerScreen)에 적힌 도매 지출 — on일에 days의 명세서를 모아 보냈다 */
-export const PAID: { place: string; vendor: VendorId; on: number; days: number[]; amount: number }[] = [
+/** 가계부(LedgerScreen)에 적힌 도매 지출 — on일에 days의 명세서를 모아 보냈다. month를 적지 않으면 12월이다 */
+export const PAID: { place: string; vendor: VendorId; month?: number; on: number; days: number[]; amount: number }[] = [
+  { place: 'flour', vendor: 'hanbat', month: 11, on: 16, days: [16], amount: 405000 },
+  { place: 'meat', vendor: 'daewon', month: 11, on: 18, days: [16], amount: 446000 },
+  { place: 'produce', vendor: 'sungho', month: 11, on: 23, days: [17, 19, 21], amount: 156000 },
+  { place: 'produce', vendor: 'sungho', month: 11, on: 28, days: [24, 26, 28], amount: 202000 },
   { place: 'flour', vendor: 'hanbat', on: 3, days: [3], amount: 405000 },
   { place: 'dried', vendor: 'namhae', on: 4, days: [4], amount: 386000 },
   { place: 'meat', vendor: 'daewon', on: 6, days: [3], amount: 452000 },

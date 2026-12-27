@@ -1,5 +1,5 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react'
-import { penCovers } from './penGlyphs'
+import { penCovers, penNeedsMore } from './penGlyphs'
 
 /* 종이 위의 잉크 — 볼펜 글씨와 고무인.
  * 글꼴을 그대로 놓으면 같은 숫자가 똑같이 생겨 인쇄처럼 보인다. 글자마다 기울기·높이·크기를 조금씩 달리하고 획도 휜다.
@@ -44,7 +44,7 @@ export const Hand = ({ children, amp = 1, salt = '', drift = 0 }: HandProps) => 
     filter: `url(#skd-pen-${amp < 1 ? 's' : 'w'}${Math.floor(next() * BENDS)})`,
   }
   return (
-    <span className="skd-hand" style={style}>
+    <span className={penNeedsMore(children) ? 'skd-hand is-more' : 'skd-hand'} style={style}>
       {[...children].map((letter, index) => {
         line += (next() - 0.5) * 1.8 * amp
         const comma = letter === ',' ? (next() - 0.5) * 3 * amp : 0

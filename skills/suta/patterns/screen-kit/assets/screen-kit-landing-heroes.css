@@ -35,13 +35,13 @@
  *   phone (LandingHeroPhone) — 폰에서만 쓰고 큰 숫자가 화면 하나에 모일 때. 폰은 하나다. data-floor="panel"   (제목)<div class="kit-land-hero-side">(설명)(버튼)</div>(폰 data-frame="none" data-cut="bottom")
  *   words (LandingHeroWords) — 화면을 보여 줘도 무엇인지 모르는 것일 때. (글). data-size="paragraph"(제목과 .kit-land-hero-rest가 한 문단) | "declare"(두 줄, 120). 하는 일의 낱말(정산·접수·배차)이 든 문장이어야 선다.
  *
- * 머리: <header class="kit-land-nav kit-land-nav-over"> — 첫 화면 위에 투명하게 얹히고 색 바닥이면 글자가 따라 바뀐다. 메뉴를 이름 옆에 붙이려면 kit-land-nav-start. 폰에서는 이름과 버튼만 남는다(같은 링크를 바닥글에도 둔다).
+ * 머리: <header class="kit-land-nav kit-land-nav-over"> — 첫 화면 위에 투명하게 얹히고 색 바닥이면 글자가 따라 바뀐다. 메뉴를 이름 옆에 붙이려면 kit-land-nav-start. 폰에서는 이름과 버튼만 남는다(같은 링크를 바닥글에도 둔다). 밑을 지나는 그림이 없으면 --kit-land-nav-floor에 바닥색을 적는다 — 투명한 채로는 대비 검사가 흰 바탕의 흰 글자로 읽는다.
  * 바닥색: data-floor="panel"은 --kit-land-panel·--kit-land-on-panel 한 쌍(기본은 강조색 — 머리도 읽게 화면 틀 .kit-screen에 준다), "soft"는 옅은 회색, 없으면 흰 면. 넓은 색 면은 첫 화면과 닫는 장면, 두 곳까지다.
  * 종이(join의 물건, outputs의 결과물)는 화면 테마를 따르지 않는 실제 물건이라 어두운 테마에서도 희다. 다른 색 종이면 --kit-land-paper·--kit-land-on-paper 한 쌍을 준다.
  *   그래서 종이 안의 회색 글자는 --color-text-secondary가 아니라 잉크에서 섞는다: color-mix(in srgb, currentColor 72%, transparent).
  *
  * 화면 틀 900까지가 폰, 그 위가 웹이다. 공개 변수 --kit-land-…(+는 폰 값 -phone이 따로 있다): inline(여백 20·40) · max(1360) · hero-size+ · hero-height+ · hero-em+ · display-font · over-height · visual-radius ·
- *   row+(join의 줄 높이 52·56) · row-on · row-line · paper · on-paper · phone-width+ · phone-height(폰에서 560에 자른다) · bezel · object-pad · object-end+(join의 물건이 폰 밑으로 들어가고 남는 오른쪽) ·
+ *   button-ink(색 바닥 위 채운 버튼의 글자 — 기본은 바닥색) · row+(join의 줄 높이 52·56) · rows-phone(join의 폰에서 처음 보이는 줄 수 4.7) · row-on · row-line · paper · on-paper · phone-width+ · phone-height(폰에서 560에 자른다) · bezel · object-pad · object-end+(join의 물건이 폰 밑으로 들어가고 남는 오른쪽) ·
  *   app-floor · sheet-start · output-width · screen-height(폰에서 520에 자른다) · screen-width(폰에서 자를 화면의 실제 폭 900) · screen-skip(폰에서 건너뛸 왼쪽). */
 /* layout-audit-ignore-file: font-size-variety — 한 화면에 서는 것은 첫 화면 여덟 가지 중 하나다 */
 
@@ -149,7 +149,7 @@
   position: relative;
   margin-block-end: calc(-1 * var(--_over));
   border-block-end: 0;
-  background: none;
+  background: var(--kit-land-nav-floor, none);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   color: var(--_ink, var(--color-text, #181818));
@@ -200,7 +200,7 @@
 .kit-land-hero[data-floor='panel'] :is(.kit-land-hero-copy, .kit-land-hero-side) .kit-button,
 .kit-screen:has(.kit-land-hero[data-floor='panel']) .kit-land-nav-over .kit-button {
   background: var(--_ink);
-  color: var(--_floor);
+  color: var(--kit-land-button-ink, var(--_floor));
 
   &.kit-button-outline {
     background: none;
@@ -334,7 +334,7 @@
   --_leading: 1.05;
   --_track: -0.055em;
   display: grid;
-  grid-template: auto 1fr auto calc(var(--_row) * 4.7) / minmax(0, 1fr) calc(var(--_w) + var(--_side));
+  grid-template: auto 1fr auto calc(var(--_row) * var(--kit-land-rows-phone, 4.7)) / minmax(0, 1fr) calc(var(--_w) + var(--_side));
 }
 
 [data-layout='join'] > .kit-land-hero-copy {

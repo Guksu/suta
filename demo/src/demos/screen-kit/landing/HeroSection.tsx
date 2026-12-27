@@ -5,7 +5,7 @@ import { defineCopy, useDemoLang } from '../../../demoLang'
 import { price as money } from '../siteData'
 import { Ditto, Hand, Parts, Stamp } from './ink'
 import { num } from './Papers'
-import { ITEMS, NOW, UNITS, VENDORS, monthOf, type SlipLine } from './slips'
+import { ITEMS, NOW, SLIPS, UNITS, VENDORS, monthOf, type SlipLine } from './slips'
 
 /* 첫 화면 — 큰 것은 제목 한 줄과, 같은 높이에서 맞물리는 종이의 줄과 폰의 줄이다.
  * 종이의 한 줄이 폰의 한 줄이 된다는 것이 이 서비스의 전부라, 줄을 누르면 양쪽이 함께 켜지고 폰 머리의 단가가 바뀐다 */
@@ -21,6 +21,7 @@ const COPY = defineCopy({
     done: '장부에 적었어요',
     date: '12월 26일 토요일',
     month: (amount: string) => `이번 달 성호청과 ${amount}`,
+    last: (amount: string) => `지난 명세서 ${amount}`,
     count: `품목 ${NOW.lines.length}개`,
     amount: '금액',
     moved: ({ up, amount }: { up: boolean; amount: string }) => `${amount} ${up ? '올랐어요' : '내렸어요'}`,
@@ -40,6 +41,7 @@ const COPY = defineCopy({
     done: 'Added to your books',
     date: 'Saturday, December 26',
     month: (amount: string) => `Sungho this month ${amount}`,
+    last: (amount: string) => `Last note ${amount}`,
     count: `${NOW.lines.length} items`,
     amount: 'Amount',
     moved: ({ up, amount }: { up: boolean; amount: string }) => `${up ? 'went up' : 'came down'} ${amount}`,
@@ -50,6 +52,9 @@ const COPY = defineCopy({
     slip: { title: 'DELIVERY NOTE', no: '412', date: [['Dec 26, 2026', '']], to: 'Seongsu Noodle House', dear: '', from: 'FROM', owner: 'Sungho Jung', cols: ['Date', 'Item', 'Unit', 'Qty', 'Price', 'Amount'] },
   },
 })
+
+/** 같은 거래처가 바로 앞에 준 명세서 */
+const LAST = SLIPS.filter(({ vendor }) => vendor === NOW.vendor).slice(-2)[0]
 
 const SlipHead = () => {
   const lang = useDemoLang()
@@ -116,6 +121,7 @@ const PhoneHead = ({ line }: { line: SlipLine }) => {
         <p className="skd-app-date">{t.date}</p>
         <p className="skd-app-total">{won(NOW.total)}</p>
         <p className="skd-app-month">{t.month(won(monthOf(NOW.vendor)))}</p>
+        <p className="skd-app-last">{t.last(won(LAST.total))}</p>
       </div>
       <div className="skd-app-foot">
         <div className="skd-app-note" data-up={line.diff > 0 || undefined} role="status">

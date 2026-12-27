@@ -1,21 +1,21 @@
 import type { Lang } from '../../../i18n'
 import { Hand, Stamp } from './ink'
-import { ITEMS, MONTH, UNITS, VENDORS, type Slip } from './slips'
+import { ITEMS, UNITS, VENDORS, YEAR, type Slip } from './slips'
 
 /* 거래처가 주는 종이 세 가지 — 손으로 쓴 거래명세표(작은 크기) · 도트 프린터 명세서 · 계산대 영수증.
  * 글씨는 종이에 인쇄된 것이라 낭독하지 않는다(감싸는 쪽이 aria-hidden이나 role="img"를 준다). 영어 화면에서는 종이도 영어다 */
 
 export const num = (value: number) => value.toLocaleString('en-US')
 const pad = (value: number) => String(value).padStart(2, '0')
-export const isoDay = (day: number) => `${MONTH.year}-${pad(MONTH.month)}-${pad(day)}`
+const isoDay = ({ month, day }: Slip) => `${YEAR}-${pad(month)}-${pad(day)}`
 
 const PAPER = {
   ko: {
-    slip: '거래명세표', cols: ['품목', '규격', '수량', '단가', '금액'], date: (day: number) => `${MONTH.month}월 ${day}일`,
+    slip: '거래명세표', cols: ['품목', '규격', '수량', '단가', '금액'], date: ({ month, day }: Slip) => `${month}월 ${day}일`,
     dot: '거래명세서', from: '공급자', to: '성수 국수집 귀중', dotCols: ['품명', '수량', '단가', '금액'], sum: '합계', credit: '외상',
   },
   en: {
-    slip: 'DELIVERY NOTE', cols: ['Item', 'Unit', 'Qty', 'Price', 'Amount'], date: (day: number) => `Dec ${day}`,
+    slip: 'DELIVERY NOTE', cols: ['Item', 'Unit', 'Qty', 'Price', 'Amount'], date: ({ month, day }: Slip) => `${month === 11 ? 'Nov' : 'Dec'} ${day}`,
     dot: 'DELIVERY NOTE', from: 'From', to: 'To Seongsu Noodle House', dotCols: ['Item', 'Qty', 'Price', 'Amount'], sum: 'Total', credit: 'On account',
   },
 } satisfies Record<Lang, unknown>
@@ -28,7 +28,7 @@ const HandSlip = ({ slip, lang }: { slip: Slip; lang: Lang }) => {
       <div className="skd-slip-cap">
         <div>
           <span className="skd-form">{t.slip}</span>
-          <Hand amp={0.6} salt={slip.id}>{t.date(slip.day)}</Hand>
+          <Hand amp={0.6} salt={slip.id}>{t.date(slip)}</Hand>
         </div>
         <Stamp name={vendor.name[lang]} seal={vendor.seal?.[lang] ?? ''}>
           {vendor.place?.[lang]}
@@ -62,7 +62,7 @@ const DotSheet = ({ slip, lang }: { slip: Slip; lang: Lang }) => {
   return (
     <div className="skd-dot">
       <p className="skd-dot-title">{t.dot}</p>
-      <p>{isoDay(slip.day)}</p>
+      <p>{isoDay(slip)}</p>
       <p>{t.from} {VENDORS[slip.vendor].name[lang]}</p>
       <p>{t.to}</p>
       <hr />
@@ -88,7 +88,7 @@ const Receipt = ({ slip, lang, hit }: { slip: Slip; lang: Lang; hit?: number }) 
   return (
     <div className="skd-rcpt">
       <p className="skd-rcpt-title">{VENDORS[slip.vendor].name[lang]}</p>
-      <p className="skd-rcpt-date">{isoDay(slip.day)} {slip.time}</p>
+      <p className="skd-rcpt-date">{isoDay(slip)} {slip.time}</p>
       <hr />
       {slip.lines.map(({ item, qty, price, sum }, index) => (
         <div key={item} className="skd-rcpt-item" data-hit={hit === index || undefined}>

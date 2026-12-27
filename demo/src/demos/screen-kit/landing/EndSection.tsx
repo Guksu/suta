@@ -1,11 +1,13 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { LandingClosing, LandingEndFooter, LandingSignRow } from '@skills/screen-kit/assets/ScreenKitLandingSections'
 import { defineCopy, useDemoLang } from '../../../demoLang'
 import { SHOP } from '../siteData'
 import { Hand, Parts, Seal, Stamp } from './ink'
+import { loadMorePen, penCovers, penNeedsMore } from './penGlyphs'
 
 /* 닫는 장면 — 첫 화면의 명세서가 신청서로 돌아온다. 우리가 보내는 명세서도 한 줄이고, 요금이 곧 그 줄이다.
- * 신청 칸에 적는 가게 이름이 위의 "귀하" 앞에 볼펜으로 적히고, 보내면 빈 줄에 "개시" 도장이 찍힌다 */
+ * 신청 칸에 적는 가게 이름이 위의 "귀하" 앞에 볼펜으로 적히고, 보내면 빈 줄에 "개시" 도장이 찍힌다.
+ * 한 줄에는 한 글꼴만 쓴다 — 볼펜 글꼴에 없는 글자가 섞인 이름은 그 줄 전체가 명조로 바뀐다 */
 
 const COPY = defineCopy({
   ko: {
@@ -42,14 +44,14 @@ const COPY = defineCopy({
   },
   en: {
     title: 'Our own bill\nis one line',
-    lead: ['₩19,000 a month, first 30 days free.', 'Same price however many staff you add,', 'same books on web and phone.'],
+    lead: ['₩19,000 a month, first 30 days free.', 'Same price for any number of staff,', 'same books on web and phone.'],
     slip: 'DELIVERY NOTE',
     copy: 'Customer copy',
     date: 'Dec 26 2026',
     noName: 'Your shop',
     dear: '',
     from: 'FROM',
-    seal: 'Soban\nOrders',
+    seal: 'SO',
     where: 'Web and phone',
     cols: ['Date', 'Item', 'Qty', 'Price', 'Amount', 'Note'],
     row: ['1/25', 'Soban, 1 month', '1', '19,000', '19,000', '30 days free'],
@@ -63,7 +65,7 @@ const COPY = defineCopy({
     done: (shop: string) => `The books for ${shop} are open`,
     sent: 'We texted you a link to get the app',
     again: 'Edit',
-    fine: ['Start today, first charge on January 25.', 'Stop before then and you pay nothing.'],
+    fine: ['Start today, pay from January 25.', 'Stop before then and you pay nothing.'],
     brandLinks: 'Soban Orders links',
     links: ['Handwriting', 'Books', 'Price alerts', 'Pricing'],
     help: ['Support, weekdays 9 am to 6 pm', 'help@soban.example'],
@@ -80,6 +82,7 @@ export const SPOTS = ['#soban-ask', '#soban-book', '#soban-price', '#soban-start
 /** 보낸 결과가 보이는 동안에만 도장이 찍혀 있다 — 고쳐 적으러 돌아가면 도장도 걷힌다 */
 const Sent = ({ shop, onOpen }: { shop: string; onOpen: (open: boolean) => void }) => {
   const t = COPY[useDemoLang()]
+  const said = t.done(shop)
   useEffect(
     function stampWhileSent() {
       onOpen(true)
@@ -89,8 +92,10 @@ const Sent = ({ shop, onOpen }: { shop: string; onOpen: (open: boolean) => void 
   )
   return (
     <span className="skd-sent">
-      <span className="kit-sr">{t.done(shop)}. </span>
-      <span aria-hidden="true"><Hand>{t.done(shop)}</Hand></span>
+      <span className="kit-sr">{said}. </span>
+      <span aria-hidden="true">
+        {penCovers(said) ? said.split(' ').map((word, index) => <Fragment key={index}><Hand salt={index}>{word}</Hand> </Fragment>) : <Hand>{said}</Hand>}
+      </span>
       <small>{t.sent}</small>
     </span>
   )
@@ -108,9 +113,12 @@ export const EndSection = () => {
     if (box.name === 'shop') setShop(box.value)
   }
 
+  /** 신청 칸의 글꼴 — 위 칸의 이름과 같은 손으로 적힌다 */
+  const pen = !penCovers(shop) ? 'typed' : penNeedsMore(shop) ? 'more' : undefined
+
   return (
     <LandingClosing id="soban-start" title={t.title} lead={<Parts of={t.lead} />} fine={<Parts of={t.fine} />} className="skd-end">
-      <div className="skd-bill" onInput={mirror}>
+      <div className="skd-bill" data-pen={pen} onInput={mirror} onFocus={(event) => event.target instanceof HTMLInputElement && loadMorePen()}>
         <div aria-hidden="true">
           <div className="skd-note-top">
             <span>No.</span>
@@ -121,7 +129,7 @@ export const EndSection = () => {
           <div className="skd-note-info">
             <div className="skd-note-to">
               <Hand>{t.date}</Hand>
-              <span><Hand>{shop.trim() || t.noName}</Hand>{t.dear && <b>{t.dear}</b>}</span>
+              <span className="skd-bill-shop"><Hand>{shop.trim() || t.noName}</Hand>{t.dear && <b>{t.dear}</b>}</span>
             </div>
             <div className="skd-note-from">
               <span className="skd-note-side">{t.from}</span>
@@ -159,6 +167,7 @@ export const EndFooter = ({ brand }: { brand: ReactNode }) => {
   const t = COPY[useDemoLang()]
   return (
     <LandingEndFooter
+      className="skd-foot"
       face="accent"
       brand={brand}
       brandHref="#soban-top"

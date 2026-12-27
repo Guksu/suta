@@ -106,7 +106,6 @@
   fill: var(--ink-form);
   font-size: 25px;
   font-weight: 600;
-  letter-spacing: 0.3em;
   text-anchor: middle;
 }
 
@@ -145,7 +144,7 @@
     justify-content: center;
     min-block-size: 100px;
     padding: 0 16px;
-    border: 1.5px solid #c9ced5;
+    border: 1.5px solid var(--edge);
     border-radius: 8px;
     background: var(--color-surface, #fff);
     color: inherit;
@@ -174,9 +173,10 @@
 
   > button:hover {
     border-color: currentColor;
+    background: var(--color-surface, #fff);
   }
 
-  > [aria-pressed='true'] {
+  > button[aria-pressed='true'] {
     border-color: var(--color-accent, #0270ef);
     background: var(--color-accent, #0270ef);
     color: var(--color-on-accent, #fff);
@@ -200,7 +200,7 @@
   }
 }
 
-/* ================ 찍는 순간 ================
+/* ---------------- 찍는 순간 ----------------
  * --u가 무대의 단위다. 웹에서 1px, 폰에서는 0.64px — 영수증·틀·셔터가 같은 비율로 작아진다 */
 
 .skd-cam {
@@ -241,7 +241,7 @@
     padding: calc(34 * var(--u)) calc(48 * var(--u));
     background: #dadbdc;
     box-shadow: -1px 2px 3px rgb(0 0 0 / 0.45), calc(-14 * var(--u)) calc(18 * var(--u)) calc(30 * var(--u)) -6px rgb(0 0 0 / 0.5);
-    font-size: calc(18 * var(--u));
+    font-size: max(12px, calc(18 * var(--u)));
   }
 }
 
@@ -332,6 +332,11 @@
     border-radius: 50%;
     background: none;
     cursor: pointer;
+  }
+
+  > button:hover {
+    border-color: #fff;
+    background: none;
   }
 
   > button > i {
@@ -429,7 +434,7 @@
 
   em {
     margin-inline-end: 12px;
-    color: #ffc8c2;
+    color: #ffd8d4;
     font-size: 16px;
   }
 }
@@ -451,6 +456,10 @@
       max-inline-size: 720px;
       font-size: 44px;
       line-height: 1.4;
+    }
+
+    > .kit-land-say:lang(ko) {
+      max-inline-size: 600px; /* 숨 쉬는 자리마다 줄이 바뀐다 */
     }
   }
 
@@ -518,6 +527,10 @@
     object-position: 100% 0;
   }
 
+  .skd-cam-back {
+    inset-inline-start: calc(var(--cx) + 434px); /* 품명의 첫 글자들이 앞 영수증 옆으로 보인다 */
+  }
+
   .skd-cam-view {
     position: absolute;
     inset: 0;
@@ -569,9 +582,16 @@
 
 /* 좁은 웹 — 칸을 덜어 내고 글씨를 줄인다 */
 @container kit (min-width: 901px) and (max-width: 1179px) {
-  .skd-say > .kit-land-say {
-    max-inline-size: calc(100% - 420px);
+  .skd-say > .kit-land-say:lang(en) {
+    max-inline-size: calc(100% - 460px);
     font-size: 30px;
+  }
+
+  /* 폭에 맞춰 줄인다 — 높이에 맞추면 정작 물어보는 수량 칸이 잘린다 */
+  .skd-close > svg {
+    block-size: auto;
+    overflow: visible;
+    clip-path: inset(0 0 -400px); /* 아래 줄은 종이 끝까지, 옆은 종이 안에서 */
   }
 
   .skd-ask-side {
@@ -582,13 +602,48 @@
     font-size: 40px;
   }
 
+  /* 틀이 화면 끝에서 한 뼘 떨어지게 */
   .skd-cam {
-    --cx: calc(100cqi - 556px);
+    --cx: calc(100cqi - 600px);
+  }
+
+  /* 글자가 한두 자씩만 걸리는 폭이다 — 구멍 뚫린 가장자리만 남긴다 */
+  .skd-cam-back > .skd-dot > * {
+    visibility: hidden;
+  }
+}
+
+@container kit (min-width: 901px) and (max-width: 1119px) {
+  .skd-say > .kit-land-say:lang(ko) {
+    max-inline-size: 470px;
+    font-size: 34px;
+  }
+
+  .skd-cam {
+    --u: 0.9px;
+    --cx: calc(100cqi - 540px);
+  }
+
+  .skd-cam-back {
+    inset-inline-start: calc(var(--cx) + 440 * var(--u));
+  }
+
+  .skd-cam-side {
+    inline-size: calc(var(--cx) - var(--gut) - 32px);
   }
 }
 
 /* 좁은 폰 */
 @container kit (max-width: 379px) {
+  /* 묶으면 앞줄이 비는 폭이라 풀어 준다 */
+  .kit-land-say .skd-keep {
+    white-space: normal;
+  }
+
+  .skd-pick b:lang(en) {
+    font-size: 22px;
+  }
+
   .skd-cam {
     --u: 0.56px;
   }

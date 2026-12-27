@@ -5,17 +5,17 @@ import { sitePhotoSrc } from '../../../shared/sitePhotos'
 import { price as money } from '../siteData'
 import { oneOrSeven, Parts } from './ink'
 import { num, Paper } from './Papers'
-import { ASK, ITEMS, SLIPS, UNITS, VENDORS, slipOn } from './slips'
+import { ASK, ITEMS, UNITS, VENDORS, slipOn } from './slips'
 
 /* 계산대와 주방에서 생기는 세 장면 — 집게에 쌓인 종이(지금) · 알아볼 수 없는 글씨(물어본다) · 영수증을 찍는 순간(적힌다) */
 
 const COPY = defineCopy({
   ko: {
-    say: '명세서는 하루에 한두 장씩 와요. 냉장고 옆 집게에 꽂아 두었다가 월말에 몰아서 적으면, 대파가 언제 올랐는지는 이미 지난 일이에요.',
+    say: ['명세서는 하루에 한두 장씩 와요. 냉장고 옆 집게에 꽂아 두었다가 월말에 몰아서 적으면, 대파가 ', '언제 올랐는지는', ' 이미 지난 일이에요.'],
     ask: ['1인지 7인지', '모르겠으면', '물어봐요'],
     askWhy: '새벽에 급하게 쓴 글씨는 사람도 헷갈려요. 짐작해서 적지 않고, 금액 칸과 곱해 본 다음 사장님께 여쭤봐요.',
     askCols: ['품목', '수량'],
-    askBig: { size: 290, next: 280 },
+    askBig: { size: 290, next: 280, below: 712, squeeze: [1, 1] },
     askGroup: '쪽파 수량',
     unit: (qty: number) => `${qty}단`,
     askFirst: (written: string) => `금액 칸에는 ${written}이라고 적혀 있어요.`,
@@ -29,11 +29,12 @@ const COPY = defineCopy({
     read: (count: number, total: string) => `${count}줄을 적었어요. 합계 ${total}`,
   },
   en: {
-    say: 'One or two notes come in every day. Clip them by the fridge, type them up at month end, and you find out scallions went up weeks too late.',
+    say: ['One or two notes come in every day. Clip them by the fridge, type them up at month end, and you find out scallions went up ', 'weeks too late.', ''],
     ask: ['Is it a 1', 'or a 7?', 'It asks you'],
     askWhy: 'Notes scribbled at dawn confuse people too. Instead of guessing, it multiplies the line, checks the amount, then asks.',
     askCols: ['Item', 'Qty'],
-    askBig: { size: 194, next: 150 },
+    // 영어 글자는 한글보다 낮고 길다 — 크게 적되 옆으로 좁혀 품목 칸 안에 들이고, 아랫줄은 종이 끝에서 읽힐 만큼 올린다
+    askBig: { size: 205, next: 195, below: 662, squeeze: [0.9, 0.75] },
     askGroup: 'Quantity of chives',
     unit: (qty: number) => (qty === 1 ? '1 bunch' : `${qty} bunches`),
     askFirst: (written: string) => `The amount column says ${written}.`,
@@ -52,10 +53,11 @@ const COPY = defineCopy({
 
 export const SaySection = () => {
   const lang = useDemoLang()
+  const [before, together, after] = COPY[lang].say
   const hung = [slipOn({ vendor: 'daewon', day: 21 }), slipOn({ vendor: 'pureun', day: 16 }), slipOn({ vendor: 'sungho', day: 24 })]
   return (
     <section className="kit-land-section skd-say" data-face="canvas">
-      <LandingSay title={COPY[lang].say} loud />
+      <LandingSay title={<>{before}<em className="skd-keep">{together}</em>{after}</>} loud />
       <div className="skd-hang" aria-hidden="true">
         {hung.map((slip) => <div key={slip.id} className="skd-hang-sheet"><Paper slip={slip} lang={lang} /></div>)}
         <img src={sitePhotoSrc('land-clip')} alt="" width={440} height={507} loading="lazy" />
@@ -83,8 +85,8 @@ const CloseUp = () => {
         <text x="582" y="72">{t.askCols[1]}</text>
       </g>
       <g className="skd-close-pen" filter="url(#skd-ballpen)">
-        <text x="40" y="396" fontSize={t.askBig.size} transform="rotate(-2 200 360)">{ITEMS.jjokpa.name[lang]}</text>
-        <text x="46" y="712" fontSize={t.askBig.next} transform="rotate(1 200 600)">{ITEMS.daepa.name[lang]}</text>
+        <text fontSize={t.askBig.size} transform={`rotate(-2 200 360) translate(40 396) scale(${t.askBig.squeeze[0]} 1)`}>{ITEMS.jjokpa.name[lang]}</text>
+        <text fontSize={t.askBig.next} transform={`rotate(1 200 600) translate(46 ${t.askBig.below}) scale(${t.askBig.squeeze[1]} 1)`}>{ITEMS.daepa.name[lang]}</text>
         <text x="514" y="706" fontSize="265">5</text>
       </g>
       <path className="skd-close-pen" d={oneOrSeven} filter="url(#skd-ballpen)" />
@@ -124,7 +126,7 @@ export const AskSection = () => {
 /* ---------------- 찍는 순간 — 큰 것은 조리대 위의 영수증 ---------------- */
 
 const SHOT = slipOn({ vendor: 'pureun', day: 23 })
-const BEHIND = SLIPS.find(({ id }) => id === 'daewon-24')!
+const BEHIND = slipOn({ vendor: 'daewon', day: 24 })
 /** 번쩍인 뒤 첫 줄까지, 그리고 줄마다 */
 const FIRST = 420
 const EACH = 320
