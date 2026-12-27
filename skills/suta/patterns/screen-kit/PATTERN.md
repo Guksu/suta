@@ -27,7 +27,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·�
 | 웹 판매 현황·관리 대시보드 | `screen-kit-dashboard.css` + `screen-kit-desk.css` | `ScreenKitDashboard.tsx`·`ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [웹 판매 현황](#웹-판매-현황) |
 | 웹 직원 계정·팀원·고객 표 | `screen-kit-desk.css` + `screen-kit-dashboard.css` | `ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [직원 표·고객 표](#직원-표고객-표) |
 | 웹 작업 목록·채용 공고 | `screen-kit-desk.css` + `screen-kit-dashboard.css` | `ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [작업 목록·채용 공고](#작업-목록채용-공고) |
-| 가게·브랜드 웹(홈·상세·먹고 쓰는 물건의 소개) | `screen-kit-site.css` + `screen-kit-detail.css` | `ScreenKitSite.tsx`·`ScreenKitDetail.tsx` | 래퍼 앞쪽의 순수 함수 | [가게·브랜드 웹](#가게브랜드-웹) |
+| 가게·브랜드 웹(홈·상세·먹고 쓰는 물건의 소개) | `screen-kit-site.css` + 첫 화면 `screen-kit-site-heroes.css` + 아래 구역·닫는 장면 `screen-kit-site-sections.css` + 상세는 `screen-kit-detail.css` | `ScreenKitSite.tsx`·`ScreenKitSiteHeroes.tsx`·`ScreenKitSiteSections.tsx`·`ScreenKitDetail.tsx` | `fitText.ts`(폭을 채우는 글자)와 래퍼 앞쪽의 순수 함수 | [가게·브랜드 웹](#가게브랜드-웹) |
 | 예약 웹(방·스튜디오·숙소)·예약 완료 | `screen-kit-room.css` + 머리와 바닥글은 `screen-kit-site.css` | `ScreenKitRoom.tsx`·`ScreenKitSite.tsx` | `monthGrid.ts`·`slotRange.ts` | [예약 웹](#예약-웹) |
 | 소프트웨어·앱 소개(먹고 쓰는 물건의 소개에는 쓰지 않는다) | `screen-kit-landing.css` | `ScreenKitLanding.tsx` | `landingPricing.ts` | [랜딩](#랜딩) |
 
@@ -835,14 +835,21 @@ const jobRow = (
 
 손님이 넓은 창에서도 여는 웹사이트다. 머리와 바닥글이 화면 폭 전체를 쓰고, 사진이 화면을 이끈다. 폰 앱의 홈·상세(회색 바탕·앱 머리·하단 탭)와 꼴이 다르다. 구역의 순서와 배치를 고르는 기준은 `patterns/layout-principles/references/conventions-site.md`에 있다. 첫 화면 꼴은 같은 폴더의 `site-first-screens.md`, 아래쪽 구역은 `site-sections.md`에서 고른다.
 
-홈: 머리 → 첫 화면 → 분류 탭과 메뉴 격자 → 사진과 글 → 매장 정보 → 닫는 장면 → 바닥글. 상세: 머리(폰은 뒤로) → 사진 묶음 | 구매 열 → 라벨 값 표 → 사진과 글 → 바닥글. 먹고 쓰는 물건의 소개: 공지 띠 → 머리 → 첫 화면 → 사진 셋 → 구성표 → 폭 전체 사진 띠와 요일 줄 → 신청 칸 → 안내 → 질문 → 닫는 장면 → 바닥글. 요청에 없는 구역은 뺀다.
+홈: 머리 → 첫 화면(열한 꼴 가운데 하나) → 아래 구역 셋에서 여섯(이웃끼리 다른 꼴) → 닫는 장면 → 바닥글. 상품을 파는 가게면 분류 탭과 메뉴 격자가 그 사이에 든다. 상세: 머리(폰은 뒤로) → 사진 묶음 | 구매 열 → 라벨 값 표 → 사진과 글 → 바닥글. 먹고 쓰는 물건의 소개: 공지 띠 → 머리 → 첫 화면 → 사진 셋 → 구성표 → 폭 전체 사진 띠와 요일 줄 → 신청 칸 → 안내 → 질문 → 닫는 장면 → 바닥글. 요청에 없는 구역은 뺀다.
 
 | 부품 | 값(웹 / 폰) |
 |---|---|
 | 머리 `SiteHeader` | 높이 76 / 56, 메뉴 글자 16/500(지금 쪽 600). 스크롤해도 위에 붙는다. 폰은 전체 메뉴 단추가 링크 목록을 펼친다 |
 | 픽업 칩 `pickup` | 머리 안 회색 칩 / 머리 아래 한 줄 44. `options`를 주면 받을 시간 목록이 펼쳐지고, `onClick`을 주면 직접 띄우는 창을 연다. 둘 다 없으면 꺾쇠 없는 글자다 |
 | 담은 알림 `added`·`onAddedClose` | 장바구니 아래 폭 400 / 화면 폭. 사진·이름·담은 수·장바구니 링크. 4초 뒤 접히고, 올려 두거나 초점이 있으면 서 있다 |
-| 첫 화면 `SiteHero` | `photo` 제목 56/700, 폰은 글을 사진 아래로 내리고 26/600. `panel` 제목 64/700, 폰은 색 면을 걷고 38/600 |
+| 첫 화면 `SiteHero` | `photo` 제목 56/700, 폰은 글을 사진 아래로 내리고 26/600. `panel` 제목 64/700, 폰은 색 면을 걷고 38/600. 아래 아홉 꼴에 걸리지 않을 때 쓴다 |
+| 첫 화면 아홉 꼴 `SiteHeroBooking`·`-Shelf`·`-Object`·`-Wordmark`·`-Column`·`-Card`·`-Statement`·`-Scene`·`-Frame` | `site-first-screens.md`의 순서로 고른다. 이름은 40 이하이거나 72 이상, `Wordmark`는 화면 폭을 채운다(처음에는 글자 수로 어림하고 화면이 뜬 뒤 재서 맞춘다) |
+| 얹힌 머리와 붙는 머리 `SiteHeroHeader`·`SitePassBar` | 첫 화면 위에서는 투명하고, 지나가면 64 높이의 흰 줄(이름·메뉴·주 행동)이 붙는다 |
+| 문장·값 `SiteLead`·`SiteValue`·`SitePhoneLine`·`SiteRates` | 문장 34/500 / 24. 큰 값은 글자 수에 따라 190~345 / 29cqi. 값 표는 이름과 값 28/600 / 20·24 |
+| 때 `SiteDates`·`SiteTimeline`·`SiteRack` | 날짜 148·110 / 20cqi. 사진 위 시간표의 시각 60. 선반의 큰 숫자 앞에 배경을 딴 물건 둘 |
+| 고르면 바뀌는 것 `SiteAnswer`·`SiteNames`(`SiteNameLinks`는 가는 곳) | 실제 라디오. 답은 낭독 영역이라 바뀌면 읽힌다 |
+| 사진 짝·지도 `SiteHalves`·`SitePlace` | 사진 둘이나 셋이 틈 없이 붙는다. 지도 717 / 380~480, 주소 74/600 / 12.6cqi |
+| 닫는 장면·큰 이름 바닥글 `SiteClosing`·`SiteEndFooter` | `<main>`의 마지막 자식. 바로 뒤 바닥글이 틈 없이 같은 색으로 이어진다 |
 | 분류 탭과 격자 `SiteMenu` | 탭은 큰 글자 26/600 / 20. 격자 4열·사이 16 / 2열·사이 8. 큰 칸 하나가 2×2 / 폭 가득. 이름 400, 값 600 |
 | 사진과 글 `SiteSplit` | 글 440(`copy="wide"`는 12칸 격자) / 사진 위, 글 아래. `flip` 좌우 바꿈, `bleed` 사진을 화면 끝까지, `space="far"` 이야기가 바뀌는 자리 |
 | 사진 셋·사진 띠·요일 줄 `SiteTrio`·`SiteBand`·`SiteWeek` | 큰 사진 + 작은 둘 / 폭 전체 사진 580 + 44/700 두 줄 / 일곱 칸(폰은 마감과 도착만 2열) |
@@ -886,8 +893,31 @@ const Store = ({ items, cart, onAdd }: { items: SiteMenuEntry[]; cart: { count: 
 }
 ```
 
+첫 화면 꼴과 아래 구역으로 짠 홈이다. 가게에만 있는 사실 하나("삶는 데 육 분")가 첫 화면·가운데·닫는 장면에서 되풀이된다.
+
+```tsx
+import { SiteHeroHeader, SiteHeroObject, panelColors } from './ScreenKitSiteHeroes'
+import { SiteClosing, SiteEndFooter, SitePlace, SiteRack, SiteValue } from './ScreenKitSiteSections'
+
+const Home = ({ bowl, bowls, map }: { bowl: SitePhoto; bowls: SiteRackRow[]; map: ReactNode }) => (
+  <div className="kit-screen" id="top" data-suta-tone="crisp-commerce" style={panelColors({ panel: '#84190f' })}>
+    <SiteHeroHeader brand="성수 국수집" links={[{ label: '메뉴와 값', href: '/menu' }, { label: '오시는 길', href: '#visit' }]} />
+    <main>
+      <SiteHeroObject title={'매운 비빔\n국수'} lead="고추장은 석 달 묵혀요." object={bowl} cutout="top"
+        strip={{ groups: [{ name: 'size', legend: '양', options: [{ value: 'one', label: '보통' }, { value: 'big', label: '곱빼기' }] }], price: '8,000원', submit: '담기', onSubmit: addToCart }} />
+      <SiteValue title="주문을 받고 나서 면을 넣어요" value="6" unit="분" sums={[{ label: '비빔국수', value: '삼 분' }, { label: '칼국수', value: '육 분' }]} />
+      <SiteRack title="하루에 두 번 밀어요" rows={bowls} />
+      <SitePlace id="visit" title={'연무장길\n48'} map={map} mapLabel="성수역에서 가게까지의 지도" address="서울 성동구 연무장길 48"
+        labels={[{ text: '성수 국수집', x: 62, y: 48, kind: 'here' }, { text: '성수역', x: 30, y: 40 }]} />
+      <SiteClosing title={'육 분이면\n한 그릇이에요'} action={{ label: '포장 주문', href: '/order' }} />
+    </main>
+    <SiteEndFooter name="성수 국수집" links={[{ label: '메뉴와 값', href: '/menu' }]} legal="대표 한지우" />
+  </div>
+)
+```
+
 - **첫 화면 사진은 글자 자리가 빈 것을 고른다.** 어두운 막이나 그라데이션을 깔지 않는다. 글자 뒤의 대비 4.5:1을 폭마다 잰다. 900을 갓 넘는 폭에서는 사진이 잘려 피사체가 글자 뒤로 올 수 있다. 남길 자리는 `position`·`phonePosition`이고, 모자라면 `layout="panel"`로 바꾼다.
-- **색 면의 색은 `--kit-site-panel` 한 곳이다.** 가게·브랜드 웹사이트와 소비재 소개의 첫 화면과 닫는 장면, 두 곳까지 받은 사진 속 색을 어둡게 눌러 쓸 수 있다. 버튼과 링크는 강조색 그대로다.
+- **색 면의 색은 `--kit-site-panel` 한 곳이다.** 위 글자색 `--kit-site-on-panel`과 함께 정한다(React는 `panelColors`를 화면 틀에 준다). 가게·브랜드 웹사이트와 소비재 소개의 첫 화면과 닫는 장면, 두 곳까지 받은 사진 속 색을 어둡게 눌러 쓸 수 있다. 버튼과 링크는 강조색 그대로다.
 - **담거나 신청한 결과를 눈에 보이게 남긴다.** 담기는 `added`, 신청은 `done`이다. 버튼을 회색으로 잠그기만 하면 고장으로 보인다. 신청이 끝나면 폰 신청 바도 걷는다.
 - 상세의 고르기와 합계는 `useSiteOrder`가 센다. 폰에서는 구매 열의 버튼 대신 `SitePhoneBar`(`form`에 `SiteBuy`의 `id`)가 같은 폼을 보낸다.
 
@@ -1050,6 +1080,8 @@ const Landing = () => (
 | 학습 | `--kit-learn-flame`·`--kit-learn-flame-ink`(동 보상 색)·`--kit-learn-ring-size`(96)·`--kit-learn-ring-track`·`--kit-learn-ring-fill`(`--color-accent`)·`--kit-learn-title-size`(20)·`--kit-learn-continue-sub`·`--kit-learn-day-line`·`--kit-learn-bar-track`·`--kit-learn-bar-fill`(`--color-accent`)·`--kit-learn-chart-height`(168)·`--kit-learn-goal-line`(#767676)·`--kit-learn-mark-line`(#858585)·`--kit-learn-side`(360)·`--kit-learn-max`(1120) |
 | 커뮤니티 | `--kit-comm-thumb`(72)·`--kit-comm-photo-size`(240)·`--kit-comm-avatar-bg`·`--kit-comm-avatar-ink`(#767676)·`--kit-comm-like`(오류 빨강)·`--kit-comm-like-pop`(350ms)·`--kit-comm-composer-height`(64)·`--kit-comm-write-bottom`(16) |
 | 가게·브랜드 웹 | `--kit-site-gutter`(20, 웹은 40 이상)·`--kit-site-max`(1360)·`--kit-site-head-height`(76)·`--kit-site-panel`(`--color-accent`)·`--kit-site-on-panel`·`--kit-site-on-photo`(#fff)·`--kit-site-photo-ink`(#181818, 밝은 사진 위 글자)·`--kit-site-brand-font`·`--kit-site-brand-size`(25)·`--kit-site-brand-size-phone`(22)·`--kit-site-brand-weight`(700)·`--kit-site-line`·`--kit-site-rule`(주 글자색)·`--kit-site-edge`·`--kit-site-foot-bg`·`--kit-site-foot-column`(176)·`--kit-site-photo-radius`(`--radius-media`, 6)·`--kit-site-picked`(`--color-accent`)·`--kit-site-choice-columns`(2)·`--kit-site-choice-padding`(14)·`--kit-site-copy`(440)·`--kit-site-grid-gap-phone`(8)·`--kit-site-trio-height`(736)·글자 크기 `--kit-site-hero-size`(56)·`--kit-site-hero-size-phone`(26)·`--kit-site-panel-size`(52~64)·`--kit-site-panel-size-phone`(38)·`--kit-site-story-size`(44)·`--kit-site-title-size`(28)·`--kit-site-cat-size`(26)·`--kit-site-name-size`(32)·`--kit-site-price-size`(26)·`--kit-site-price-size-phone`(22)·`--kit-site-tel-size`(30, 폰 24) |
+| 가게·브랜드 웹의 첫 화면 꼴(`-phone`이 붙은 값이 따로 있으면 +) | `--kit-site-hero-size`+·`--kit-site-hero-height`+·`--kit-site-wordmark-size`+·`--kit-site-lap`(0.27em, 물건이 이름을 가리는 깊이)·`--kit-site-display-font`·`--kit-site-hero-bg`·`--kit-site-object-half`·`--kit-site-object-bleed`+·`--kit-site-scene-at`(34%)·`--kit-site-frame-inset`+·`--kit-site-column`·`--kit-site-card`·`--kit-site-over-height`(72)·`--kit-site-pass-height`(64)·`--kit-site-focus`+(사진에서 남길 자리) |
+| 가게·브랜드 웹의 아래 구역 | `--kit-site-space`+(구역 사이)·`--kit-site-big-size`+(60 / 38)·`--kit-site-opening-size`+(34 / 24)·`--kit-site-mid-size`+(26 / 20)·`--kit-site-value-size`+·`--kit-site-date-size`+·`--kit-site-answer-size`+·`--kit-site-way-size`+·`--kit-site-closing-size`+·`--kit-site-closing-height`+·`--kit-site-prop-size`+·`--kit-site-prop-at`+·`--kit-site-good-tall`+(0.5 / 0.62)·`--kit-site-map-land`·`--kit-site-map-water`·`--kit-site-map-road`·`--kit-site-map-park`·`--kit-site-map-zoom-phone`(1.5) |
 | 예약 웹 | `--kit-room-side`(392, 좁은 웹 340)·`--kit-room-panel-top`·`--kit-room-panel-shadow`·`--kit-room-edge`·`--kit-room-line`·`--kit-room-day-off`(#767676, 못 고르는 날)·`--kit-room-turn-off`·글자 크기 `--kit-room-name-size`(44, 폰 30)·`--kit-room-done-size`(48, 폰 32)·`--kit-room-when-size`(28)·`--kit-room-food-size`(34, 폰 26)·`--kit-room-heading-size`(22, 폰 20)·`--kit-room-total-size`(22). 여백과 최대 폭은 `--kit-site-gutter`·`--kit-site-max`를 함께 쓴다 |
 | 랜딩 | `--kit-land-max`(1120)·`--kit-land-inline`(16)·`--kit-land-head-max`(640)·`--kit-land-copy-max`(640)·`--kit-land-hero-size`(30, 틀 720 이상 40)·`--kit-land-hero-gap`(32)·`--kit-land-visual-radius`(`--radius-surface`, 16)·`--kit-land-section-py`(48, 720 이상 64)·`--kit-land-plan-bg`·`--kit-land-plan-border`·`--kit-land-plan-radius`(`--radius-surface`, 16)·`--kit-land-faq-max`(760)·`--kit-land-cta-bg`(`--color-accent-soft`)·`--kit-land-cta-fg`·`--kit-land-cta-radius`(`--radius-sheet`, 24)·`--kit-land-footer-bg` |
 
@@ -1083,6 +1115,8 @@ const Landing = () => (
 
 ## 주의사항
 
+- **배경을 딴 사진은 테두리까지 다듬는다.** 밝은 테가 1~2px 남으면 짙은 바탕에서 바로 보인다. 서 있는 물건은 바닥이 파일의 아래 끝에 닿게 자른다 — 여백이 남으면 공중에 뜬다. 이 사진들은 `width`·`height`를 함께 준다(물건의 크기를 이 비율로 정한다).
+- **물건이 숫자를 가리면 소리 내어 읽어 본다.** 3·5·쌍점의 아래가 가려지면 몇 시인지 읽히지 않는다.
 - **요청과 기존 체계가 먼저다.** 요청이 카드·그림자·색을 정했으면 그대로 따르고, 이 부품은 정하지 않은 부분에만 쓴다.
 - **`.kit-screen`을 잊지 않는다.** 없으면 넓은 화면에서도 모바일 값 그대로다. `container-type: inline-size`라 이 요소의 폭은 내용이 아니라 부모가 정한다. 내용 폭에 맞춰 줄어드는 요소(인라인 블록·`width: auto`인 flex 항목)에 붙이지 않는다.
 - **큰 제목은 화면에 하나다.** 구역마다 큰 제목을 되풀이하면 위계가 평평해진다. 구역 제목은 18/600이다.

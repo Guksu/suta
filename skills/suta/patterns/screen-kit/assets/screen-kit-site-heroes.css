@@ -1,55 +1,53 @@
-/* screen-kit — 웹사이트의 첫 화면 아홉 가지, 그 위에 얹히는 머리, 지나면 붙는 머리. screen-kit.css와 screen-kit-site.css 뒤에 부른다(첫 화면 photo·panel은 그 파일에 있다).
- * React는 ScreenKitSiteHeroes.tsx(괄호 안이 그 이름), 이름이 폭을 채우는 크기의 셈은 fitText.ts.
+/* screen-kit — 웹사이트의 첫 화면 아홉 가지, 그 위에 얹히는 머리, 지나면 붙는 머리. screen-kit.css와 screen-kit-site.css 뒤에 부른다(첫 화면 photo·panel은 그 파일에 있다). React는 ScreenKitSiteHeroes.tsx(괄호 안이 그 이름).
  *
  * 왜 이 꼴인가(승인된 시안 셋과 실제 서비스 첫 화면 약 85장, 2026-12-26)
- *   - 첫 화면 꼴이 둘뿐이면 어느 가게를 만들어도 같은 틀이 나온다. 꼴은 업종이 아니라 가진 사진과 손님이 먼저 할 일이 정한다.
- *   - 꼴마다 큰 것이 하나다. 이름이 크면 문장은 작고, 물건이 크면 제목은 둘로 갈라진다. 제목·설명·버튼·정보를 한 묶음으로 쌓으면 화면이 다 같아 보인다.
- *   - 폰은 줄인 것이 아니다. 이름은 두 줄로 커지고, 고르는 칸은 사진 아래 줄로, 카드는 사진 아래쪽으로 간다.
+ *   - 꼴은 업종이 아니라 가진 사진과 손님이 먼저 할 일이 정한다. 꼴마다 큰 것이 하나다 — 제목·설명·버튼을 한 묶음으로 쌓으면 화면이 다 같아 보인다.
  *
- * 최소 마크업 — 첫 화면은 <main>의 첫 자식 <section class="kit-site-hero" data-layout="…" aria-labelledby="제목 id">이고, 아래는 그 안쪽이다. h1은 쪽에 하나.
+ * 최소 마크업 — <main>의 첫 자식 <section class="kit-site-hero" data-layout="…" aria-labelledby="제목 id">, 아래는 그 안쪽이다. h1은 쪽에 하나.
  *   (사진) <picture class="kit-site-photo"><source media="(max-width: 600px)" srcset><img src alt></picture>   (글) <div class="kit-site-hero-copy">   (제목) <h1 class="kit-site-hero-title" id>
  *   (설명) <p class="kit-site-hero-lead">   (버튼) <a class="kit-button kit-site-hero-button" href>   (링크) <a class="kit-site-link" href>
  *
  *   wordmark (SiteHeroWordmark) — 이름이 짧고 배경을 딴 물건 사진이 있을 때. 이름이 폭을 채우고 물건이 글자의 아래를 가린다.
  *     section에 style="--kit-site-wordmark-size: 18cqi; --kit-site-wordmark-size-phone: 34cqi"
  *     <h1 class="kit-site-wordmark"><span>성수</span> <span>국수집</span></h1><picture class="kit-site-cutout"><img></picture><div class="kit-site-say"><p>아침 여섯 시에 밀어요.</p><p>…</p></div>
- *     크기(cqi, 한글 고딕): 넓은 화면은 한 줄 전체가 다섯 자 21 · 여섯 자 18 · 일곱 자 15.5 · 여덟 자 13.5. 폰은 낱말마다 한 줄이라 가장 긴 줄이 두 자 50 · 세 자 34 · 네 자 26 · 다섯 자 21. 그린 뒤 오른쪽 끝을 여백 선에 맞춘다(React는 재어서 맞춘다).
- *     사진: 물건의 꼭대기가 파일의 위 끝에 닿게 자른다. 왼쪽이 낮아야 문장 자리가 난다(반대면 좌우를 뒤집는다). 문장은 모두 세 줄까지.
- *     세 자 이하면 넓은 화면을 다 채우지 못한다 — section에 data-name="short"를 주면 문장이 이름 오른쪽에 서고, 물건이 이름을 덜 가린다.
- *   scene (SiteHeroScene) — 그곳에 간다는 것이 전부일 때. data-ink="light"(기본) | "dark". (사진)(글: 제목·설명)
- *     <ul class="kit-site-lanes" aria-label="방과 값"><li><a class="kit-site-lane" href>(선 아이콘)<span class="kit-site-lane-name">창가방</span> <span class="kit-site-lane-value"><small>2시간</small> 40,000원</span></a></li>…</ul>
- *   object (SiteHeroObject) — 겉모습이 있는 물건 하나. data-copy="split"(제목을 물건 양옆으로) | "stack"(왼쪽에 쌓고 물건은 오른쪽 끝 밖으로 흐른다)
+ *     크기(cqi, 한글 고딕): 웹은 한 줄 전체가 다섯 자 21 · 여섯 자 18 · 일곱 자 15.5 · 여덟 자 13.5. 폰은 낱말마다 한 줄, 가장 긴 줄이 두 자 50 · 세 자 34 · 네 자 26 · 다섯 자 21. 그린 뒤 오른쪽 끝을 여백 선에 맞춘다(React는 재어서 맞춘다).
+ *     사진: 물건의 꼭대기가 파일의 위 끝에 닿게, 왼쪽이 낮게(문장 자리). 문장은 세 줄까지. 받침이 가려져 다른 글자로 읽히면 --kit-site-lap을 줄인다. 이름이 세 자 이하면 data-name="short" — 문장이 이름 오른쪽에 선다.
+ *   scene (SiteHeroScene) — 그곳에 간다는 것이 전부일 때. data-ink="light"(기본) | "dark". (사진)(글: 제목·설명 두 줄)
+ *     <ul class="kit-site-lanes" aria-label="방과 값"><li><a class="kit-site-lane" href>(선 아이콘)<span class="kit-site-lane-name">창가방</span> <span class="kit-site-lane-value"><small>2시간</small> 40,000원</span></a></li>…</ul>   둘에서 넷
+ *   object (SiteHeroObject) — 겉모습이 있는 물건 하나. data-copy="split"(제목을 물건 양옆으로, 한쪽에 두 낱말까지) | "stack"(왼쪽에 쌓고 물건은 오른쪽 끝 밖으로 흐른다)
  *     <h1 class="kit-site-hero-title"><span class="kit-site-side"><span>매운</span> <span>비빔</span></span> <span class="kit-site-side"><span>국수</span></span></h1>(설명)<picture class="kit-site-photo" data-cutout="top">…</picture>
  *     <form class="kit-site-strip" aria-label="주문 고르기"><fieldset class="kit-site-strip-cell"><legend>양</legend><div class="kit-site-strip-options"><label><input type="radio" name="size" checked><span>보통</span></label>…</div></fieldset>
  *       <div class="kit-site-strip-cell kit-site-web"><span class="kit-site-strip-label">받는 때</span> <p class="kit-site-strip-value">오늘 12시 40분</p></div><button class="kit-button"><span>8,000원</span> <span>담기</span></button></form>
- *     stack의 제목은 <br>로 두 줄, 고르는 줄 대신 <div class="kit-site-hero-act">(버튼)</div>도 된다. --kit-site-hero-em은 가장 긴 줄이 글자 크기의 몇 배인지다(두 자 1.8 · 세 자 2.7 · 여섯 자 5.2).
- *     배경을 딴 사진은 위에서 본 것 "top", 서 있는 것 "stand". 한 색 장면을 통째로 찍었으면 data-cutout을 빼고 바닥색을 사진 가장자리와 똑같이 맞춘다.
+ *     고르는 묶음은 둘, 값은 셋까지. stack의 제목은 <br>로 두 줄, 고르는 줄 대신 <div class="kit-site-hero-act">(버튼)</div>도 된다. --kit-site-hero-em은 가장 긴 줄이 글자 크기의 몇 배인지다(두 자 1.8 · 세 자 2.7 · 여섯 자 5.2).
+ *     배경을 딴 사진은 위에서 본 것 data-cutout="top", 서 있는 것 "stand"(바닥이 파일의 아래 끝에 닿게 자른다). 한 색 장면을 통째로 찍었으면 비우고 바닥색을 사진 가장자리에 맞춘다.
+ *     서 있는 물건이 높이만큼 넓으면(두부 한 모·자전거) split은 --kit-site-object-half: min(19cqi, 310px), stack은 --kit-site-object-bleed: 14cqi; --kit-site-object-bleed-phone: 34cqi로 키운다.
  *   booking (SiteHeroBooking) — 날짜와 인원을 먼저 고를 때. 어디인지 알려 주는 바깥 사진. 칸은 둘까지. (사진)(글: 제목·설명)
  *     <form class="kit-site-book" aria-label="빈 날짜 찾기"><button type="button" class="kit-site-book-cell" aria-haspopup="dialog"><span class="kit-site-book-label">날짜</span> <span class="kit-site-book-value">1월 9일 토요일</span></button>…<button class="kit-button">빈 시간 보기</button></form>
+ *     글은 사진의 왼쪽 아래다. 거기가 복잡하고 위가 비었으면 data-at="start"(머리 바로 아래), 둘 다 복잡하면 data-copy="under"(사진 밖 아래)에 흰 머리.
  *   frame (SiteHeroFrame) — 사진이 작품처럼 여백 안에 선다. data-inset="narrow"(24) | "wide"(104), data-copy="under" | "over"(사진 위. data-at="end"면 아래쪽). (사진)(글: 제목·링크)
  *   statement (SiteHeroStatement) — 요일·지명·재료처럼 확인되는 사실 한 문장이 먼저. (글: 제목·버튼)(사진)
  *   column (SiteHeroColumn) — 읽을 사실이 다섯을 넘을 때. (글: 제목·설명·<dl class="kit-site-hero-facts"><div><dt>여는 날</dt><dd>…</dd></div>…</dl>·버튼)(사진)
  *   card (SiteHeroCard) — 사진이 꽉 차 글자 자리가 없을 때 흰 면이 모서리를 파고든다. data-corner="start" | "end". (사진)(글: 제목·설명·링크)
- *   shelf (SiteHeroShelf) — 다시 사러 오는 가게. 낮은 띠 전체가 링크다. (사진)<h1 class="kit-site-hero-title"><a href>…</a></h1>
- *     바로 뒤에 screen-kit-site.css의 메뉴(SiteMenu)를 큰 칸(feature) 없이 잇는다. 인상은 첫 줄의 상품 네 장이 정한다 — 바탕·각도·크기가 같은 사진 넷을 둔다.
+ *   shelf (SiteHeroShelf) — 다시 사러 오는 가게. 낮은 띠 전체가 링크다. (사진)<h1 class="kit-site-hero-title"><a href>…</a></h1>   글은 왼쪽 가운데, 거기가 비지 않았으면 data-copy="under"(사진 아래)
+ *     바로 뒤에 메뉴(SiteMenu)를 큰 칸 없이 잇는다. 첫 줄에 바탕·각도·크기가 같은 상품 사진 넷을 둔다.
  *
- * 머리는 <main> 앞의 기존 .kit-site-head(SiteHeader)에 클래스를 더한다(SiteHeroHeader). statement·column·card·shelf·frame은 기존 흰 머리 그대로다.
- *   kit-site-head-over — 첫 화면 위에 투명하게 얹힌다. 글자색은 첫 화면의 data-ink를 따르고, 사진 위쪽만 밝기가 다르면 첫 화면에 data-head="dark" | "light". 따라오지 않으므로 아래 .kit-site-pass를 함께 둔다.
- *   kit-site-head-center — 메뉴 | 이름 | 행동. kit-site-head-act — 오른쪽 끝의 채운 버튼(.kit-site-tools 안). 주 행동을 여기로 떼면 제목 밑에 버튼이 붙지 않는다.
- *   kit-site-place — 이름이 그림일 때 로고 자리의 지역: <a class="kit-site-brand" href="#visit"><span class="kit-site-place">서울 성수동</span></a>
+ * 머리는 <main> 앞의 기존 .kit-site-head에 클래스를 더한다(SiteHeroHeader). statement·column·card·shelf·frame은 흰 머리 그대로다.
+ *   kit-site-head-over — 첫 화면 위에 투명하게 얹힌다. 글자색은 첫 화면의 data-ink를 따르고, 사진 위쪽만 밝기가 다르면 첫 화면에 data-head="dark" | "light". 따라오지 않으므로 .kit-site-pass를 함께 둔다.
+ *   kit-site-head-center — 메뉴(넷까지) | 이름 | 행동. kit-site-place — 이름이 그림일 때 로고 자리의 지역: <a class="kit-site-brand" href="#visit"><span class="kit-site-place">서울 성수동</span></a>
+ *   주 행동은 머리로 뗀다. 메뉴 단추는 폰에서 메뉴로 가는 길이라 빼지 않는다(펼치면 .kit-site-drop):
+ *     <div class="kit-site-tools"><a class="kit-button kit-site-head-act" href>포장 주문</a><button type="button" class="kit-site-tool kit-site-phone" aria-label="전체 메뉴" aria-expanded="false">(줄 셋 아이콘)</button></div>
  * 지나면 붙는 머리(SitePassBar)는 화면 틀의 첫 자식이다. 첫 화면이 지나가면 data-on, 다시 올라오면 data-on을 떼고 data-off.
  *   <div class="kit-site-pass"><div class="kit-site-pass-in" role="region" aria-label="빠른 메뉴"><a class="kit-site-brand" href="#top">성수 국수집</a><nav class="kit-site-pass-nav" aria-label="메뉴 바로 가기"><ul><li><a href>…</a></li></ul></nav><a class="kit-button" href>…</a></div></div>
  *
- * 색 한 쌍 --kit-site-panel · --kit-site-on-panel(wordmark·object의 바닥과 글자)은 첫 화면이 아니라 화면 틀(.kit-screen)에 준다 — 머리와 닫는 장면이 같은 값을 읽는다. 색은 받은 사진에서 뽑는다.
- * 사진 위 글자는 뒤의 가장 밝은(어두운) 자리에서 4.5:1을 잰다. 모자라면 글의 자리(--kit-site-scene-at)나 사진의 남길 자리(--kit-site-focus)를 옮긴다. 글자 뒤에 그라데이션·반투명 상자·흐림을 깔지 않는다. 렌더 검사는 사진에 얹힌 머리와 고르는 줄을 1:1로 잘못 읽곤 한다 — 캡처로 잰다.
- * 폭: 화면 틀 900까지가 폰, 그 위가 웹이다. wordmark와 object의 split은 600부터 가로 배치다.
- * 공개 변수(+는 폰 값 -phone이 따로 있다): --kit-site-hero-size+ · -hero-height+ · -hero-em+ · -wordmark-pull(첫 글자를 당기는 em) · -display-font · -on-photo · -photo-ink(사진 위 밝은·짙은 글자) · -hero-bg(사진이 오기 전 바탕) · -lap(이름을 가리는 깊이, 글자 크기의 0.34배) ·
- *   -cutout-start+ · -object-half(물건의 반폭) · -object-height · -object-bleed · -scene-at · -lanes-ink · -frame-inset+ · -column · -card · -over-height · -pass-height · -pass-bg · -pass-ink.
+ * 색 한 쌍 --kit-site-panel · --kit-site-on-panel(wordmark·object의 바닥과 글자)은 화면 틀(.kit-screen)에 준다 — 머리도 읽는다. 색은 받은 사진에서 뽑는다.
+ * 사진 위 글자는 뒤의 가장 밝은(어두운) 자리에서 4.5:1을 잰다. 모자라면 글의 자리나 사진의 남길 자리(--kit-site-focus)를 옮긴다. 글자 뒤에 그라데이션·반투명 상자·흐림을 깔지 않는다. 렌더 검사는 사진 위 글자를 잘못 읽곤 한다 — 캡처로 잰다.
+ * 화면 틀 900까지가 폰, 그 위가 웹이다(wordmark와 split은 600부터 가로 배치).
+ * 공개 변수(+는 폰 값 -phone이 따로 있다): --kit-site-hero-size+ · -hero-height+ · -hero-em+ · -wordmark-pull(첫 글자를 당기는 em) · -display-font · -on-photo · -photo-ink(사진 위 밝은·짙은 글자) · -hero-bg(사진이 오기 전 바탕) · -lap(이름을 가리는 깊이, 글자 크기의 0.27배) ·
+ *   -cutout-start+ · -object-half(물건의 반폭) · -object-height · -object-bleed+ · -scene-at · -lanes-ink · -frame-inset+ · -column · -card · -over-height · -pass-height · -pass-bg · -pass-ink.
  */
 /* layout-audit-ignore-file: font-size-variety — 한 화면에 서는 것은 첫 화면 아홉 가지 중 하나다 */
 /* layout-audit-ignore-file: font-weight-variety — 꼴마다 큰 글자의 목소리가 다르다(장면 400 · 문장 500 · 물건 600 · 쌓은 제목 700). 한 화면에는 셋을 넘지 않는다 */
-
-/* ---- 여백·색·글자의 바탕 ---- 여백 변수는 screen-kit-site.css와 같은 이름·같은 값이다 */
+/* ---- 바탕 ---- 여백 변수는 screen-kit-site.css와 같은 값이다. 꼴마다 크기(--_t)와 높이(--_h)를 정한다 */
 .kit-site-hero,
 .kit-site-pass {
   --_site-gutter: var(--kit-site-gutter, 20px);
@@ -59,12 +57,13 @@
 }
 
 .kit-site-hero {
+  position: relative;
   --_over: 0px; /* 투명한 머리가 얹힌 높이 */
-  --_below: var(--kit-site-head-height, 57px); /* 불투명한 머리의 높이 — 첫 화면이 접는 선에서 끝나게 뺀다 */
+  --_below: var(--kit-site-head-height, 57px); /* 흰 머리의 높이 — 접는 선에서 끝나게 뺀다 */
+  --_title: var(--kit-site-hero-size-phone, var(--_t));
+  --_height: var(--kit-site-hero-height-phone, var(--_h));
   --_photo-ink: var(--kit-site-on-photo, #fff);
   --_photo-bg: var(--kit-site-hero-bg, #3a3a3a);
-  --_hero-fill: var(--color-accent, #181818);
-  --_hero-ink: var(--color-on-accent, #fff);
 }
 
 .kit-site-hero[data-ink='dark'] {
@@ -77,9 +76,13 @@
   --_below: 0px;
 }
 
-/* 글자와 사진 높이 — 꼴마다 변수만 다르다 */
+/* 낱말 사이까지 조이면 한 낱말로 읽힌다 */
+.kit-site-brand {
+  word-spacing: 0;
+}
+
 .kit-site-wordmark,
-.kit-site-hero:not(:where([data-layout='photo'], [data-layout='panel'])) .kit-site-hero-title {
+.kit-site-hero:not(:where([data-layout^='p'])) .kit-site-hero-title {
   margin: 0;
   font-family: var(--kit-site-display-font, inherit);
   font-size: var(--_title);
@@ -89,19 +92,19 @@
   text-wrap: balance;
 }
 
-.kit-site-hero:not(:where([data-layout='photo'], [data-layout='panel'])) .kit-site-hero-lead {
+.kit-site-hero:not(:where([data-layout^='p'])) .kit-site-hero-lead {
   margin: var(--_gap, 0) 0 0;
   font-size: var(--_lead, var(--text-price, 17px));
   font-weight: var(--weight-medium, 500);
   line-height: 1.55;
-  text-wrap: pretty;
 }
 
-.kit-site-hero:not(:where([data-layout='photo'], [data-layout='panel'], [data-layout='object'])) > .kit-site-photo {
+/* ^='p'는 screen-kit-site.css가 그리는 photo·panel */
+.kit-site-hero:not(:where([data-layout^='p'], [data-layout='object'])) > .kit-site-photo {
   block-size: var(--_height, auto);
 }
 
-/* 사진이 오기 전에도 글자가 읽힌다 — 사진이 설 자리만큼만 칠한다 */
+/* 사진이 오기 전에도 글자가 읽히게 사진이 설 자리만 칠한다 */
 .kit-site-hero:is([data-layout='scene'], [data-layout='booking'], [data-layout='shelf']) {
   background: linear-gradient(var(--_photo-bg), var(--_photo-bg)) 0 0 / 100% var(--_height) no-repeat; /* layout-audit-ignore: effect-overuse — 색이 변하지 않는 한 색 면이다 */
 }
@@ -110,25 +113,36 @@
   background: none;
 }
 
-.kit-site-hero .kit-site-link:focus-visible {
-  outline-color: currentColor;
-}
-
-.kit-site-hero:is([data-layout='wordmark'], [data-layout='scene'], [data-layout='object'], [data-layout='booking'], [data-layout='card'], [data-layout='shelf']) {
-  position: relative;
-}
-
 /* 색 바닥이 화면을 채우는 꼴 — 넘치는 물건은 자른다 */
 .kit-site-hero:is([data-layout='wordmark'], [data-layout='object']) {
   --_paper: var(--kit-site-panel, #181818);
   --_ink: var(--kit-site-on-panel, #fff);
-  --_hero-fill: var(--_ink);
-  --_hero-ink: var(--_paper);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  block-size: var(--_height);
   overflow: clip;
   background: var(--_paper);
   color: var(--_ink);
+}
+
+/* 채운 버튼은 글자색을 뒤집은 면, 흰 바탕에서는 강조색. --_hero-*는 screen-kit-site.css의 호버도 읽는다 */
+.kit-button:where(.kit-site-head-act, .kit-site-hero:not([data-layout^='p']) :not(.kit-button-outline), .kit-site-pass *) {
+  --_hero-fill: var(--_ink, var(--color-accent, #181818));
+  --_hero-ink: var(--_paper, var(--color-on-accent, #fff));
+  --kit-button-hover: color-mix(in srgb, var(--_hero-fill), var(--_hero-ink) calc(var(--hover-mix, 5%) * 1.6));
+  --kit-button-active: color-mix(in srgb, var(--_hero-fill), var(--_hero-ink) calc(var(--hover-mix, 5%) * 3));
+  flex: none;
+  background: var(--_hero-fill);
+  color: var(--_hero-ink);
+  white-space: nowrap;
+}
+
+.kit-button:where(.kit-site-head-act, .kit-site-hero:not([data-layout^='p']) :not(.kit-button-outline), .kit-site-pass *):focus-visible {
+  outline-color: var(--_hero-fill);
+}
+
+.kit-site-hero .kit-site-link:focus-visible {
+  outline-color: currentColor;
 }
 
 /* ---- 첫 화면 위에 얹힌 머리 ----
@@ -170,6 +184,7 @@
 }
 
 .kit-site-head-over .kit-site-head-in {
+  flex-wrap: nowrap;
   block-size: var(--_site-head);
 }
 
@@ -177,8 +192,16 @@
   min-block-size: var(--_site-head);
 }
 
+/* 이름이 길면 버튼을 밀어내지 않고 두 줄이 된다 */
+.kit-site-head-over .kit-site-brand,
+.kit-site-pass .kit-site-brand {
+  min-inline-size: 0;
+  line-height: 1.15;
+  white-space: normal;
+}
+
 .kit-site-head.kit-site-head-over :is(.kit-site-brand, .kit-site-nav .kit-site-nav-link) {
-  color: inherit; /* 사진 위에서는 옅은 글자가 읽히지 않는다 — 지금 쪽은 굵기로 가른다 */
+  color: inherit; /* 사진 위에서 옅은 글자는 읽히지 않는다 */
 }
 
 .kit-site-head-over .kit-site-badge {
@@ -200,37 +223,19 @@
   font-size: var(--text-name, 15px);
   font-weight: var(--weight-medium, 500);
   letter-spacing: -0.01em;
-  word-spacing: normal;
 }
 
-/* 얹힌 머리에서는 글자색을 뒤집은 면, 흰 머리에서는 강조색 */
 .kit-site-head-act {
-  --_fill: var(--_ink, var(--color-accent, #181818));
-  --_label: var(--_paper, var(--color-on-accent, #fff));
-  --_ring: var(--_fill);
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  min-block-size: var(--tap-min, 44px);
-  padding: 0 var(--space-4, 16px);
-  border: 0;
-  border-radius: var(--radius-button, var(--radius-control, 8px));
-  background: var(--_fill);
-  color: var(--_label);
-  font: inherit;
-  font-size: var(--text-name, 15px);
-  font-weight: var(--weight-semibold, 600);
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
+  --kit-button-height: var(--tap-min, 44px);
+  --kit-button-padding: var(--space-4, 16px);
+  --kit-button-size: var(--text-name, 15px);
 }
 
-.kit-site-head-act:active,
-.kit-site-strip > .kit-button:active:not(:disabled) {
-  background: color-mix(in srgb, var(--_fill), var(--_label) calc(var(--hover-mix, 5%) * 3));
+/* 끝이 채운 버튼이면 그 면이 여백 선에 닿는다 */
+.kit-site-tools:has(> .kit-site-head-act:last-child) {
+  margin-inline-end: 0;
 }
 
-.kit-site-head-act:focus-visible,
 .kit-site-pass a:focus-visible,
 .kit-site-lane:focus-visible,
 .kit-site-book-cell:focus-visible,
@@ -246,6 +251,8 @@ html:has(.kit-site-pass) {
 }
 
 .kit-site-pass {
+  --_ink: var(--kit-site-pass-ink, var(--color-accent, #181818));
+  --_paper: var(--kit-site-pass-bg, var(--color-surface, #fff));
   position: sticky;
   inset-block-start: 0;
   z-index: var(--z-sticky, 30);
@@ -264,7 +271,7 @@ html:has(.kit-site-pass) {
   block-size: var(--kit-site-pass-height, 56px);
   padding-inline: var(--_site-gutter);
   border-block-end: 1px solid var(--_site-line);
-  background: var(--kit-site-pass-bg, var(--color-surface, #fff));
+  background: var(--_paper);
   color: var(--kit-site-pass-ink, var(--color-text, #181818));
   transform: translateY(-100%);
 }
@@ -273,7 +280,7 @@ html:has(.kit-site-pass) {
   transform: none;
 }
 
-/* 전이는 한 번 나온 뒤에만 건다 — 처음부터 걸면 쪽을 열 때 바가 위로 사라지는 것이 보인다 */
+/* 처음부터 걸면 쪽을 열 때 바가 사라지는 것이 보인다 */
 .kit-site-pass:is([data-on], [data-off]) > .kit-site-pass-in {
   transition: transform var(--motion-duration-release, 220ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
@@ -288,12 +295,8 @@ html:has(.kit-site-pass) {
   font-size: var(--text-heading, 20px);
 }
 
-.kit-site-pass-nav {
-  display: none;
-}
-
 .kit-site-pass-nav ul {
-  display: flex;
+  display: var(--_nav, none);
   gap: var(--space-8, 32px);
   margin: 0;
   padding: 0;
@@ -318,34 +321,27 @@ html:has(.kit-site-pass) {
   --kit-button-height: 40px;
   --kit-button-padding: var(--space-4, 16px);
   --kit-button-size: var(--text-name, 15px);
-  flex: none;
   margin-inline-start: auto;
-  background: var(--kit-site-pass-ink, var(--color-accent, #181818));
-  color: var(--kit-site-pass-bg, var(--color-on-accent, #fff));
-}
-
-.kit-site-pass .kit-button:focus-visible {
-  outline-color: var(--kit-site-pass-ink, var(--focus-ring-color, var(--color-accent, #181818)));
 }
 
 /* ---- 이름이 그림 ---- */
 .kit-site-hero[data-layout='wordmark'] {
   --_title: var(--kit-site-wordmark-size-phone, 26cqi);
+  --_h: clamp(600px, calc(100svh - var(--_below)), 860px);
   --_leading: 1.02;
   --_track: -0.05em;
-  --_lap: var(--kit-site-lap, 0.34);
+  --_lap: var(--kit-site-lap, 0.27);
   grid-template-rows: auto minmax(0, 1fr) auto;
-  block-size: var(--kit-site-hero-height-phone, clamp(600px, calc(100svh - var(--_below)), 860px));
 }
 
 .kit-site-hero[data-name='short'] {
-  --_lap: var(--kit-site-lap, 0.18); /* 글자가 커서 0.34면 받침이 다 가려진다 */
+  --_lap: var(--kit-site-lap, 0.18); /* 글자가 커서 받침이 다 가려진다 */
 }
 
 .kit-site-wordmark {
   z-index: 1;
   grid-area: 1 / 1;
-  margin: 0 var(--_site-gutter) 0 calc(var(--_site-gutter) - var(--kit-site-wordmark-pull, 0.045) * 1em); /* 첫 글자의 옆 여백만큼 당겨 획이 여백 선에 닿게 */
+  margin: 0 var(--_site-gutter) 0 calc(var(--_site-gutter) - var(--kit-site-wordmark-pull, 0.045) * 1em); /* 첫 획이 여백 선에 닿게 */
   padding-block-start: max(var(--_over) - 0.04em, var(--space-6, 24px));
   white-space: nowrap;
 }
@@ -355,7 +351,7 @@ html:has(.kit-site-pass) {
   inline-size: fit-content; /* 래퍼가 글자의 실제 폭을 재는 자리 */
 }
 
-/* 이름 앞에 선다. 창이 낮아지면 아래가 잘리고 가리는 깊이는 그대로다 */
+/* 창이 낮아지면 아래가 잘리고 가리는 깊이는 그대로다 */
 .kit-site-cutout {
   position: relative;
   z-index: 2;
@@ -392,23 +388,26 @@ html:has(.kit-site-pass) {
 
 /* ---- 장면과 이름 ---- */
 .kit-site-hero[data-layout='scene'] {
-  --_title: var(--kit-site-hero-size-phone, clamp(38px, 11.2cqi, 64px));
+  --_t: clamp(38px, 11.2cqi, 64px);
+  --_h: clamp(560px, 80svh, 700px);
   --_weight: var(--weight-regular, 400);
   --_leading: 1.15;
   --_track: -0.045em;
   --_gap: var(--space-3, 12px);
-  --_height: var(--kit-site-hero-height-phone, clamp(560px, 80svh, 700px));
 }
 
 .kit-site-hero[data-layout='scene']:where(:has(.kit-site-lanes)) {
-  --_height: var(--kit-site-hero-height-phone, clamp(460px, 64svh, 600px)); /* 고르는 줄까지가 첫 화면이다 */
+  --_h: clamp(460px, 64svh, 600px); /* 고르는 줄까지가 첫 화면이다 */
 }
 
-[data-layout='scene'] > .kit-site-hero-copy {
+:is([data-layout='scene'], [data-layout='booking']) > .kit-site-hero-copy {
   position: absolute;
   inset-inline: var(--_site-gutter);
   inset-block-start: calc(var(--_over) + 28px);
   color: var(--_photo-ink);
+}
+
+[data-layout='scene'] > .kit-site-hero-copy {
   text-align: center; /* layout-audit-ignore: centered-text-block — 이름과 한두 줄뿐이고 장면의 가운데가 이 꼴의 자리다 */
 }
 
@@ -463,21 +462,20 @@ html:has(.kit-site-pass) {
 .kit-site-hero[data-layout='object'] {
   --_half: var(--kit-site-object-half, min(14cqi, 230px));
   --_strip: 0px;
-  --_height: var(--kit-site-hero-height-phone, clamp(660px, calc(100svh - var(--_below)), 860px));
   --_stage: calc(var(--_height) - var(--_strip));
-  --_title: var(--kit-site-hero-size-phone, min(calc((100cqi - 2 * var(--_site-gutter)) / var(--kit-site-hero-em-phone, 3.75)), calc(var(--_stage) * 0.15)));
+  --_t: min(calc((100cqi - 2 * var(--_site-gutter)) / var(--kit-site-hero-em-phone, 3.75)), calc(var(--_stage) * 0.15));
+  --_h: clamp(660px, calc(100svh - var(--_below)), 860px);
   --_leading: 1.04;
   --_track: -0.035em;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  block-size: var(--_height);
 }
 
 .kit-site-hero[data-copy='stack'] {
-  --_title: var(--kit-site-hero-size-phone, min(calc((100cqi - 2 * var(--_site-gutter)) / var(--kit-site-hero-em-phone, var(--kit-site-hero-em, 5.2))), 72px));
+  --_t: min(calc((100cqi - 2 * var(--_site-gutter)) / var(--kit-site-hero-em-phone, var(--kit-site-hero-em, 5.2))), 72px);
   --_leading: 1.14;
 }
 
-/* 위에서 본 그릇은 폭과 높이가 같아 봉투보다 넓은 자리를 준다 */
+/* 그릇은 폭과 높이가 같아 봉투보다 넓은 자리를 준다 */
 .kit-site-hero[data-layout='object']:has(> [data-cutout='top']) {
   --_half: var(--kit-site-object-half, min(19cqi, 310px));
 }
@@ -516,7 +514,8 @@ html:has(.kit-site-pass) {
   z-index: 2;
   grid-row: 3;
   min-block-size: 0;
-  margin: var(--space-4, 16px) var(--_site-gutter) var(--space-6, 24px);
+  max-inline-size: none; /* 흔한 리셋의 100%가 밖으로 흐르는 폭을 줄인다 */
+  margin: var(--space-4, 16px) calc(var(--_site-gutter) - var(--kit-site-object-bleed-phone, 0px)) var(--space-6, 24px) var(--_site-gutter);
   overflow: visible;
   pointer-events: none;
 }
@@ -531,7 +530,7 @@ html:has(.kit-site-pass) {
   filter: drop-shadow(0 24px 28px rgb(0 0 0 / 0.36));
 }
 
-.kit-site-photo[data-cutout='stand'] > img {
+.kit-site-hero > .kit-site-photo[data-cutout='stand'] > img {
   object-position: 50% 100%; /* 바닥 그림자 위에 선다 */
 }
 
@@ -539,11 +538,9 @@ html:has(.kit-site-pass) {
   content: '';
   position: absolute;
   inset-block-end: -14px;
-  inset-inline-start: 50%;
-  inline-size: min(100%, 420px);
+  inset-inline: 2%;
   block-size: 34px;
   background: radial-gradient(closest-side, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.2) 55%, transparent); /* 바닥에 닿은 자리의 그림자 */
-  transform: translateX(-50%);
 }
 
 [data-layout='object'] > .kit-site-hero-act {
@@ -552,10 +549,8 @@ html:has(.kit-site-pass) {
   padding: 0 var(--_site-gutter) var(--space-5, 20px);
 }
 
-[data-layout='object'] .kit-site-hero-button {
+:is([data-layout='object'], [data-layout='column']) .kit-site-hero-button {
   inline-size: 100%;
-  background: var(--_hero-fill);
-  color: var(--_hero-ink);
 }
 
 /* 고르는 줄 — 고른 값은 채우지 않고 밑줄이다. 채운 것은 끝의 버튼 하나 */
@@ -565,13 +560,15 @@ html:has(.kit-site-pass) {
   grid-row: 4;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: space-between;
-  block-size: var(--_strip);
+  row-gap: var(--space-3, 12px);
+  min-block-size: var(--_strip);
   margin: 0 var(--_site-gutter);
   padding: var(--space-3, 12px) 0 var(--space-4, 16px);
   border-block-start: 2px solid;
 }
 
 .kit-site-strip-cell {
+  display: var(--_cell, block);
   min-inline-size: 0;
   margin: 0;
   padding: 0;
@@ -579,24 +576,25 @@ html:has(.kit-site-pass) {
 }
 
 .kit-site-strip-cell + .kit-site-strip-cell {
-  padding-inline-start: var(--space-5, 20px);
-  border-inline-start: 1px solid color-mix(in srgb, var(--_ink) 50%, var(--_paper));
+  padding-inline-start: var(--_cell-pad, var(--space-5, 20px));
+  border-inline-start: var(--_cell-line, 1px) solid color-mix(in srgb, var(--_ink) 50%, var(--_paper));
 }
 
 .kit-site-strip-cell > legend,
 .kit-site-strip-label {
   display: block;
-  float: inline-start; /* 범례를 보통 줄로 — 브라우저는 legend를 테두리 자리에 따로 그린다 */
-  inline-size: 100%;
+  float: inline-start; /* legend를 보통 줄로 */
+  inline-size: var(--_legend, 100%);
   padding: 0;
   font-size: var(--text-small, 14px);
-  line-height: 20px;
+  line-height: var(--_legend-line, 20px);
 }
 
 .kit-site-strip-options {
   display: flex;
+  flex-wrap: wrap;
   gap: 0 var(--space-5, 20px);
-  clear: both;
+  clear: var(--_beside, both);
 }
 
 .kit-site-strip-options > label,
@@ -648,51 +646,38 @@ html:has(.kit-site-pass) {
 }
 
 .kit-site-strip > .kit-button {
-  --_fill: var(--_ink);
-  --_label: var(--_paper);
   --kit-button-height: 56px;
   --kit-button-padding: var(--space-5, 20px);
   --kit-button-size: var(--text-section, 18px);
   grid-column: 1 / -1;
   justify-content: space-between;
-  background: var(--_fill);
-  color: var(--_label);
   letter-spacing: -0.03em;
-  white-space: nowrap;
-}
-
-[data-layout='object'] .kit-button:focus-visible {
-  outline-color: var(--_ink);
 }
 
 /* ---- 예약 띠 ---- */
 .kit-site-hero[data-layout='booking'] {
-  --_title: var(--kit-site-hero-size-phone, 38px);
+  --_t: 38px;
+  --_h: clamp(460px, 60svh, 520px);
   --_leading: 1.2;
   --_gap: var(--space-2, 8px);
-  --_height: var(--kit-site-hero-height-phone, clamp(460px, 60svh, 520px));
 }
 
-[data-layout='booking'] > .kit-site-hero-copy {
-  position: absolute;
-  inset-inline: var(--_site-gutter);
+[data-layout='booking']:not([data-at='start']) > .kit-site-hero-copy {
   inset-block-start: calc(var(--_height) - var(--space-6, 24px));
-  color: var(--_photo-ink);
   transform: translateY(-100%);
 }
 
-/* 폰은 두 칸이 한 줄, 버튼이 그 아래다 — 칸마다 한 줄이면 예약 엔진처럼 보인다 */
+/* 폰은 두 칸이 한 줄, 버튼이 그 아래다 */
 .kit-site-book {
   --_corner: var(--radius-button, var(--radius-control, 8px));
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); /* 날짜가 더 길다 */
   gap: var(--space-3, 12px) 0;
   margin: 0;
   padding: var(--space-4, 16px) var(--_site-gutter) 0;
 }
 
 .kit-site-book-cell {
-  display: block;
   min-inline-size: 0;
   min-block-size: 56px;
   padding: 0 var(--space-4, 16px);
@@ -744,12 +729,12 @@ html:has(.kit-site-pass) {
   grid-column: 1 / -1;
 }
 
-/* ---- 액자 ---- 머리와 사진이 같은 여백 선에 서고 그 사이에 선이 없다. 머리의 높이가 액자의 위 여백이다 */
+/* ---- 액자 ---- 머리와 사진이 같은 여백 선에 서고 그 사이에 선이 없다 */
 .kit-site-hero[data-layout='frame'] {
   --_frame: var(--kit-site-frame-inset-phone, 16px);
-  --_title: var(--kit-site-hero-size-phone, 32px);
+  --_t: 32px;
+  --_h: max(320px, min(calc((100cqi - 2 * var(--_frame)) * 1.25), 72svh));
   --_weight: var(--weight-medium, 500);
-  --_height: var(--kit-site-hero-height-phone, max(320px, min(calc((100cqi - 2 * var(--_frame)) * 1.25), 72svh)));
   padding: 0 var(--_frame);
 }
 
@@ -768,27 +753,27 @@ html:has(.kit-site-pass) {
 
 /* ---- 문장 먼저 ---- */
 .kit-site-hero[data-layout='statement'] {
-  --_title: var(--kit-site-hero-size-phone, clamp(29px, 8.4cqi, 44px));
+  --_t: clamp(29px, 8.4cqi, 44px);
+  --_h: max(320px, min(125cqi, 72svh));
   --_weight: var(--weight-medium, 500);
   --_leading: 1.34;
   --_track: -0.045em;
-  --_height: var(--kit-site-hero-height-phone, max(320px, min(125cqi, 72svh)));
 }
 
 [data-layout='statement'] > .kit-site-hero-copy {
   padding: 36px var(--_site-gutter) var(--space-8, 32px);
 }
 
-[data-layout='statement'] .kit-site-hero-button {
+:is([data-layout='statement'], [data-layout='column']) .kit-site-hero-button {
   margin-block-start: var(--space-6, 24px);
 }
 
 /* ---- 글 기둥 ---- */
 .kit-site-hero[data-layout='column'] {
-  --_title: var(--kit-site-hero-size-phone, var(--text-display, 30px));
+  --_t: var(--text-display, 30px);
+  --_h: 300px;
   --_lead: var(--text-heading, 20px);
   --_gap: var(--space-3, 12px);
-  --_height: var(--kit-site-hero-height-phone, 300px);
   display: flex;
   flex-direction: column-reverse;
 }
@@ -823,15 +808,10 @@ html:has(.kit-site-pass) {
   line-height: 24px;
 }
 
-[data-layout='column'] .kit-site-hero-button {
-  inline-size: 100%;
-  margin-block-start: var(--space-6, 24px);
-}
-
-/* ---- 글 카드 ---- 그림자도 반투명도 없다. 흰 종이가 사진을 오려 낸 자리에 글이 선다 */
+/* ---- 글 카드 ---- 그림자도 반투명도 없다 */
 .kit-site-hero[data-layout='card'] {
-  --_title: var(--kit-site-hero-size-phone, 28px);
-  --_height: var(--kit-site-hero-height-phone, clamp(560px, 76svh, 680px));
+  --_t: 28px;
+  --_h: clamp(560px, 76svh, 680px);
 }
 
 [data-layout='card'] > .kit-site-hero-copy {
@@ -850,9 +830,9 @@ html:has(.kit-site-pass) {
 
 /* ---- 낮은 사진 띠 ---- */
 .kit-site-hero[data-layout='shelf'] {
-  --_title: var(--kit-site-hero-size-phone, 28px);
+  --_t: 28px;
+  --_h: 320px;
   --_leading: 1.32;
-  --_height: var(--kit-site-hero-height-phone, 320px);
   overflow: clip;
 }
 
@@ -864,13 +844,21 @@ html:has(.kit-site-pass) {
   transform: translateY(-50%);
 }
 
+/* 사진에 글자 자리가 없으면 사진 밖 아래로 */
+:is([data-layout='booking'], [data-layout='shelf'])[data-copy='under'] > :is(.kit-site-hero-copy, .kit-site-hero-title) {
+  position: static;
+  padding: var(--space-5, 20px) var(--_site-gutter) 0;
+  color: inherit;
+  transform: none;
+}
+
 [data-layout='shelf'] .kit-site-hero-title > a {
   display: inline-block;
   color: inherit;
   text-decoration: none;
 }
 
-/* 누르는 자리는 띠 전체 — 제목의 상자가 아니라 구역에 맞춘다 */
+/* 누르는 자리는 띠 전체다 */
 [data-layout='shelf'] .kit-site-hero-title > a::after {
   content: '';
   position: absolute;
@@ -878,11 +866,6 @@ html:has(.kit-site-pass) {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .kit-site-head-act:hover,
-  .kit-site-strip > .kit-button:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--_fill), var(--_label) calc(var(--hover-mix, 5%) * 1.6));
-  }
-
   .kit-site-head-over .kit-site-nav-link:hover,
   .kit-site-pass-nav a:hover,
   [data-layout='shelf'] .kit-site-hero-title > a:hover {
@@ -901,13 +884,49 @@ html:has(.kit-site-pass) {
   }
 }
 
+/* 묶음 둘에 값이 셋이면 한 줄에 서지 않는다 — 묶음마다 한 줄로, 라벨은 왼쪽에 */
+@container kit (max-width: 599px) {
+  .kit-site-strip > fieldset:only-of-type {
+    grid-column: 1 / -1;
+  }
+
+  .kit-site-strip:has(fieldset + fieldset):has(label:nth-child(3)) {
+    --_cell: flow-root;
+    --_cell-pad: 0px;
+    --_cell-line: 0;
+    --_legend: 56px;
+    --_legend-line: 34px;
+    --_beside: none;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-1, 4px);
+  }
+
+  .kit-site-strip:has(fieldset + fieldset):has(label:nth-child(3)) > .kit-button {
+    margin-block-start: var(--space-2, 8px);
+  }
+}
+
+@container kit (max-width: 379px) {
+  .kit-site-head-over .kit-site-brand {
+    padding-inline-end: var(--space-2, 8px);
+    font-size: min(var(--kit-site-brand-size-phone, 22px), 18px);
+  }
+
+  .kit-site-head-over .kit-site-head-act,
+  .kit-site-pass .kit-button {
+    --kit-button-padding: var(--space-3, 12px);
+    --kit-button-size: var(--text-small, 14px);
+  }
+}
+
 /* ==== 틀 600px 이상 — 이름은 한 줄로, 물건은 가운데로 ==== */
 @container kit (min-width: 600px) {
   .kit-site-hero[data-layout='wordmark'] {
     --_title: var(--kit-site-wordmark-size, 15cqi);
+    --_height: var(--kit-site-hero-height, var(--_h));
+    --_h: clamp(58cqi, calc(100svh - var(--_below)), 80cqi); /* 물건이 폭을 따라 커진다 */
     --_leading: 1.12;
-    --_site-gutter: var(--kit-site-gutter, max(20px, 2.5cqi)); /* 이름은 본문 최대 폭에 묶이지 않고 화면을 채운다 */
-    block-size: var(--kit-site-hero-height, clamp(58cqi, calc(100svh - var(--_below)), 80cqi)); /* 폭에도 묶는다 — 물건이 폭을 따라 커진다 */
+    --_site-gutter: var(--kit-site-gutter, max(20px, 2.5cqi)); /* 이름은 본문 최대 폭을 넘어 화면을 채운다 */
   }
 
   .kit-screen:has(.kit-site-hero[data-layout='wordmark']) .kit-site-head-over {
@@ -919,7 +938,7 @@ html:has(.kit-site-pass) {
   }
 
   .kit-site-cutout {
-    margin-block-start: calc(-1 * (var(--_lap) + 0.06) * var(--_title));
+    margin-block-start: calc(-1 * (var(--_lap) + 0.05) * var(--_title)); /* 줄 높이가 커진 만큼 더 */
     margin-inline-start: var(--kit-site-cutout-start, 0px);
   }
 
@@ -928,16 +947,28 @@ html:has(.kit-site-pass) {
   }
 
   /* 사진 칸이 이미 가로로 길다 — 넓은 사진과 그 초점을 쓴다 */
-  .kit-site-hero:not(:where([data-layout='photo'], [data-layout='panel'])) > .kit-site-photo > img {
+  .kit-site-hero:not(:where([data-layout^='p'])) > .kit-site-photo > img {
     object-position: var(--kit-site-focus, 50% 50%);
   }
 
   /* 제목을 물건 양옆으로 — 오른쪽 한 줄은 왼쪽의 마지막 줄과 나란하다 */
   .kit-site-hero[data-copy='split'] {
-    --_title: var(--kit-site-hero-size, min(calc(var(--_stage) * 0.258), calc((50cqi - var(--_site-gutter) - var(--_half)) / var(--kit-site-hero-em, 1.8))));
+    --_title: var(--kit-site-hero-size, var(--_t));
+    --_height: var(--kit-site-hero-height, var(--_h));
+    --_t: min(calc(var(--_stage) * var(--_share, 0.258)), calc((50cqi - var(--_site-gutter) - var(--_half)) / var(--kit-site-hero-em, 1.8)));
+    --_h: clamp(640px, calc(100svh - var(--_below)), 96cqi); /* 태블릿에서 물건 위가 비지 않게 */
     --_leading: 1.09;
     --_track: -0.02em;
+    --_rise: 0; /* 오른쪽 제목이 무대의 가운데보다 몇 줄 위에서 시작하나 */
     grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .kit-site-hero[data-copy='split']:not(:has(.kit-site-side > span + span)) {
+    --_rise: 0.5;
+  }
+
+  .kit-site-hero[data-copy='split']:has(.kit-site-side > :nth-child(3)) {
+    --_share: 0.2;
   }
 
   [data-copy='split'] > .kit-site-hero-title {
@@ -945,7 +976,7 @@ html:has(.kit-site-pass) {
     grid-area: 1 / 1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: center;
-    padding-block-start: var(--_over); /* 글과 물건의 가운데가 머리와 고르는 줄 사이의 가운데다 */
+    padding-block-start: var(--_over); /* 머리와 고르는 줄 사이의 가운데 */
   }
 
   [data-copy='split'] .kit-site-side > span {
@@ -957,24 +988,45 @@ html:has(.kit-site-pass) {
     text-align: end;
   }
 
+  /* 설명의 아래 끝을 오른쪽 제목 위에 묶는다 — 길어져도 위로 자란다 */
   [data-copy='split'] > .kit-site-hero-lead {
     --_lead: clamp(var(--text-price, 17px), 1.7cqi, 24px);
     grid-area: 1 / 1;
-    align-self: center;
+    align-self: end;
     justify-self: end;
-    box-sizing: border-box;
     max-inline-size: calc(50cqi - var(--_half) - var(--space-4, 16px));
-    margin-block-end: calc(var(--_title) * 1.09);
-    padding: var(--_over) var(--_site-gutter) 0 0;
+    margin-block-end: calc((var(--_stage) - var(--_over)) / 2 + var(--_title) * (0.3 + 1.09 * var(--_rise)));
+    padding: 0 var(--_site-gutter) 0 0;
+  }
+
+  /* 오른쪽 제목이 두 줄이면 위에 자리가 없다 — 제목 아래로 */
+  [data-copy='split'] > .kit-site-hero-title:has(.kit-site-side + .kit-site-side > span + span) + .kit-site-hero-lead {
+    align-self: start;
+    margin-block: calc((var(--_stage) + var(--_over)) / 2 + var(--_title) * 1.25) 0;
   }
 
   [data-copy='split'] > .kit-site-photo[data-cutout] {
     grid-area: 1 / 1;
-    align-self: center;
-    justify-self: center;
+    place-self: center;
     inline-size: calc(2 * var(--_half));
     block-size: var(--kit-site-object-height, min(78%, calc(3.6 * var(--_half))));
     margin: var(--_over) 0 0;
+  }
+
+  [data-copy='split'] > .kit-site-photo[data-cutout='stand'] {
+    --_tall: min(calc(var(--_stage) * 0.78 - var(--_over)), calc(3.6 * var(--_half)));
+    inline-size: fit-content;
+    max-inline-size: calc(2 * var(--_half));
+    block-size: auto;
+  }
+
+  /* 칸이 그림보다 크면 납작한 물건이 그림자 위에 뜬다 */
+  [data-copy='split'] > .kit-site-photo[data-cutout='stand'] > img {
+    position: static;
+    inline-size: auto;
+    max-inline-size: 100%;
+    block-size: auto;
+    max-block-size: var(--kit-site-object-height, var(--_tall));
   }
 
   [data-copy='split'] > .kit-site-strip {
@@ -991,6 +1043,8 @@ html:has(.kit-site-pass) {
 
   .kit-site-hero {
     --_below: var(--kit-site-head-height, 77px);
+    --_title: var(--kit-site-hero-size, var(--_t));
+    --_height: var(--kit-site-hero-height, var(--_h));
   }
 
   .kit-site-hero[data-layout='wordmark'] {
@@ -999,8 +1053,7 @@ html:has(.kit-site-pass) {
 
   .kit-site-say {
     grid-area: 2 / 1;
-    align-self: start;
-    justify-self: start;
+    place-self: start;
     max-inline-size: 30cqi;
     padding: 0.6cqi var(--_site-gutter);
     background: none;
@@ -1013,8 +1066,7 @@ html:has(.kit-site-pass) {
 
   [data-name='short'] > .kit-site-say {
     grid-row: 1;
-    align-self: center;
-    justify-self: end;
+    place-self: center end;
     padding-block-start: var(--_over);
   }
 
@@ -1035,7 +1087,6 @@ html:has(.kit-site-pass) {
     margin-inline-start: var(--space-8, 32px);
   }
 
-  /* 끝이 아이콘이 아니라 채운 버튼이면 그 면이 여백 선에 닿는다 */
   .kit-site-tools:has(> .kit-site-head-act:nth-last-child(-n + 2)) {
     margin-inline-end: 0;
   }
@@ -1048,7 +1099,10 @@ html:has(.kit-site-pass) {
     color: inherit;
   }
 
-  .kit-site-head-act,
+  .kit-site-head-act {
+    --kit-button-size: var(--text-body, 16px);
+  }
+
   .kit-site-place {
     font-size: var(--text-body, 16px);
   }
@@ -1062,10 +1116,10 @@ html:has(.kit-site-pass) {
     border-block-end: 2px solid;
   }
 
-  /* 이름을 가운데에 — 메뉴 | 이름 | 행동 */
+  /* 메뉴가 길면 이름을 덮지 않고 민다 */
   .kit-site-head-center .kit-site-head-in {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
     column-gap: var(--space-8, 32px);
   }
 
@@ -1097,7 +1151,7 @@ html:has(.kit-site-pass) {
   }
 
   .kit-site-pass-nav {
-    display: block;
+    --_nav: flex;
     margin-inline-start: auto;
   }
 
@@ -1106,16 +1160,22 @@ html:has(.kit-site-pass) {
   }
 
   .kit-site-hero[data-layout='scene'] {
+    --_t: clamp(72px, 7.2cqi, 120px);
+    --_h: clamp(640px, calc(100svh - var(--_below)), max(960px, 50cqi));
     --_gap: var(--space-5, 20px);
-    --_title: var(--kit-site-hero-size, clamp(72px, 7.2cqi, 120px));
     --_leading: 1.12;
     --_lead: clamp(18px, 1.56cqi, 24px);
-    --_height: var(--kit-site-hero-height, clamp(640px, calc(100svh - var(--_below)), max(960px, 50cqi)));
   }
 
   [data-layout='scene'] > .kit-site-hero-copy {
     inset-block-start: var(--kit-site-scene-at, 34%);
     transform: translateY(-50%);
+  }
+
+  [data-layout='scene'] .kit-site-hero-lead {
+    max-inline-size: 32em;
+    margin-inline: auto;
+    text-wrap: balance;
   }
 
   .kit-site-lanes {
@@ -1142,19 +1202,33 @@ html:has(.kit-site-pass) {
     font-size: var(--text-body, 16px);
   }
 
+  /* 넷이면 이름 아래에 값 — 한 줄이면 이름이 저마다 꺾인다 */
+  .kit-site-lanes:has(> :nth-child(4)) .kit-site-lane {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    gap: 2px var(--space-3, 12px);
+    min-block-size: 84px;
+    font-size: clamp(18px, 1.5cqi, 22px);
+  }
+
+  .kit-site-lanes:has(> :nth-child(4)) .kit-site-lane-value {
+    grid-column: 2;
+    justify-self: start;
+  }
+
   .kit-site-hero[data-layout='object'] {
-    --_height: var(--kit-site-hero-height, clamp(680px, calc(100svh - var(--_below)), max(900px, 52cqi)));
+    --_h: clamp(680px, calc(100svh - var(--_below)), max(900px, 52cqi));
   }
 
   .kit-site-hero[data-layout='object']:has(> .kit-site-strip) {
     --_strip: 118px;
   }
 
-  /* 왼쪽에 쌓기 — 물건은 오른쪽 끝 밖으로 흐른다. 다 보여 주면 상품 사진이 된다 */
+  /* 물건은 오른쪽 끝 밖으로 흐른다. 다 보여 주면 상품 사진이 된다 */
   .kit-site-hero[data-copy='stack'] {
-    --_title: var(--kit-site-hero-size, clamp(64px, calc(38cqi / var(--kit-site-hero-em, 5.2)), 116px));
+    --_t: clamp(56px, calc(min(38cqi, 45cqi - var(--_site-gutter)) / var(--kit-site-hero-em, 5.2)), 116px); /* 넓은 화면에서도 글 칸을 넘지 않는다 */
     --_weight: var(--weight-bold, 700);
-    --_leading: 1.14;
     --_lead: clamp(18px, 1.6cqi, 24px);
     grid-template: 1fr auto auto auto 1fr auto / minmax(0, 45fr) minmax(0, 55fr);
   }
@@ -1190,8 +1264,19 @@ html:has(.kit-site-pass) {
   }
 
   [data-copy='stack'] > .kit-site-photo[data-cutout='stand'] {
-    block-size: var(--kit-site-object-height, calc(88% - var(--_over)));
-    margin-inline-end: var(--_site-gutter);
+    --_tall: calc((var(--_stage) - var(--_over)) * 0.88);
+    justify-self: center;
+    inline-size: fit-content;
+    block-size: auto;
+    margin-inline-end: calc(var(--_site-gutter) - var(--kit-site-object-bleed, 0px));
+  }
+
+  [data-copy='stack'] > .kit-site-photo[data-cutout='stand'] > img {
+    position: static;
+    inline-size: auto;
+    max-inline-size: 100%;
+    block-size: auto;
+    max-block-size: var(--kit-site-object-height, var(--_tall));
   }
 
   [data-copy='stack'] > .kit-site-strip {
@@ -1199,7 +1284,7 @@ html:has(.kit-site-pass) {
   }
 
   .kit-site-strip {
-    grid-template-columns: repeat(3, auto) minmax(0, 1fr);
+    grid-template-columns: repeat(3, auto) minmax(max-content, 1fr);
     align-content: center;
     align-items: center;
     padding: 0;
@@ -1247,15 +1332,25 @@ html:has(.kit-site-pass) {
 
   /* 예약 띠 — 사진의 아래 끝에 절반 걸친다 */
   .kit-site-hero[data-layout='booking'] {
-    --_title: var(--kit-site-hero-size, clamp(56px, 5.6cqi, 84px));
+    --_t: clamp(56px, 5.6cqi, 84px);
+    --_h: clamp(600px, 50cqi, 760px);
     --_leading: 1.1;
     --_lead: clamp(18px, 1.6cqi, 22px);
-    --_height: var(--kit-site-hero-height, clamp(600px, 50cqi, 760px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  [data-layout='booking'] > .kit-site-hero-copy {
-    inset-block: auto calc(76px + 40px);
-    transform: none;
+  [data-layout='booking']:not([data-at='start']) > .kit-site-hero-copy {
+    inset-block-start: calc(var(--_height) - 76px - 40px);
+  }
+
+  .kit-site-hero[data-layout='booking'][data-copy='under'] {
+    --_h: clamp(480px, 42cqi, 640px); /* 이름까지가 첫 화면이다 */
+  }
+
+  [data-layout='booking'][data-copy='under'] > .kit-site-hero-copy {
+    grid-row: 3;
+    padding-block-start: var(--space-12, 48px);
   }
 
   [data-layout='booking'] .kit-site-hero-lead {
@@ -1266,6 +1361,7 @@ html:has(.kit-site-pass) {
 
   .kit-site-book {
     position: relative;
+    grid-row: 2;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto;
     gap: 0;
     margin: -36px var(--_site-gutter) 0;
@@ -1307,8 +1403,8 @@ html:has(.kit-site-pass) {
 
   .kit-site-hero[data-layout='frame'] {
     --_frame: var(--kit-site-frame-inset, 24px);
-    --_title: var(--kit-site-hero-size, clamp(52px, 4.8cqi, 76px));
-    --_height: var(--kit-site-hero-height, clamp(560px, calc(100svh - var(--_below) - 124px), 56cqi));
+    --_t: clamp(52px, 4.8cqi, 76px);
+    --_h: clamp(560px, calc(100svh - var(--_below) - 124px), 56cqi);
   }
 
   .kit-site-hero[data-inset='wide'] {
@@ -1334,13 +1430,11 @@ html:has(.kit-site-pass) {
   }
 
   .kit-site-hero[data-copy='over'] {
-    --_height: var(--kit-site-hero-height, clamp(600px, calc(100svh - var(--_below) - 24px), 60cqi));
-    position: relative;
-    background: var(--_photo-bg) content-box;
+    --_h: clamp(600px, calc(100svh - var(--_below) - 24px), 60cqi);
   }
 
   [data-copy='over'] > .kit-site-photo {
-    background: none;
+    background: var(--_photo-bg); /* 구역에 칠하면 사진의 둥근 모서리 뒤로 비친다 */
   }
 
   [data-copy='over'] > .kit-site-hero-copy {
@@ -1356,9 +1450,9 @@ html:has(.kit-site-pass) {
   }
 
   .kit-site-hero[data-layout='statement'] {
-    --_title: var(--kit-site-hero-size, clamp(44px, 4.1cqi, 68px));
+    --_t: clamp(44px, 4.1cqi, 68px);
+    --_h: clamp(560px, 52cqi, 860px);
     --_leading: 1.32;
-    --_height: var(--kit-site-hero-height, clamp(560px, 52cqi, 860px));
   }
 
   [data-layout='statement'] > .kit-site-hero-copy {
@@ -1374,10 +1468,10 @@ html:has(.kit-site-pass) {
   }
 
   .kit-site-hero[data-layout='column'] {
-    --_title: var(--kit-site-hero-size, var(--text-hero, 40px));
+    --_t: var(--text-hero, 40px);
+    --_h: clamp(640px, calc(100svh - var(--_below)), 960px);
     --_lead: var(--text-title, 24px);
     --_gap: var(--space-5, 20px);
-    --_height: var(--kit-site-hero-height, clamp(640px, calc(100svh - var(--_below)), 960px));
     display: grid;
     grid-template-columns: var(--kit-site-column, clamp(320px, 28cqi, 400px)) minmax(0, 1fr);
     gap: 40px;
@@ -1410,8 +1504,8 @@ html:has(.kit-site-pass) {
   }
 
   .kit-site-hero[data-layout='card'] {
-    --_title: var(--kit-site-hero-size, var(--text-hero, 40px));
-    --_height: var(--kit-site-hero-height, clamp(600px, calc(100svh - var(--_below) - 80px), 60cqi));
+    --_t: var(--text-hero, 40px);
+    --_h: clamp(600px, calc(100svh - var(--_below) - 80px), 60cqi);
   }
 
   [data-layout='card'] > .kit-site-hero-copy {
@@ -1432,8 +1526,29 @@ html:has(.kit-site-pass) {
   }
 
   .kit-site-hero[data-layout='shelf'] {
-    --_title: var(--kit-site-hero-size, 44px);
-    --_height: var(--kit-site-hero-height, clamp(380px, 32cqi, 440px));
+    --_t: 44px;
+    --_h: clamp(380px, 32cqi, 440px);
+  }
+}
+
+/* 묶음 둘에 값이 셋이면 1280 아래에서 버튼까지 한 줄에 서지 않는다 — 읽기만 하는 칸을 접는다 */
+@container kit (min-width: 901px) and (max-width: 1279px) {
+  .kit-site-strip:has(fieldset + fieldset):has(label:nth-child(3)) {
+    > .kit-site-web {
+      display: none;
+    }
+
+    > fieldset {
+      padding-inline-end: var(--space-6, 24px);
+    }
+
+    > fieldset + fieldset {
+      padding-inline-start: var(--space-6, 24px);
+    }
+
+    label {
+      font-size: var(--text-heading, 20px);
+    }
   }
 }
 
@@ -1444,11 +1559,10 @@ html:has(.kit-site-pass) {
   }
 }
 
-/* 고대비에서는 바탕색이 지워진다 — 고른 값과 채운 버튼을 테두리로 */
+/* 고대비에서는 투명한 밑줄이 보여 모든 값이 고른 것 같다 — 고른 값만 강조한다 */
 @media (forced-colors: active) {
-  .kit-site-head-act,
-  .kit-site-strip > .kit-button {
-    border: 1px solid ButtonText;
+  .kit-site-strip-options > label > span {
+    border-color: Canvas;
   }
 
   .kit-site-strip-options input:checked + span {

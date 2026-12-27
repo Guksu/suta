@@ -203,8 +203,7 @@ html:has(.kit-site-head:not([data-back]) .kit-site-pick) {
   font-size: var(--kit-site-brand-size-phone, 22px);
   font-weight: var(--kit-site-brand-weight, 700); /* 토큰 밖: 글자 로고의 굵기 — 제목이 아니라 표식이다 */
   line-height: 1;
-  letter-spacing: -0.045em;
-  word-spacing: -0.1em;
+  letter-spacing: -0.045em; /* 띄어쓰기까지 더 좁히지 않는다 — 두 낱말 이름이 한 낱말로 붙어 보인다 */
   text-decoration: none;
   white-space: nowrap;
 }
@@ -2244,12 +2243,12 @@ html:has(.kit-site-bar) {
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .kit-site-hero[data-layout] .kit-site-hero-button:hover {
+    .kit-site-hero:is([data-layout='photo'], [data-layout='panel']) .kit-site-hero-button:hover {
       background: color-mix(in srgb, var(--_hero-fill), var(--_hero-ink) calc(var(--hover-mix, 5%) * 1.6)); /* 사진 옆의 흰 칸은 5%로는 바뀐 줄 모른다 */
     }
   }
 
-  .kit-site-hero[data-layout] .kit-site-hero-button:active {
+  .kit-site-hero:is([data-layout='photo'], [data-layout='panel']) .kit-site-hero-button:active {
     background: color-mix(in srgb, var(--_hero-fill), var(--_hero-ink) calc(var(--hover-mix, 5%) * 3));
   }
 

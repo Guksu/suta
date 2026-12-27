@@ -194,7 +194,7 @@ export const SiteHeroHeader = ({ over = true, center = false, place, placeHref =
         action || tools ? (
           <>
             {tools}
-            {action && <Act action={action} className="kit-site-head-act" />}
+            {action && <Act action={action} className="kit-button kit-site-head-act" />}
           </>
         ) : undefined
       }
@@ -415,7 +415,8 @@ type SiteHeroObjectProps = HeroBase & {
   title: string
   lead?: ReactNode
   object: SitePhoto
-  /** 배경을 딴 사진이면 위에서 본 것 top, 서 있는 것 stand. 한 색 장면을 통째로 찍었으면 비운다 */
+  /** 배경을 딴 사진이면 위에서 본 것 top, 서 있는 것 stand(바닥이 파일의 아래 끝에 닿게 자른다). 한 색 장면을 통째로 찍었으면 비운다.
+   * stand에 object의 width·height를 함께 주면 납작한 물건(두부 한 모·자전거)에 더 넓은 자리를 준다 */
   cutout?: HeroCutout
   /** 아래 고르는 줄 */
   strip?: SiteStrip
@@ -433,7 +434,13 @@ export const SiteHeroObject = ({ id, copy = 'split', title, lead, object, cutout
   const split = copy === 'split'
   const wide = longestEm({ lines: split ? lines.flatMap(nameLines) : lines, tracking: -0.02 }) + EM_SLACK
   const phone = longestEm({ lines, tracking: -0.035 }) + EM_SLACK
-  const room: HeroStyle = { '--kit-site-hero-em': wide.toFixed(2), '--kit-site-hero-em-phone': phone.toFixed(2) }
+  // 높이만큼 넓은 물건을 키 큰 봉투의 칸에 세우면 작아 보인다
+  const flat = cutout === 'stand' && !!object.width && !!object.height && object.width > object.height * 0.9
+  const room: HeroStyle = {
+    '--kit-site-hero-em': wide.toFixed(2),
+    '--kit-site-hero-em-phone': phone.toFixed(2),
+    ...(flat && (split ? { '--kit-site-object-half': 'min(19cqi, 310px)' } : { '--kit-site-object-bleed': '14cqi', '--kit-site-object-bleed-phone': '34cqi' })),
+  }
   return (
     <section id={id} className={cx('kit-site-hero', className)} data-layout="object" data-copy={copy} aria-labelledby={titleId} style={{ ...room, ...style }}>
       <h1 id={titleId} className="kit-site-hero-title">
@@ -507,6 +514,10 @@ type SiteHeroBookingProps = HeroBase & HeroHeadInk & {
   /** 어디의 어떤 곳인지 한 문장 */
   lead?: ReactNode
   ink?: HeroInk
+  /** 글의 자리 — 사진의 왼쪽 아래(end, 기본). 거기가 복잡하고 위가 비었으면 머리 바로 아래(start) */
+  at?: 'start' | 'end'
+  /** 위도 아래도 복잡한 사진이면 글을 사진 밖 아래로(under) — 머리도 흰 머리(over={false})를 쓴다 */
+  copy?: 'over' | 'under'
   /** 날짜와 인원 — 둘까지 */
   cells: [SiteBookCell, SiteBookCell?]
   submit: ReactNode
@@ -515,10 +526,10 @@ type SiteHeroBookingProps = HeroBase & HeroHeadInk & {
   formLabel?: string
 }
 
-export const SiteHeroBooking = ({ id, photo, title, lead, ink = 'light', headInk, cells, submit, onSubmit, formLabel = '빈 날짜 찾기', className, style }: SiteHeroBookingProps) => {
+export const SiteHeroBooking = ({ id, photo, title, lead, ink = 'light', headInk, at = 'end', copy = 'over', cells, submit, onSubmit, formLabel = '빈 날짜 찾기', className, style }: SiteHeroBookingProps) => {
   const titleId = useId()
   return (
-    <section id={id} className={cx('kit-site-hero', className)} data-layout="booking" data-ink={ink} data-head={headInk} aria-labelledby={titleId} style={style}>
+    <section id={id} className={cx('kit-site-hero', className)} data-layout="booking" data-copy={copy === 'under' ? copy : undefined} data-at={copy === 'over' && at === 'start' ? at : undefined} data-ink={ink} data-head={headInk} aria-labelledby={titleId} style={style}>
       <HeroPicture photo={photo} />
       <div className="kit-site-hero-copy">
         <h1 id={titleId} className="kit-site-hero-title">
@@ -671,14 +682,16 @@ type SiteHeroShelfProps = HeroBase & {
   /** 띠 전체가 이 주소로 가는 링크다 */
   href: string
   onClick?: () => void
+  /** 사진의 왼쪽 가운데가 비지 않았으면 under — 글이 사진 아래로 간다. 폰만 겹치면 photo.phonePosition을 먼저 옮긴다 */
+  copy?: 'over' | 'under'
   ink?: HeroInk
 }
 
 /** 바로 뒤에 메뉴(SiteMenu)를 큰 칸 없이 잇는다 — 이 꼴의 인상은 상품 네 장이 정한다 */
-export const SiteHeroShelf = ({ id, photo, title, href, onClick, ink = 'light', className, style }: SiteHeroShelfProps) => {
+export const SiteHeroShelf = ({ id, photo, title, href, onClick, copy = 'over', ink = 'light', className, style }: SiteHeroShelfProps) => {
   const titleId = useId()
   return (
-    <section id={id} className={cx('kit-site-hero', className)} data-layout="shelf" data-ink={ink} aria-labelledby={titleId} style={style}>
+    <section id={id} className={cx('kit-site-hero', className)} data-layout="shelf" data-copy={copy === 'under' ? copy : undefined} data-ink={ink} aria-labelledby={titleId} style={style}>
       <HeroPicture photo={photo} />
       <h1 id={titleId} className="kit-site-hero-title">
         <a href={href} onClick={onClick}>

@@ -3,12 +3,20 @@ import './screen-kit.css'
 import './screen-kit-site.css'
 import './screen-kit-site-sections.css'
 
-import { sideBearings, textEm } from './fitText'
+import { longestEm, sideBearings, textEm } from './fitText'
 import type { SiteAction, SiteFact, SiteLink, SitePhoto } from './ScreenKitSite'
 
 /* screen-kit 웹사이트 아래쪽 구역 열 가지와 닫는 장면의 얇은 React 래퍼 — 마크업과 접근성 연결, 큰 글자의 크기 어림만 한다.
- * 모양과 "언제 이 꼴인가", 비슷한 부품(SiteSplit·SiteBand·SiteWeek·SiteStore·SiteFooter)과 가르는 기준은 screen-kit-site-sections.css의 머리 주석에 있다.
+ * 모양과 "언제 이 꼴인가", 지도를 그리는 규칙은 screen-kit-site-sections.css의 머리 주석에 있다.
  * 문구는 모두 prop이고 낭독 문구의 기본은 한국어다. 제목 글자열의 줄바꿈(\n)은 줄이 되고, 문장으로 된 제목은 넓은 화면에서만 끊는다.
+ *
+ * 비슷한 부품과 가르는 기준 — 요청에 없는 구역을 만들지 않는다
+ *   사진 옆에 제목·설명·버튼·구성표 → SiteSplit | 할 말이 문장 하나 → SiteLead | 갈래마다 사진과 문장 → SiteHalves
+ *   사진 위에 제목만 → SiteBand | 그 사진에 하루의 차례가 딸린다 → SiteTimeline
+ *   요일이 늘 같다 → SiteWeek | 고른 것에 따라 답이 다르다 → SiteAnswer | 며칠의 날짜가 곧 내용이다 → SiteDates
+ *   매장 정보가 작은 안내다 → SiteStore | 찾아오는 일이 중요하고 지도 자료가 있다 → SitePlace
+ *   사진 옆 좁은 구성표 → SiteParts | 구역 전체가 값 3~5줄 → SiteRates | 질문과 접는 답 → SiteFaq
+ *   사업자 정보·약관이 많다 → SiteFooter(닫는 장면 뒤면 저절로 같은 색) | 큰 이름으로 닫는다 → SiteEndFooter
  *
  * 조립 순서 — 닫는 장면은 <main>의 마지막 자식, 바닥글은 바로 뒤에 둔다. 그래야 둘이 틈 없이 같은 색으로 이어진다.
  *   <div className="kit-screen" style={panelColors({ panel: '#84190f' })}>      (panelColors는 ScreenKitSiteHeroes.tsx)
@@ -63,11 +71,37 @@ export const siteValueSizes = ({ value, unit = '', setting }: { value: string; u
   return { wide: `min(${wide}cqi, ${Math.round(wide * 15)}px)`, phone: `min(${phone}cqi, ${Math.round(phone * 7.6)}px)` }
 }
 
-/** 선반 숫자의 크기(글이 서는 폭의 비). 넓은 화면은 선반의 높이가, 폰은 폭이 먼저 막는다 */
-export const siteRackSizes = (mark: string) => {
-  const em = Math.max(figureEm(mark), 0.1)
-  return { wide: round(Math.min(0.95 / em, 0.42), 3), phone: round(Math.min(0.96 / em, 0.54), 3) }
+/** 선반 숫자의 크기(글이 서는 폭의 비). 넓은 화면은 선반의 높이가, 폰은 폭이 먼저 막는다. em은 글꼴이 뜬 뒤 잰 폭 — 없으면 어림한다 */
+export const siteRackSizes = ({ mark, em = figureEm(mark) }: { mark: string; em?: number }) => {
+  const width = Math.max(em, 0.1)
+  return { wide: round(Math.min(0.95 / width, 0.42), 3), phone: round(Math.min(0.96 / width, 0.54), 3) }
 }
+
+const ANSWER_TRACKING = -0.05
+/** 폰에서 지도 틀의 높이는 380이라 배율 1에서 그림의 폭이 608이다. 틀의 폭을 340으로 보면 그림의 1%가 틀의 1.79%다 */
+const MAP_SPREAD = 1.79
+/** 폰의 지도가 담는 범위(틀의 %) — 가게 점의 자리와 출발 역의 자리. 가게 이름은 점의 오른쪽에 서므로 역이 왼쪽일 때 자리가 더 남는다 */
+const MAP_VIEW = { fromLeft: { here: 64, from: 11 }, fromFarLeft: { here: 90, from: 11 }, fromRight: { here: 24, from: 88 } }
+
+/** 이보다 오른쪽에 놓인 이름표는 글을 점의 왼쪽에 둔다 — 지도 밖으로 잘리지 않게 */
+const EDGE_LABEL = 78
+
+type MapPoint = { x: number; y: number }
+
+/** 폰에서 가게와 출발 역이 함께 보이는 배율과 가게 점의 자리(%). 출발 역을 모르면 CSS의 기본값(1.5 · 40)에 맡긴다 */
+export const siteMapView = ({ here, from }: { here: MapPoint; from?: MapPoint }) => {
+  if (!from) return undefined
+  const away = from.x - here.x
+  const down = from.y - here.y
+  const view = away > 0 ? MAP_VIEW.fromRight : MAP_VIEW[here.x >= EDGE_LABEL ? 'fromFarLeft' : 'fromLeft']
+  const byWidth = Math.abs(view.from - view.here) / Math.max(Math.abs(away) * MAP_SPREAD, 0.1)
+  // 세로로는 점의 %가 틀의 %와 같게 놓이므로 남은 높이를 거리로 나눈다
+  const byHeight = (down < 0 ? here.y - 14 : 90 - here.y) / Math.max(Math.abs(down), 0.1)
+  return { zoom: round(Math.min(Math.max(Math.min(byWidth, byHeight), 1), 1.9), 2), at: view.here }
+}
+
+/** 넓은 화면에서 주소를 담은 흰 면이 덮는 자리 — 거기 놓인 이름표는 폰에서만 보인다 */
+const underAddress = ({ x, y }: MapPoint) => x < 38 && y > 42
 
 /** 바닥글의 큰 이름이 화면보다 높아지지 않게 — 한두 글자 이름은 폭을 다 채우지 않는다 */
 const NAME_EM_MIN = 3
@@ -149,10 +183,11 @@ type SectionProps = SectionBase & {
   ink?: SectionInk
   photoAs?: 'band'
   flip?: boolean
+  open?: boolean
   children: ReactNode
 }
 
-const Section = ({ id, className, style, layout, titleId, ink, photoAs, flip, children }: SectionProps) => (
+const Section = ({ id, className, style, layout, titleId, ink, photoAs, flip, open, children }: SectionProps) => (
   <section
     id={id}
     className={cx('kit-site-section', className)}
@@ -160,6 +195,7 @@ const Section = ({ id, className, style, layout, titleId, ink, photoAs, flip, ch
     data-ink={ink}
     data-photo={photoAs}
     data-flip={flip ? '' : undefined}
+    data-open={open ? '' : undefined}
     aria-labelledby={titleId}
     style={style}
   >
@@ -177,19 +213,67 @@ const useChoice = ({ value, initial, onChange }: { value?: string; initial: stri
   return [value ?? inner, choose] as const
 }
 
+/** 캔버스에 잡는 글자 크기 — 획의 끝이 정수 px로 돌아오는 브라우저가 있어 크게 잡는다 */
+const PEN = 400
+
+type Pen = (text: string) => { advance: number; descent: number; end: number }
+
+/** 요소에 실제로 걸린 글꼴의 붓 — 글의 폭과 획의 끝을 em으로 잰다. 글꼴마다 숫자의 폭이 2할까지, 밑선이 1할 가까이 달라 글자 수만으로는 맞지 않는다.
+ * 글꼴이 새로 뜰 때마다 붓도 새로 온다. 잴 수 없는 곳(서버·숨은 화면·테스트)에서는 undefined라 쓰는 쪽이 어림값을 쓴다 */
+const usePen = <T extends HTMLElement>() => {
+  const penRef = useRef<T>(null)
+  const [held, setHeld] = useState<{ pen: Pen; key: string }>()
+
+  useLayoutEffect(function 글꼴읽기() {
+    const node = penRef.current
+    if (!node) return
+    let alive = true
+    const read = () => {
+      if (!alive || !(node.getBoundingClientRect().width > 0)) return
+      const style = getComputedStyle(node)
+      const canvas = document.createElement('canvas').getContext('2d')
+      if (!canvas) return
+      const font = `${style.fontWeight} ${PEN}px ${style.fontFamily}`
+      canvas.font = font
+      const pen: Pen = (text) => {
+        const ink = canvas.measureText(text)
+        const { end } = sideBearings({ advance: ink.width, left: ink.actualBoundingBoxLeft, right: ink.actualBoundingBoxRight, size: PEN })
+        return { advance: ink.width / PEN, descent: ink.actualBoundingBoxDescent / PEN, end }
+      }
+      // 같은 글꼴이면 다시 그리지 않는다 — 늦게 온 글꼴은 이름이 같아도 폭이 달라진다
+      const key = `${font} ${pen('0가').advance} ${pen('1.:').advance}`
+      setHeld((before) => (before?.key === key ? before : { pen, key }))
+    }
+    read()
+    document.fonts?.ready.then(read)
+    // 글자마다 나뉜 웹폰트는 ready 뒤에도 조각이 더 온다
+    document.fonts?.addEventListener?.('loadingdone', read)
+    return () => {
+      alive = false
+      document.fonts?.removeEventListener?.('loadingdone', read)
+    }
+  }, [])
+
+  return { penRef, pen: held?.pen }
+}
+
+/** 한 줄의 폭(em). 붓이 있으면 재고, 없으면 글자 수로 어림한다 */
+const lineEm = ({ text, tracking, pen }: { text: string; tracking: number; pen?: Pen }) =>
+  pen ? pen(text).advance + [...text].length * tracking : textEm({ text, tracking })
+
 /* ================ 큰 문장과 사진 ================ */
 
 type SiteLeadProps = SectionBase & {
   /** 두세 문장. 이 구역의 제목이다 */
   title: ReactNode
   photo: SitePhoto
-  /** 문장 아래의 작은 사진 — 큰 사진과 다른 장면을 고른다 */
+  /** 문장 아래의 작은 사진 — 큰 사진과 다른 장면을 고른다. 넓은 화면은 문장이 쓰고 남은 높이를 채운다. side에만 */
   small?: SitePhoto
   /** 작은 사진이 없을 때 아래 끝에 서는 회색 한두 줄 */
   note?: ReactNode
   /** side — 문장 | 사진(기본). band — 폭 전체 사진 아래 오른쪽 반에 문장 */
   layout?: 'side' | 'band'
-  /** side에서 사진을 왼쪽에 */
+  /** side에서 사진을 왼쪽에. 사진이 같은 쪽 끝에 닿는 구역(lead·names·answer)을 이어 놓을 때 하나를 뒤집는다 */
   flip?: boolean
 }
 
@@ -204,7 +288,7 @@ export const SiteLead = ({ title, photo, small, note, layout = 'side', flip, ...
         <h2 id={titleId} className="kit-site-opening">
           {lined(title, true)}
         </h2>
-        {small && <Picture photo={small} />}
+        {small && !band && <Picture photo={small} />}
         {note && <p className="kit-site-note">{note}</p>}
       </div>
       {!band && picture}
@@ -330,20 +414,23 @@ type SiteDatesProps = SectionBase & {
   notes?: SiteFact[]
 }
 
-export const SiteDates = ({ title, lead, days, notes = [], ...base }: SiteDatesProps) => {
+export const SiteDates = ({ title, lead, days, notes = [], style, ...base }: SiteDatesProps) => {
   const titleId = useId()
+  const { penRef, pen } = usePen<HTMLTimeElement>()
+  // 가장 긴 날짜가 제 칸을 넘지 않는 크기 — 칸 수는 CSS가 센다
+  const em = Math.max(1, ...days.map((day) => (pen ? lineEm({ text: day.mark, tracking: VALUE_TRACKING, pen }) : figureEm(day.mark))))
   return (
-    <Section {...base} layout="dates" titleId={titleId}>
+    <Section {...base} layout="dates" titleId={titleId} style={{ '--kit-site-date-em': round(em, 2), ...style }}>
       <SectionHead id={titleId} title={title} lead={lead} />
       <ol className="kit-site-dates">
-        {days.map((day) => (
+        {days.map((day, index) => (
           <li key={day.date}>
             {day.closed ? (
-              <s className="kit-site-date">
+              <s ref={index === 0 ? penRef : undefined} className="kit-site-date">
                 <time dateTime={day.date}>{day.mark}</time>
               </s>
             ) : (
-              <time className="kit-site-date" dateTime={day.date}>
+              <time ref={index === 0 ? penRef : undefined} className="kit-site-date" dateTime={day.date}>
                 {day.mark}
               </time>
             )}{' '}
@@ -432,16 +519,24 @@ type SiteAnswerProps = SectionBase & {
   name?: string
   note?: ReactNode
   photo?: SitePhoto
+  /** 사진을 왼쪽에 */
+  flip?: boolean
 }
 
+const isText = (node: ReactNode): node is string => typeof node === 'string'
+
 /** 칸은 실제 라디오라 화살표로 움직인다. 답은 낭독 영역 하나라 바뀔 때 세 줄이 한 번에 읽힌다 */
-export const SiteAnswer = ({ title, legend, options, tail, value, initial, onChange, name, note, photo, ...base }: SiteAnswerProps) => {
+export const SiteAnswer = ({ title, legend, options, tail, value, initial, onChange, name, note, photo, flip, style, ...base }: SiteAnswerProps) => {
   const titleId = useId()
   const groupName = useId()
+  const { penRef, pen } = usePen<HTMLParagraphElement>()
   const [picked, choose] = useChoice({ value, initial: initial ?? options[0]?.value ?? '', onChange })
   const current = options.find((option) => option.value === picked) ?? options[0]
+  // 모든 답의 가장 긴 줄로 정한다 — 고를 때마다 글자 크기가 달라지면 답이 아니라 크기가 먼저 보인다
+  const lines = options.flatMap((option) => [option.when, ...option.answer]).filter(isText)
+  const em = pen ? Math.max(0, ...lines.map((text) => lineEm({ text, tracking: ANSWER_TRACKING, pen }))) : longestEm({ lines, tracking: ANSWER_TRACKING })
   return (
-    <Section {...base} layout="answer" titleId={titleId}>
+    <Section {...base} layout="answer" titleId={titleId} flip={Boolean(photo) && flip} style={{ ...(em > 0 && { '--kit-site-answer-em': round(em + 0.05, 2) }), ...style }}>
       <div className="kit-site-answer">
         <h2 id={titleId} className="kit-site-opening">
           {lined(title, true)}
@@ -466,7 +561,7 @@ export const SiteAnswer = ({ title, legend, options, tail, value, initial, onCha
           )}
         </div>
         {current && (
-          <p className="kit-site-answer-big" role="status">
+          <p ref={penRef} className="kit-site-answer-big" role="status">
             <span className="kit-site-answer-if">{current.when}</span>
             {current.answer.map((line, index) => [' ', <span key={index}>{line}</span>])}
           </p>
@@ -517,7 +612,7 @@ export type SiteMapLabel = {
   y: number
   /** here — 가게(큰 점과 큰 글자). area — 강·동네(점 없음) */
   kind?: 'here' | 'area'
-  /** top — 이름을 점 위로(선로처럼 비스듬한 선 위의 역). start — 점의 왼쪽으로(오른쪽 끝의 이름) */
+  /** top — 이름을 점 위로(선로처럼 비스듬한 선 위의 역). start — 점의 왼쪽으로. 오른쪽 끝(x 78부터)의 이름은 저절로 왼쪽에 선다 */
   side?: 'top' | 'start'
 }
 
@@ -528,9 +623,12 @@ type SitePlaceProps = SectionBase & {
   map: ReactNode
   /** 지도가 말하는 것(낭독) — "성수역 3번 출구에서 남쪽으로 걸어 6분" */
   mapLabel: string
-  /** 첫째는 가게(kind: 'here') — 폰에서 이 점을 기준으로 지도를 키운다 */
+  /** 첫째는 가게(kind: 'here'), 둘째는 걸어오기 시작하는 역이나 정류장 — 폰은 이 둘이 함께 보이는 만큼만 키운다.
+   * 넓은 화면에서 주소의 흰 면이 덮는 왼쪽 아래의 이름표는 저절로 숨는다 */
   labels: SiteMapLabel[]
-  /** 폰에서 지도를 키우는 배율(기본 1.5)과 가게 점이 놓일 자리(왼쪽에서 %, 기본 40) */
+  /** 지도의 왼쪽 아래가 바다·강·빈 땅일 때만 — 흰 면을 빼고 주소를 지도 위에 바로 놓는다 */
+  open?: boolean
+  /** 폰의 배율과 가게 점이 놓일 자리(왼쪽에서 %)를 직접 정할 때 */
   phoneZoom?: number
   phoneAt?: number
   /** 복사할 주소 전체. 있으면 "주소 복사"가 나온다 */
@@ -545,14 +643,25 @@ type SitePlaceProps = SectionBase & {
 
 type CopyState = 'idle' | 'done' | 'failed'
 
-export const SitePlace = ({ title, map, mapLabel, labels, phoneZoom, phoneAt, address, copyLabel = '주소 복사', copiedLabel = '복사했어요', copyFailedLabel = '복사하지 못했어요', link, facts = [], ...base }: SitePlaceProps) => {
+/** 큰 주소의 가장 긴 줄(em) — 이보다 짧으면 CSS의 기본 크기 그대로 */
+const WAY_EM = 5
+const WAY_EM_MAX = 9
+
+export const SitePlace = ({ title, map, mapLabel, labels, open, phoneZoom, phoneAt, address, copyLabel = '주소 복사', copiedLabel = '복사했어요', copyFailedLabel = '복사하지 못했어요', link, facts = [], style, ...base }: SitePlaceProps) => {
   const titleId = useId()
+  const { penRef, pen } = usePen<HTMLHeadingElement>()
+  // 주소가 제 줄에서 끊기지 않는 크기. 아주 긴 주소는 더 줄이지 않고 줄을 바꾼다
+  const lines = isText(title) ? title.split('\n') : []
+  const em = Math.min(WAY_EM_MAX, pen ? Math.max(0, ...lines.map((text) => lineEm({ text, tracking: ANSWER_TRACKING, pen }))) : longestEm({ lines, tracking: ANSWER_TRACKING }))
   const [copied, setCopied] = useState<CopyState>('idle')
   const here = labels.find((label) => label.kind === 'here') ?? labels[0]
+  const fit = here && siteMapView({ here, from: labels.find((label) => label !== here && label.kind !== 'area') })
+  const zoom = phoneZoom ?? fit?.zoom
+  const at = phoneAt ?? fit?.at
   const view: SectionStyle = {
     ...(here && { '--kit-site-map-x': here.x, '--kit-site-map-y': here.y }),
-    ...(phoneZoom && { '--kit-site-map-zoom-phone': phoneZoom }),
-    ...(phoneAt !== undefined && { '--kit-site-map-at-phone': phoneAt }),
+    ...(zoom && { '--kit-site-map-zoom-phone': zoom }),
+    ...(at !== undefined && { '--kit-site-map-at-phone': at }),
   }
 
   const copy = async (text: string) => {
@@ -567,19 +676,26 @@ export const SitePlace = ({ title, map, mapLabel, labels, phoneZoom, phoneAt, ad
   }
 
   return (
-    <Section {...base} layout="place" titleId={titleId}>
+    <Section {...base} layout="place" titleId={titleId} open={open} style={{ ...(em > WAY_EM && { '--kit-site-way-em': round(em + 0.05, 2) }), ...style }}>
       <div className="kit-site-map" role="img" aria-label={mapLabel} style={view}>
         <div className="kit-site-map-in">
           {map}
           {labels.map((label, index) => (
-            <span key={index} className="kit-site-map-label" data-kind={label.kind} data-side={label.side} style={{ '--x': label.x, '--y': label.y } as SectionStyle}>
+            <span
+              key={index}
+              className="kit-site-map-label"
+              data-kind={label.kind}
+              data-side={label.side ?? (label.kind !== 'area' && label.x >= EDGE_LABEL ? 'start' : undefined)}
+              data-under={!open && underAddress(label) ? '' : undefined}
+              style={{ '--x': label.x, '--y': label.y } as SectionStyle}
+            >
               {label.text}
             </span>
           ))}
         </div>
       </div>
       <div className="kit-site-way">
-        <h2 id={titleId} className="kit-site-way-title">
+        <h2 ref={penRef} id={titleId} className="kit-site-way-title">
           {lined(title)}
         </h2>
         {address && (
@@ -623,16 +739,18 @@ type SiteNamesProps = SectionBase & {
   onChange?: (value: string) => void
   /** 폼 제출 값의 키 */
   name?: string
+  /** 사진을 왼쪽에 */
+  flip?: boolean
 }
 
 /** 이름을 고르면 옆 사진과 한 문장이 바뀐다. 실제 라디오라 화살표로 움직이고, 바뀐 문장은 한 번 읽힌다 */
-export const SiteNames = ({ title, legend, items, value, initial, onChange, name, ...base }: SiteNamesProps) => {
+export const SiteNames = ({ title, legend, items, value, initial, onChange, name, flip, ...base }: SiteNamesProps) => {
   const titleId = useId()
   const groupName = useId()
   const [picked, choose] = useChoice({ value, initial: initial ?? items[0]?.value ?? '', onChange })
   const current = items.find((item) => item.value === picked) ?? items[0]
   return (
-    <Section {...base} layout="names" titleId={titleId}>
+    <Section {...base} layout="names" titleId={titleId} flip={flip}>
       <div className="kit-site-names-copy">
         <h2 id={titleId} className="kit-site-opening">
           {lined(title, true)}
@@ -664,13 +782,15 @@ type SiteNameLinksProps = SectionBase & {
   /** 가는 곳 — 지점 · 별실 · 글 */
   items: { name: ReactNode; detail?: ReactNode; href: string; onClick?: () => void }[]
   photo: SitePhoto
+  /** 사진을 왼쪽에 */
+  flip?: boolean
 }
 
 /** 같은 꼴의 링크 목록 — 고르는 일이 아니라 가는 일일 때 */
-export const SiteNameLinks = ({ title, items, photo, ...base }: SiteNameLinksProps) => {
+export const SiteNameLinks = ({ title, items, photo, flip, ...base }: SiteNameLinksProps) => {
   const titleId = useId()
   return (
-    <Section {...base} layout="names" titleId={titleId}>
+    <Section {...base} layout="names" titleId={titleId} flip={flip}>
       <div className="kit-site-names-copy">
         <h2 id={titleId} className="kit-site-opening">
           {lined(title, true)}
@@ -695,7 +815,7 @@ export const SiteNameLinks = ({ title, items, photo, ...base }: SiteNameLinksPro
 /* ================ 큰 숫자 앞의 선반 ================ */
 
 export type SiteRackGood = {
-  /** 배경을 딴 사진 — 바닥이 파일의 아래 끝에 닿게 자른다. 이름이 아래에 있으므로 alt는 "" */
+  /** 배경을 딴 사진 — 바닥이 파일의 아래 끝에 닿게 자른다. 이름이 아래에 있으므로 alt는 "". width·height를 함께 준다(같은 줄의 크기 비를 지키는 셈에 쓴다) */
   photo: SitePhoto
   name: ReactNode
   price?: ReactNode
@@ -703,9 +823,12 @@ export type SiteRackGood = {
   tag?: ReactNode
   /** 한 문장 */
   note?: ReactNode
-  /** 물건의 폭 — 글이 서는 폭을 100으로 본 수. 같은 줄의 둘은 실제 크기의 비를 지킨다 */
+  /** 물건의 폭 — 글이 서는 폭을 100으로 본 수. 같은 줄의 둘은 실제 크기의 비를 지킨다. 높이가 tall에 먼저 닿으면 그만큼 작아진다 */
   width: number
   phoneWidth: number
+  /** 물건의 높이 상한(선반 높이의 비)을 직접 정할 때. 없으면 래퍼가 정한다 — 한 줄의 물건 뒤가 모두 0이면 0.8, 다른 숫자나 쌍점이 있으면 0.5(폰 0.62) */
+  tall?: number
+  phoneTall?: number
   /** 왼쪽에서 띄우는 수(같은 단위) — 숫자가 읽히게 옮길 때 */
   at?: number
   phoneAt?: number
@@ -729,24 +852,75 @@ export type SiteRackRow = {
   phoneSize?: number
 }
 
+/** 물건이 서는 열의 왼쪽(글이 서는 폭의 %) — CSS의 27fr 40fr 33fr과 같다 */
+const RACK_COLUMNS = [0, 27, 67]
+/** 이만큼(글이 서는 폭의 %)까지는 스친 것으로 본다 */
+const RACK_GRAZE = 2.5
+/** 물건 높이의 상한(선반 높이의 비) — 뒤가 모두 0이면 plain, 다른 글자가 있으면 mixed. mixed는 CSS의 기본값과 같다 */
+const RACK_TALL = { wide: { plain: 0.8, mixed: 0.5 }, phone: { plain: 0.8, mixed: 0.62 } }
+
+/** 물건 뒤에 0만 서 있는가. 0은 아래를 가려도 0이지만 3·5·쌍점은 아래가 가려지면 몇 시인지 읽히지 않는다.
+ * size는 숫자 크기, left·width는 물건의 자리와 폭(모두 글이 서는 폭의 %) */
+export const onlyZerosBehind = ({ mark, size, left, width, emOf }: { mark: string; size: number; left: number; width: number; emOf: (char: string) => number }) => {
+  let end = -NAME_PULL * size
+  return [...mark].every((char) => {
+    const start = end
+    end += (emOf(char) + VALUE_TRACKING) * size
+    return char === '0' || Math.min(end, left + width) - Math.max(start, left) < RACK_GRAZE
+  })
+}
+
+/** 한 줄의 물건을 함께 줄이는 배율. CSS는 물건마다 따로 막으므로, 둘 다 키가 크면 큰 병과 작은 병이 같은 키가 된다. 사진의 가로·세로를 받았을 때만 셈한다 */
+export const sharedScale = (goods: { width: number; photo: SitePhoto; limit: number }[]) =>
+  Math.min(1, ...goods.map(({ width, photo, limit }) => (photo.width && photo.height ? (limit * photo.width) / (width * photo.height) : 1)))
+
+type RackSpot = { width: number; at: number; tall: number }
+
+/** 한 줄의 물건이 설 자리 — 숫자가 읽히는 높이를 정하고, 같은 줄은 실제 크기의 비를 지키며 함께 줄인다 */
+const rackSpots = ({ row, size, emOf }: { row: SiteRackRow; size: { wide: number; phone: number }; emOf: (char: string) => number }): { wide: RackSpot; phone: RackSpot }[] => {
+  const clear = {
+    wide: row.goods.every((good, index) => onlyZerosBehind({ mark: row.mark, size: size.wide * 100, left: (RACK_COLUMNS[index + 1] ?? 0) + (good.at ?? 0), width: good.width, emOf })),
+    // 폰의 둘째 물건은 숫자 앞이 아니라 글 옆에 선다
+    phone: row.goods.slice(0, 1).every((good) => onlyZerosBehind({ mark: row.mark, size: size.phone * 100, left: good.phoneAt ?? 0, width: good.phoneWidth, emOf })),
+  }
+  const tall = row.goods.map((good) => ({
+    wide: good.tall ?? RACK_TALL.wide[clear.wide ? 'plain' : 'mixed'],
+    phone: good.phoneTall ?? RACK_TALL.phone[clear.phone ? 'plain' : 'mixed'],
+  }))
+  // 상한 = 선반 높이(29 · 68) × 비 + 선보다 앞으로 나온 12px
+  const scale = {
+    wide: sharedScale(row.goods.map((good, index) => ({ width: good.width, photo: good.photo, limit: 29 * (tall[index]?.wide ?? 0) + 1 }))),
+    phone: sharedScale(row.goods.slice(0, 1).map((good) => ({ width: good.phoneWidth, photo: good.photo, limit: 68 * (tall[0]?.phone ?? 0) + 3 }))),
+  }
+  return row.goods.map((good, index) => ({
+    wide: { width: round(good.width * scale.wide, 1), at: good.at ?? 0, tall: tall[index]?.wide ?? 0 },
+    phone: { width: round(good.phoneWidth * scale.phone, 1), at: good.phoneAt ?? 0, tall: tall[index]?.phone ?? 0 },
+  }))
+}
+
 type SiteRackProps = SectionBase & {
   title: ReactNode
   /** 셋까지 */
   rows: SiteRackRow[]
 }
 
-export const SiteRack = ({ title, rows, ...base }: SiteRackProps) => {
+export const SiteRack = ({ title, rows, style, ...base }: SiteRackProps) => {
   const titleId = useId()
+  const { penRef, pen } = usePen<HTMLHeadingElement>()
+  // 명조 가운데는 숫자가 밑선보다 떠 있는 글꼴이 있다. 바닥이 평평한 1로 재어 선반 선까지 내린다
+  const lift = pen ? round(-pen('1').descent, 3) : 0
   return (
-    <Section {...base} layout="rack" titleId={titleId}>
+    <Section {...base} layout="rack" titleId={titleId} style={{ '--kit-site-rack-lift': lift, ...style }}>
       <h2 id={titleId} className="kit-site-opening">
         {lined(title, true)}
       </h2>
-      {rows.map((row) => {
-        const fit = siteRackSizes(row.mark)
+      {rows.map((row, at) => {
+        const fit = siteRackSizes({ mark: row.mark, em: pen && lineEm({ text: row.mark, tracking: VALUE_TRACKING, pen }) })
+        const size = { wide: row.size ?? fit.wide, phone: row.phoneSize ?? fit.phone }
+        const spots = rackSpots({ row, size, emOf: (char) => (pen ? pen(char).advance : figureEm(char) - VALUE_TRACKING) })
         return (
-          <div key={row.mark} className="kit-site-rack" style={{ '--kit-site-rack-size': row.size ?? fit.wide, '--kit-site-rack-size-phone': row.phoneSize ?? fit.phone } as SectionStyle}>
-            <h3 className="kit-site-rack-mark">
+          <div key={row.mark} className="kit-site-rack" style={{ '--kit-site-rack-size': size.wide, '--kit-site-rack-size-phone': size.phone } as SectionStyle}>
+            <h3 ref={at === 0 ? penRef : undefined} className="kit-site-rack-mark">
               <span aria-hidden="true">{row.mark}</span>
               <span className="kit-sr">{row.label}</span>
             </h3>
@@ -756,10 +930,12 @@ export const SiteRack = ({ title, rows, ...base }: SiteRackProps) => {
                   className="kit-site-rack-stand"
                   style={
                     {
-                      '--kit-site-good': good.width,
-                      '--kit-site-good-phone': good.phoneWidth,
-                      '--kit-site-good-at': good.at ?? 0,
-                      '--kit-site-good-at-phone': good.phoneAt ?? 0,
+                      '--kit-site-good': spots[index]?.wide.width,
+                      '--kit-site-good-phone': spots[index]?.phone.width,
+                      '--kit-site-good-at': spots[index]?.wide.at,
+                      '--kit-site-good-at-phone': spots[index]?.phone.at,
+                      '--kit-site-good-tall': spots[index]?.wide.tall,
+                      '--kit-site-good-tall-phone': spots[index]?.phone.tall,
                       '--kit-site-good-foot': good.foot ?? 0.44,
                     } as SectionStyle
                   }
@@ -879,54 +1055,8 @@ export const SiteClosing = ({ id, title, lead, photo, object, objectSize, object
 
 /* ================ 큰 이름 바닥글 ================ */
 
-/** 캔버스에 잡는 글자 크기 — 획의 끝이 정수 px로 돌아오는 브라우저가 있어 크게 잡는다 */
-const PEN = 400
 /** 잴 수 없을 때 보는 끝 글자의 옆 여백(em) */
 const END_BEARING = 0.05
-
-const endBearing = ({ text, font }: { text: string; font: string }) => {
-  const pen = document.createElement('canvas').getContext('2d')
-  const char = [...text].at(-1)
-  if (!pen || !char) return END_BEARING
-  pen.font = font
-  const { width, actualBoundingBoxLeft, actualBoundingBoxRight } = pen.measureText(char)
-  return sideBearings({ advance: width, left: actualBoundingBoxLeft, right: actualBoundingBoxRight, size: PEN }).end
-}
-
-/** 이름의 폭(em) — 처음에는 글자 수로 어림하고, 글꼴이 뜨면 그려진 폭으로 고친다. 폭과 글자 크기의 비라 화면이 넓어져도 다시 잴 필요가 없다 */
-const useNameEm = (name: string) => {
-  const nameRef = useRef<HTMLAnchorElement>(null)
-  const guess = siteNameEm({ advance: textEm({ text: name, tracking: NAME_TRACKING }), end: END_BEARING })
-  const [fitted, setFitted] = useState({ name, em: guess })
-
-  useLayoutEffect(
-    function 이름의폭재기() {
-      const mark = nameRef.current
-      if (!mark) return
-      let alive = true
-      const fit = () => {
-        const style = getComputedStyle(mark)
-        const size = parseFloat(style.fontSize)
-        const width = mark.getBoundingClientRect().width
-        // 숨은 화면과 테스트 환경에서는 잴 수 없다 — 어림값을 그대로 쓴다
-        if (!alive || !(size > 0) || !(width > 0)) return
-        const em = siteNameEm({ advance: width / size, end: endBearing({ text: name, font: `${style.fontWeight} ${PEN}px ${style.fontFamily}` }) })
-        setFitted((before) => (before.name === name && Math.abs(before.em - em) < 0.01 ? before : { name, em }))
-      }
-      fit()
-      document.fonts?.ready.then(fit)
-      // 글자마다 나뉜 웹폰트는 ready 뒤에도 조각이 더 온다
-      document.fonts?.addEventListener?.('loadingdone', fit)
-      return () => {
-        alive = false
-        document.fonts?.removeEventListener?.('loadingdone', fit)
-      }
-    },
-    [name],
-  )
-
-  return { nameRef, em: fitted.name === name ? fitted.em : guess }
-}
 
 type SiteEndFooterProps = {
   /** 가게 이름 — 폭을 채우는 링크 하나다. 바닥글에 작은 로고를 또 두지 않는다 */
@@ -946,7 +1076,9 @@ type SiteEndFooterProps = {
 }
 
 export const SiteEndFooter = ({ name, href = '/', say, links = [], linksLabel = '바로 가기', legal, policies = [], policiesLabel = '약관', className, style }: SiteEndFooterProps) => {
-  const { nameRef, em } = useNameEm(name)
+  const { penRef, pen } = usePen<HTMLAnchorElement>()
+  // 처음에는 글자 수로 어림하고, 글꼴이 뜨면 획의 폭으로 고친다. 폭과 글자 크기의 비라 화면이 넓어져도 다시 잴 필요가 없다
+  const em = siteNameEm({ advance: lineEm({ text: name, tracking: NAME_TRACKING, pen }), end: pen ? pen([...name].at(-1) ?? '').end : END_BEARING })
   return (
     <footer className={cx('kit-site-foot', className)} data-end="" style={style}>
       {(say || links.length > 0) && (
@@ -965,7 +1097,7 @@ export const SiteEndFooter = ({ name, href = '/', say, links = [], linksLabel = 
           )}
         </div>
       )}
-      <a ref={nameRef} className="kit-site-name-mark" href={href} style={{ '--kit-site-name-em': em } as SectionStyle}>
+      <a ref={penRef} className="kit-site-name-mark" href={href} style={{ '--kit-site-name-em': em } as SectionStyle}>
         {name}
       </a>
       {(legal || policies.length > 0) && (
