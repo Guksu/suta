@@ -23,7 +23,7 @@
 | **주고받기** (채팅·댓글) | 시간순으로 대화를 나눈다 | 시간순 흐름 + 하단 고정 입력 | 가장 최근 메시지 |
 | **넘기기** (온보딩·완료·랜딩·가게 홈의 첫 화면) | 핵심을 이해하고 다음으로 간다 | 메시지 하나 + 시각 근거(소프트웨어는 제품 화면, 먹고 쓰는 물건과 장소는 사진) + 행동 하나 | 핵심 가치 한 줄 |
 
-두 일이 섞이면 순서대로 구간을 나눈다(예: 예약 = 날짜·시간 고르기 → 메모·확인 넣기). 특정 화면 유형의 세부 관례가 필요하면 `patterns/layout-principles/references/screen-conventions.md`의 안내 표에서 해당 화면군 파일(`conventions-commerce.md` · `conventions-app.md` · `conventions-work.md` · `conventions-learn.md`) 하나만 참고한다. 가게·브랜드·예약 웹사이트와 소비재 소개는 `patterns/layout-principles/references/conventions-site.md`다.
+두 일이 섞이면 순서대로 구간을 나눈다(예: 예약 = 날짜·시간 고르기 → 메모·확인 넣기). 특정 화면 유형의 세부 관례가 필요하면 `patterns/layout-principles/references/screen-conventions.md`의 안내 표에서 해당 화면군 파일(`conventions-commerce.md` · `conventions-app.md` · `conventions-work.md` · `conventions-learn.md`) 하나만 참고한다. 가게·브랜드·예약 웹사이트와 소비재 소개는 `references/concept.md`로 "생각 하나"를 정한 뒤 `patterns/layout-principles/references/site-first-screens.md`·`site-sections.md`·`conventions-site.md`를 본다.
 
 **앱 화면인지 웹사이트인지 먼저 가른다.** 앱을 웹으로 연 화면이면 상단 바·흰 구역·가운데 열이고, 웹사이트면 폭 전체 머리·첫 사진·바닥글이다. 두 틀을 한 화면에 섞지 않는다.
 

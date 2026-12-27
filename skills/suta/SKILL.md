@@ -53,9 +53,9 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
      - `editorial-calm` (차분한 파랑) — 기사·문서·학습처럼 글이 중심인 화면
    - 강조색을 업종에서 떠올리지 않는다(국수집이라 주황, 가계부라 초록). 짐작한 색은 칠하지 말고 보고에 제안한다.
    - **고른 프리셋은 `<html>`이나 화면 틀에 `data-suta-tone="clean-product"`처럼 붙인다.** 토큰 파일만 넣고 붙이지 않으면 강조색이 거의 검정으로 남는다. 다크 모드는 같은 요소에 `data-theme="dark"`를 더한다.
-   - 강조색 채움은 주 버튼·고른 것·진행 막대(화면 3~8%)에만 쓴다. 예외는 하나다 — 가게·브랜드 웹사이트와 소비재 소개의 첫 화면 색 면 한 곳에는 받은 사진 속에 있는 색을 어둡게 눌러 칠할 수 있다(위 글자 4.5:1, 다른 자리에는 쓰지 않는다).
+   - 강조색 채움은 주 버튼·고른 것·진행 막대(화면 3~8%)에만 쓴다. 예외는 하나다 — 가게·브랜드 웹사이트와 소비재 소개는 첫 화면과 닫는 장면, 두 곳까지 색 면을 깔 수 있다. 색은 받은 사진 속에 있는 색이고, 위 글자는 4.5:1이다.
    - **새 프로젝트면 서비스의 꼴도 정한다.** `node <스킬 폴더>/scripts/identity.mjs '<서비스 이름>'`이 모서리·글꼴·탭 한 벌을 CSS로 낸다. 토큰 파일 뒤에 붙이고, 주석에 적힌 글꼴 파일과 `data-suta-tabs`까지 넣는다. 기본값만 쓰면 서비스가 달라도 한 회사 화면처럼 보인다. 직접 고르지 말고 명령이 준 벌을 쓴다 — 기존 화면·`DESIGN.md`·받은 요구가 있으면 그것이 먼저다(`references/identity.md`).
-3. **뼈대와 위계를 잡는다.** 화면의 목적을 한 문장("누가 무엇을 하러 와서 무엇을 하고 나가는가")으로 적고, **1순위 정보 하나 + 주 행동 버튼 하나**가 첫 화면 안에 들어오게 배치한다(`references/design.md`). 디자인 기준이 없는 새 화면은 아래 "바탕 부품" 표에서 파일을 골라 **열어 옮긴 뒤** 내용을 채운다 — 값을 보고 손으로 다시 그리면 굵기·여백이 어긋난다.
+3. **뼈대와 위계를 잡는다.** 화면의 목적을 한 문장("누가 무엇을 하러 와서 무엇을 하고 나가는가")으로 적고, **1순위 정보 하나 + 주 행동 버튼 하나**가 첫 화면 안에 들어오게 배치한다(`references/design.md`). **가게·브랜드·예약·소비재 웹사이트는 뼈대보다 먼저 "생각 하나"를 정한다** — 이 서비스에만 있는 사실 하나를 골라 화면에서 가장 큰 글자나 사진으로 만들고 닫는 장면까지 잇는다(`references/concept.md`). 첫 화면 꼴은 그 사실과 가진 사진으로 고르고, 늘 같은 틀로 열지 않는다. 디자인 기준이 없는 새 화면은 아래 "바탕 부품" 표에서 파일을 골라 **열어 옮긴 뒤** 내용을 채운다 — 값을 보고 손으로 다시 그리면 굵기·여백이 어긋난다.
 4. **필요한 패턴을 고른다.** 아래 색인과 `references/catalog.md`에서 요청의 컴포넌트·제스처에 맞는 패턴만 골라 `PATTERN.md`의 주의사항까지 읽고 복사한다. React가 아니면 바닐라 코어(`.ts`, 의존성 0)와 CSS만 쓴다. `@shared-core` 헤더는 유지한다.
 5. **끝까지 마감한다.** 실제 같은 견본 데이터, 값의 종류에 맞는 조작(스테퍼·칩·세그먼트·시트), 인터랙션 상태(호버·눌림·포커스·선택·잠김·오류), 숫자 단위, 한국어 `word-break: keep-all`을 갖춘다(`references/detail.md`).
 6. **눈으로 고친다.** 폰 390과 웹 1280을 캡처해 **이미지로 직접 열어 보고**, 같은 유형의 실제 서비스 옆에 놓았을 때 들키는 곳을 적는다. 가장 크게 들키는 셋부터 고치고 다시 찍는다 — 사진이 이름과 맞는지, 이웃한 구역이 같은 꼴인지, 제목이 모두 같은 크기인지를 먼저 본다. 들키는 곳 목록, 사진을 구하고 고르는 법, 브라우저가 없을 때 할 일은 `references/eye-pass.md`에 있다.
@@ -67,8 +67,8 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 
 | 화면 | 파일 |
 |---|---|
-| 가게·브랜드 웹사이트의 홈·상세, 소비재(정기배송·식품·생활용품) 소개 | `screen-kit-site.css` + 상세의 옵션은 `screen-kit-detail.css`·`quantity-stepper` 패턴 |
-| 숙소·별실·자리 예약 웹, 예약 완료 | `screen-kit-room.css` + `screen-kit-site.css`(머리·바닥글) |
+| 가게·브랜드 웹사이트의 홈·상세, 소비재(정기배송·식품·생활용품) 소개 | `screen-kit-site.css` + 첫 화면 `screen-kit-site-heroes.css` + 아래 구역과 닫는 장면 `screen-kit-site-sections.css` + 상세의 옵션은 `screen-kit-detail.css`·`quantity-stepper` 패턴 |
+| 숙소·별실·자리 예약 웹, 예약 완료 | `screen-kit-room.css` + 홈이면 위 세 파일, 예약 쪽만이면 `screen-kit-site.css`(머리·바닥글) |
 | 앱 홈·상품과 메뉴 목록 | `screen-kit-list.css` |
 | 장바구니·주문서 | `screen-kit-cart.css` + `quantity-stepper` 패턴(수량) |
 | 내 예약·예약 목록 | `screen-kit-booking.css` |
@@ -102,7 +102,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 기존 화면 리모델링 · 기능 보존 검증 · 프로젝트 DESIGN.md 고정 | `references/brownfield.md` — 기존 화면 진단·3단계 정리·보존 확인·DESIGN.md 규격 |
 | 여백·글자 크기·문구·모션의 기본값 | `references/defaults.md` — 편안한 레이아웃·문구·모션 핵심 기준 |
 | 화면 뼈대 잡기 · 요청한 요소 끝까지 마감하기 | `references/design.md` (구조) · `references/detail.md` (조작·상태·마감) |
-| 가게·브랜드·예약 웹사이트, 소비재 소개 페이지 | `patterns/layout-principles/references/conventions-site.md` — 사이트의 틀·첫 화면 두 꼴·구역 리듬·상세·예약·폰에서 다시 짜기 |
+| 가게·브랜드·예약 웹사이트, 소비재 소개 페이지 | `references/concept.md`(생각 하나) → `patterns/layout-principles/references/` 아래 `site-first-screens.md`(첫 화면 꼴 열 가지) · `site-sections.md`(아래 구역과 닫는 장면) · `conventions-site.md`(틀·간격·메뉴·상세·예약·폰) |
 | 그 밖의 화면 유형의 세부 관례가 필요할 때 | `patterns/layout-principles/references/screen-conventions.md`(공통·안내) → 화면군 파일 1개(`conventions-commerce.md` · `conventions-app.md` · `conventions-work.md` · `conventions-learn.md`) |
 | 색 과학 · 그림자/층 · 문구 상세 · React Native | `patterns/layout-principles/references/tone.md` · `elevation.md` · `copy.md` · `react-native.md` |
 | 만든 화면을 캡처로 열어 볼 때, 사진을 구하거나 고를 때 | `references/eye-pass.md` — 순서·들키는 곳·사진 고르는 법·브라우저가 없을 때 |
