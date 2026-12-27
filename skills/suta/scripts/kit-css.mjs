@@ -19,7 +19,7 @@ import { formatIdentityCss, identityAttributes, pickIdentity } from '../patterns
 import { movingOf, pickCss, usedFiles, wordsOf } from './kitCssCore.ts'
 
 const PATTERNS = join(dirname(fileURLToPath(import.meta.url)), '..', 'patterns')
-const usage = '사용: node kit-css.mjs <화면 파일...> [--tokens [--identity <서비스 이름>]] [--with <패턴,패턴>]'
+const usage = '사용: node kit-css.mjs <화면·스크립트 파일...> [--tokens [--identity <서비스 이름>]] [--with <패턴,패턴>]'
 const fail = (message) => {
   console.error(`${message}\n${usage}`)
   process.exit(2)

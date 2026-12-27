@@ -13,7 +13,9 @@
 | 5 | `screen-kit-desk-board-list.css` | queue·case를 쓸 때만 |
 | 5 | `screen-kit-desk-board-map.css` | seats·span·route를 쓸 때만 |
 
-1~4는 늘 함께, 5는 쓰는 것만. 차례를 바꾸면 버튼 높이와 찾기 칸 폭이 틀어진다.
+1~4는 늘 함께, 5는 쓰는 것만. 차례를 바꾸면 버튼 높이와 찾기 칸 폭이 틀어진다. 빌드 도구 없이 HTML 한 장으로 만들 때는 파일을 하나씩 부르지 않고 진입 스킬의 `scripts/kit-css.mjs`로 추린다. 클래스를 붙이는 JS 파일도 함께 넘긴다(`node kit-css.mjs first.html app.js --tokens > kit.css`).
+
+**변수는 틀 바깥에 적는다.** 판의 색(`--kit-desk-board-*`)은 `.kit-desk-frame`에서 한 번 풀린다. 판이나 `.kit-work`에 적으면 듣지 않으니 `.kit-screen`에 적는다. 가로로 누운 판의 줄 높이를 못박으려면 `--kit-lane-row`와 `--kit-lane-row-max`를 같은 값으로 함께 준다.
 
 | TSX | 내보내는 것 |
 |---|---|
