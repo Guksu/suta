@@ -1,0 +1,81 @@
+/* screen-kit — 웹사이트의 아래쪽 구역: 큰 문장과 사진(lead) · 큰 값 하나(value) · 날짜 줄(dates) · 시간표(timeline) · 고르면 바뀌는 답(answer) · 맞닿은 반반(halves) ·
+ * 지도와 큰 주소(place) · 크게 세운 이름(names) · 큰 숫자 앞의 선반(rack) · 폭을 다 쓰는 값 표(rates) · 닫는 장면(closing)과 그에 이어지는 바닥글.
+ * screen-kit.css(바탕)와 screen-kit-site.css(사진 틀 .kit-site-photo · 밑줄 링크 .kit-site-link · 바닥글 .kit-site-foot) 뒤에 부른다. React 래퍼는 ScreenKitSiteSections.tsx(괄호 안이 그 이름).
+ *
+ * 왜 이 꼴인가(승인된 시안 셋과 실제 서비스 전체 화면 47곳, 2026-12-26):
+ *   - 화면이 아래로 갈수록 꺼지는 까닭은 구역에 큰 것이 없어서다. 그래서 구역마다 큰 것이 하나 있다 — 문장 · 숫자 · 날짜 · 이름 · 지도 · 사진. 13~16px 목록은 그 큰 것에 딸린 부분이다.
+ *   - 글자는 네 단이다. 큰 제목 .kit-site-big(60 / 36), 목록을 여는 말 .kit-site-opening(34 / 24), 중간 문장 .kit-site-mid(26 / 20), 사실 16~18. 큰 제목에서 14로 바로 떨어지지 않는다. 중간 문장까지는 회색을 쓰지 않는다.
+ *   - 상자에 담지 않는다. 구역을 가르는 것은 여백, 화면 끝까지 닿는 사진, 짙은 1px 선이다. 사진과 색 면은 화면 끝에 붙고 글만 본문 여백에 선다.
+ *   - 고르는 일이 문장이 된다. 요일 칸은 "화요일에 주문하면"의 첫 낱말이고, 답은 표가 아니라 두 줄의 큰 글자다.
+ *   - 끝은 한 번의 장면이다. 닫는 장면과 바닥글이 틈 없이 맞닿고 같은 색으로 이어진다.
+ *   - 폰은 줄인 것이 아니다. 큰 숫자는 화면 폭을 채우고, 시간표는 사진 아래로 내려오고, 날짜 줄은 한 줄씩 쌓인다.
+ *
+ * 이웃한 구역은 큰 것의 자리가 달라야 한다. 같은 꼴을 두 번 쓰지 않는다. 구역은 요청에 있는 내용으로만 만든다. 이 목록은 있는 내용을 어떤 꼴로 그릴지 고르는 데만 쓴다.
+ *
+ * 다른 파일의 비슷한 부품과 가르는 기준
+ *   사진 옆에 제목 + 설명 + 버튼이나 구성표가 필요하다 → SiteSplit. 할 말이 문장 하나뿐이다 → lead. 갈래마다 사진이 있고 문장만 있다 → halves
+ *   사진 위에 두 줄 제목만 얹는다 → SiteBand. 그 사진에 하루의 차례가 딸린다 → timeline
+ *   요일이 늘 같다(목요일 마감, 금요일 도착) → SiteWeek. 고른 것에 따라 답이 달라진다 → answer. 며칠의 날짜가 곧 내용이다(연휴·다음 회차) → dates
+ *   매장 정보 세 칸이 쪽의 한 구역일 뿐이다 → SiteStore. 찾아오는 일이 중요하고 실제 지도 자료가 있다 → place
+ *   사진 옆 좁은 열의 구성표 → SiteParts. 구역 전체가 값 3~5줄이다 → rates. 질문과 접는 답 → SiteFaq
+ *   닫는 장면이 없거나 사업자 정보·약관이 많다 → SiteFooter만. 닫는 장면 뒤에 오면 SiteFooter도 같은 색으로 저절로 이어진다. 큰 이름으로 닫는다 → SiteEndFooter(로고가 큰 이름 하나뿐이다)
+ *
+ * 최소 마크업. 구역은 모두 <section class="kit-site-section" data-layout="…" aria-labelledby="제목 id">이고, 사진은 <picture class="kit-site-photo"><img src alt></picture>다.
+ *
+ *   lead (SiteLead) — 문장이 먼저, 사진은 화면 끝까지. 문장 아래에 작은 둘째 사진이나 .kit-site-note 한 줄. data-flip이면 사진이 왼쪽.
+ *     <div class="kit-site-lead-copy"><h2 class="kit-site-lead-say">반죽은 전날 밤 아홉 시에 해요. …</h2>(작은 사진)</div>(큰 사진)
+ *     data-photo="band"면 사진이 폭 전체, 문장은 그 아래 오른쪽 반에 선다: (사진)<div class="kit-site-lead-copy">…</div> — 사진이 먼저다.
+ *   value (SiteValue) — 손님이 묻는 답이 숫자 하나일 때. 실적 숫자에는 쓰지 않는다.
+ *     <h2 class="kit-site-mid">닭 한 마리로 여덟 그릇, 한 그릇에</h2><p class="kit-site-value">9,000<small>원</small></p>
+ *     <dl class="kit-site-sums"><div><dt>칼국수 한 그릇</dt><dd>면 220g</dd></div>…</dl>
+ *     물건: <picture class="kit-site-value-object"><img src alt></picture>(배경을 땄거나 흰 바탕인 사진 — 흰 바탕이면 data-blend) — 오른쪽 끝에서 화면 밖으로 나간다. 물건이 없으면 표가 값 옆에 선다.
+ *     전화번호: <p class="kit-site-value" data-kind="line"><a href="tel:…">02-000-4870</a></p><div class="kit-site-value-side">…</div> — 위에 1px 선이 선다.
+ *     사진 위: 맨 앞에 <picture class="kit-site-photo">를 두고 구역에 data-ink="light|dark". 아래쪽 문장은 <p class="kit-site-value-say" data-ink="light">.
+ *     크기: --kit-site-value-size · -phone. 네다섯 자 19.6cqi / 29cqi(기본), 여섯 자 15 / 23, 전화번호 11자 9.8 / 13.
+ *   dates (SiteDates) — 날짜 둘~넷. 쉬는 날은 <s>로 적고 줄은 CSS가 긋는다. "쉬어요"를 글자로도 적는다.
+ *     <div class="kit-site-section-head"><h2 class="kit-site-big">설 연휴</h2><p class="kit-site-mid">…</p></div>
+ *     <ol class="kit-site-dates"><li><time class="kit-site-date" datetime="2027-02-05">2.5</time><p>저녁 8시까지 열어요</p></li><li><s class="kit-site-date"><time datetime="2027-02-07">2.7</time></s><p>설날은 쉬어요</p></li>…</ol>
+ *     딸린 사실: <dl class="kit-site-date-notes"><div><dt>…</dt><dd>…</dd></div>…</dl> — 날짜 칸과 같은 열에 선다.
+ *   timeline (SiteTimeline) — 실제 순서가 있는 하루나 한 주. 순서가 아닌 특징에는 쓰지 않는다.
+ *     (사진)<div class="kit-site-timeline-copy"><h2 class="kit-site-big">…</h2><p class="kit-site-mid">…</p></div>
+ *     <div class="kit-site-timeline"><p class="kit-site-timeline-top"><span>화요일의 순서</span> <span>1.5</span></p><ol><li><time class="kit-site-timeline-when" datetime="06:00">06:00</time> <p>…</p></li>…</ol></div>
+ *     글은 사진의 왼쪽 아래에 놓인다. 그 자리가 가장 어두운(또는 고른) 사진을 고른다. data-ink="dark"면 짙은 글자.
+ *   answer (SiteAnswer) — 고르는 칸은 실제 라디오라 화살표로 움직인다. 답은 role="status" 하나로 한 번 읽힌다.
+ *     <div class="kit-site-answer"><h2 class="kit-site-opening">…</h2>
+ *       <div class="kit-site-answer-ask"><fieldset class="kit-site-cells"><legend class="kit-sr">주문하는 요일</legend><label class="kit-site-cell"><input type="radio" name="day" value="tue" checked><span>화<span class="kit-sr">요일</span></span></label>…</fieldset><span class="kit-site-answer-tail" aria-hidden="true">요일에 주문하면</span></div>
+ *       <p class="kit-site-answer-big" role="status"><span class="kit-site-answer-if">화요일에 주문하면</span> <span>수요일 아침에 뽑아</span> <span>목요일에 도착해요</span></p><p class="kit-site-note">…</p></div>(사진)
+ *     칸의 글이 두 자를 넘으면(지역·인원) 꼬리말(-tail) 없이 칸만 둔다.
+ *   halves (SiteHalves) — 갈래마다 <div class="kit-site-half">(사진)<div class="kit-site-half-copy"><p>…</p><p>…</p></div></div>. 둘째 갈래는 저절로 좌우가 바뀐다. 셋까지.
+ *   place (SitePlace) — <div class="kit-site-map">…</div><div class="kit-site-way"><h2 class="kit-site-way-title">연무장길<br>41-7</h2><button type="button" class="kit-site-link">주소 복사</button><dl class="kit-site-way-facts"><div><dt>…</dt><dd>…</dd></div>…</dl></div>. 그리는 법은 아래 "지도".
+ *   names (SiteNames) — 이름을 고르면 옆 사진과 한 문장이 바뀐다.
+ *     <div class="kit-site-names-copy"><h2 class="kit-site-opening">…</h2><fieldset class="kit-site-names"><legend class="kit-sr">국물</legend><label class="kit-site-name"><input type="radio" name="broth" checked><span>멸치</span> <small>7,000원부터</small></label>…</fieldset><p class="kit-site-names-say" role="status">…</p></div>
+ *     <div class="kit-site-names-view"><picture class="kit-site-photo" data-on>…</picture><picture class="kit-site-photo">…</picture>…</div>
+ *     고를 것이 아니라 가는 곳이면(지점·분류) <ul class="kit-site-names"><li><a class="kit-site-name" href><span>성수점</span> <small>매일 11시–8시</small></a></li>…</ul>.
+ *   rack (SiteRack) — 시각·날짜·값처럼 짧은 숫자 뒤에 그때 나오는 물건이 선다. 배경을 딴 사진이 줄마다 둘 있어야 한다. 줄은 셋까지.
+ *     <h2 class="kit-site-opening">…</h2><div class="kit-site-rack"><h3 class="kit-site-rack-mark"><span aria-hidden="true">11:00</span><span class="kit-sr">오전 11시에 나오는 국수</span></h3>
+ *       <article class="kit-site-rack-item"><div class="kit-site-rack-stand" style="--kit-site-good: 34; --kit-site-good-phone: 66"><img src alt=""></div><h4 class="kit-site-rack-name">잔치국수</h4><p class="kit-site-rack-price">7,000원 <small>포장 돼요</small></p><p class="kit-site-rack-note">…</p></article>(둘)
+ *       <div class="kit-site-rack-more"><p>…</p><ul><li>곱빼기 <span>1,500원</span></li></ul></div></div>
+ *     물건 크기는 본문 폭을 100으로 본 수다. 같은 줄의 물건은 실제 크기의 비를 지킨다. --kit-site-good-at(-phone)은 왼쪽에서 띄우는 수, --kit-site-good-foot은 바닥에 닿는 폭의 비(그릇 0.44, 빵·상자 0.8).
+ *   rates (SiteRates) — <div class="kit-site-section-head">…</div><dl class="kit-site-rates"><div><dt>창가방</dt><dd class="kit-site-rate-detail">여섯 명까지</dd><dd>40,000원</dd></div>…</dl>
+ *   closing (SiteClosing) — <main>의 마지막 자식. 바로 뒤에 <footer class="kit-site-foot">가 온다.
+ *     사진: <section class="kit-site-closing" data-kind="photo" aria-labelledby>(사진)<div class="kit-site-closing-copy"><h2 class="kit-site-closing-title">화요일 아침<br>11시에 열어요</h2><p class="kit-site-closing-acts"><a class="kit-site-link" href>…</a></p></div></section>
+ *     색 면: data-kind="panel" — 사진 대신 <picture class="kit-site-closing-object">, 글에 <p class="kit-site-mid">와 <a class="kit-button" href>. 첫 화면의 색 한 쌍을 다시 쓴다.
+ *     큰 이름: 장면 뒤(또는 장면 없이)의 바닥글이 이름으로 끝난다(SiteEndFooter) — <footer class="kit-site-foot" data-end><div class="kit-site-foot-in"><p class="kit-site-foot-say">…</p><ul class="kit-site-foot-links"><li><a class="kit-site-foot-link" href>…</a></li></ul></div>
+ *       <a class="kit-site-name-mark" href="/" style="--kit-site-name-em: 4.5">성수 국수집</a><div class="kit-site-legal"><p>…</p></div></footer>. 이 바닥글에는 작은 로고를 또 두지 않는다. 이름은 이 링크로 한 번만 읽힌다.
+ *       --kit-site-name-em은 이름의 폭을 글자 크기로 나눈 수다(한글 한 자 0.9, 띄어쓰기 0.2쯤). 래퍼는 화면에서 재서 맞춘다.
+ *
+ * 지도 — 지도 그림은 쓰는 사람이 넣는다. 자료가 없으면 지어 그리지 않고 가게 앞 골목 사진으로 바꾼 뒤 보고에 적는다.
+ *   <div class="kit-site-map" role="img" aria-label="성수역 3번 출구에서 남쪽으로 내려와 연무장길에서 왼쪽" style="--kit-site-map-x: 64; --kit-site-map-y: 40"><div class="kit-site-map-in"><svg viewBox="0 0 1600 1000">…</svg><span class="kit-site-map-label" data-kind="here" style="--x: 64; --y: 40">성수 국수집</span>…</div></div>
+ *   1. 실제 좌표로 그린다. 공개 지도 자료에서 길·물·공원·역의 위도와 경도를 받아 x = (경도 − 왼쪽) × cos(위도), y = (위쪽 − 위도)로 옮긴다. 비율은 1.6:1. 자료가 요구하는 출처 표기를 바닥글에 적는다.
+ *   2. 면은 둘(물 .kit-site-map-water, 공원 -park), 길은 굵기 셋(.kit-site-map-road data-size="small|mid|big"), 전철은 -rail, 걸어오는 길은 -walk 하나. 건물과 버스 노선은 그리지 않는다. 길 이음매는 round다.
+ *   3. 이름은 SVG <text>가 아니라 .kit-site-map-label이다. 그림이 줄어도 글자가 16px 아래로 내려가지 않는다. 손님이 길에서 볼 이름만 여섯까지: 역, 큰길, 강, 가게.
+ *   4. 가게 점은 폭의 60~70%에 온다. 왼쪽 아래에 물이나 빈 땅이 오게 범위를 잡는다. 주소가 그 위에 놓인다. 폰은 --kit-site-map-zoom-phone으로 가게 둘레만 키운다.
+ *   5. 확대·이동이 필요하면 큰 주소 옆에 지도 앱으로 가는 링크를 둔다.
+ *
+ * 사진 위 글자는 글자 뒤 가장 밝은 자리에서 4.5:1을 잰다. 모자라면 --kit-site-focus로 자리를 옮기거나 노출을 바꾼 판을 만든다. 글자 뒤에 그라데이션·반투명 상자를 깔지 않는다.
+ * 색 면은 --kit-site-panel · --kit-site-on-panel 한 쌍이다(첫 화면과 닫는 장면, 두 곳까지). 화면 틀(.kit-screen)에 한 번 적으면 시간표의 머리·닫는 장면·바닥글이 함께 따른다. 강조색 채움은 주 버튼과 고른 요일 칸에만.
+ * 폭: 화면 틀의 폭 900까지가 폰 꼴, 그 위가 웹 꼴이다. 큰 글자는 cqi로 커지고 px로 멈춘다.
+ * 공개 변수: --kit-site-space(구역 사이 88 / 136) · --kit-site-rule-width(짙은 선의 굵기 1px) · --kit-site-display-font(큰 글자의 글꼴) · 크기 --kit-site-big-size · -opening-size · -mid-size · -value-size · -date-size · -answer-size · -way-size · -name-size · -rack-size · -closing-size(각각 뒤에 -phone) ·
+ *   높이 --kit-site-lead-height · -timeline-height · -half-height · -place-height · -closing-height · 지도 색 --kit-site-map-land · -map-water · -map-road · -map-park.
+ */
+/* layout-audit-ignore-file: font-size-variety — 구역 열한 가지의 큰 글자가 한 파일에 있다. 한 구역에 서는 큰 글자는 하나다 */
