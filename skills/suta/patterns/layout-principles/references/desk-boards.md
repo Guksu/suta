@@ -16,7 +16,7 @@
 
 ## 2. 여덟 꼴
 
-부품은 `screen-kit`의 `screen-kit-desk-board.css`(`section.kit-board`)와 `ScreenKitDeskBoard.tsx`다. 이름은 `data-layout`의 값이다. 값이 답인 일(재고 수량·주문 내역·회원)은 판이 아니라 표와 옆 패널(`screen-kit-desk.css`)이다.
+부품은 `screen-kit` 패턴에 있고 파일·props·마크업은 그 패턴의 `references/desk-board.md`에 있다(`section.kit-desk-board`). 이름은 `data-layout`의 값이다. 값이 답인 일(재고 수량·주문 내역·회원)은 판이 아니라 표와 옆 패널(`screen-kit-desk.css`)이다.
 
 | 꼴 | 이럴 때 | 값 | 무너지는 자리 |
 |---|---|---|---|
