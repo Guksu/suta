@@ -307,6 +307,27 @@ describe('evaluateViewport — 6가지 렌더 검사 규칙', () => {
     expect(judge({ typical: 'rgb(210, 200, 190)', worst: 'rgb(240, 240, 240)' })).toEqual([['low-contrast', 'error']])
   })
 
+  it('low-contrast: 흐린 층(opacity) 안의 사진 위 글자는 층의 불투명도까지 곱한 색으로 잰다', () => {
+    const at = { viewport: { width: 390, height: 844 }, scrollWidth: 390 }
+    const note = makeText({ color: 'rgb(255, 255, 255)', background: '', backdrop: { typical: 'rgb(102, 102, 102)', worst: 'rgb(102, 102, 102)' } })
+    expect(evaluateViewport({ ...at, texts: [note] }).findings).toEqual([])
+    expect(evaluateViewport({ ...at, texts: [{ ...note, parentOpacity: 0.35 }] }).findings.map((f) => [f.rule, f.severity])).toEqual([['low-contrast', 'error']])
+  })
+
+  it('unread-text: 대비를 재지 못한 글자를 폭마다 한 줄로 묶어 수와 까닭을 warn으로 알린다', () => {
+    const unread = [
+      { selector: 'p.a', text: '잔치국수 7,000원', reason: 'covered' as const },
+      { selector: 'p.b', text: '비빔국수 8,000원', reason: 'limit' as const },
+      { selector: 'p.c', text: '칼국수 8,500원', reason: 'limit' as const },
+    ]
+    const { findings, errors, warnings } = evaluateViewport({ viewport: { width: 390, height: 844 }, scrollWidth: 390, texts: [], unread })
+    expect([errors, warnings, findings.map(({ rule }) => rule)]).toEqual([0, 1, ['unread-text']])
+    expect(findings[0].message).toContain('글자 3곳')
+    expect(findings[0].message).toMatch(/덮.* 1곳.*남.* 2곳/)
+    expect(findings[0].detail).toContain('p.a "잔치국수 7,000원"')
+    expect(evaluateViewport({ viewport: { width: 390, height: 844 }, scrollWidth: 390, texts: [], unread: [] }).findings).toEqual([])
+  })
+
   it('readBackdrop: 글자색과 견줘 가운데 픽셀과 가장 안 읽히는 10%의 경계 픽셀을 고른다', () => {
     const dark = Array.from({ length: 80 }, () => [20, 20, 20])
     const bright = Array.from({ length: 20 }, () => [240, 240, 240])

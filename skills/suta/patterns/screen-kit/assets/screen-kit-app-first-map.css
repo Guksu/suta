@@ -1,0 +1,258 @@
+/* screen-kit — 앱의 첫 덩어리 가운데 map(위치가 답이다). screen-kit-app-first.css 뒤에 불러온다. 지도 그림은 쓰는 쪽이 넣는다(지도 라이브러리·svg·img).
+ *   - 핀에는 값을 적는다("3대", "292원"). 켜 둔 조건에 맞지 않는 핀은 흐리게 남기지 않고 지운다. 0대 핀은 조건을 끈 때만 보인다.
+ *   - 48px 안에서 겹치는 핀은 "3곳"으로 묶는다(appFirst.ts의 groupPins — 지도의 px 크기를 재서 넘긴다). 고른 핀은 묶지 않는다.
+ *   - 고른 자리는 아래 시트가 같은 자리에서 바뀌며 말한다. 손잡이는 펼칠 내용이 있을 때만 둔다 — 끌리지 않는 손잡이는 거짓말이다.
+ *
+ * 최소 마크업(아이콘 자리는 괄호로 적었다):
+ *   <section class="kit-first" data-layout="map" aria-label="가까운 충전소">
+ *     <div class="kit-first-map">(지도 그림)
+ *       <button class="kit-first-pin" aria-pressed="true" style="--x: 42%; --y: 38%"><span class="kit-sr">느티공원 주차장, 빈 자리 </span>3대</button>
+ *       <button class="kit-first-pin" data-group style="--x: 70%; --y: 60%">3곳<span class="kit-sr"> 가까이 보기</span></button>
+ *       <div class="kit-first-map-top">(.kit-search)(.kit-chips)</div>
+ *       <button class="kit-first-locate" aria-label="내 위치">(24)</button></div>
+ *     <div class="kit-first-sheet"><button class="kit-first-handle" aria-expanded="false" aria-controls="more"><span class="kit-sr">자세히</span></button>
+ *       <div aria-live="polite"><h2 class="kit-first-sheet-name">느티공원 공영주차장</h2><p class="kit-first-sub">걸어서 4분</p>
+ *         <div class="kit-first-actions"><button class="kit-button">길 안내</button><button class="kit-button kit-button-outline">자리 맡기</button></div></div>
+ *       <div class="kit-first-more" id="more">…</div></div></section> */
+
+/* 지도는 시트와 탭 바를 뺀 나머지를 다 채운다 — 시트의 줄 수가 바뀌어도 아래가 비지 않는다 */
+:where(.kit-screen.kit-app, .kit-column):has(> [data-layout='map']) {
+  display: flex;
+  flex-direction: column;
+}
+
+.kit-first[data-layout='map'] {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding: 0;
+}
+
+.kit-first-map {
+  position: relative;
+  flex: 1 0 var(--kit-first-map, 360px);
+  overflow: clip;
+  background: var(--color-surface-subtle, #f2f2f2);
+}
+
+.kit-first-map > :is(svg, img, canvas):first-child {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* 지도 위의 검색칸과 거르개 — 상태 표시줄 자리는 여기서 받는다 */
+.kit-first-map-top {
+  position: absolute;
+  inset-block-start: var(--kit-safe-top, env(safe-area-inset-top, 0px));
+  inset-inline: 0;
+  z-index: 2;
+}
+
+.kit-first-map-top .kit-search {
+  --kit-search-bg: var(--color-surface, #fff);
+  --kit-search-line: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
+  --kit-search-height: 48px;
+}
+
+.kit-first-map-top .kit-chips {
+  --kit-chip-bg: var(--color-surface, #fff);
+  margin-block-start: var(--space-2, 8px);
+}
+
+/* 흰 칩이 흰 지도 위에 뜬다 — 가장 낮은 그림자로만 가른다 */
+.kit-first-map-top .kit-chip {
+  box-shadow: var(--shadow-low, 0 1px 3px rgb(0 0 0 / 0.2));
+}
+
+/* 핀 — 값이 든 알약. 자리는 --x·--y(지도의 %), 끝이 화면 밖으로 나가지 않는다 */
+.kit-first-pin {
+  position: absolute;
+  left: clamp(40px, var(--x, 50%), calc(100% - 40px)); /* 지도는 글 방향에 따라 뒤집히지 않는다 — 논리 속성을 쓰지 않는다 */
+  top: var(--y, 50%);
+  z-index: 1;
+  min-inline-size: 48px;
+  block-size: 34px;
+  min-block-size: 0;
+  padding: 0 var(--space-3, 12px);
+  border: 0;
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #181818);
+  box-shadow: var(--shadow-low, 0 1px 3px rgb(0 0 0 / 0.2));
+  font: inherit;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translate(-50%, -100%);
+  transform-origin: center bottom;
+  transition: transform var(--motion-duration-fast-plus, 200ms) var(--_ease);
+}
+
+/* 누르는 자리 48 + 꼬리 */
+.kit-first-pin::before {
+  position: absolute;
+  inset: -7px 0;
+  content: '';
+}
+
+.kit-first-pin::after {
+  position: absolute;
+  inset-block-start: calc(100% - 5px);
+  left: calc(50% - 5px);
+  inline-size: 10px;
+  block-size: 10px;
+  background: inherit;
+  transform: rotate(45deg);
+  content: '';
+}
+
+/* 겹친 핀 묶음("3곳") — 꼬리 없는 원에 가까운 알약. 한 자리가 아니라 둘레를 가리킨다 */
+.kit-first-pin[data-group] {
+  box-shadow:
+    var(--shadow-low, 0 1px 3px rgb(0 0 0 / 0.2)),
+    inset 0 0 0 2px var(--color-text, #181818);
+  transform: translate(-50%, -50%);
+}
+
+.kit-first-pin[data-group]::after {
+  display: none;
+}
+
+.kit-first-pin[data-off] {
+  color: var(--color-text-tertiary, #6a6a6a);
+  font-weight: var(--weight-regular, 400);
+}
+
+.kit-first-pin[aria-pressed='true'] {
+  z-index: 2;
+  background: var(--color-accent, #181818);
+  color: var(--color-on-accent, #fff);
+  transform: translate(-50%, -100%) scale(1.2);
+}
+
+/* 내 위치로 — 시트 위 오른쪽. 시트가 지도를 20 덮는다 */
+.kit-first-locate {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: calc(var(--space-4, 16px) + 20px);
+  inset-inline-end: var(--space-4, 16px);
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-min, 44px);
+  block-size: var(--tap-min, 44px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #181818);
+  box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
+  cursor: pointer;
+}
+
+.kit-first-sheet {
+  position: relative;
+  z-index: 3;
+  margin-block-start: -20px;
+  padding: var(--space-5, 20px) var(--_inline);
+  border-radius: var(--radius-sheet, 24px) var(--radius-sheet, 24px) 0 0;
+  background: var(--color-surface, #fff);
+  box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
+}
+
+/* 손잡이 36×4 — 끌거나 눌러 자세한 내용을 펼친다 */
+.kit-first-handle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 20px;
+  min-block-size: 0;
+  margin-block: calc(var(--space-5, 20px) * -1) var(--space-1, 4px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.kit-first-handle::before {
+  position: absolute;
+  inset: -12px 0;
+  content: '';
+}
+
+.kit-first-handle::after {
+  inline-size: 36px;
+  block-size: 4px;
+  border-radius: var(--radius-full, 999px);
+  background: var(--kit-first-handle, color-mix(in srgb, var(--color-text, #181818) 18%, var(--color-surface, #fff)));
+  content: '';
+}
+
+.kit-first-sheet-name {
+  margin: 0;
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-tight, 1.3);
+  overflow-wrap: anywhere;
+}
+
+.kit-first-sheet > div > .kit-button {
+  inline-size: 100%;
+}
+
+.kit-first-sheet > .kit-first-more,
+.kit-first-sheet > div > :is(.kit-button, .kit-first-actions) {
+  margin-block-start: var(--space-4, 16px);
+}
+
+.kit-first-more {
+  animation: kit-first-open var(--motion-duration-fast-plus, 200ms) var(--_ease) backwards;
+}
+
+.kit-first :is(.kit-first-pin, .kit-first-locate, .kit-first-handle):focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.kit-first .kit-first-handle:focus-visible {
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit-first-locate:hover {
+    background: var(--color-surface-hover, #ebebeb);
+  }
+}
+
+@media (forced-colors: active) {
+  .kit-first-pin,
+  .kit-first-locate,
+  .kit-first-sheet {
+    border: 1px solid CanvasText;
+  }
+
+  .kit-first-pin[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+
+  .kit-first-handle::after {
+    background: ButtonText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-first-pin {
+    transition: none;
+  }
+
+  .kit-first-more {
+    animation: none;
+  }
+}

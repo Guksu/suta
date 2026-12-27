@@ -26,7 +26,9 @@ const KEYFRAMES = /^@(?:-webkit-)?keyframes\s+(\S+)/i
 export const wordsOf = (texts: string[]): Words => {
   const names = new Set<string>()
   const values = new Set<string>()
-  for (const text of texts) {
+  for (const raw of texts) {
+    // 스크립트 문자열 속 마크업은 따옴표가 \"로 적혀 있다 — 풀어 읽어야 data-layout=\"card\"의 값이 낱말로 잡힌다
+    const text = raw.replace(/\\(["'`])/g, '$1')
     for (const [word] of text.matchAll(/[A-Za-z_][\w-]*/g)) names.add(word)
     for (const [, value] of text.matchAll(/=\s*([\w-]+)[\s>/]/g)) values.add(value)
     for (const [, , value] of text.matchAll(/(["'`])([^"'`\n]{1,60}?)\1/g)) values.add(value)
@@ -210,11 +212,17 @@ const print = ({ nodes, depth, moving }: { nodes: Kept[]; depth: number; moving:
   return out
 }
 
-/** css에서 words가 쓰는 규칙만 남긴 CSS */
-export const pickCss = ({ css, words }: { css: string; words: Words }): string => {
+const animationsIn = (nodes: Kept[]): string => [...textOf(nodes).matchAll(/animation(?:-name)?\s*:[^;]+/g)].map(([text]) => text).join(' ')
+
+/** css에서 words가 쓰는 규칙이 부르는 움직임 — 한 부품 파일이 정한 @keyframes를 다른 파일이 빌려 쓰기도 해서 파일을 고르기 전에 모아 둔다 */
+export const movingOf = ({ css, words }: { css: string; words: Words }): string => animationsIn(keepFrom({ css, words }))
+
+/** css에서 words가 쓰는 규칙만 남긴 CSS. moving은 함께 내는 다른 파일들이 부르는 움직임(movingOf) */
+export const pickCss = ({ css, words, moving = '' }: { css: string; words: Words; moving?: string }): string => {
   const nodes = keepFrom({ css, words })
-  const animations = [...textOf(nodes).matchAll(/animation(?:-name)?\s*:[^;]+/g)].map(([text]) => text).join(' ')
-  return print({ nodes, depth: 0, moving: (name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(animations) })
+  const animations = `${animationsIn(nodes)} ${moving}`
+  // 화면이 제 CSS나 스크립트에서 부품의 움직임을 이름으로 부르기도 한다
+  return print({ nodes, depth: 0, moving: (name) => words.names.has(name) || new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(animations) })
 }
 
 /** css의 선택자에 나오는 클래스 — 값이 true면 이 파일이 그 클래스를 정한다(`.kit-app-search`처럼 홀로 선 선택자가 있다) */
@@ -236,9 +244,19 @@ export const classesOf = (css: string): Map<string, boolean> => {
   return found
 }
 
+/** 클래스 하나와 data 값으로 꼴을 정하는 선택자(`.kit-site-hero[data-layout='card']`) — 스크립트가 만드는 값(true·false·숫자)은 꼴이 아니라 상태다 */
+const layoutsOf = (css: string): string[] =>
+  itemsOf(css).flatMap((item) => {
+    if (item.kind !== 'block' || KEYFRAMES.test(item.head)) return []
+    const head = item.head.replace(/\/\*[\s\S]*?\*\//g, '')
+    const own = head.trim().startsWith('@') ? [] : splitList(head).filter((selector) => /^\.[\w-]+(?:\[data-[\w-]+=(["']?)(?!(?:true|false|\d+)\1\])[\w-]+\1\])+$/.test(selector))
+    return [...own, ...layoutsOf(item.body)]
+  })
+
 /**
  * 화면이 쓰는 부품 파일만 고른다 — 쓴 클래스를 정하는 파일이다. 여러 파일이 정하는 클래스(.kit-screen처럼 파일마다 제 변수를 얹는 것)는
  * 맨 앞(바탕) 파일만 부르고, 아무 파일도 홀로 정하지 않은 클래스는 그것이 나오는 파일을 부른다.
+ * 클래스는 바탕 파일이 정하고 값마다의 꼴은 다른 파일에 있기도 하다(첫 화면 열한 꼴) — 쓴 값의 꼴을 정하는 파일도 부른다.
  * 공용 부품을 고쳐 쓰는 다른 화면의 파일이 딸려 오지 않게 한다. 순서는 받은 그대로다
  */
 export const usedFiles = <T extends { css: string }>({ files, words }: { files: T[]; words: Words }): T[] => {
@@ -251,6 +269,9 @@ export const usedFiles = <T extends { css: string }>({ files, words }: { files: 
     if (homes.length > 0) chosen.add(homes[0])
     else loose.push(listed.flatMap((classes, index) => (classes.has(name) ? [index] : [])))
   }
+  files.forEach(({ css }, index) => {
+    if (!chosen.has(index) && layoutsOf(css).some((selector) => isSelectorUsed({ selector, words }))) chosen.add(index)
+  })
   for (const at of loose) if (!at.some((index) => chosen.has(index))) at.forEach((index) => chosen.add(index))
   return files.filter((_, index) => chosen.has(index))
 }

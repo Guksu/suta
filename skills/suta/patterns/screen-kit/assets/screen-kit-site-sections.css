@@ -133,7 +133,7 @@
 }
 
 .kit-site-big {
-  font-size: var(--kit-site-big-size-phone, clamp(38px, 7cqi, 56px));
+  font-size: var(--kit-site-big-size-phone, clamp(32px, max(7cqi, min(38px, 11.6cqi)), 56px)); /* 폭 328 아래에서만 38보다 준다 — 네 줄로 꺾이면 사진의 밝은 데로 올라간다 */
   line-height: 1.18;
   letter-spacing: -0.045em;
 }

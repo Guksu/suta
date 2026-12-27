@@ -138,7 +138,7 @@
 |---|---|---|---|
 | 커머스·탐색·결제 | [`conventions-commerce.md`](conventions-commerce.md) | 홈 · 목록·피드(커뮤니티 글 포함) · 격자 · 상세 · 검색 · 필터·정렬 · **장바구니·주문·결제** · 쇼핑 앱 | 받은 사진이 색을 채우는 상품 화면 `crisp-commerce` · 그 밖(장바구니·주문서·사진 없는 목록) `clean-product` |
 | 생활 앱·소통·폼·설정 | [`conventions-app.md`](conventions-app.md) | **내 예약(예약 목록)** · **금융·가계부(지출 요약)** · 채팅방 · 알림 · 내 프로필 · 폼·로그인·인증 · 글쓰기·작성 · 설정·마이 · 빈 상태 · 시작 안내·권한 · 시트·팝업 | `clean-product` |
-| 업무·금융·랜딩 | [`conventions-work.md`](conventions-work.md) · 소프트웨어 소개의 첫 화면과 구역 [`landing-shapes.md`](landing-shapes.md) | 대시보드·리포트(판매 현황) · 관리 표·작업 목록(팀원·직원·고객 표) · 랜딩(소프트웨어·앱 소개) · AI 채팅 · 은행·자산 홈 · 증권·투자 | `clean-product` |
+| 업무·금융·랜딩 | [`conventions-work.md`](conventions-work.md) · 하루 종일 켜 두는 업무 도구의 판 [`desk-boards.md`](desk-boards.md) · 소프트웨어 소개의 첫 화면과 구역 [`landing-shapes.md`](landing-shapes.md) | 대시보드·리포트(판매 현황) · 관리 표·작업 목록(팀원·직원·고객 표) · 랜딩(소프트웨어·앱 소개) · AI 채팅 · 은행·자산 홈 · 증권·투자 | `clean-product` |
 | 가게·브랜드·예약 웹사이트 | [`conventions-site.md`](conventions-site.md) · 첫 화면 [`site-first-screens.md`](site-first-screens.md) · 아래 구역 [`site-sections.md`](site-sections.md) | 넓은 창에서 여는 홈 · 상품·메뉴 상세 · 숙소·별실·자리 예약과 예약 완료 · 소비재 소개(정기배송·식품·생활용품) | 사진이 이끄는 화면 `crisp-commerce` · 사진이 없으면 `clean-product` |
 | 읽기·학습·리워드 | [`conventions-learn.md`](conventions-learn.md) | 기사·리뷰 상세 · 학습 홈(코스 상세 포함) · 게이미피케이션·리워드 | `editorial-calm` |
 

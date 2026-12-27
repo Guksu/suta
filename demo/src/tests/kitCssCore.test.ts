@@ -1,9 +1,9 @@
-import { execFileSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { pickCss, usedFiles, wordsOf } from '../../../skills/suta/scripts/kitCssCore'
+import { movingOf, pickCss, usedFiles, wordsOf } from '../../../skills/suta/scripts/kitCssCore'
 
 const pick = ({ css, html }: { css: string; html: string }) => pickCss({ css, words: wordsOf([html]) }).replace(/\s+/g, ' ').trim()
 
@@ -47,6 +47,11 @@ describe('pickCss — 화면이 쓰는 규칙만 남긴다', () => {
     )
   })
 
+  it('문자열 속 마크업의 이스케이프된 따옴표(\\")에 든 값도 쓴 것이다', () => {
+    const css = ".kit-hero[data-layout='card'] { top: 0; }"
+    expect(pick({ css, html: String.raw`root.innerHTML = "<section class=\"kit-hero\" data-layout=\"card\">"` })).toContain('top: 0')
+  })
+
   it('스크립트가 만드는 값도 글로 적혀 있으면 쓴 것이다', () => {
     const css = ".kit-row[data-state='done'] { top: 0; }"
     expect(pick({ css, html: "<li class=\"kit-row\"><script>row.dataset.state = ok ? 'done' : 'wait'</script>" })).toContain('done')
@@ -83,6 +88,15 @@ describe('pickCss — 화면이 쓰는 규칙만 남긴다', () => {
     expect(out).not.toContain('sink')
     expect(out).toContain('@font-face')
     expect(out).toContain('@property --x')
+  })
+
+  it('화면이 제 CSS에서 부른 움직임과 다른 부품 파일이 부른 움직임의 @keyframes도 남긴다', () => {
+    const css = '@keyframes rise { to { opacity: 1; } }\n@keyframes sink { to { opacity: 0; } }\n.kit-b { animation: rise 1s; }'
+    expect(pick({ css, html: '<style>.hero { animation: rise 1s }</style>' })).toBe('@keyframes rise { to { opacity: 1; } }')
+    // 시트의 파일이 정한 움직임을 지도의 파일이 빌려 쓴다
+    const words = wordsOf(['<p class="kit-map">'])
+    const moving = movingOf({ css: '.kit-map { animation: sink 1s; }\n.kit-b { animation: rise 1s; }', words })
+    expect(pickCss({ css, words, moving }).trim()).toBe('@keyframes sink { to { opacity: 0; } }')
   })
 
   it('검사 예외 주석은 규칙과 함께 남기고 나머지 주석은 뺀다', () => {
@@ -127,6 +141,16 @@ describe('usedFiles — 화면이 쓰는 부품 파일만 고른다', () => {
     expect(names('<main class="kit-screen kit-desk"><p class="kit-desk-row"><form class="kit-app-search">')).toEqual(['base', 'app', 'desk'])
   })
 
+  it('값 하나로 꼴을 정하는 파일은 그 값을 쓴 화면이 부른다 — 클래스는 바탕 파일이 정해 이름만으로는 알 수 없다', () => {
+    const site = { name: 'site', css: '.kit-site-hero { top: 0; }' }
+    const heroes = { name: 'heroes', css: ".kit-site-hero[data-layout='card'] { top: 1px; }\n@container kit (min-width: 9px) { .kit-site-hero[data-layout=\"wide\"] { top: 2px; } }\n.kit-site-hero[data-on='true'] { top: 3px; }" }
+    const called = (html: string) => usedFiles({ files: [site, heroes], words: wordsOf([html]) }).map(({ name }) => name)
+    expect(called('<section class="kit-site-hero" data-layout="card">')).toEqual(['site', 'heroes'])
+    expect(called('<section class="kit-site-hero" data-layout="wide">')).toEqual(['site', 'heroes'])
+    expect(called('<section class="kit-site-hero" data-layout="photo">')).toEqual(['site'])
+    expect(called('<section class="hero" data-layout="card">')).toEqual([])
+  })
+
   it('부품을 쓰지 않으면 아무 파일도 부르지 않는다', () => {
     expect(names('<main class="page">')).toEqual([])
   })
@@ -137,12 +161,8 @@ describe('kit-css.mjs — 명령', () => {
   const dir = mkdtempSync(join(tmpdir(), 'kit-css-'))
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
   const run = (args: string[]) => {
-    try {
-      return { code: 0, out: execFileSync(process.execPath, [cli, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), err: '' }
-    } catch (error) {
-      const failed = error as { status: number; stdout: string; stderr: string }
-      return { code: failed.status, out: failed.stdout, err: failed.stderr }
-    }
+    const { status, stdout, stderr } = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' })
+    return { code: status, out: stdout, err: stderr }
   }
 
   it('화면 파일에서 쓰는 부품의 규칙만 낸다 — 토큰은 --tokens를 줄 때만', () => {
@@ -162,5 +182,21 @@ describe('kit-css.mjs — 명령', () => {
     expect(run([page]).code).toBe(2)
     expect(run([join(dir, 'none.html')]).code).toBe(2)
     expect(run([]).code).toBe(2)
+  })
+
+  it('폴더와 값이 빠진 --with는 까닭을 한 줄로 알리고 종료 코드 2로 멈춘다', () => {
+    const page = join(dir, 'index.html')
+    writeFileSync(page, '<main class="kit-screen"></main>')
+    for (const args of [[dir], [page, '--with'], [page, '--with', '--tokens'], [page, '--with', ',']]) {
+      const { code, out, err } = run(args)
+      expect([args.slice(1), code, out]).toEqual([args.slice(1), 2, ''])
+      expect(err).not.toContain('at ')
+    }
+  })
+
+  it('첫 화면 꼴을 값으로만 고른 소개 페이지에도 그 꼴의 규칙이 나온다', () => {
+    const page = join(dir, 'card.html')
+    writeFileSync(page, '<main class="kit-screen"><section class="kit-site-hero" data-layout="card"></section></main>')
+    expect(run([page]).out).toMatch(/\.kit-site-hero\[data-layout='card'\]/)
   })
 })

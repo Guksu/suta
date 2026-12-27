@@ -311,6 +311,7 @@ It also checks that the measured page is the real one.
 | Rule | What it catches |
 |---|---|
 | `empty-page` | A page with no text and nothing to press. This is an error. If only images, canvas, iframes or web components are visible, it is a warning that their contents cannot be measured |
+| `unread-text` | Text whose contrast could not be measured: it stays covered by an open dialog or a bar wherever the page is scrolled, it keeps moving during the capture, the photo behind it never loads, it is rotated in 3D, or the page is too long to reach it. One warning per width gives the count and the reasons |
 | `resource-failed` | A file that did not load. It is an error for a stylesheet from the same place as the page. Scripts, files from elsewhere (such as web fonts) and an error response from the page address itself (such as 404) are warnings |
 
 A build opened as a file cannot find addresses that start with `/assets/`. Start a server (for example `npx vite preview`) and measure that address instead. When a page is opened as a file, its scripts can also read other files on your computer, so do not open HTML you do not trust this way.
@@ -371,7 +372,8 @@ The post-edit hook does not run the browser check. The hook runs the static audi
 - It does not measure hover or focus states. It measures the initial rendered state and the state after `--click`.
 - `--click` clicks one element once. It cannot reach a state that takes several clicks.
 - It does not measure text inside SVG.
-- Text over a photo is measured from the pixels behind it, in a screenshot taken with the text hidden. Only the frame on screen at that moment counts, so other frames of a video or a slideshow are not measured.
+- Text over a photo is measured from the pixels behind it, in a screenshot taken with the text hidden. Only the frame on screen at that moment counts, so other frames of a video or a slideshow are not measured. It takes at most 48 screenshots, or 12 seconds, per width.
+- It does not measure text inside an iframe or a web component (shadow DOM). It also misses dark text that sits on a dark panel when that panel is a sibling element, not an ancestor of the text, and the ancestors are white.
 - Side-panel occlusion is checked only for `aside`, `role="dialog"` and `.kit-desk-panel` elements with `position: fixed` or `absolute`.
 - It measures in Chromium only. It does not measure in Safari or Firefox.
 

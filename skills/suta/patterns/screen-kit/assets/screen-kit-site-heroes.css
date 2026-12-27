@@ -46,7 +46,7 @@
  *   <div class="kit-site-pass"><div class="kit-site-pass-in" role="region" aria-label="빠른 메뉴"><a class="kit-site-brand" href="#top">성수 국수집</a><nav class="kit-site-pass-nav" aria-label="메뉴 바로 가기"><ul><li><a href>…</a></li></ul></nav><a class="kit-button" href>…</a></div></div>
  *
  * 색 한 쌍 --kit-site-panel · --kit-site-on-panel(wordmark·object의 바닥과 글자)은 화면 틀(.kit-screen)에 준다 — 머리도 읽는다. 색은 받은 사진에서 뽑는다.
- * 사진 위 글자는 뒤의 가장 밝은(어두운) 자리에서 4.5:1을 잰다. 모자라면 글의 자리나 사진의 남길 자리(--kit-site-focus)를 옮긴다. 글자 뒤에 그라데이션·반투명 상자·흐림을 깔지 않는다. 렌더 검사는 사진 위 글자를 잘못 읽곤 한다 — 캡처로 잰다.
+ * 사진 위 글자는 뒤의 가장 밝은(어두운) 자리에서 4.5:1을 잰다. 모자라면 글의 자리나 사진의 남길 자리(--kit-site-focus)를 옮긴다. 글자 뒤에 그라데이션·반투명 상자·흐림을 깔지 않는다. 렌더 검사(audit-render.mjs)가 글자 뒤의 픽셀로 잰다. 재지 못했다고 알린 글자(unread-text)만 캡처로 본다.
  * 화면 틀 900까지가 폰, 그 위가 웹이다(wordmark와 split은 600부터 가로 배치).
  * 공개 변수(+는 폰 값 -phone이 따로 있다): --kit-site-hero-size+ · -hero-height+ · -hero-em+ · -hero-weight · -hero-track(자간) · -wordmark-pull(첫 글자를 당기는 em) · -display-font · -on-photo · -photo-ink(사진 위 밝은·짙은 글자) · -hero-bg(사진이 오기 전 바탕) · -lap(이름을 가리는 깊이, 글자 크기의 0.27배) ·
  *   -cutout-start+ · -object-half(물건의 반폭) · -object-height · -object-bleed+ · -scene-at · -lanes-ink · -frame-inset+ · -column · -card · -over-height · -pass-height · -pass-bg · -pass-ink.

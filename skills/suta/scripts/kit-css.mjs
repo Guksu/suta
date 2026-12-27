@@ -8,13 +8,13 @@
  *
  * 클래스를 붙이는 스크립트·컴포넌트 파일도 함께 준다 — 글로 적힌 클래스와 data 값만 쓴 것으로 센다(판정은 kitCssCore.ts).
  * 마크업을 고쳤으면 다시 뽑는다. 뽑은 파일을 손으로 고치지 말고, 고칠 것은 뒤에 불러오는 화면 CSS에 적는다.
- * 종료 코드 2: 인자가 틀렸거나 파일이 없거나, 부품 클래스를 하나도 쓰지 않은 화면이다.
+ * 종료 코드 2: 인자가 틀렸거나(값이 빠진 --with, 파일 대신 폴더) 파일이 없거나, 부품 클래스를 하나도 쓰지 않은 화면이다.
  * 요구: Node 22.18 이상(코어 .ts를 그대로 import한다).
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { pickCss, usedFiles, wordsOf } from './kitCssCore.ts'
+import { movingOf, pickCss, usedFiles, wordsOf } from './kitCssCore.ts'
 
 const PATTERNS = join(dirname(fileURLToPath(import.meta.url)), '..', 'patterns')
 const usage = '사용: node kit-css.mjs <화면 파일...> [--tokens] [--with <패턴,패턴>]'
@@ -29,12 +29,20 @@ let tokens = false
 const args = process.argv.slice(2)
 for (let i = 0; i < args.length; i += 1) {
   if (args[i] === '--tokens') tokens = true
-  else if (args[i] === '--with') patterns.push(...(args[(i += 1)] ?? '').split(',').map((name) => name.trim()).filter(Boolean))
+  else if (args[i] === '--with') {
+    const names = (args[(i += 1)] ?? '').split(',').map((name) => name.trim()).filter(Boolean)
+    // 이름이 빠지면 다른 패턴의 CSS가 빠진 채로 뽑힌다 — 알리지 않으면 화면이 깨진 뒤에야 안다
+    if (names.length === 0 || names[0].startsWith('-')) fail('--with 뒤에 패턴 이름이 필요하다')
+    patterns.push(...names)
+  }
   else if (args[i].startsWith('-')) fail(`모르는 옵션: ${args[i]}`)
   else pages.push(args[i])
 }
 if (pages.length === 0) fail('화면 파일이 없다')
-for (const page of pages) if (!existsSync(page)) fail(`파일이 없다: ${page}`)
+for (const page of pages) {
+  if (!existsSync(page)) fail(`파일이 없다: ${page}`)
+  if (!statSync(page).isFile()) fail(`파일이 아니다: ${page} — 화면 파일을 하나씩 적는다`)
+}
 
 const read = (path) => ({ name: path.slice(PATTERNS.length + 1), css: readFileSync(path, 'utf8') })
 /** 바탕 파일이 먼저 — screen-kit → screen-kit-site → screen-kit-site-heroes. 확장자까지 견주면 '-'가 '.'보다 앞이라 뒤집힌다 */
@@ -49,7 +57,8 @@ const words = wordsOf(pages.map((page) => readFileSync(page, 'utf8')))
 const files = usedFiles({ files: [...new Set(patterns)].flatMap(cssOf), words })
 if (files.length === 0) fail(`부품 클래스를 쓰지 않은 화면이다: ${pages.join(', ')} — 클래스를 붙이는 파일도 함께 준다`)
 
-const parts = files.map(({ name, css }) => ({ name, css: pickCss({ css, words }) }))
+const moving = files.map(({ css }) => movingOf({ css, words })).join(' ')
+const parts = files.map(({ name, css }) => ({ name, css: pickCss({ css, words, moving }) }))
 const base = tokens
   ? [
       read(join(PATTERNS, 'layout-principles/assets/layout-tokens.css')),

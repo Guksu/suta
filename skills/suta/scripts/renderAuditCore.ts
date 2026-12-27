@@ -33,6 +33,7 @@ export type RenderRule =
   | 'occluded-content'
   | 'low-contrast'
   | 'text-overlap'
+  | 'unread-text'
   | 'empty-page'
   | 'resource-failed'
 
@@ -75,6 +76,14 @@ export type Backdrop = {
   /** 가장 안 읽히는 10%의 경계에 있는 픽셀 */
   worst: string
 }
+
+/**
+ * 글자 뒤의 픽셀을 끝내 읽지 못한 까닭 — covered: 어느 자리로 옮겨도 다른 층(열린 창·바)에 덮인다, moving: 찍는 사이 계속 움직인다,
+ * photo: 뒤의 사진이 뜨지 않았다, turned: 입체로 돌았거나 45°쯤 기울어 글자의 자리를 모른다, limit: 쪽이 길어 차례가 오지 않았다
+ */
+export type UnreadReason = 'covered' | 'moving' | 'photo' | 'turned' | 'limit'
+
+export type UnreadProbe = { selector: string; text: string; reason: UnreadReason }
 
 export type TargetProbe = {
   selector: string
@@ -136,6 +145,8 @@ export type ViewportProbe = {
   failedResources?: FailedResource[]
   /** 서로 겹쳐 둘 다 보이는 글자 짝 */
   overlaps?: OverlapProbe[]
+  /** 대비를 재지 못한 글자 */
+  unread?: UnreadProbe[]
   /** 글자·누를 것이 없을 때, 재지 못하는 것(그림·캔버스·iframe·웹 컴포넌트)은 보이는가 */
   hasUnmeasurable?: boolean
 }
@@ -176,6 +187,14 @@ const LARGE_CONTRAST_MIN = 3.0
 const LARGE_TEXT_PX = 24
 const LARGE_BOLD_TEXT_PX = 18.66
 const LARGE_BOLD_WEIGHT = 700
+
+const UNREAD_REASONS: [UnreadReason, string][] = [
+  ['covered', '다른 층에 덮임'],
+  ['moving', '찍는 동안 움직임'],
+  ['photo', '사진이 뜨지 않음'],
+  ['turned', '입체로 돌거나 크게 기욺'],
+  ['limit', '쪽이 길어 남음'],
+]
 
 const OPAQUE_WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 }
 
@@ -474,9 +493,9 @@ export const isTooPale = ({ color, background, fontSize, fontWeight }: TextProbe
 const isLargeText = ({ fontSize, fontWeight = 400 }: { fontSize: number; fontWeight?: number }): boolean =>
   fontSize >= LARGE_TEXT_PX || (fontSize >= LARGE_BOLD_TEXT_PX && fontWeight >= LARGE_BOLD_WEIGHT)
 
-/** 단일 뷰포트 탐침 데이터에서 6가지 렌더 결함과, 잰 화면이 실제 화면인지(빈 화면·받지 못한 파일)를 판정한다 */
+/** 단일 뷰포트 탐침 데이터에서 렌더 결함 일곱 가지와, 잰 화면이 실제 화면인지(빈 화면·받지 못한 파일)·재지 못한 글자가 있는지를 판정한다 */
 export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
-  const { viewport, scrollWidth, texts = [], targets = [], occluders = [], contentBoxes = [], failedResources = [], overlaps = [], hasUnmeasurable = false } = probe
+  const { viewport, scrollWidth, texts = [], targets = [], occluders = [], contentBoxes = [], failedResources = [], overlaps = [], unread = [], hasUnmeasurable = false } = probe
   const findings: RenderFinding[] = []
 
   // 0. 잰 화면이 실제 화면인가 — 스크립트가 막혀 비어 버린 화면은 아래 규칙에 걸릴 것이 없어 통과로 읽힌다
@@ -572,8 +591,10 @@ export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
       const threshold = large ? LARGE_CONTRAST_MIN : NORMAL_CONTRAST_MIN
       const size = item.disabled ? '잠긴 요소' : large ? '큰 글자' : '일반 글자'
       if (item.backdrop) {
-        const typical = contrastRatio({ foreground: parsedFg, background: item.backdrop.typical }) ?? Infinity
-        const worst = contrastRatio({ foreground: parsedFg, background: item.backdrop.worst }) ?? Infinity
+        // 흐린 층(opacity) 안의 글자는 사진이 그만큼 비쳐 보인다
+        const ink = { ...parsedFg, a: parsedFg.a * (item.parentOpacity ?? 1) }
+        const typical = contrastRatio({ foreground: ink, background: item.backdrop.typical }) ?? Infinity
+        const worst = contrastRatio({ foreground: ink, background: item.backdrop.worst }) ?? Infinity
         if (worst < threshold) {
           // 글자 뒤 절반이 넘게 모자라면 못 읽는다. 밝은 결 몇 줄이 지나는 것은 눈으로 보고 정한다
           const lost = typical < threshold
@@ -617,6 +638,24 @@ export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
       message: `글자가 "${previewText(overlap.otherText)}"와 겹쳐 읽히지 않는다(${round1(overlap.width)}×${round1(overlap.height)}px)`,
       fix: '자리가 모자라면 아래 줄로 내려가게(flex-wrap: wrap) 하거나, 줄어드는 쪽에 줄바꿈·말줄임을 준다',
       detail: `text="${previewText(overlap.text)}", other=${overlap.otherSelector}`,
+    })
+  }
+
+  // 8. 재지 못한 글자 — 통과로 읽히지 않게 알리되, 한 줄로 묶는다
+  if (unread.length > 0) {
+    const reasons = UNREAD_REASONS.flatMap(([reason, label]) => {
+      const count = unread.filter((item) => item.reason === reason).length
+      return count > 0 ? [`${label} ${count}곳`] : []
+    })
+    const samples = unread.slice(0, 3).map(({ selector, text }) => `${selector} "${previewText(text)}"`)
+    findings.push({
+      viewport: viewport.width,
+      rule: 'unread-text',
+      severity: 'warn',
+      selector: 'document',
+      message: `글자 ${unread.length}곳의 대비를 재지 못했다(${reasons.join(', ')})`,
+      fix: unread.some(({ reason }) => reason === 'limit') ? '남은 글자는 캡처로 보거나, 구역을 나눈 화면에서 다시 잰다' : '그 글자가 보이는 상태에서 캡처로 보거나 다시 잰다(예: 창을 닫고, --wait를 늘려서)',
+      detail: `${samples.join(', ')}${unread.length > samples.length ? ` 외 ${unread.length - samples.length}곳` : ''}`,
     })
   }
 

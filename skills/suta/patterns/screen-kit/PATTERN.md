@@ -13,6 +13,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·�
 
 | 화면 | CSS(`assets/`) | React | 숫자·판정 코어 | 절 |
 |---|---|---|---|---|
+| 앱 홈의 가장 큰 덩어리와 그 아래 둘째 구역 | `screen-kit-app-first.css`(지도면 `-app-first-map.css`, 넓은 창에서도 열면 `-app-first-wide.css`) + `screen-kit-app-next.css` | `ScreenKitAppFirst.tsx`·`ScreenKitAppNext.tsx` | `appFirst.ts`(`fitText.ts`·`productList.ts`) | [앱 홈의 첫 덩어리](#앱-홈의-첫-덩어리) |
 | 홈·메뉴와 상품 목록 | `screen-kit-list.css` | `ScreenKit.tsx`·`ScreenKitApp.tsx` | `categoryRow.ts`·`productList.ts` | [홈·목록](#홈목록) |
 | 장바구니 | `screen-kit-cart.css` | `ScreenKitCart.tsx` | `cartLines.ts` | [장바구니](#장바구니) |
 | 내 예약(예약 목록) | `screen-kit-booking.css` | `ScreenKitBooking.tsx` | `deadline.ts` | [내 예약](#내-예약) |
@@ -90,7 +91,45 @@ description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·�
 | `assets/ScreenKit.tsx` | 바탕·목록·폼 — `PageHead`·`PhotoFrame`·`NoPhoto`·`ListHead`·`ProductCell`·`ActionBar`·`FieldGroup`·`Field`·`SummaryPanel` |
 | `assets/ScreenKitApp.tsx` | 앱 화면 — `TopBar`·`AppBar`·`ChipRow`·`SearchField`·`CategoryRow`·`StateChip`·`Steps`·`ItemRow` |
 | `assets/ringGeometry.ts`·`assets/carouselCore.ts` | `progress-ring`·`carousel`에서 복사한 공유 코어. 첫 줄의 `@shared-core` 헤더를 남긴다 |
+| `references/app-first.md` | 앱 홈의 첫 덩어리 아홉 꼴과 둘째 구역의 마크업·변수·props 전부 |
 | `references/markup.md` | React 없이 쓰는 세부 마크업 |
+
+## 앱 홈의 첫 덩어리
+
+앱의 홈에는 가장 자주 묻는 것에 답하는 큰 덩어리가 하나 선다. 어느 꼴인지는 `patterns/layout-principles/references/app-first-block.md`에서 고르고, 마크업·변수·props는 이 패턴의 `references/app-first.md`를 본다. 나머지(머리·목록·탭 바)는 아래 "홈·목록"과 같은 부품이다.
+
+| `data-layout` | 여는 까닭 | React |
+|---|---|---|
+| `answer` | 묻는 값이 하나다 | `FirstAnswer` |
+| `status` | 남이 하는 일을 기다린다. 맡긴 것이 없는 날은 고르는 칸으로 바뀐다 | `FirstStatus`·`FirstStatusNone` |
+| `shelf` | 고를 것이 여섯 안팎이다 | `FirstShelf` |
+| `now` | 정해진 때에 할 일이 하루 여러 번 온다 | `FirstNow` |
+| `thing` | 내 것 하나를 계속 돌본다 | `FirstThing` |
+| `bands` | 여럿을 지금 값으로 견준다 | `FirstBands` |
+| `slots` | 정해진 개수를 없애거나 채운다 | `FirstSlots` |
+| `resume` | 하던 것 하나를 잇는다 | `FirstResume` |
+| `map` | 위치가 답이다 | `FirstMap` |
+
+- 덩어리를 카드에 담지 않는다. 사진은 화면 양 끝까지 가고 모서리가 없다. 칠한 면은 `bands`의 맨 앞 띠 하나뿐이다.
+- 둘째 구역(`.kit-next`)은 사람이 그 목록을 무엇으로 찾는지로 고른다. 시각이면 시각 행, 날짜면 날짜 행, 눈이면 사진 줄이다. 회색 띠는 바로 위가 흰 목록일 때만 넣는다. 모든 앱의 아래가 "회색 띠 + 제목 + 모두 보기 + 사진 행"이면 다시 한 회사로 보인다.
+- 넓은 창에서 하단 탭 바를 숨기는 줄은 앱이 적는다. `@media (min-width: 901px) { .bottom-nav { display: none } }`
+
+```tsx
+import { AppBar } from './ScreenKitApp'
+import { FirstStatus } from './ScreenKitAppFirst'
+import { NextRows, NextSection } from './ScreenKitAppNext'
+
+const Home = () => (
+  <main className="kit-screen kit-app">
+    <AppBar title="다림방" actions={<BellButton />} />
+    <FirstStatus doing="지금 다리는 중" when={<>내일 아침 7시 전에<br />문 앞에 걸어 둘게요</>} href="/orders/128"
+      photo={{ src: '/photos/rack.webp' }} left="8점 다림, 2점 남음" />
+    <NextSection title="지난 빨래" edge="line">
+      <NextRows lead="date" rows={past.map((order) => ({ id: order.id, when: order.day, name: order.items, value: won(order.total) }))} />
+    </NextSection>
+  </main>
+)
+```
 
 ## 홈·목록
 
