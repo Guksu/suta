@@ -167,6 +167,12 @@ describe('UnitGroup photo — 지금 레슨 하나만 펼친다', () => {
     expect(screen.getByRole('link', { name: /멸치 손질하기/ })).toHaveAttribute('aria-current', 'step')
     expect(screen.getByRole('img', { name: '마른 멸치' })).toHaveClass('kit-learn-lesson-photo')
   })
+
+  it('사진은 이름·시간 뒤에 온다 — 앞에 오면 상태 원의 줄이 끊기고 윗 레슨의 사진으로 읽힌다', () => {
+    const lessons: LessonItem[] = [{ name: '멸치 손질하기', time: '8분', state: 'now', stateText: '지금 레슨', href: '#b', photo: { src: '/broth.webp', alt: '마른 멸치' } }]
+    const { container } = render(<UnitGroup number={2} name="육수 내기" meta="레슨 1개" open onToggle={() => {}} lessons={lessons} icons={{ done: null, locked: null }} />)
+    expect(container.querySelector('.kit-learn-lesson')?.lastElementChild).toHaveClass('kit-learn-lesson-photo')
+  })
 })
 
 describe('GoalChart — 주간 막대 + 목표선', () => {

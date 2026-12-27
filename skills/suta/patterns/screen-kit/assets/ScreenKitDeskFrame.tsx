@@ -507,11 +507,16 @@ type DeckProps = {
   name: ReactNode
   sub?: ReactNode
   facts: { label: string; value: ReactNode }[]
+  /** 방금 한 일 — 버튼 아래 정해진 한 줄에 남는다 */
+  result?: ReactNode
+  /** 결과가 없을 때 그 줄에 둘 말(다른 길·쇠 안내) */
+  hint?: ReactNode
+  /** 처리 버튼. 채운 버튼은 하나이고 맨 끝에 둔다 */
   children: ReactNode
 }
 
 /** 아래 띠 — 고른 것의 이름 | 사실 | 처리 버튼. 버튼은 늘 오른쪽 끝 같은 자리 */
-export const DeskDeck = ({ name, sub, facts, children }: DeckProps) => (
+export const DeskDeck = ({ name, sub, facts, result, hint, children }: DeckProps) => (
   <>
     <div style={{ minInlineSize: 0 }}>
       <p className="kit-pick-name">{name}</p>
@@ -525,7 +530,12 @@ export const DeskDeck = ({ name, sub, facts, children }: DeckProps) => (
         </div>
       ))}
     </dl>
-    <div className="kit-deck-acts">{children}</div>
+    <div className="kit-deck-end">
+      <div className="kit-deck-acts">{children}</div>
+      <div className="kit-act-after" data-fresh={result ? true : undefined} role="status">
+        <p key={typeof result === 'string' ? result : undefined}>{result ?? hint}</p>
+      </div>
+    </div>
   </>
 )
 

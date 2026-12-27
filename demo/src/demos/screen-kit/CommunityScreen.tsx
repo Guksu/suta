@@ -3,6 +3,7 @@ import { AppBar } from '@skills/screen-kit/assets/ScreenKitApp'
 import { LeadPost, PostRow, ReactionCount, WriteButton, rankBy } from '@skills/screen-kit/assets/ScreenKitCommunity'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { defineCopy, useDemoLang } from '../../demoLang'
+import { TownTabs } from './AppTabs'
 import { CATEGORY_IDS, POSTS, postPhoto, type CategoryId } from './communityData'
 
 /* 커뮤니티 목록 — 이웃이 여기서 가장 자주 묻는 것은 "지금 동네에 무슨 일이 있나"다.
@@ -59,7 +60,7 @@ export const CommunityScreen = () => {
   )
 
   return (
-    <div className="kit-screen kit-app">
+    <div className="kit-screen kit-app skd-app">
       <div className="kit-column">
         <AppBar
           title={t.title}
@@ -119,6 +120,7 @@ export const CommunityScreen = () => {
         )}
 
         <WriteButton label={t.write} icon={<Icon name="pencil" size={18} />} />
+        <TownTabs current="posts" />
       </div>
     </div>
   )

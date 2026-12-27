@@ -176,9 +176,9 @@ describe('screen-kit-ledger.css', () => {
     expect(css).toMatch(/\.kit-ledger-part \{[^}]*flex: var\(--kit-ledger-amount, 1\) 1 0;/)
   })
 
-  it('예산 막대로 쓰면 분류 색을 쓰지 않는다 — 넘은 분류만 옅은 빨강 + 넘은 몫만 진하게, 나머지는 회색 하나, 남은 예산은 빈 트랙', () => {
+  it('예산 막대로 쓰면 분류 색을 쓰지 않는다 — 넘은 분류는 짙은 회색 + 넘은 몫만 빨강(분홍 면 없음), 나머지는 회색 하나, 남은 예산은 빈 트랙', () => {
     expect(css).toMatch(/\.kit-ledger-stack\[data-tone='budget'\] > \.kit-ledger-part \{[^}]*--_tone: color-mix\(in srgb, var\(--color-icon-muted/)
-    expect(css).toMatch(/\.kit-ledger-stack\[data-tone='budget'\] > \.kit-ledger-part\[data-over\] \{[^}]*--_tone: color-mix\(in srgb, var\(--color-danger/)
+    expect(css).toMatch(/\.kit-ledger-stack\[data-tone='budget'\] > \.kit-ledger-part\[data-over\] \{[^}]*--_tone: color-mix\(in srgb, var\(--color-text,/)
     expect(css).toMatch(/\.kit-ledger-part\[data-over\]::after \{[^}]*--kit-ledger-over[^}]*background: var\(--color-danger/)
     expect(css).toMatch(/\.kit-ledger-stack\[data-tone='budget'\] > \.kit-ledger-part\[data-slot='rest'\] \{[^}]*--_tone: var\(--kit-ledger-track/)
   })

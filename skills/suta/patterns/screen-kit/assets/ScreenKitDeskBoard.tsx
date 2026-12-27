@@ -342,7 +342,6 @@ export const LanesBoard = ({
             </div>
           )
         })}
-        {now !== undefined && now > from && now < to && <span className="kit-lanes-now" aria-hidden="true" />}
       </div>
     </section>
   )

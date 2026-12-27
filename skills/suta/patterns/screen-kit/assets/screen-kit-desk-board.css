@@ -19,7 +19,7 @@
  *       <div class="kit-lane-track">
  *         <button class="kit-lane-item" data-state="now" style="--kit-at: 0.05; --kit-size: 0.15"><span class="kit-lane-in"><b class="kit-lane-code">52가 1834</b><span class="kit-lane-what">앞 브레이크 패드</span><span class="kit-lane-when">09:30–11:05</span></span></button>
  *         <button class="kit-lane-gap" style="--kit-at: 0.3; --kit-size: 0.2">2시간 비어요</button></div>
- *       <p class="kit-lane-foot"><b>7시간 20분</b> / 10시간</p></div></div><span class="kit-lanes-now" aria-hidden="true"></span></section>
+ *       <p class="kit-lane-foot"><b>7시간 20분</b> / 10시간</p></div></div></section>
  *   상태(data-state): done 끝난 것 · now 안에 있는 것 · booked 약속 · late 약속을 넘긴 것(빨강) · shut 막힌 때(빗금) · want 놓을 자리(점선). 고른 것은 aria-pressed="true".
  *
  * stages: section[data-layout=stages] > div.kit-stage > header.kit-stage-head(.kit-stage-name .kit-stage-count .kit-stage-long) + ul.kit-stage-list > li > button.kit-stage-card(.kit-stage-key .kit-stage-wait .kit-stage-who .kit-stage-why)
@@ -120,26 +120,14 @@
   border-block-start: 1px solid var(--color-line, #ededed);
 }
 
-.kit-lanes-now {
-  position: relative;
-  z-index: 2;
-  grid-row: 2;
-  grid-column: 2 / -1;
-  pointer-events: none;
-}
-
-/* 지금 선 — 막대 밑으로 굵게 지나고, 막대 위에는 옅은 한 줄만 비친다(글자를 가로지르지 않게) */
-.kit-lanes-now::before,
+/* 지금 선 — 막대 밑으로만 지난다. 막대 위로 비치게 그리면 "앞 브레이크 패드"가 취소선 그은 글자로 읽힌다.
+ * 막대 사이와 빈 때에서 이어져 보이고, 정확한 시각은 축의 어두운 칸이 말한다 */
 .kit-lanes-rules::after {
   position: absolute;
   inset-block-start: calc(var(--kit-board-now, -1) * 100% - 1px);
   inset-inline: 0;
   border-block-start: 2px solid var(--color-text, #181818);
   content: '';
-}
-
-.kit-lanes-now::before {
-  opacity: 0.16;
 }
 
 .kit-lane {
@@ -159,9 +147,10 @@
 
 .kit-lane-head {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* 줄이 좁아도 글자와 버튼이 선을 넘지 않는다 */
   align-content: start;
   gap: var(--space-2, 8px);
-  padding: var(--space-3, 12px) var(--space-3, 12px) var(--space-3, 12px);
+  padding: var(--space-3, 12px) clamp(6px, 8%, 12px);
   border-block-end: 1px solid var(--color-line-control, #e0e0e0);
   container: kit-lane / inline-size;
 }
@@ -212,6 +201,21 @@
   }
 }
 
+/* 번호와 언제 비는지가 한 줄에 못 들어가면 두 줄로, 버튼의 쇠 표시는 뺀다(쇠는 그대로 듣는다) */
+@container kit-lane (width < 88px) {
+  .kit-lane-name {
+    display: block;
+  }
+
+  .kit-lane-name b {
+    display: block;
+  }
+
+  .kit-lane-head > .kit-button .kit-key {
+    display: none;
+  }
+}
+
 .kit-lane-name[data-free] > span:last-child {
   color: var(--color-accent-text, var(--color-accent, #181818));
   font-weight: var(--weight-medium, 500);
@@ -247,6 +251,24 @@
 
 .kit-lane-who dd[data-none] {
   color: var(--color-text-tertiary, #6a6a6a);
+}
+
+/* 좁은 줄 — 부르는 번호가 잘리지 않게 말과 값을 바짝 붙인다 */
+@container kit-lane (width < 108px) {
+  .kit-lane-who > div {
+    grid-template-columns: 22px minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 2px;
+    letter-spacing: -0.03em;
+  }
+
+  .kit-lane-who dt {
+    font-size: var(--text-caption, 12px);
+  }
+
+  .kit-lane-who dd {
+    font-size: var(--text-meta, 13px);
+  }
 }
 
 .kit-lane-head > .kit-button {
@@ -334,7 +356,15 @@ button.kit-lane-item {
   }
 }
 
-@container kit-item (height < 46px) {
+/* 두 줄이 꼭 맞는 높이(창이 낮을 때의 한 시간) — 위아래 여백을 버리고 두 줄을 지킨다. 한 줄로 접으면 하는 일이 "휠 얼라…"로 잘린다 */
+@container kit-item (height < 48px) {
+  .kit-lane-in {
+    align-content: center;
+    padding-block: 0;
+  }
+}
+
+@container kit-item (height < 40px) {
   .kit-lane-in {
     grid-template-columns: auto minmax(0, 1fr);
     align-content: center;
@@ -376,7 +406,7 @@ button.kit-lane-item {
 }
 
 .kit-lane-item[data-state='late'] .kit-lane-late {
-  color: var(--color-danger, #cf2626);
+  color: color-mix(in srgb, var(--color-danger, #cf2626) 78%, var(--color-text, #181818)); /* 회색 막대 위에서는 빨강 그대로가 3.96:1이라 글자 색을 섞는다 */
   font-weight: var(--weight-medium, 500);
 }
 
@@ -418,7 +448,8 @@ button.kit-lane-item {
   font-size: var(--text-meta, 13px);
 }
 
-/* 누를 수 있는 빈 때 — 평소에는 글만, 가리키거나 초점이 오면 점선 칸이 된다(열 곳이 모두 파란 상자면 판이 예약보다 빈 때로 가득 찬다) */
+/* 누를 수 있는 빈 때 — 평소에는 회색 글만, 가리키거나 초점이 오면 강조색 점선 칸이 된다(열 곳이 모두 파라면 판에서 빈 때가 가장 크게 보인다).
+ * 가리킬 수 없는 손가락 화면에서는 누를 수 있다는 것이 색으로만 보이므로 강조색 글자로 둔다 */
 button.kit-lane-gap {
   color: var(--color-accent-text, var(--color-accent, #181818));
   cursor: pointer;
@@ -491,7 +522,7 @@ button.kit-lane-gap {
   transform: translateX(-100%);
 }
 
-.kit-board[data-axis='rows'] :is(.kit-lanes-rules, .kit-lanes-now) {
+.kit-board[data-axis='rows'] .kit-lanes-rules {
   grid-row: 2 / span var(--kit-lanes, 1);
   grid-column: 2;
 }
@@ -508,7 +539,6 @@ button.kit-lane-gap {
   border-inline-start: 1px solid var(--color-line, #ededed);
 }
 
-.kit-board[data-axis='rows'] .kit-lanes-now::before,
 .kit-board[data-axis='rows'] .kit-lanes-rules::after {
   inset-block: 0;
   inset-inline: calc(var(--kit-board-now, -1) * 100% - 1px) auto;
@@ -561,7 +591,7 @@ button.kit-lane-gap {
 }
 
 /* 좁고 낮은 막대 — 넘긴 까닭("14분 넘김")이 번호 옆에서 잘리지 않게 여백을 줄인다 */
-@container kit-item (width < 144px) and (height < 46px) {
+@container kit-item (width < 144px) and (height < 40px) {
   .kit-lane-in {
     gap: 0 var(--space-1, 4px);
     padding-inline: var(--space-1, 4px);
@@ -998,7 +1028,7 @@ li:first-child > .kit-stage-card[data-over] {
   cursor: pointer;
 }
 
-/* 닻 — 기다린 시간. 약속을 넘긴 것만 빨강 */
+/* 닻 — 기다린 시간("95분째"). 약속을 넘긴 것만 빨강이고, 아래 줄(언제까지)은 회색 그대로다 — 한 줄에 빨강이 둘이면 셋째 줄부터 급한 것이 안 보인다 */
 .kit-queue-wait {
   font-size: var(--text-section, 18px);
   font-weight: var(--weight-medium, 500);
@@ -1019,10 +1049,6 @@ li:first-child > .kit-stage-card[data-over] {
 .kit-queue-row[data-over] .kit-queue-wait {
   color: var(--color-danger, #cf2626);
   font-weight: var(--weight-semibold, 600);
-}
-
-.kit-queue-row[data-over] .kit-queue-wait small {
-  color: inherit;
 }
 
 .kit-queue-what,
@@ -1132,12 +1158,8 @@ li:first-child > .kit-stage-card[data-over] {
 }
 
 .kit-talk > li {
+  align-self: flex-start; /* 짧은 말은 짧은 칸 — 모두 같은 폭이면 답하지 않은 입력칸처럼 보인다 */
   max-inline-size: min(520px, 88%);
-}
-
-/* 말이 적으면 답장 칸 쪽으로 붙는다 — 마지막 말과 답장 사이가 비지 않게 */
-.kit-talk > li:first-child {
-  margin-block-start: auto;
 }
 
 .kit-talk p {
@@ -1564,6 +1586,10 @@ li:first-child > .kit-stage-card[data-over] {
     background: color-mix(in srgb, transparent, var(--color-text, #181818) var(--hover-mix, 5%));
   }
 
+  button.kit-lane-gap:not(:hover, :focus-visible) {
+    color: var(--color-text-secondary, #575757);
+  }
+
   button.kit-lane-gap:hover {
     border: 1px dashed var(--color-accent, #181818);
     background: var(--color-accent-soft, #ebebeb);
@@ -1594,7 +1620,7 @@ li:first-child > .kit-stage-card[data-over] {
     border: 1px solid CanvasText;
   }
 
-  .kit-lanes-now::before {
+  .kit-lanes-rules::after {
     border-color: Highlight;
   }
 

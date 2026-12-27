@@ -74,7 +74,10 @@ CSS를 부르는 순서: 토큰 둘 → `screen-kit.css` → `screen-kit-app.css
 마크업: `.kit-first-label`(지금 하는 일) → `h2.kit-first-line > a.kit-first-open`(언제 끝나는지) → `img.kit-first-photo` 또는 `.kit-first-progress` → `p.kit-first-left > span + 꺾쇠 20`(남은 수, 높이 52, 16/500).
 맡긴 것이 없는 날: `data-state="none"` — (`a.kit-first-done > img + .kit-first-done-text > small + 꺾쇠`) → `.kit-first-line` 물음 → `ul.kit-first-choices > li > button.kit-first-choice[aria-pressed] > img + .kit-first-choice-name + .kit-first-choice-sub` → `.kit-first-actions`. 변수 `--kit-first-choice-ratio`(3 / 4).
 
-- `FirstStatus { doing; when: ReactNode; href; onOpen?; photo?: FirstPhoto; left?: ReactNode; done?: number; total?: number; className? }` — `done`·`total`의 선은 사진이 없을 때만 그린다.
+- `FirstStatus { doing; when?: ReactNode; value?: string; valueNote?: string; href; onOpen?; photo?: FirstPhoto; photos?: FirstPhoto[]; left?: ReactNode; done?: number; total?: number; actions?: ReactNode; className? }`
+  - 답이 문장이면 `when`(30/600), 때 하나면 `value`("18:57", 56까지)와 `valueNote`("에 가져가세요")다. 둘을 함께 주지 않는다.
+  - `photos`는 시킨 것이 둘셋일 때 한 판에 모은다. 첫째가 크고 셋까지만 그린다. `actions`는 기다리는 동안 할 일(길 안내·전화) 윤곽선 버튼 둘까지다.
+  - `done`·`total`의 선은 사진이 없을 때만 그린다.
 - `FirstStatusNone { title; choices: FirstChoice[]; picked: string[]; onPick(id); action: ReactNode; done?: ReactNode; className? }`, `FirstChoice { id; name; sub?; photo? }`
 - `FirstDone { href; title; sub?; photo?; onOpen? }` — `FirstStatusNone`의 `done`에 넣는다.
 - `FirstPhoto { src; alt? }` — 이름이 글자로 곁에 있으면 `alt`를 비운다.
@@ -105,6 +108,7 @@ CSS를 부르는 순서: 토큰 둘 → `screen-kit.css` → `screen-kit-app.css
 | `data-open` | 수량 조절이 열린 칸. 폰(429 이하)과 셋이 선 칸에서는 여는 동안 값 자리에 조절이 선다 |
 
 담기 세 모양: `button.kit-first-add`(원 36, 누르는 자리 44) → `span.kit-first-qty[role=group] > button + span[role=status] + button`(100×36, 큰 칸 120×44) → `button.kit-first-add[data-count]`(담은 수가 든 검은 원). 화면 틀 379 이하에서는 셋 모두 물건 위 오른쪽 아래.
+담은 것이 하나라도 있으면 큰 칸의 담기는 윤곽선 버튼으로 낮아진다 — 그때의 주 버튼은 하단 주문 바다. 항목이 하나뿐이면(벽 없이 큰 칸만) 넓은 창에서 사진과 이름·값이 두 칸으로 선다.
 변수: `--kit-first-scene-ratio`(390 / 220) · `--kit-first-stand`(벽 높이 72) · `--kit-first-stand-wide`(둘이 선 줄 88) · `--kit-first-wall`(벽 색 `--color-surface-subtle`, 단색) · `--kit-first-size`(실물 크기의 차례 0~1).
 
 `FirstShelf { label; items: ShelfItem[]; onAdd?(id); counts?: Record<string, number>; onRemove?(id); words?: Partial<ShelfWords>; outTitle?; outSub?; noPhotoIcon?; fallback?(kind: 'grid'|'rows'|'none'); className? }`

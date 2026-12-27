@@ -815,7 +815,8 @@ a.kit-learn-lesson:focus-visible {
   box-shadow: inset 0 0 0 2px var(--color-accent, #181818);
 }
 
-/* 지금 레슨을 펼친 꼴 — 사진이 한 줄을 다 쓰고 그 아래에 상태 원·이름 20/600·시간. 목록 안에서 다음에 할 것 하나만 크다 */
+/* 지금 레슨을 펼친 꼴 — 상태 원·이름 20/600·시간이 먼저, 사진은 그 아래 한 줄을 다 쓴다. 사진이 위에 오면 원과 번호의 줄이 끊기고
+ * 바로 위 레슨의 사진으로 읽힌다. 목록 안에서 다음에 할 것 하나만 크다 */
 .kit-learn-lesson[data-photo] {
   flex-wrap: wrap;
   row-gap: var(--space-3, 12px);
@@ -1053,9 +1054,15 @@ a.kit-learn-lesson:focus-visible {
   .kit-learn-board .kit-learn-continue[data-photo] {
     --kit-learn-photo-ratio: 2.6;
     --kit-inline: var(--space-8, 32px);
-    overflow: hidden;
+    --_corner: var(--kit-card-radius, var(--_card-wide, var(--radius-surface, 16px)));
     padding-block-start: 0;
-    border-radius: var(--kit-card-radius, var(--_card-wide, var(--radius-surface, 16px)));
+    border-radius: var(--_corner);
+  }
+
+  /* 사진의 위 모서리를 카드보다 3px 덜 둥글게 — overflow: hidden으로 같은 곡선에서 자르면 모서리에 뒤의 강조색이 1px 테로 비친다 */
+  .kit-learn-board .kit-learn-continue[data-photo] > .kit-learn-photo {
+    border-start-start-radius: calc(var(--_corner) - 3px); /* 토큰 밖: 카드 모서리(토큰)에서 3을 뺀 값 */
+    border-start-end-radius: calc(var(--_corner) - 3px); /* 토큰 밖: 카드 모서리(토큰)에서 3을 뺀 값 */
   }
 
   .kit-learn-goal-line-text {

@@ -576,16 +576,19 @@ type DeskPanelProps = {
   returnFocus?: () => HTMLElement | null
   /** 창에 고정(position: fixed) — 앱 셸처럼 본문이 창 높이를 넘지 않을 때 */
   fixed?: boolean
+  /** 화면과 함께 열린 채 시작한 패널(가장 급한 첫 줄) — 초점을 옮기지 않는다. 사용자가 다른 줄을 누른 뒤에는 뺀다 */
+  startsOpen?: boolean
   children: ReactNode
 }
 
 /** 열려 있는 동안만 그린다(조건부 렌더). 열면 패널 본문으로 포커스, Esc·닫기로 닫으면 연 요소로 되돌린다.
  * 모달이 아니다(aria-modal="false") — 표는 계속 눌리고, 다른 행을 누르면 패널 내용만 바뀐다 */
-export const DeskPanel = ({ title, onClose, closeLabel, onPrev, onNext, prevLabel = '', nextLabel = '', actions, returnFocus, fixed, children }: DeskPanelProps) => {
+export const DeskPanel = ({ title, onClose, closeLabel, onPrev, onNext, prevLabel = '', nextLabel = '', actions, returnFocus, fixed, startsOpen, children }: DeskPanelProps) => {
   const titleId = useId()
   const bodyRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
   const returnRef = useRef(returnFocus)
+  const stayRef = useRef(startsOpen)
 
   // 닫을 때 쓸 되돌릴 곳 — 패널이 열린 채 다른 행을 누르면 그 행으로 바뀐다
   useEffect(function 되돌릴곳갱신() {
@@ -594,7 +597,7 @@ export const DeskPanel = ({ title, onClose, closeLabel, onPrev, onNext, prevLabe
 
   useEffect(function 열고닫을때포커스() {
     openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    bodyRef.current?.focus()
+    if (!stayRef.current) bodyRef.current?.focus()
     return () => {
       const target = returnRef.current?.() ?? openerRef.current
       if (target?.isConnected) target.focus()

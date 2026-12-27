@@ -10,6 +10,8 @@ import { defineCopy, useDemoLang } from '../../demoLang'
 
 type ShopTab = 'home' | 'orders' | 'bookings' | 'my'
 type OwnerTab = 'home' | 'orders' | 'menu' | 'sales' | 'more'
+type ClassTab = 'today' | 'courses' | 'review' | 'my'
+type TownTab = 'posts' | 'groups' | 'notes' | 'my'
 
 const SHOP = [
   { id: 'home', icon: <Icon name="bowl" /> },
@@ -26,6 +28,22 @@ const OWNER = [
   { id: 'more', icon: <Icon name="menu" /> },
 ] as const
 
+/** 수업 앱 — 넓은 창에서는 같은 네 곳이 머리의 글자 메뉴(ClassMenu)로 간다 */
+const CLASS = [
+  { id: 'today', icon: <Icon name="calendar-check" /> },
+  { id: 'courses', icon: <Icon name="search" /> },
+  { id: 'review', icon: <Icon name="refresh" /> },
+  { id: 'my', icon: <Icon name="user" /> },
+] as const
+
+/** 동네 커뮤니티 */
+const TOWN = [
+  { id: 'posts', icon: <Icon name="home" /> },
+  { id: 'groups', icon: <Icon name="users" /> },
+  { id: 'notes', icon: <Icon name="message" /> },
+  { id: 'my', icon: <Icon name="user" /> },
+] as const
+
 const COPY = defineCopy({
   ko: {
     shopLabel: (tab: string) => `손님 앱 ${tab} 화면 주요 메뉴`,
@@ -33,6 +51,11 @@ const COPY = defineCopy({
     ownerLabel: (tab: string) => `사장님 앱 ${tab} 화면 주요 메뉴`,
     shop: { home: '메뉴', orders: '주문', bookings: '예약', my: '내 정보' } as Record<ShopTab, string>,
     owner: { home: '홈', orders: '주문', menu: '메뉴', sales: '매출', more: '더보기' } as Record<OwnerTab, string>,
+    classLabel: (tab: string) => `수업 앱 ${tab} 화면 주요 메뉴`,
+    classMenu: (tab: string) => `수업 앱 ${tab} 화면 머리 메뉴`,
+    class: { today: '오늘', courses: '코스 찾기', review: '복습', my: '내 정보' } as Record<ClassTab, string>,
+    townLabel: (tab: string) => `동네 앱 ${tab} 화면 주요 메뉴`,
+    town: { posts: '홈', groups: '모임', notes: '쪽지', my: '내 정보' } as Record<TownTab, string>,
     badge: { count: (n: number) => `새 항목 ${n}개`, overflow: '새 항목 99개 이상', dot: '새 소식 있음' },
   },
   en: {
@@ -41,6 +64,11 @@ const COPY = defineCopy({
     ownerLabel: (tab: string) => `Owner app main menu, ${tab}`,
     shop: { home: 'Menu', orders: 'Orders', bookings: 'Bookings', my: 'Me' } as Record<ShopTab, string>,
     owner: { home: 'Home', orders: 'Orders', menu: 'Menu', sales: 'Sales', more: 'More' } as Record<OwnerTab, string>,
+    classLabel: (tab: string) => `Class app main menu, ${tab}`,
+    classMenu: (tab: string) => `Class app header menu, ${tab}`,
+    class: { today: 'Today', courses: 'Courses', review: 'Review', my: 'Me' } as Record<ClassTab, string>,
+    townLabel: (tab: string) => `Neighborhood app main menu, ${tab}`,
+    town: { posts: 'Home', groups: 'Groups', notes: 'Messages', my: 'Me' } as Record<TownTab, string>,
     badge: { count: (n: number) => `${n} new`, overflow: '99+ new', dot: 'New updates' },
   },
 })
@@ -85,6 +113,47 @@ export const OwnerTabs = ({ current }: { current: OwnerTab }) => {
       onNavigate={stay}
       onReselect={() => {}}
       items={OWNER.map((tab) => ({ href: `/${tab.id}`, label: t.owner[tab.id], icon: tab.icon }))}
+    />
+  )
+}
+
+export const ClassTabs = ({ current }: { current: ClassTab }) => {
+  const t = COPY[useDemoLang()]
+  return (
+    <BottomNav
+      label={t.classLabel(t.class[current])}
+      path={`/${current}`}
+      badgeLabels={t.badge}
+      onNavigate={stay}
+      onReselect={() => {}}
+      items={CLASS.map((tab) => ({ href: `/${tab.id}`, label: t.class[tab.id], icon: tab.icon }))}
+    />
+  )
+}
+
+export const ClassMenu = ({ current }: { current: ClassTab }) => {
+  const t = COPY[useDemoLang()]
+  return (
+    <nav className="kit-appbar-menu" aria-label={t.classMenu(t.class[current])}>
+      {CLASS.map(({ id }) => (
+        <a key={id} href="#/screen-kit" aria-current={id === current ? 'page' : undefined}>
+          {t.class[id]}
+        </a>
+      ))}
+    </nav>
+  )
+}
+
+export const TownTabs = ({ current }: { current: TownTab }) => {
+  const t = COPY[useDemoLang()]
+  return (
+    <BottomNav
+      label={t.townLabel(t.town[current])}
+      path={`/${current}`}
+      badgeLabels={t.badge}
+      onNavigate={stay}
+      onReselect={() => {}}
+      items={TOWN.map((tab) => ({ href: `/${tab.id}`, label: t.town[tab.id], icon: tab.icon }))}
     />
   )
 }

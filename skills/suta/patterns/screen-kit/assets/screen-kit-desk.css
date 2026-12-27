@@ -2102,6 +2102,11 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
     --_row: 48px;
   }
 
+  /* 한 줄 행 36 — 많은 줄을 훑는 표. 둘째 줄(.kit-desk-sub)은 옆 패널로 옮긴다 */
+  .kit-desk-table[data-density='tight'] {
+    --_row: 36px;
+  }
+
   /* 금액·수량은 주 글자색 400 — 굵기는 이름 한 칸만 갖는다 */
   .kit-desk-table td.kit-table-num,
   .kit-desk-table td.kit-table-key {

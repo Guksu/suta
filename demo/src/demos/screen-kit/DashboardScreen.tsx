@@ -10,7 +10,8 @@ import { defineCopy, useDemoLang } from '../../demoLang'
 import { OwnerTabs } from './AppTabs'
 
 /* 사장님 매출 대시보드 — 가장 자주 묻는 것은 "지금까지 얼마 팔았나" 하나다.
- * (휴대폰) 앱 머리 → 매출 금액(48~56)과 시간대 막대가 한 덩어리 → 기간 → 가장 오래 기다린 주문 한 줄(그 메뉴의 사진) → 지표 행 →
+ * (휴대폰) 앱 머리 → 가장 오래 기다린 주문 한 줄(그 메뉴의 사진 — 기간을 바꿔도 그대로인 지금 할 일이라 금액 위에 선다) →
+ * 매출 금액(48~56)과 시간대 막대가 한 덩어리 → 기간 → 지표 행 →
  * 띠 한 번 → 많이 팔린 메뉴 · 최근 주문. 회색 지표 상자와 목표 막대는 두지 않는다 — 큰 숫자 아래에 상자가 오면 답이 둘로 갈린다.
  * (넓은 틀) 사이트 머리 아래 같은 부품이 두 열 판으로. 비교 기준은 답에 한 번 적고, 막대의 값 글자는 가장 높은 막대와 지금 막대에만 둔다.
  * 견본 숫자는 이 한곳에 모았다. 합계는 막대 값의 합, 주문당 금액은 합계 ÷ 주문 수, 순위의 금액은 그릇 수 × 메뉴 가격,
@@ -288,10 +289,6 @@ export const DashboardScreen = ({ frame = 'phone' }: { frame?: 'phone' | 'wide' 
       <div className={phone ? undefined : 'skd-site-inner skd-flush'}>
         {phone ? (
           <>
-            <FirstAnswer label={t.answer[period]} value={t.won(total)} sub={compare}>
-              {chart}
-            </FirstAnswer>
-            <div data-suta-tabs="track">{periods}</div>
             <a className="kit-item skd-waiting" href="#/screen-kit">
               <PhotoFrame src={photoSrc(PHOTO[oldest.items[0][0]])} alt="" width={56} height={56} />
               <span className="kit-item-text">
@@ -299,6 +296,10 @@ export const DashboardScreen = ({ frame = 'phone' }: { frame?: 'phone' | 'wide' 
               </span>{' '}
               <span className="kit-item-value">{t.minutes(6)}</span>
             </a>
+            <FirstAnswer label={t.answer[period]} value={t.won(total)} sub={compare}>
+              {chart}
+            </FirstAnswer>
+            <div data-suta-tabs="track">{periods}</div>
           </>
         ) : (
           <AnswerHead level={2} label={t.answer[period]} value={t.won(total)} compare={compare} aside={periods} />

@@ -30,7 +30,7 @@ import { BookedScreen } from './BookedScreen'
 import { SubscribeScreen } from './SubscribeScreen'
 import { SiteCartProvider, type SiteFrame } from './siteShell'
 import type { SiteScreenId } from './siteData'
-import { ServiceShapeControl, useServiceShape } from './ServiceShape'
+import { CLASS_APP_SHAPE, ServiceShapeControl, useServiceShape } from './ServiceShape'
 import './screen-kit-demo.css'
 
 /* ---------------- 데이터 — 언어와 무관한 값(사진·가격·분류·칸 번호)은 밖에, 보이는 문구는 COPY 두 벌에 ---------------- */
@@ -505,6 +505,7 @@ export const ScreenKitDemo = () => {
   const [toneMode, setToneMode] = useState<ToneMode>('recommended')
   const [surfaceTheme, setSurfaceTheme] = useState<'light' | 'dark'>('light')
   const shape = useServiceShape()
+  const classShape = shape.service ? {} : CLASS_APP_SHAPE
   const [webWidths, setWebWidths] = useState<Record<SiteScreenId, FrameWidth>>({ store: 'wide', dish: 'wide', room: 'wide', booked: 'wide', subscribe: 'wide' })
   const [cooking, setCooking] = useState(false)
   const [homeWidth, setHomeWidth] = useState<FrameWidth>('phone')
@@ -790,7 +791,7 @@ export const ScreenKitDemo = () => {
           {t.learnCaption}
           {toneTag('learn')}
         </figcaption>
-        <div className="skd-frame" data-width={learnWidth} data-learn="" data-screen="learn" data-suta-tone={toneFor('learn')}>
+        <div className="skd-frame" data-width={learnWidth} data-learn="" data-screen="learn" data-suta-tone={toneFor('learn')} {...classShape}>
           <LearnScreen />
         </div>
       </figure>
@@ -800,7 +801,7 @@ export const ScreenKitDemo = () => {
           {t.courseCaption}
           {toneTag('course')}
         </figcaption>
-        <div className="skd-frame" data-width={courseWidth} data-screen="course" data-suta-tone={toneFor('course')}>
+        <div className="skd-frame" data-width={courseWidth} data-screen="course" data-suta-tone={toneFor('course')} {...classShape}>
           <CourseScreen />
         </div>
       </figure>

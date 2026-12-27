@@ -4,13 +4,15 @@ import { Icon } from '@skills/layout-principles/assets/Icon'
 import { photoSrc } from '../../shared/dishes'
 import { sitePhotoAlt, sitePhotoSrc } from '../../shared/sitePhotos'
 import { defineCopy, useDemoLang } from '../../demoLang'
+import { ClassMenu, ClassTabs } from './AppTabs'
 import { COURSE_UNITS, COURSE_DONE, lessonMinutes } from './courseData'
 
 /* 학습 홈 — 국수 요리 교실. 배우는 사람이 여기서 가장 자주 묻는 것은 "어디부터 이어서 하지" 하나다.
  * 그래서 지금 레슨이 가장 크다: 그 레슨의 사진(화면 양 끝까지) + 강조색 면 하나 + 흰 버튼. 바로 아래에 오늘 목표를 글자 한 줄로.
  * 띠 한 번 → 내 코스(진행 막대는 여기에만) → 복습할 요점 → 최근 7일 막대. 연속 기록은 머리의 두 톤 불꽃 하나다.
  * 목표 링·요일 원 일곱·레슨 칸 막대를 함께 두지 않는다 — 같은 "얼마나 했나"를 네 번 그리면 무엇을 누를지가 묻힌다.
- * 화면 틀 960 이상이면 본문 | 360 두 열. 모든 숫자는 한 값에서 센다 — 오늘 한 분, 공부한 날 목록, 코스의 끝낸 레슨 수(learnProgress.ts) */
+ * 오늘 남은 분은 "8분 더 하면 24일째"로 적는다 — 자정까지 남은 시간과 섞어 적으면 8분밖에 안 남은 것으로 읽힌다.
+ * 화면 틀 960 이상이면 본문 | 360 두 열이고, 하단 탭 바 대신 머리의 글자 메뉴다. 모든 숫자는 한 값에서 센다 — 오늘 한 분, 공부한 날 목록, 코스의 끝낸 레슨 수(learnProgress.ts) */
 
 const TODAY = '2026-12-03' // 목요일
 const GOAL = 20
@@ -52,7 +54,7 @@ const COPY = defineCopy({
         오늘 <b>{done}분</b> / 목표 {goal}분
       </>
     ),
-    goalLeft: (left: number, reached: boolean) => (reached ? '오늘 목표 끝' : `밤 12시까지 ${left}분`),
+    goalLeft: (left: number, reached: boolean, next: number) => (reached ? '오늘 목표 끝' : `${left}분 더 하면 ${next}일째`),
     continueLabel: '이어서 하기',
     course: '손칼국수 기초 코스',
     kicker: (course: string, unit: number) => `${course} ${unit}단원`,
@@ -98,7 +100,7 @@ const COPY = defineCopy({
         <b>{done} min</b> of {goal} today
       </>
     ),
-    goalLeft: (left: number, reached: boolean) => (reached ? 'Goal reached' : `${left} min left until midnight`),
+    goalLeft: (left: number, reached: boolean, next: number) => (reached ? 'Goal reached' : `${left} min more for day ${next}`),
     continueLabel: 'Continue',
     course: 'Knife-cut noodle basics',
     kicker: (course: string, unit: number) => `${course}, unit ${unit}`,
@@ -147,18 +149,21 @@ export const LearnScreen = () => {
   const chartLabels = LAST7_DATES.map((date, index) => (index === LAST7.length - 1 ? t.today : t.weekdays[weekdayOf(date)]))
 
   return (
-    <div className="kit-screen kit-app kit-canvas">
+    <div className="kit-screen kit-app kit-canvas skd-app skd-class">
       <div className="kit-learn">
         <AppBar
           title={t.title}
           actions={
-            <StreakMark
-              days={STREAK.current}
-              unit={t.streakUnit}
-              label={t.streakLabel}
-              icon={<Icon name="flame" size={20} strokeWidth={1.5} filled />}
-              onClick={() => document.getElementById('skd-learn-days')?.scrollIntoView({ block: 'center' })}
-            />
+            <>
+              <ClassMenu current="today" />
+              <StreakMark
+                days={STREAK.current}
+                unit={t.streakUnit}
+                label={t.streakLabel}
+                icon={<Icon name="flame" size={20} strokeWidth={1.5} filled />}
+                onClick={() => document.getElementById('skd-learn-days')?.scrollIntoView({ block: 'center' })}
+              />
+            </>
           }
         />
         <div className="kit-learn-board">
@@ -175,7 +180,7 @@ export const LearnScreen = () => {
               />
               <p className="kit-learn-goal-line-text">
                 <span>{t.goalDone(TODAY_MINUTES, GOAL)}</span>
-                <span>{t.goalLeft(GOAL_STATE.remaining, GOAL_STATE.reached)}</span>
+                <span>{t.goalLeft(GOAL_STATE.remaining, GOAL_STATE.reached, STREAK.current + 1)}</span>
               </p>
             </div>
             <section className="kit-card" data-order="4" aria-label={t.coursesLabel}>
@@ -231,6 +236,7 @@ export const LearnScreen = () => {
           </div>
         </div>
       </div>
+      <ClassTabs current="today" />
     </div>
   )
 }

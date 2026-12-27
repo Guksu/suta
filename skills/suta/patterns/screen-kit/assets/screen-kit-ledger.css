@@ -324,8 +324,8 @@ html:has(.kit-ledger-month) {
   background: var(--_tone);
 }
 
-/* 막대 전체가 예산일 때 — 분류를 색으로 가르지 않는다. 넘은 분류는 옅은 빨강이고 그 끝의 진한 빨강이 넘은 몫(--kit-ledger-over)이다 —
- * 칸을 통째로 진하게 칠하면 그 분류에 쓴 돈이 모두 샌 것처럼 보인다. 빈 칸이 남은 예산이다 */
+/* 막대 전체가 예산일 때 — 분류를 색으로 가르지 않는다. 넘은 분류는 짙은 회색이고 그 끝의 빨강만 넘은 몫(--kit-ledger-over)이다 —
+ * 칸을 통째로(옅은 빨강이라도) 물들이면 그 분류에 쓴 돈이 모두 샌 것처럼 보이고, 화면에 분홍 면이 하나 생긴다. 빈 칸이 남은 예산이다 */
 .kit-ledger-stack[data-tone='budget'] {
   --kit-ledger-stack-height: 24px;
 }
@@ -335,7 +335,7 @@ html:has(.kit-ledger-month) {
 }
 
 .kit-ledger-stack[data-tone='budget'] > .kit-ledger-part[data-over] {
-  --_tone: color-mix(in srgb, var(--color-danger, #cf2626) 35%, var(--color-surface, #fff));
+  --_tone: color-mix(in srgb, var(--color-text, #181818) 62%, var(--color-surface, #fff));
   position: relative;
 }
 

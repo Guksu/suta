@@ -274,7 +274,7 @@ export type LessonItem = {
   stateText: string
   /** 잠기지 않은 레슨의 주소 — 잠긴 레슨은 링크가 아니다 */
   href?: string
-  /** 지금 레슨에만 — 그 레슨의 장면 사진. 행이 펼쳐져 사진 + 이름 20/600이 된다(목록에 하나) */
+  /** 지금 레슨에만 — 그 레슨의 장면 사진. 행이 펼쳐져 이름 20/600 + 그 아래 사진이 된다(목록에 하나) */
   photo?: { src: string; alt?: string; position?: string }
 }
 
@@ -323,7 +323,6 @@ export const UnitGroup = ({ number, name, meta, open, onToggle, note, lessons, i
           {lessons.map((lesson, index) => {
             const body = (
               <>
-                {lesson.photo && <img className="kit-learn-lesson-photo" src={lesson.photo.src} alt={lesson.photo.alt ?? ''} style={lesson.photo.position ? { objectPosition: lesson.photo.position } : undefined} decoding="async" />}
                 <span className="kit-learn-state" aria-hidden="true">
                   {lesson.state === 'done' ? icons.done : lesson.state === 'locked' ? icons.locked : null}
                 </span>
@@ -333,6 +332,7 @@ export const UnitGroup = ({ number, name, meta, open, onToggle, note, lessons, i
                   <span className="kit-sr">, {lesson.stateText}</span>
                 </span>
                 <span className="kit-learn-lesson-time">{lesson.time}</span>
+                {lesson.photo && <img className="kit-learn-lesson-photo" src={lesson.photo.src} alt={lesson.photo.alt ?? ''} style={lesson.photo.position ? { objectPosition: lesson.photo.position } : undefined} decoding="async" />}
               </>
             )
             return (

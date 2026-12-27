@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { useState } from 'react'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { DeskActions, DeskFrame, DeskLine, DeskNow, DeskWork, Kbd, UndoButton, useHotkeys, usePressGate, useUndo } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
+import { DeskActions, DeskDeck, DeskFrame, DeskLine, DeskNow, DeskWork, Kbd, UndoButton, useHotkeys, usePressGate, useUndo } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
 import { CaseBoard, LanesBoard, QueueBoard, QueueHead, ReplyBox, StagesBoard, Talk, TicketsBoard } from '@skills/screen-kit/assets/ScreenKitDeskBoard'
 import type { LaneItem } from '@skills/screen-kit/assets/ScreenKitDeskBoard'
 import { RouteBoard, SeatsBoard, SpanBar, SpanBoard, SpanDays } from '@skills/screen-kit/assets/ScreenKitDeskBoardMap'
 import { dayMarks, minutesOf } from '@skills/screen-kit/assets/deskBoard'
+import { DeskPanel } from '@skills/screen-kit/assets/ScreenKitDesk'
 
 const assetsDir = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
 const FILES = ['screen-kit-desk-frame.css', 'screen-kit-desk-board.css', 'screen-kit-desk-board-map.css']
@@ -29,6 +30,16 @@ describe('판 부품의 CSS', () => {
   it('판 여덟 꼴과 바깥 틀 네 가지가 있다', () => {
     for (const layout of ['lanes', 'stages', 'tickets', 'queue', 'case', 'seats', 'span', 'route']) expect(all).toContain(`[data-layout='${layout}']`)
     for (const frame of ['side', 'top', 'rail', 'dark-top']) expect(`${all}${frame === 'top' ? `[data-frame='top']` : ''}`).toContain(`[data-frame='${frame}']`)
+  })
+
+  it('지금 선은 막대 위로 지나지 않는다 — 막대의 글자가 취소선 그은 것처럼 읽힌다', () => {
+    expect(all).toMatch(/\.kit-lanes-rules::after \{[^}]*--kit-board-now/)
+    expect(all).not.toContain('.kit-lanes-now')
+  })
+
+  it('빨강은 한 줄에 하나 — 넘긴 줄의 아래 글과 고른 경로의 시간 띠는 물들이지 않는다', () => {
+    expect(all).not.toMatch(/\[data-over\] \.kit-queue-wait small/)
+    expect(all).toMatch(/\.kit-route-track:not\(\[data-picked\]\) \.kit-route-tick\[data-late\]/)
   })
 
   it('움직이는 것은 자리와 투명도뿐이다', () => {
@@ -154,6 +165,19 @@ describe('DeskActions · DeskLine', () => {
     expect(screen.getByRole('status')).toHaveTextContent('빈 때를 눌러요')
     rerender(<DeskActions main={<button type="button">넣기</button>} hint="빈 때를 눌러요" result="2번에 넣었어요" />)
     expect(screen.getByRole('status')).toHaveTextContent('2번에 넣었어요')
+  })
+
+  it('아래 띠도 처리 버튼 아래 한 줄이 늘 자리를 잡고, 처리하면 그 줄에 결과를 낭독한다', () => {
+    const deck = (result: string | null) => (
+      <DeskDeck name="31 보리" facts={[{ label: '몸무게', value: '9.8kg' }]} hint="카드에서 Shift+← →로도 옮겨요" result={result}>
+        <button type="button">진찰로 보내기</button>
+      </DeskDeck>
+    )
+    const { rerender } = render(deck(null))
+    expect(screen.getByRole('status')).toHaveTextContent('카드에서 Shift+← →로도 옮겨요')
+    rerender(deck('31 보리를 진찰로 보냈어요'))
+    expect(screen.getByRole('status')).toHaveTextContent('31 보리를 진찰로 보냈어요')
+    expect(screen.getByRole('button', { name: '진찰로 보내기' }).parentElement).toHaveClass('kit-deck-acts')
   })
 
   it('고를 수 있는 줄만 버튼이고 지금 줄을 알린다', () => {
@@ -408,5 +432,23 @@ describe('RouteBoard', () => {
     expect(onPick).toHaveBeenCalledWith('2')
     fireEvent.click(screen.getByRole('button', { name: /한결대로 41/ }))
     expect(onStop).toHaveBeenCalledWith('n')
+  })
+})
+
+/* ---------------- 표 곁의 옆 패널 ---------------- */
+
+describe('DeskPanel — 첫 줄이 골라진 채 시작하는 표', () => {
+  const panel = (startsOpen?: boolean) => (
+    <DeskPanel title="노은결" closeLabel="닫기" onClose={() => {}} startsOpen={startsOpen}>
+      본문
+    </DeskPanel>
+  )
+
+  it('화면과 함께 열린 패널은 초점을 가져가지 않고, 눌러서 연 패널은 가져간다', () => {
+    const { unmount } = render(panel(true))
+    expect(document.activeElement).toBe(document.body)
+    unmount()
+    const { container } = render(panel())
+    expect(document.activeElement).toBe(container.querySelector('.kit-desk-panel-body'))
   })
 })
