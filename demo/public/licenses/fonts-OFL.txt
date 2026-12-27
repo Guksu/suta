@@ -19,6 +19,15 @@ Hahmlet             Copyright 2020 The Hahmlet Project Authors (https://github.c
                     Changes: Hahmlet Bold (npm package @fontsource/hahmlet 6.0.0) reduced to the letters of the shop name,
                     with the Hangul and Latin files merged into one and hinting removed.
 
+Handwriting, form, printer and receipt lettering on the paper notes of the software landing screen
+(fonts/landing-*.woff2), modified versions under new names:
+Soban Pen           from Nanum Pen Script: Copyright (c) 2010, NHN Corporation (http://www.nhncorp.com), with Reserved Font Name Nanum, Naver Nanum, NanumGothic, Naver NanumGothic, NanumMyeongjo, Naver NanumMyeongjo, NanumBrush, Naver NanumBrush, NanumPen, Naver NanumPen.
+Soban Form          from Nanum Myeongjo ExtraBold: Copyright (c) 2010, NHN Corporation (http://www.nhncorp.com), with the same Reserved Font Names.
+Soban Dot           from Galmuri14: Copyright (c) 2019-2025 Lee Minseo (quiple@quiple.dev)
+Soban Receipt       from GalmuriMono11: Copyright (c) 2019-2025 Lee Minseo (quiple@quiple.dev)
+                    Changes: each reduced to the letters written on the notes, with the Hangul and Latin files merged,
+                    hinting removed and the font renamed.
+
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 -----------------------------------------------------------

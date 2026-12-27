@@ -120,12 +120,12 @@ export const clockMark = (time: string) => time.replace(/^0(?=\d:)/, '')
 
 /* ================ 공통 조각 ================ */
 
-/** 글자열의 줄바꿈(\n)을 줄로 — 큰 제목은 폰에서도 그대로 끊고, 문장(webOnly)은 폰에서 흐르게 둔다. 좁은 폭에서 한 낱말만 남는 줄을 막는다 */
+/** 글자열의 줄바꿈(\n)을 줄로 — 큰 제목은 폰에서도 그대로 끊고, 문장(webOnly)은 폰에서 흐르게 두되 마침표로 끝난 곳은 끊는다("…돼요. 생면과 / 육수"처럼 다음 문장의 첫 낱말이 매달리지 않게). 좁은 폭에서 한 낱말만 남는 줄을 막는다 */
 const lined = (text: ReactNode, webOnly = false): ReactNode =>
   typeof text === 'string' && text.includes('\n')
-    ? text.split('\n').map((line, index) => (
+    ? text.split('\n').map((line, index, all) => (
         <span key={index}>
-          {index > 0 && <br className={webOnly ? 'kit-site-web' : undefined} />}
+          {index > 0 && <br className={webOnly && !/[.?!]$/.test(all[index - 1]) ? 'kit-site-web' : undefined} />}
           {index > 0 && ' '}
           {line}
         </span>
@@ -243,8 +243,8 @@ const usePen = <T extends HTMLElement>() => {
         const { end } = sideBearings({ advance: ink.width, left: ink.actualBoundingBoxLeft, right: ink.actualBoundingBoxRight, size: PEN })
         return { advance: ink.width / PEN, descent: ink.actualBoundingBoxDescent / PEN, end }
       }
-      // 같은 글꼴이면 다시 그리지 않는다 — 늦게 온 글꼴은 이름이 같아도 폭이 달라진다
-      const key = `${font} ${pen('0가').advance} ${pen('1.:').advance}`
+      // 같은 글꼴이면 다시 그리지 않는다 — 늦게 온 글꼴은 이름이 같아도 폭이 달라진다. 몇 글자만 담은 로고 글꼴도 알아채게 제 글도 함께 잰다
+      const key = `${font} ${pen('0가').advance} ${pen('1.:').advance} ${pen(node.textContent ?? '').advance}`
       setHeld((before) => (before?.key === key ? before : { pen, key }))
     }
     read()
@@ -537,7 +537,7 @@ type SiteAnswerProps = SectionBase & {
 
 const isText = (node: ReactNode): node is string => typeof node === 'string'
 
-/** 칸은 실제 라디오라 화살표로 움직인다. 답은 낭독 영역 하나라 바뀔 때 세 줄이 한 번에 읽힌다 */
+/** 칸은 실제 라디오라 화살표로 움직인다. 답은 바뀔 때 세 줄이 한 번에 읽힌다 */
 export const SiteAnswer = ({ title, legend, options, tail, value, initial, onChange, name, note, photo, flip, style, ...base }: SiteAnswerProps) => {
   const titleId = useId()
   const groupName = useId()
@@ -573,15 +573,17 @@ export const SiteAnswer = ({ title, legend, options, tail, value, initial, onCha
           )}
         </div>
         {current && (
-          <div className="kit-site-answer-say" role="status">
-            <p ref={penRef} className="kit-site-answer-big">
+          // 답은 세 줄이 한 덩이로 읽히고, 바뀌지 않는 안내(note)는 고를 때마다 되풀이해 읽지 않는다
+          <div className="kit-site-answer-say" role="status" aria-atomic={false}>
+            <p ref={penRef} className="kit-site-answer-big" aria-atomic>
               <span className="kit-site-answer-if">{current.when}</span>
               {current.answer.map((line, index) => [' ', <span key={index}>{line}</span>])}
-            </p>{' '}
-            {current.extra && <p className="kit-site-answer-extra">{current.extra}</p>}
+            </p>
+            {note && <p className="kit-site-note">{note}</p>}
+            {/* 딸린 말이 없는 칸에서도 자리를 비워 둔다 — 고를 때마다 아래가 오르내리지 않게 */}
+            {options.some((option) => option.extra) && <p className="kit-site-answer-extra">{current.extra}</p>}
           </div>
         )}
-        {note && <p className="kit-site-note">{note}</p>}
       </div>
       {photo && <Picture photo={photo} />}
     </Section>

@@ -36,9 +36,9 @@ describe('출처 페이지 — 가게 웹사이트 데모', () => {
     })
   })
 
-  it.each(['ko', 'en'] as const)('%s — 방이 직접 만든 3D 그림이라는 것과 재질의 출처를 적는다', (lang) => {
+  it.each(['ko', 'en'] as const)('%s — 방과 상자가 직접 만든 3D 그림이라는 것과 재질의 출처를 적는다', (lang) => {
     open(lang)
-    expect(screen.getByText(STRINGS[lang].creditsRenderBody)).toBeInTheDocument()
+    expect(screen.getAllByText(STRINGS[lang].creditsRenderBody)).toHaveLength(credits.filter(({ kind }) => kind === 'render').length)
     expect(screen.getByRole('link', { name: 'Oak Veneer 01' })).toHaveAttribute('href', 'https://polyhaven.com/a/oak_veneer_01')
   })
 

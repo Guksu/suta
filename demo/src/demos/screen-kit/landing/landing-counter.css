@@ -1,0 +1,605 @@
+/* 소프트웨어 소개 — 계산대와 주방의 세 장면: 집게에 꽂힌 종이 · 확대한 글씨 · 영수증을 찍는 순간 */
+
+.skd-say {
+  display: flex;
+  flex-direction: column-reverse;
+  padding-block: 0 68px;
+
+  > .kit-land-say {
+    max-inline-size: none;
+    font-size: 28px;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+}
+
+.skd-hang {
+  --s: 0.8;
+  position: relative;
+  block-size: 440px;
+  overflow: clip;
+
+  > img {
+    position: absolute;
+    inset-block-start: calc(-62px * var(--s));
+    inset-inline-start: 50%;
+    inline-size: calc(168px * var(--s));
+    block-size: auto;
+    margin-inline-start: calc(-80px * var(--s));
+    filter: drop-shadow(0 7px 7px rgb(20 30 50 / 0.3));
+    transform: rotate(1deg);
+  }
+}
+
+.skd-hang-sheet {
+  position: absolute;
+  inset-block-start: calc(92px * var(--s));
+  inset-inline-start: 50%;
+  inline-size: 330px;
+  margin-inline-start: -165px;
+  transform-origin: 50% 0;
+
+  &:nth-child(1) { transform: scale(var(--s)) rotate(-5.5deg) translateX(-26px); }
+  &:nth-child(2) { transform: scale(var(--s)) rotate(4.6deg) translateX(20px); }
+  &:nth-child(3) { transform: scale(var(--s)) rotate(0.8deg); }
+
+  > * {
+    box-shadow: 0 1px 1px rgb(20 30 50 / 0.12), 0 10px 22px -8px rgb(20 30 50 / 0.34);
+  }
+
+  > .skd-slip {
+    min-block-size: 0;
+    block-size: 408px;
+    padding-block-start: 26px;
+  }
+
+  > .skd-dot {
+    min-block-size: 0;
+    block-size: 388px;
+    padding-block-start: 64px;
+    font-size: 13px;
+  }
+
+  > .skd-rcpt {
+    inline-size: 270px;
+    min-block-size: 0;
+    block-size: 424px;
+    padding-block-start: 64px;
+  }
+}
+
+.skd-ask-one {
+  padding-block-start: 16px; /* 찢은 자리의 구멍이 바탕 위에 보이게 */
+  overflow: clip;
+  background: var(--color-canvas, #f1f3f5);
+}
+
+.skd-close {
+  position: relative;
+  block-size: min(88cqi, 560px);
+  background: #fff;
+
+  &::before {
+    position: absolute;
+    inset: -9px 0 auto;
+    block-size: 10px;
+    background: radial-gradient(circle at 9px 0, transparent 6px, #fff 6.6px) 0 0 / 18px 10px repeat-x;
+    content: '';
+  }
+
+  > svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}
+
+.skd-close-rule {
+  fill: var(--ink-rule);
+}
+
+.skd-close-ink {
+  fill: var(--ink-form);
+}
+
+.skd-close-cols {
+  fill: var(--ink-form);
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-anchor: middle;
+}
+
+.skd-close-cols:lang(en) {
+  letter-spacing: 0.04em;
+}
+
+.skd-close-pen {
+  fill: var(--ink-pen);
+  font-family: 'Soban Pen', 'Nanum Pen Script', cursive;
+}
+
+.skd-close-cell {
+  fill: none;
+  stroke: var(--ink-form);
+  stroke-width: 5;
+}
+
+.skd-ask-side {
+  padding: 44px var(--gut) 60px;
+
+  > .skd-why {
+    margin-block-start: 16px;
+  }
+}
+
+.skd-pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-block-start: 28px;
+
+  > button {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-block-size: 100px;
+    padding: 0 16px;
+    border: 1.5px solid #c9ced5;
+    border-radius: 8px;
+    background: var(--color-surface, #fff);
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color var(--motion-duration-fast, 150ms), border-color var(--motion-duration-fast, 150ms);
+  }
+
+  b {
+    font-size: 34px;
+    font-weight: var(--weight-bold, 700);
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+  }
+
+  b:lang(en) {
+    font-size: 26px;
+  }
+
+  span {
+    color: var(--quiet);
+    font-size: 15px;
+  }
+
+  > button:hover {
+    border-color: currentColor;
+  }
+
+  > [aria-pressed='true'] {
+    border-color: var(--color-accent, #0270ef);
+    background: var(--color-accent, #0270ef);
+    color: var(--color-on-accent, #fff);
+  }
+
+  > [aria-pressed='true'] span {
+    color: inherit;
+  }
+}
+
+.skd-pick-say {
+  min-block-size: 52px;
+  margin-block-start: 16px;
+  color: var(--quiet);
+  font-size: 16px;
+  line-height: 1.6;
+
+  > b {
+    color: var(--color-text, #14171c);
+    font-weight: var(--weight-semibold, 600);
+  }
+}
+
+/* ================ 찍는 순간 ================
+ * --u가 무대의 단위다. 웹에서 1px, 폰에서는 0.64px — 영수증·틀·셔터가 같은 비율로 작아진다 */
+
+.skd-cam {
+  --u: 0.64px;
+  --cx: calc(50cqi - 278 * var(--u));
+  --focus-ring-color: #fff;
+  position: relative;
+  overflow: clip;
+  background: #2b2d2e;
+  color: #fff;
+}
+
+.skd-cam-photo {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 40% 0;
+}
+
+.skd-cam-view {
+  position: relative;
+  block-size: 476px;
+  overflow: clip;
+}
+
+.skd-cam-back {
+  position: absolute;
+  inset-block-start: calc(176 * var(--u));
+  inset-inline-start: calc(var(--cx) + 462 * var(--u));
+  transform: rotate(5deg);
+
+  > .skd-dot {
+    --feed: #55585b;
+    inline-size: calc(540 * var(--u));
+    min-block-size: calc(700 * var(--u));
+    padding: calc(34 * var(--u)) calc(48 * var(--u));
+    background: #dadbdc;
+    box-shadow: -1px 2px 3px rgb(0 0 0 / 0.45), calc(-14 * var(--u)) calc(18 * var(--u)) calc(30 * var(--u)) -6px rgb(0 0 0 / 0.5);
+    font-size: calc(18 * var(--u));
+  }
+}
+
+.skd-cam-front {
+  position: absolute;
+  inset-block-start: calc(58 * var(--u));
+  inset-inline-start: calc(var(--cx) + 52 * var(--u));
+  filter: drop-shadow(-1px 2px 2px rgb(0 0 0 / 0.4)) drop-shadow(calc(-12 * var(--u)) calc(18 * var(--u)) calc(20 * var(--u)) rgb(0 0 0 / 0.42));
+  transform: rotate(-2.4deg);
+
+  > .skd-rcpt {
+    --saw: linear-gradient(135deg, #000 50%, transparent 0) 0 100% / 9px 4.5px repeat-x, linear-gradient(225deg, #000 50%, transparent 0) 0 100% / 9px 4.5px repeat-x;
+    inline-size: calc(452 * var(--u));
+    min-block-size: 0;
+    padding: calc(34 * var(--u)) calc(28 * var(--u)) calc(30 * var(--u));
+    background: linear-gradient(180deg, #fff, #f1f2f3 38%, #fdfdfd 70%, #e9ebec); /* 말렸다 펴진 종이의 굴곡 */
+    box-shadow: none;
+    font-size: calc(24 * var(--u));
+    line-height: calc(33 * var(--u));
+    -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 4px) no-repeat, var(--saw);
+    mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 4px) no-repeat, var(--saw);
+
+    hr {
+      margin: calc(12 * var(--u)) 0;
+      border-block-start-width: calc(2 * var(--u));
+    }
+
+    > .skd-rcpt-title {
+      margin-block-end: calc(6 * var(--u));
+      font-size: calc(36 * var(--u));
+      line-height: calc(44 * var(--u));
+    }
+  }
+}
+
+.skd-rcpt-item {
+  background: rgb(2 112 239 / 0);
+  transition: background-color 200ms;
+
+  &[data-hit] {
+    background: rgb(2 112 239 / 0.2);
+  }
+}
+
+/* 카메라가 잡은 네 모서리 */
+.skd-cam-frame {
+  position: absolute;
+  inset-block-start: calc(32 * var(--u));
+  inset-inline-start: var(--cx);
+  inline-size: calc(556 * var(--u));
+  block-size: calc(540 * var(--u));
+
+  > i {
+    position: absolute;
+    inline-size: calc(44 * var(--u));
+    block-size: calc(44 * var(--u));
+    border: 0 solid #fff;
+  }
+
+  > :nth-child(1) { inset: 0 auto auto 0; border-width: 3px 0 0 3px; }
+  > :nth-child(2) { inset: 0 0 auto auto; border-width: 3px 3px 0 0; }
+  > :nth-child(3) { inset: auto auto 0 0; border-width: 0 0 3px 3px; }
+  > :nth-child(4) { inset: auto 0 0 auto; border-width: 0 3px 3px 0; }
+}
+
+.skd-shutter {
+  position: absolute;
+  inset-block-start: calc(612 * var(--u));
+  inset-inline-start: calc(var(--cx) + 240 * var(--u));
+
+  > span {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(100% + 16px);
+    display: flex;
+    align-items: center;
+    font-size: 16px;
+    font-weight: var(--weight-medium, 500);
+    white-space: nowrap;
+  }
+
+  > button {
+    display: grid;
+    inline-size: calc(76 * var(--u));
+    block-size: calc(76 * var(--u));
+    padding: 4px;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
+
+  > button > i {
+    border-radius: 50%;
+    background: #fff;
+    transition: transform var(--motion-duration-fast, 150ms) var(--motion-ease-out, ease-out);
+  }
+
+  > button:hover > i {
+    transform: scale(0.9);
+  }
+
+  > button:active > i {
+    transform: scale(0.78);
+  }
+}
+
+.skd-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: skd-flash 420ms ease-out;
+}
+
+@keyframes skd-flash {
+  from {
+    opacity: 0.95;
+  }
+}
+
+.skd-cam-side {
+  position: relative;
+  padding: 12px var(--gut) 60px;
+
+  > h2 {
+    font-size: 34px;
+    font-weight: var(--weight-bold, 700);
+    line-height: 1.36;
+    letter-spacing: -0.04em;
+  }
+
+  > h2 > span {
+    display: block;
+  }
+}
+
+.skd-cam-why {
+  margin-block-start: 16px;
+  color: #e4e7ea;
+  font-size: 17px;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+.skd-cam-side > .skd-cam-out {
+  margin-block-start: 36px;
+
+  > li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    border-block-start: 1px solid rgb(255 255 255 / 0.3);
+    font-size: 18px;
+    font-weight: var(--weight-semibold, 600);
+    letter-spacing: -0.02em;
+  }
+
+  > li > span {
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 250ms, transform 250ms;
+  }
+
+  > li[data-on] > span {
+    opacity: 1;
+    transform: none;
+  }
+
+  > li:last-child {
+    border-block-start-color: #fff;
+    font-size: 21px;
+    font-weight: var(--weight-bold, 700);
+  }
+
+  small {
+    margin-inline-start: 8px;
+    color: #e4e7ea;
+    font-size: 16px;
+    font-weight: var(--weight-medium, 500);
+  }
+
+  em {
+    margin-inline-end: 12px;
+    color: #ffc8c2;
+    font-size: 16px;
+  }
+}
+
+/* 영어는 마지막 한두 낱말이 혼자 남는다 */
+.skd-say > .kit-land-say:lang(en) {
+  text-wrap: balance;
+}
+
+@container kit (min-width: 901px) {
+  .skd-say {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    block-size: 560px;
+    padding-block: 0;
+
+    > .kit-land-say {
+      max-inline-size: 720px;
+      font-size: 44px;
+      line-height: 1.4;
+    }
+  }
+
+  .skd-hang {
+    --s: 1;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(var(--gut) + 10px);
+    inline-size: 380px;
+    block-size: auto;
+    overflow: visible;
+  }
+
+  .skd-ask-one {
+    display: grid;
+    grid-template-columns: 59fr 41fr;
+    block-size: clamp(680px, 45cqi, 860px);
+    padding-block-start: 0;
+  }
+
+  .skd-close {
+    block-size: auto;
+    margin-block-start: 30px;
+    box-shadow: 0 14px 50px -6px rgb(20 40 90 / 0.26);
+
+    &::before {
+      inset-block-start: -15px;
+      block-size: 16px;
+      background: radial-gradient(circle at 15px 0, transparent 10.5px, #fff 11.2px) 0 0 / 30px 16px repeat-x;
+    }
+
+    > svg {
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  .skd-ask-side {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 var(--gut) 0 64px;
+
+    > .skd-why {
+      margin-block-start: 20px;
+    }
+  }
+
+  .skd-pick {
+    margin-block-start: 36px;
+
+    > button {
+      min-block-size: 112px;
+      padding: 0 20px;
+    }
+  }
+
+  .skd-cam {
+    --u: 1px;
+    --cx: calc(100cqi - var(--gut) - 676px);
+    block-size: 740px;
+  }
+
+  .skd-cam-photo {
+    object-position: 100% 0;
+  }
+
+  .skd-cam-view {
+    position: absolute;
+    inset: 0;
+    block-size: auto;
+  }
+
+  .skd-cam-frame > i {
+    border-color: #fff;
+  }
+
+  .skd-shutter {
+    > span {
+      inset-inline-end: calc(100% + 20px);
+      font-size: 17px;
+    }
+
+    > button {
+      padding: 5px;
+      border-width: 4px;
+    }
+  }
+
+  .skd-cam-side {
+    inline-size: min(424px, calc(var(--cx) - var(--gut) - 56px));
+    margin-inline-start: var(--gut);
+    padding: 72px 0 56px;
+
+    > h2 {
+      font-size: 36px;
+    }
+  }
+
+  .skd-cam-why {
+    font-size: 18px;
+  }
+
+  .skd-cam-side > .skd-cam-out {
+    margin-block-start: 56px;
+
+    > li {
+      font-size: 20px;
+    }
+
+    > li:last-child {
+      font-size: 24px;
+    }
+  }
+}
+
+/* 좁은 웹 — 칸을 덜어 내고 글씨를 줄인다 */
+@container kit (min-width: 901px) and (max-width: 1179px) {
+  .skd-say > .kit-land-say {
+    max-inline-size: calc(100% - 420px);
+    font-size: 30px;
+  }
+
+  .skd-ask-side {
+    padding-inline-start: 40px;
+  }
+
+  .skd-ask-side > .skd-big {
+    font-size: 40px;
+  }
+
+  .skd-cam {
+    --cx: calc(100cqi - 556px);
+  }
+}
+
+/* 좁은 폰 */
+@container kit (max-width: 379px) {
+  .skd-cam {
+    --u: 0.56px;
+  }
+
+  .skd-cam-view {
+    block-size: 420px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skd-flash {
+    animation: none;
+  }
+}

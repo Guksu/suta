@@ -1,5 +1,5 @@
 /* 소비자용 웹 다섯 화면(siteShell.tsx)의 데모 전용 값 — 화면의 모양은 모두 screen-kit-site.css·screen-kit-room.css가 그린다.
- * 여기에는 이 가게의 것(로고 글꼴·첫 화면의 색)과 데모 틀 때문에 필요한 것만 둔다. */
+ * 여기에는 이 가게의 것(로고 글꼴)과 데모 틀 때문에 필요한 것만 둔다. */
 
 /* 글자 로고 — 명조 한 벌에서 가게 이름의 글자만 남긴 파일이다(출처는 licenses/fonts-OFL.txt) */
 @font-face {
@@ -12,10 +12,6 @@
 .skd-web {
   --kit-site-brand-font: 'Site Mark', serif;
 
-  /* 정기배송 첫 화면의 색 면 — 밀가루와 김의 짙은 초록. 다섯 화면에서 이 면 하나에만 쓴다 */
-  --kit-site-panel: #263a2d;
-  --kit-site-on-panel: #fff;
-
   outline: none; /* 화면을 옮길 때만 받는 초점(tabindex="-1") — 누를 수 있는 것이 아니다 */
 }
 
@@ -24,14 +20,14 @@
   --kit-site-tel-size: 20px;
 }
 
+/* 영어는 머리의 로고도 바닥글의 큰 이름도 명조다 — 한 쪽에서 가게 이름이 두 얼굴이 되지 않게 */
+.skd-web:lang(en) {
+  --kit-site-name-font: 'Site Mark', serif;
+}
+
 .skd-web:lang(en) .kit-site-brand {
   letter-spacing: -0.02em;
   word-spacing: 0;
-}
-
-/* 영어 첫 제목은 한글보다 길어 끝이 흰 면발 위에 놓인다 — 사진이 넓어지는 1440부터 56이다 */
-.skd-web:lang(en) {
-  --kit-site-hero-size: clamp(50px, 3.9cqi, 56px);
 }
 
 /* 좁은 노트북 폭 — 영어 이름은 한글의 두 배 반 길이라 메뉴 줄과 오른쪽 끝을 밀어낸다 */
@@ -46,11 +42,6 @@
 
   .skd-web:lang(en) .kit-site-nav > ul {
     gap: var(--space-6);
-  }
-
-  /* 첫 화면 색 면의 한 줄이 옆 사진에 물리지 않게 */
-  .skd-web:lang(en) .kit-site-hero {
-    --kit-site-panel-size: 48px;
   }
 
   /* 지도 칸이 반으로 줄어 넓은 그림의 글자가 10px 아래로 작아진다 — 폰용 그림은 이 폭에서 글자가 제 크기다 */
@@ -135,7 +126,7 @@ div:where(.skd-web) button {
 }
 
 @container kit (min-width: 901px) {
-  .skd-web .kit-site-pick:hover {
+  .skd-web .kit-site-head:not(.kit-site-head-over) .kit-site-pick:hover {
     background: var(--color-surface-hover);
   }
 }

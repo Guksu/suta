@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { SITE_CREDITS, SITE_PHOTOS, SITE_SPOTS, siteCreditPhotos, sitePhotoAlt, sitePhotoSrc, type SiteCreditId, type SitePhotoId } from '../shared/sitePhotos'
+import { SITE_CREDITS, SITE_PHOTOS, SITE_SPOTS, siteCreditPhotos, sitePhotoAlt, sitePhotoSrc, type SiteCredit, type SiteCreditId, type SitePhotoId } from '../shared/sitePhotos'
 
 const PUBLIC = resolve(__dirname, '../../public')
 const DIR = resolve(PUBLIC, 'photos/site')
@@ -30,12 +30,12 @@ describe('소비자용 웹 사진 — 파일과 목록', () => {
     expect(webpSize(resolve(DIR, `${id}.webp`))).toEqual({ width, height })
   })
 
-  it('첫 화면 큰 사진은 200KB, 나머지는 90KB, 모두 합쳐 1.6MB를 넘지 않는다', () => {
+  it('첫 화면 큰 사진은 200KB, 나머지는 90KB, 모두 합쳐 2MB를 넘지 않는다', () => {
     // 첫 화면 자리에 놓이는 사진만 큰 한도를 쓴다
     const heroes = new Set<string>(spots.filter(([name]) => name.endsWith('Hero')).flatMap(([, spot]) => [spot.photo, spot.phonePhoto ?? spot.photo]))
     const sizes = ids.map((id) => ({ id, bytes: statSync(resolve(DIR, `${id}.webp`)).size }))
     expect(sizes.filter(({ id, bytes }) => bytes > (heroes.has(id) ? 200_000 : 90_000))).toEqual([])
-    expect(sizes.reduce((sum, { bytes }) => sum + bytes, 0)).toBeLessThanOrEqual(1_600_000)
+    expect(sizes.reduce((sum, { bytes }) => sum + bytes, 0)).toBeLessThanOrEqual(2_000_000)
   })
 
   it('주소는 배포 경로 뒤에 붙는다', () => {
@@ -84,12 +84,15 @@ describe('소비자용 웹 사진 — 출처', () => {
     })
   })
 
-  it('방 그림은 직접 만든 3D 그림으로 적고 재질의 출처를 함께 둔다', () => {
-    const room = SITE_CREDITS.rooms
-    expect(room.kind).toBe('render')
-    expect(siteCreditPhotos('rooms')).toHaveLength(12)
-    if (room.kind !== 'render') return
-    room.assets.forEach(({ author, source }) => {
+  it.each([
+    ['rooms', 12],
+    ['box', 5],
+  ] as const)('%s — 직접 만든 3D 그림으로 적고 재질의 출처를 함께 둔다', (id, count) => {
+    const credit: SiteCredit = SITE_CREDITS[id]
+    expect(credit.kind).toBe('render')
+    expect(siteCreditPhotos(id)).toHaveLength(count)
+    if (credit.kind !== 'render') return
+    credit.assets.forEach(({ author, source }) => {
       expect(author).toBeTruthy()
       expect(source).toMatch(/^https:\/\/polyhaven\.com\/a\/[a-z0-9_]+$/)
     })

@@ -179,7 +179,7 @@ describe('정기배송 신청', () => {
     expect(apply).toHaveTextContent('12월 29일 화요일 새벽')
     fireEvent.click(within(apply).getByRole('radio', { name: /4인 세트/ }))
     fireEvent.click(within(apply).getByRole('radio', { name: '금요일 새벽' }))
-    fireEvent.click(within(apply).getByRole('radio', { name: '비빔국수' }))
+    fireEvent.click(within(apply).getByRole('radio', { name: /비빔국수/ }))
     expect(within(apply).getByRole('button')).toHaveTextContent('26,900원으로 시작하기')
     expect(apply).toHaveTextContent('한 번에 26,900원')
     expect(apply).toHaveTextContent('1월 8일 금요일 새벽')

@@ -1,9 +1,11 @@
 import { createContext, Fragment, useContext, useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { SiteFooter, SiteHeader, type SitePhoto } from '@skills/screen-kit/assets/ScreenKitSite'
+import { panelColors, SiteHeroHeader } from '@skills/screen-kit/assets/ScreenKitSiteHeroes'
+import { SiteEndFooter } from '@skills/screen-kit/assets/ScreenKitSiteSections'
 import { defineCopy, useDemoLang } from '../../demoLang'
 import type { Lang } from '../../i18n'
 import { SITE_PHOTOS, SITE_SPOTS, sitePhotoAlt, sitePhotoSrc, type SiteSpotId } from '../../shared/sitePhotos'
-import { BOOKING_LINK, CART_START, FOOT, NAV, PATH, PICKUP, pickupChip, POLICIES, SCREEN_AT, SHOP, type SiteSection } from './siteData'
+import { BOOKING_LINK, CART_START, END_LINKS, FOOT, NAV, PATH, PICKUP, pickupChip, POLICIES, SCREEN_AT, SHOP, type SiteSection } from './siteData'
 import './site-demo.css'
 
 /* 소비자용 웹 다섯 화면이 함께 쓰는 틀 — 머리·바닥글·장바구니·사진 자리·화면 사이 이동.
@@ -113,6 +115,7 @@ const COPY = defineCopy({
     change: '바꾸기',
     times: '오늘 받을 시간',
     viewCart: '장바구니 보기',
+    more: (screen: string) => `${screen} 바로 가기`,
   },
   en: {
     nav: (screen: string) => `${screen}: main menu`,
@@ -123,6 +126,7 @@ const COPY = defineCopy({
     change: 'change',
     times: 'Pickup time today',
     viewCart: 'View cart',
+    more: (screen: string) => `${screen}: links`,
   },
 })
 
@@ -140,8 +144,16 @@ type SiteScreenProps = {
   pickup?: boolean
   /** 기본값 위에 덮어쓴다 — back(하위 화면), line: false(첫 화면이 색 면일 때), end(오른쪽 끝을 바꿀 때) */
   header?: Partial<HeaderProps>
+  /** 첫 화면의 할 일 하나 — 넓은 화면은 머리의 오른쪽 끝, 폰은 첫 화면이 스스로 그린다(SiteHeroScene action) */
+  action?: ComponentProps<typeof SiteHeroHeader>['action']
   /** 기본값 위에 덮어쓴다 — note 한 줄만 다를 때 */
   footer?: Partial<FooterProps>
+  /** 첫 화면이 색이나 사진으로 폭을 다 쓰는 화면 — 머리를 그 위에 얹고, 지나면 흰 머리로 바꿔 끝까지 따라오게 한다 */
+  over?: boolean
+  /** 첫 화면·닫는 장면·바닥글이 함께 쓰는 색 — 받은 사진 속에서 뽑는다 */
+  panel?: string
+  /** 가게 이름을 폭 전체로 적는 바닥글 — 닫는 장면 바로 뒤에 붙는다. credit은 지도처럼 출처를 적어야 하는 것 */
+  end?: { say: ReactNode; credit?: ReactNode }
   /** 머리 위의 공지 띠(SiteNotice) */
   notice?: ReactNode
   /** 폰의 아래 바(SitePhoneBar·SiteApplyBar·RoomBar) — 화면의 마지막 자식이어야 바닥글까지 따라온다 */
@@ -151,13 +163,26 @@ type SiteScreenProps = {
   children: ReactNode
 }
 
-export const SiteScreen = ({ name, current, kind = 'order', pickup = false, header, footer, notice, bar, status, children }: SiteScreenProps) => {
+export const SiteScreen = ({ name, current, kind = 'order', pickup = false, header, action, footer, over = false, panel, end, notice, bar, status, children }: SiteScreenProps) => {
   const lang = useDemoLang()
   const t = COPY[lang]
   const cart = useSiteCart()
   const rootRef = useRef<HTMLDivElement>(null)
   const { labels, ...head } = header ?? {}
   const foot = FOOT[kind]
+  const Header = over ? SiteHeroHeader : SiteHeader
+  const policies = POLICIES.map((policy) => ({ ...policy, label: policy.label[lang] }))
+  const legal = (
+    <>
+      {SHOP.name[lang]} · {SHOP.owner[lang]}
+      <span className="skd-web-reg">
+        <span> · </span>
+        {SHOP.registration[lang]}
+      </span>
+      <br />
+      {SHOP.address[lang]}
+    </>
+  )
 
   useEffect(function 가게글꼴받기() {
     // 토큰의 첫 글꼴이 Pretendard다 — 화면에 쓰인 글자의 조각만 내려온다. 글꼴을 다루지 않는 환경(테스트)에서는 받지 않는다
@@ -173,9 +198,10 @@ export const SiteScreen = ({ name, current, kind = 'order', pickup = false, head
   }
 
   return (
-    <div ref={rootRef} className="kit-screen skd-web" data-kind={kind} tabIndex={-1} onClick={follow} onAuxClick={follow}>
+    <div ref={rootRef} className="kit-screen skd-web" data-kind={kind} tabIndex={-1} style={panel ? panelColors({ panel }) : undefined} onClick={follow} onAuxClick={follow}>
       {notice}
-      <SiteHeader
+      <Header
+        {...(over && { stick: true, action })}
         brand={SHOP.name[lang]}
         brandHref={PATH.store}
         links={NAV.map((link) => ({ label: link.label[lang], href: link.href, current: link.id === current }))}
@@ -206,27 +232,40 @@ export const SiteScreen = ({ name, current, kind = 'order', pickup = false, head
       />
       {/* 실제 화면에서는 main이다 — 데모 쪽에는 셸의 main이 이미 하나 있다 */}
       <div>{children}</div>
-      <SiteFooter
-        brand={SHOP.name[lang]}
-        brandHref={PATH.store}
-        phone={SHOP.phone}
-        note={foot.note[lang]}
-        columns={foot.columns.map((column) => ({ title: column.title[lang], links: column.links.map((link) => ({ label: link.label[lang], href: link.href })) }))}
-        legal={
-          <>
-            {SHOP.name[lang]} · {SHOP.owner[lang]}
-            <span className="skd-web-reg">
-              <span> · </span>
-              {SHOP.registration[lang]}
-            </span>
-            <br />
-            {SHOP.address[lang]}
-          </>
-        }
-        policies={POLICIES.map((policy) => ({ ...policy, label: policy.label[lang] }))}
-        policiesLabel={t.policies(name)}
-        {...footer}
-      />
+      {end ? (
+        <SiteEndFooter
+          name={SHOP.name[lang]}
+          href={PATH.store}
+          say={end.say}
+          links={END_LINKS.map((link) => ({ label: link.label[lang], href: link.href }))}
+          linksLabel={t.more(name)}
+          legal={
+            <>
+              {legal}
+              {end.credit && (
+                <>
+                  <br />
+                  {end.credit}
+                </>
+              )}
+            </>
+          }
+          policies={policies}
+          policiesLabel={t.policies(name)}
+        />
+      ) : (
+        <SiteFooter
+          brand={SHOP.name[lang]}
+          brandHref={PATH.store}
+          phone={SHOP.phone}
+          note={foot.note[lang]}
+          columns={foot.columns.map((column) => ({ title: column.title[lang], links: column.links.map((link) => ({ label: link.label[lang], href: link.href })) }))}
+          legal={legal}
+          policies={policies}
+          policiesLabel={t.policies(name)}
+          {...footer}
+        />
+      )}
       {status !== undefined && (
         <p className="kit-sr" role="status">
           {status}

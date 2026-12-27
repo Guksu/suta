@@ -14,6 +14,12 @@ export type TextLines = Record<Lang, string[]>
 /** 9000 → "9,000원" · "₩9,000" */
 export const price = ({ amount, lang }: { amount: number; lang: Lang }) => (lang === 'en' ? `₩${amount.toLocaleString('en-US')}` : `${amount.toLocaleString('ko-KR')}원`)
 
+/** "닭칼국수" → "닭칼국수를", "감자전 3장" → "감자전 3장을" — 끝 글자에 받침이 있으면 을 */
+export const withObject = (name: string) => {
+  const last = name.charCodeAt(name.length - 1) - 0xac00
+  return `${name}${last >= 0 && last <= 11171 && last % 28 > 0 ? '을' : '를'}`
+}
+
 /** 옵션에 붙는 추가 금액 — "+1,500원" */
 export const addedPrice = ({ amount, lang }: { amount: number; lang: Lang }) => `+${price({ amount, lang })}`
 
@@ -35,6 +41,13 @@ export const SHOP = {
 export const PICKUP = {
   times: ['12:40', '13:00', '13:20', '13:40', '14:00', '14:20'],
   until: { ko: '포장 주문은 20:00까지 받아요', en: 'Pickup until 20:00' } as Text,
+}
+
+/** 받는 때에서 거꾸로 — "12:40"의 3분 앞은 "12:37" */
+export const beforePickup = ({ time, minutes }: { time: string; minutes: number }) => {
+  const [hour, minute] = time.split(':').map(Number)
+  const at = hour * 60 + minute - minutes
+  return `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`
 }
 
 /** 머리의 칩 */
@@ -118,6 +131,9 @@ export const FOOT: Record<'order' | 'booking', { note: Text; columns: FootColumn
   },
 }
 
+/** 홈의 큰 이름 바닥글 — 머리의 메뉴 줄에 있는 곳은 다시 적지 않는다 */
+export const END_LINKS = [LINK.orders, LINK.booking, LINK.catering, LINK.directions, LINK.origin, LINK.allergy, LINK.refund]
+
 export const POLICIES: { label: Text; href: string; strong?: boolean }[] = [
   { label: { ko: '이용약관', en: 'Terms' }, href: '/terms' },
   { label: { ko: '개인정보처리방침', en: 'Privacy policy' }, href: '/privacy', strong: true },
@@ -125,13 +141,21 @@ export const POLICIES: { label: Text; href: string; strong?: boolean }[] = [
 
 /* ---------------- 메뉴 ---------------- */
 
-export type MenuCategory = 'hot' | 'cold' | 'side'
+/** 이 가게의 생각 하나 — 주문이 들어오면 그때 삶는다. 메뉴를 나누는 것도, 받는 때를 정하는 것도 이 시간이다.
+ * label은 낭독과 상세의 분류 이름, work는 포장 시간표의 말이다. dishes의 첫째가 메뉴판의 큰 사진이다(다 팔린 것은 앞에 두지 않는다).
+ * 3분의 첫째는 첫 화면이 담아 둔 잔치국수다 — 첫 화면과 메뉴판의 주인공이 다르면 무엇을 파는 집인지 흐려진다 */
+export type BoilMinutes = 3 | 6 | 8
 
-export const MENU_CATEGORIES: { id: MenuCategory; label: Text }[] = [
-  { id: 'hot', label: { ko: '따뜻한 국수', en: 'Hot noodles' } },
-  { id: 'cold', label: { ko: '비빔·냉국수', en: 'Spicy & cold' } },
-  { id: 'side', label: { ko: '만두·전', en: 'Dumplings & pancakes' } },
+export const BOIL: { minutes: BoilMinutes; label: Text; work: Text; dishes: string[] }[] = [
+  { minutes: 3, label: { ko: '3분 삶는 국수', en: 'Noodles, 3 minutes' }, work: { ko: '잔치국수와 비빔국수를 넣어요', en: 'Feast and spicy noodles go in' }, dishes: ['janchi', 'bibim', 'dongchi'] },
+  { minutes: 6, label: { ko: '6분 삶는 칼국수', en: 'Knife-cut noodles, 6 minutes' }, work: { ko: '칼국수를 넣어요', en: 'Knife-cut noodles go in' }, dishes: ['kal', 'bajirak', 'haemul'] },
+  { minutes: 8, label: { ko: '8분 삶는 만두', en: 'Dumplings, 8 minutes' }, work: { ko: '손만두를 넣어요', en: 'Dumplings go in' }, dishes: ['mandu'] },
 ]
+
+/** 삶지 않고 부치는 것 — 시간으로 나누지 않는다 */
+export const PAN = { label: { ko: '부쳐서 내는 전', en: 'From the pan' } as Text, dishes: ['gamja', 'kimchi'] }
+
+export const boilOf = (id: string) => BOIL.find(({ dishes }) => dishes.includes(id))
 
 export type SiteDish = {
   id: string
@@ -140,32 +164,29 @@ export type SiteDish = {
   amount: number
   /** 포장 주문에만 붙는 행사 값 — 별실에서 먹는 값은 amount 그대로다 */
   sale?: number
-  category: MenuCategory
   spot: SiteSpotId
-  feature?: boolean
   note?: Text
   soldOut?: Text
 }
 
 export const MENU: SiteDish[] = [
-  { id: 'kal', name: { ko: '닭칼국수', en: 'Chicken knife-cut noodles' }, amount: 9000, category: 'hot', spot: 'menuKal' },
-  { id: 'bajirak', name: { ko: '바지락칼국수', en: 'Clam knife-cut noodles' }, amount: 9500, category: 'hot', spot: 'menuBajirak' },
+  { id: 'kal', name: { ko: '닭칼국수', en: 'Chicken knife-cut noodles' }, amount: 9000, spot: 'menuKal' },
+  { id: 'bajirak', name: { ko: '바지락칼국수', en: 'Clam knife-cut noodles' }, amount: 9500, spot: 'menuBajirak' },
   {
     id: 'bibim',
     name: { ko: '비빔국수', en: 'Spicy mixed noodles' },
     amount: 9000,
     sale: 7200,
-    category: 'cold',
+   
     spot: 'menuBibim',
-    feature: true,
     note: { ko: '직접 담근 고추장에 비비고 열무김치와 오이채를 올려요', en: 'Tossed in our own chili paste, with young radish kimchi and cucumber' },
   },
-  { id: 'janchi', name: { ko: '잔치국수', en: 'Feast noodles' }, amount: 7000, category: 'hot', spot: 'menuJanchi' },
-  { id: 'mandu', name: { ko: '손만두 6개', en: 'Handmade dumplings, 6\u00a0pcs' }, amount: 7500, category: 'side', spot: 'menuMandu' },
-  { id: 'gamja', name: { ko: '감자전 3장', en: 'Potato pancakes, 3\u00a0pcs' }, amount: 9000, category: 'side', spot: 'menuGamja' },
-  { id: 'dongchi', name: { ko: '냉국수', en: 'Chilled broth noodles' }, amount: 8500, category: 'cold', spot: 'menuDongchi' },
-  { id: 'kimchi', name: { ko: '김치전', en: 'Kimchi pancake' }, amount: 9000, category: 'side', spot: 'menuKimchi' },
-  { id: 'haemul', name: { ko: '해물칼국수', en: 'Seafood knife-cut noodles' }, amount: 10500, category: 'hot', spot: 'menuHaemul', soldOut: { ko: '오늘은 다 팔렸어요', en: 'Sold out today' } },
+  { id: 'janchi', name: { ko: '잔치국수', en: 'Feast noodles' }, amount: 7000, spot: 'menuJanchi' },
+  { id: 'mandu', name: { ko: '손만두 6개', en: 'Handmade dumplings, 6\u00a0pcs' }, amount: 7500, spot: 'menuMandu' },
+  { id: 'gamja', name: { ko: '감자전 3장', en: 'Potato pancakes, 3\u00a0pcs' }, amount: 9000, spot: 'menuGamja' },
+  { id: 'dongchi', name: { ko: '냉국수', en: 'Chilled broth noodles' }, amount: 8500, spot: 'menuDongchi' },
+  { id: 'kimchi', name: { ko: '김치전', en: 'Kimchi pancake' }, amount: 9000, spot: 'menuKimchi' },
+  { id: 'haemul', name: { ko: '해물칼국수', en: 'Seafood knife-cut noodles' }, amount: 10500, spot: 'menuHaemul', soldOut: { ko: '오늘은 다 팔렸어요', en: 'Sold out today' } },
 ]
 
 export const dishOf = (id: string) => MENU.find((dish) => dish.id === id) ?? MENU[0]
@@ -362,11 +383,11 @@ export const SETS = [
   { value: 'four', label: { ko: '4인 세트', en: 'Set for four' }, people: 4, amount: 26900 },
 ]
 
-/** 매주 고르는 국수 셋 — weekly는 소개 구역, pick은 신청 칸의 큰 사진, thumb는 고르는 작은 사진 자리 */
-export const WEEKLY: { value: 'janchi' | 'bibim' | 'kal'; name: Text; note: Text; weekly: SiteSpotId; pick: SiteSpotId; thumb: SiteSpotId }[] = [
-  { value: 'janchi', name: { ko: '잔치국수', en: 'Feast noodles' }, note: { ko: '가는 면에 맑은 멸치 육수를 부어요.', en: 'Thin noodles in a clear anchovy broth.' }, weekly: 'weeklyJanchi', pick: 'pickJanchi', thumb: 'thumbJanchi' },
-  { value: 'bibim', name: { ko: '비빔국수', en: 'Spicy mixed noodles' }, note: { ko: '매콤새콤한 양념장에 비벼 먹어요.', en: 'Tossed in a hot and tangy sauce.' }, weekly: 'weeklyBibim', pick: 'pickBibim', thumb: 'thumbBibim' },
-  { value: 'kal', name: { ko: '칼국수', en: 'Knife-cut noodles' }, note: { ko: '넓적하게 썬 면이라 국물이 잘 배요.', en: 'Wide noodles that soak up the broth.' }, weekly: 'weeklyKal', pick: 'pickKal', thumb: 'thumbKal' },
+/** 매주 고르는 국수 셋 — pick은 신청 칸의 큰 그림(그 국수의 봉지), thumb는 고르는 작은 사진 자리. 삶는 시간은 boilOf가 안다 */
+export const WEEKLY: { value: 'janchi' | 'bibim' | 'kal'; name: Text; pick: SiteSpotId; thumb: SiteSpotId }[] = [
+  { value: 'janchi', name: { ko: '잔치국수', en: 'Feast noodles' }, pick: 'pickJanchi', thumb: 'thumbJanchi' },
+  { value: 'bibim', name: { ko: '비빔국수', en: 'Spicy mixed noodles' }, pick: 'pickBibim', thumb: 'thumbBibim' },
+  { value: 'kal', name: { ko: '칼국수', en: 'Knife-cut noodles' }, pick: 'pickKal', thumb: 'thumbKal' },
 ]
 
 /** 받는 요일과 첫 배송 — 금요일은 새해 첫날을 쉬어 1월 8일이 처음이다 */
@@ -375,27 +396,76 @@ export const ARRIVALS = [
   { value: 'fri', label: { ko: '금요일 새벽', en: 'Friday, before dawn' }, first: { ko: '1월 8일 금요일 새벽', en: 'Fri, Jan 8, before dawn' } },
 ]
 
-/** 요일 줄 — 마감은 받는 날의 하루 전이라 SiteWeek이 셈한다 */
+/** 받는 요일 */
 export const WEEK = {
   days: [
-    { id: 'mon', label: { ko: '월', en: 'Mon' } },
-    { id: 'tue', label: { ko: '화', en: 'Tue' } },
-    { id: 'wed', label: { ko: '수', en: 'Wed' } },
-    { id: 'thu', label: { ko: '목', en: 'Thu' } },
-    { id: 'fri', label: { ko: '금', en: 'Fri' } },
-    { id: 'sat', label: { ko: '토', en: 'Sat' } },
-    { id: 'sun', label: { ko: '일', en: 'Sun' } },
-  ] as { id: string; label: Text }[],
+    { id: 'mon', label: { ko: '월', en: 'Mon' }, full: { ko: '월요일', en: 'Monday' } },
+    { id: 'tue', label: { ko: '화', en: 'Tue' }, full: { ko: '화요일', en: 'Tuesday' } },
+    { id: 'wed', label: { ko: '수', en: 'Wed' }, full: { ko: '수요일', en: 'Wednesday' } },
+    { id: 'thu', label: { ko: '목', en: 'Thu' }, full: { ko: '목요일', en: 'Thursday' } },
+    { id: 'fri', label: { ko: '금', en: 'Fri' }, full: { ko: '금요일', en: 'Friday' } },
+    { id: 'sat', label: { ko: '토', en: 'Sat' }, full: { ko: '토요일', en: 'Saturday' } },
+    { id: 'sun', label: { ko: '일', en: 'Sun' }, full: { ko: '일요일', en: 'Sunday' } },
+  ] as { id: string; label: Text; full: Text }[],
   arrive: ['tue', 'fri'],
-  cut: { ko: '저녁 8시까지 신청', en: 'Order by 8 pm' },
-  come: { ko: '아침 7시 전 도착', en: 'Arrives by 7\u00a0am' },
 }
 
+const DAY_MS = 86_400_000
+const dayAt = (date: string) => Date.parse(`${date}T00:00:00Z`)
+const dateAt = (at: number) => new Date(at).toISOString().slice(0, 10)
+/** WEEK.days의 차례(월요일부터) */
+const weekIdAt = (at: number) => WEEK.days[(new Date(at).getUTCDay() + 6) % 7]!.id
+
+/** 이번에 오는 그 요일에 신청하면 받는 날 — 마감이 전날 저녁 8시라 받는 날에 신청하면 그다음 배송이다.
+ * day는 달력의 배송 요일, off는 그날이 쉬는 날일 때의 날짜, date는 실제로 받는 날이다 */
+export const deliveryAfter = (id: string): { day: string; off?: string; date: string } => {
+  const today = dayAt(CALENDAR.today)
+  const order = [0, 1, 2, 3, 4, 5, 6].map((days) => today + days * DAY_MS).find((at) => weekIdAt(at) === id) ?? today
+  const runs = Array.from({ length: 21 }, (_, days) => order + (days + 1) * DAY_MS).filter((at) => WEEK.arrive.includes(weekIdAt(at)))
+  const [first] = runs
+  const open = runs.find((at) => !DAYS_OFF.includes(dateAt(at))) ?? first!
+  return { day: weekIdAt(first!), ...(open !== first && { off: dateAt(first!) }), date: dateAt(open) }
+}
+
+export const weekDay = (id: string) => WEEK.days.find((day) => day.id === id) ?? WEEK.days[0]!
+
 /** 상자 하나(2인 세트)에 담기는 것 */
-export const BOX: { name: Text; detail?: Text; value: Text }[] = [
-  { name: { ko: '생면', en: 'Fresh noodles' }, value: { ko: '150g 2봉', en: '2 packs, 150 g' } },
-  { name: { ko: '멸치 육수', en: 'Anchovy broth' }, value: { ko: '400ml 2봉', en: '2 packs, 400 ml' } },
-  { name: { ko: '고명', en: 'Toppings' }, detail: { ko: '달걀지단, 애호박, 김', en: 'Egg ribbons, zucchini, seaweed' }, value: { ko: '2봉', en: '2 packs' } },
+export const BOX: { id: string; name: Text; value: Text; say: Text; spot: SiteSpotId }[] = [
+  {
+    id: 'noodles',
+    name: { ko: '생면', en: 'Fresh noodles' },
+    value: { ko: '150g 2봉', en: '2 packs, 150 g' },
+    say: { ko: '밤에 뽑아 바로 담아요. 냉장고에서 4일 두고 먹어요.', en: 'Cut at night and packed right away. They keep 4 days in the fridge.' },
+    spot: 'boxNoodles',
+  },
+  {
+    id: 'broth',
+    name: { ko: '멸치 육수', en: 'Anchovy broth' },
+    value: { ko: '400ml 2봉', en: '2 packs, 400 ml' },
+    say: { ko: '아침마다 멸치와 다시마로 내요. 비빔국수에는 육수 대신 양념장을 담아요.', en: 'Made each morning from anchovy and kelp. Spicy mixed noodles come with sauce instead.' },
+    spot: 'boxBroth',
+  },
+  {
+    id: 'toppings',
+    name: { ko: '고명', en: 'Toppings' },
+    value: { ko: '2봉', en: '2 packs' },
+    say: { ko: '달걀지단, 애호박, 김을 1인분씩 담아요.', en: 'Egg ribbons, zucchini and seaweed, packed one serving at a time.' },
+    spot: 'boxTopping',
+  },
+]
+
+/** 집에서 삶는 순서 — mark는 냄비에 면을 넣은 뒤로 흐른 시간이고, 마지막이 BOIL의 3분이다 */
+export const COOK: { mark: string; time: string; note: Text }[] = [
+  { mark: '0:00', time: 'PT0M', note: { ko: '물이 끓으면 면을 풀어 넣어요', en: 'Loosen the noodles into boiling water' } },
+  { mark: '1:00', time: 'PT1M', note: { ko: '다른 냄비에 육수를 데워요', en: 'Warm the broth in another pot' } },
+  { mark: '3:00', time: 'PT3M', note: { ko: '면을 건져 육수를 붓고 고명을 올려요', en: 'Lift them out, add the broth and toppings' } },
+]
+
+/** 순서가 달라지는 셋 */
+export const COOK_OTHER: { label: Text; value: Text }[] = [
+  { label: { ko: '칼국수', en: 'Knife-cut noodles' }, value: { ko: '6:00에 건져요', en: 'Lift out at 6:00' } },
+  { label: { ko: '비빔국수', en: 'Spicy mixed noodles' }, value: { ko: '육수 대신 양념장에 비벼요', en: 'Toss in the sauce instead' } },
+  { label: { ko: '얼린 면', en: 'From frozen' }, value: { ko: '언 채로 1분 더 삶아요', en: 'One minute longer' } },
 ]
 
 export const DELIVERY = {
@@ -405,24 +475,19 @@ export const DELIVERY = {
   noticeWeb: { ko: '1월 1일 금요일은 배송을 쉬어요.', en: 'No delivery on Friday, Jan 1.' },
   notice: { ko: '새해 첫 배송은 1월 5일 화요일이에요.', en: 'The first delivery of the year is Tuesday, Jan 5.' },
   phone: { ko: '정기배송 문의는 월–토 11:00–20:30에 받아요', en: 'Delivery questions: Mon–Sat 11:00–20:30' },
-  boil: { ko: '비빔국수와 잔치국수 3분, 칼국수 6분', en: 'Spicy and feast noodles 3 min, knife-cut noodles 6 min' },
-  keep: { ko: '냉장고에서 4일', en: '4 days in the fridge' },
-  box: { ko: '2인 세트 기준이에요. 4인 세트는 네 봉씩 담고, 비빔국수에는 육수 대신 양념장을 담아요.', en: 'For the set for two. The set for four has four packs of each, and spicy mixed noodles come with sauce instead of broth.' },
   fee: { ko: '무료', en: 'Free' },
   skip: { ko: '그 주 배송과 결제를 함께 쉬고, 다음 주부터 다시 받아요.', en: 'We pause that week’s delivery and payment, and start again the week after.' },
   stop: { ko: '내 정기배송에서 언제든 해지할 수 있고 위약금은 없어요.', en: 'Cancel any time from My delivery. There is no fee.' },
 } as const satisfies Record<string, Text>
 
 export const DELIVERY_FAQ: { question: Text; answer: Text }[] = [
+  { question: { ko: '집을 비우는 주에는 어떻게 하나요?', en: 'What if I’m away for a week?' }, answer: DELIVERY.skip },
+  { question: { ko: '언제든 그만둘 수 있나요?', en: 'Can I stop any time?' }, answer: DELIVERY.stop },
   {
     question: { ko: '어디까지 배송하나요?', en: 'Where do you deliver?' },
     answer: { ko: '서울 전 지역과 성남, 하남, 구리까지 새벽에 가져다 드려요. 다른 지역은 아직 준비하고 있어요.', en: 'All of Seoul, plus Seongnam, Hanam and Guri, before dawn. We are still working on other areas.' },
   },
   { question: { ko: '배송비가 있나요?', en: 'Is there a delivery fee?' }, answer: { ko: '없어요. 세트 값에 들어 있어요.', en: 'No. It is included in the price of the set.' } },
-  {
-    question: { ko: '면은 어떻게 삶나요?', en: 'How do I cook the noodles?' },
-    answer: { ko: '물이 끓으면 면을 풀어 넣고 비빔국수와 잔치국수는 3분, 칼국수는 6분 삶아요.', en: 'Loosen them into boiling water. Cook spicy and feast noodles for 3 minutes, knife-cut noodles for 6.' },
-  },
   {
     question: { ko: '4일 안에 못 먹으면 어떻게 하나요?', en: 'What if I can’t eat them within 4 days?' },
     answer: { ko: '봉지째 얼리면 한 달까지 괜찮아요. 녹이지 말고 언 채로 1분 더 삶으세요.', en: 'Freeze them in the pack for up to a month. Cook from frozen, one minute longer.' },

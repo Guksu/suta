@@ -23,7 +23,7 @@ const COLUMNS: SiteBoardColumn[] = [
     unit: '분',
     label: '8분 삶는 만두',
     items: [
-      { id: 'mandu', name: '손만두', price: '7,500원', photo },
+      { id: 'mandu', name: '손만두', price: '7,500원', note: '아침마다 빚어요', photo },
       { id: 'haemul', name: '해물만두', price: '9,500원', photo, soldOut: '오늘은 다 팔렸어요' },
     ],
     more: { title: '부쳐서 내는 전', items: [{ id: 'gamja', name: '감자전', price: '9,000원', photo }] },

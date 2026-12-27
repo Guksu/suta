@@ -196,7 +196,7 @@ export const SitePassBar = ({ brand, brandHref = '#top', links = [], action, aft
   )
 }
 
-type SiteHeroHeaderProps = Omit<Parameters<typeof SiteHeader>[0], 'back' | 'line' | 'links'> & {
+type SiteHeroHeaderProps = Omit<Parameters<typeof SiteHeader>[0], 'act' | 'back' | 'line' | 'links'> & {
   links?: SiteLink[]
   /** 첫 화면에 투명하게 얹는다(기본). false면 붙어 있는 흰 머리 */
   over?: boolean
@@ -228,14 +228,8 @@ export const SiteHeroHeader = ({ over = true, center = false, stick = false, pla
         brand={place ? <span className="kit-site-place">{place}</span> : brand}
         brandHref={place ? placeHref : brandHref}
         links={links}
-        tools={
-          action || tools ? (
-            <>
-              {tools}
-              {action && <Act action={action} className="kit-button kit-site-head-act" />}
-            </>
-          ) : undefined
-        }
+        tools={tools}
+        act={action && <Act action={action} className="kit-button kit-site-head-act" />}
         className={cx(over && 'kit-site-head-over', follows && 'kit-site-head-stick', follows && Boolean(passed) && 'kit-site-head-passed', follows && folded && 'kit-site-head-folded', center && 'kit-site-head-center', className)}
       />
     </>

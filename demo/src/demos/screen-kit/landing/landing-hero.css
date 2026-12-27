@@ -1,0 +1,516 @@
+/* 소프트웨어 소개 — 첫 화면. 뼈대(종이와 폰이 맞물리는 줄)는 부품 LandingHeroJoin이고, 여기서는 종이의 칸과 폰 안의 장부를 그린다. 900까지가 폰이다 */
+
+.skd-hero {
+  --kit-land-object-pad: 0px;
+  --kit-land-row-line: transparent;
+  --hand: 32px;
+  --kit-land-hero-size-phone: min(28.6cqi, 128px); /* 두 줄로 세운 다섯 글자 — 줄이 폰 화면에 세 줄은 보이게 */
+
+  .kit-land-object {
+    --kit-land-row-on: transparent;
+    position: relative;
+    box-shadow: 0 1px 0 rgb(0 20 70 / 0.25), 0 24px 50px -12px rgb(0 25 90 / 0.42);
+  }
+
+  /* 반으로 접었다 편 자리 */
+  .kit-land-object::after {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 49.6%;
+    inline-size: 46px;
+    background: linear-gradient(90deg, transparent, rgb(20 50 110 / 0.035) 48%, rgb(255 255 255 / 0) 52%, rgb(20 50 110 / 0.025) 60%, transparent);
+    pointer-events: none;
+    content: '';
+  }
+
+  .kit-land-phone {
+    box-shadow: 0 30px 60px -10px rgb(0 20 80 / 0.45);
+  }
+
+  .kit-land-object .kit-land-row {
+    align-items: stretch;
+    border-block-end: 0; /* 선은 칸이 긋는다 — 둘이 겹치면 세로줄이 줄마다 끊긴다 */
+    cursor: pointer;
+  }
+
+  /* 양식의 줄은 폰 밑까지 이어진다 */
+  :is(.skd-note-head, .kit-land-object .skd-note-r) {
+    --under: 168px;
+  }
+
+  .skd-note-head {
+    margin-inline: 12px calc(var(--under) * -1);
+  }
+
+  .kit-land-object .kit-land-row > .skd-note-r {
+    flex: 1;
+    margin-inline: 12px calc(var(--under) * -1);
+  }
+
+  .skd-note-r {
+    grid-template-columns: minmax(0, 1fr) 38px;
+    padding-inline-end: var(--under);
+    border-inline: 2px solid var(--ink-form);
+    transition: background-color var(--motion-duration-fast, 150ms) var(--motion-ease-out, ease-out);
+
+    > span {
+      padding-inline: 8px;
+    }
+
+    /* 폰에서는 품목과 수량만 남는다. 나머지 칸은 폰 밑에 있다 */
+    > span:not(:nth-child(2), :nth-child(4)) {
+      display: none;
+    }
+
+    > span:nth-child(2) {
+      border-inline-start: 0;
+    }
+
+    > span:nth-child(4) {
+      border-inline-end: 1px solid var(--ink-rule);
+    }
+  }
+
+  .skd-note-r.is-head {
+    block-size: 32px;
+    border-block-end-color: var(--ink-form);
+  }
+
+  .kit-land-row:hover > .skd-note-r {
+    background: rgb(2 112 239 / 0.05);
+  }
+
+  .kit-land-row[data-on] > .skd-note-r {
+    background: rgb(2 112 239 / 0.13);
+  }
+
+  .skd-note-top {
+    block-size: 56px;
+
+    > :not(.skd-form) {
+      display: none;
+    }
+
+    > .skd-form {
+      position: static;
+      padding: 0 0 5px;
+      font-size: 19px;
+      letter-spacing: 0.2em;
+      transform: none;
+    }
+
+    > .skd-form:lang(en) {
+      padding: 0 0 5px;
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+  }
+
+  .skd-note-info {
+    grid-template: 100% / 100%;
+    padding-inline-end: var(--under);
+  }
+
+  .skd-note-from {
+    display: none;
+  }
+
+  .skd-note-to {
+    --hand: 23px;
+    padding: 0 6px;
+    font-size: 11px;
+
+    b {
+      margin: 0 2px 0 1px;
+    }
+  }
+
+  /* 폰의 줄은 부품의 켜진 색 하나를 종이와 함께 쓴다 */
+  .kit-land-phone {
+    --kit-land-row-on: #e0eefd;
+    --kit-land-row-line: var(--color-line-control, #e3e6ea);
+  }
+
+  .kit-land-phone .kit-land-row {
+    padding: 0 14px;
+    cursor: pointer;
+  }
+}
+
+.skd-hero:lang(en) {
+  --hand: 25px;
+  --kit-land-hero-size-phone: min(24.5cqi, 128px);
+}
+
+.skd-app-bar {
+  display: none;
+}
+
+.skd-app-sum {
+  padding: 6px 14px 0;
+}
+
+.skd-app-name {
+  font-size: 15px;
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.02em;
+}
+
+.skd-app-date,
+.skd-app-month,
+.skd-app-cap {
+  display: none;
+}
+
+.skd-app-total {
+  margin-inline-start: -1px;
+  font-size: 27px;
+  font-weight: var(--weight-bold, 700);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+
+.skd-hero .skd-app-foot {
+  margin-block-start: 14px;
+  padding: 0;
+}
+
+.skd-app-note {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  block-size: 118px;
+  padding: 0 14px;
+  background: #f1f3f5;
+
+  b {
+    font-size: 20px;
+    font-weight: var(--weight-bold, 700);
+    line-height: 1.28;
+    letter-spacing: -0.035em;
+  }
+
+  &[data-up] {
+    background: #fdeeed;
+  }
+
+  &[data-up] em {
+    color: var(--color-rise, #bc0021);
+  }
+}
+
+.skd-app-note:lang(en) b {
+  font-size: 17px;
+}
+
+.skd-app-was {
+  color: #565d67;
+  font-size: 13px;
+  line-height: 1.4;
+
+  > span {
+    display: inline-block;
+  }
+}
+
+.skd-app-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  flex: 1;
+  align-items: baseline;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+
+  > b,
+  > .skd-app-amt {
+    font-size: 15px;
+    font-weight: var(--weight-semibold, 600);
+    white-space: nowrap;
+  }
+
+  > small {
+    grid-column: 1 / -1;
+    color: #5b626c;
+    font-size: 13px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  em {
+    margin-inline-start: 4px;
+    font-weight: var(--weight-semibold, 600);
+  }
+
+  em[data-up] {
+    color: var(--color-rise, #bc0021);
+  }
+}
+
+/* 줄이 위에서부터 적힌다 — 기본은 다 적힌 모습이고, 화면에 들어온 순간 한 번만 돈다 */
+@media (prefers-reduced-motion: no-preference) {
+  .skd-hero[data-reading] .kit-land-phone .kit-land-rows > li {
+    .skd-app-row {
+      animation: skd-write 320ms var(--motion-ease-out, ease-out) backwards;
+    }
+
+    &:nth-child(2) .skd-app-row { animation-delay: 110ms; }
+    &:nth-child(3) .skd-app-row { animation-delay: 220ms; }
+    &:nth-child(4) .skd-app-row { animation-delay: 330ms; }
+    &:nth-child(5) .skd-app-row { animation-delay: 440ms; }
+    &:nth-child(6) .skd-app-row { animation-delay: 550ms; }
+    &:nth-child(7) .skd-app-row { animation-delay: 660ms; }
+  }
+}
+
+@keyframes skd-write {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+@container kit (min-width: 901px) {
+  .skd-hero {
+    --hand: 41px;
+
+    :is(.skd-note-head, .kit-land-object .skd-note-r) {
+      --under: 300px;
+    }
+
+    .skd-note-head,
+    .kit-land-object .kit-land-row > .skd-note-r {
+      margin-inline-start: 26px;
+    }
+
+    .skd-note-r {
+      grid-template-columns: 84px minmax(110px, 1fr) 70px 70px 132px 150px;
+
+      > span:not(:nth-child(2), :nth-child(4)) {
+        display: flex;
+      }
+
+      > span {
+        padding-inline: 10px;
+      }
+
+      > span:nth-child(2) {
+        border-inline-start: 1px solid var(--ink-rule);
+      }
+
+      > span:nth-child(4) {
+        border-inline-end: 0;
+      }
+
+      > span:nth-child(6) {
+        border-inline-end: 1px solid var(--ink-rule);
+      }
+    }
+
+    .skd-note-r.is-head {
+      block-size: 35px;
+    }
+
+    .skd-note-top {
+      block-size: 62px;
+
+      > :not(.skd-form) {
+        display: block;
+      }
+
+      > .skd-form {
+        position: absolute;
+        padding: 0 0 5px 0.42em;
+        font-size: 27px;
+        letter-spacing: 0.42em;
+        transform: translateX(-50%);
+      }
+
+      > .skd-form:lang(en) {
+        padding: 0 0 5px 0.16em;
+        font-size: 24px;
+        letter-spacing: 0.16em;
+      }
+    }
+
+    .skd-note-info {
+      grid-template: 100% / 46fr 54fr;
+      padding-inline-end: 0;
+    }
+
+    .skd-note-from {
+      display: flex;
+    }
+
+    .skd-note-to {
+      --hand: 32px;
+      padding: 0 16px;
+      font-size: 14px;
+
+      b {
+        margin: 0 8px 0 5px;
+      }
+    }
+
+    .kit-land-phone .kit-land-row {
+      padding: 0 22px;
+    }
+  }
+
+  .skd-hero:lang(en) {
+    --hand: 35px;
+  }
+
+  .skd-app-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    block-size: 44px;
+    color: #646b75;
+    font-size: 15px;
+    font-weight: var(--weight-medium, 500);
+  }
+
+  .skd-hero .skd-app-bar {
+    padding: 0 20px 0 14px;
+  }
+
+  .skd-app-sum {
+    padding: 12px 22px 0;
+  }
+
+  .skd-app-name {
+    font-size: 20px;
+  }
+
+  .skd-app-date,
+  .skd-app-month {
+    display: block;
+    color: #646b75;
+    font-size: 14px;
+  }
+
+  .skd-app-total {
+    margin: 6px 0 0 -2px;
+    font-size: 42px;
+    line-height: 1.15;
+  }
+
+  .skd-app-month {
+    margin-block-start: 9px;
+  }
+
+  .skd-hero .skd-app-foot {
+    margin-block-start: auto;
+  }
+
+  .skd-app-note {
+    gap: 8px;
+    block-size: 138px;
+    padding: 0 22px;
+
+    b {
+      font-size: 25px;
+    }
+  }
+
+  .skd-app-note:lang(en) b {
+    font-size: 23px;
+  }
+
+  .skd-app-was {
+    font-size: 15px;
+  }
+
+  .skd-app-cap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    block-size: 38px;
+    padding: 0 22px;
+    border-block-end: 1px solid #e3e6ea;
+    color: #646b75;
+    font-size: 13px;
+  }
+
+  .skd-app-row {
+    align-items: center;
+
+    > b,
+    > .skd-app-amt {
+      font-size: 16px;
+    }
+
+    > .skd-app-amt {
+      grid-area: 1 / 2 / 3 / 3;
+    }
+
+    > small {
+      grid-column: 1;
+    }
+  }
+}
+
+/* 좁은 웹 — 칸을 덜어 내고 글씨를 줄인다 */
+@container kit (min-width: 901px) and (max-width: 1179px) {
+  .skd-hero {
+    --kit-land-phone-width: 340px;
+
+    .skd-note-r {
+      grid-template-columns: minmax(0, 1fr) 58px 110px 124px;
+
+      > span:is(:nth-child(1), :nth-child(3)) {
+        display: none;
+      }
+
+      > span:nth-child(2) {
+        border-inline-start: 0;
+      }
+    }
+
+    .skd-note-top > .skd-form {
+      inset-inline-start: 50%;
+      font-size: 23px;
+      letter-spacing: 0.3em;
+    }
+
+    .skd-note-top > .skd-form:lang(en) {
+      font-size: 19px;
+      letter-spacing: 0.06em;
+    }
+
+    .skd-note-info {
+      grid-template: 100% / 100%;
+    }
+
+    .skd-note-from {
+      display: none;
+    }
+  }
+}
+
+/* 좁은 폰 */
+@container kit (max-width: 379px) {
+  .skd-hero {
+    --hand: 28px;
+
+    .skd-note-r {
+      grid-template-columns: minmax(0, 1fr) 30px;
+
+      > span {
+        padding-inline: 5px;
+      }
+    }
+
+    .skd-note-to {
+      --hand: 19px;
+    }
+
+    .kit-land-phone .kit-land-row {
+      padding: 0 10px;
+    }
+  }
+
+  .skd-hero:lang(en) {
+    --hand: 23px;
+  }
+}

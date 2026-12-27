@@ -69,7 +69,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 |---|---|
 | 가게·브랜드 웹사이트의 홈·상세, 소비재(정기배송·식품·생활용품) 소개 | `screen-kit-site.css` + 첫 화면 `screen-kit-site-heroes.css` + 아래 구역과 닫는 장면 `screen-kit-site-sections.css` + 상세의 옵션은 `screen-kit-detail.css`·`quantity-stepper` 패턴 |
 | 숙소·별실·자리 예약 웹, 예약 완료 | `screen-kit-room.css` + 홈이면 위 세 파일, 예약 쪽만이면 `screen-kit-site.css`(머리·바닥글) |
-| 앱 홈·상품과 메뉴 목록 | `screen-kit-list.css` |
+| 앱 홈·상품과 메뉴 목록 | 가장 큰 덩어리 `screen-kit-app-first.css` + 목록 `screen-kit-list.css` |
 | 장바구니·주문서 | `screen-kit-cart.css` + `quantity-stepper` 패턴(수량) |
 | 내 예약·예약 목록 | `screen-kit-booking.css` |
 | 가계부·지출·장부 | `screen-kit-ledger.css` |
@@ -86,7 +86,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 디자인 기준이 없는 화면은 부품을 고치거나 새로 그릴 때도 이 다섯 줄을 지킨다.
 
 - **굵기는 `--weight-regular`·`-medium`·`-semibold`(400·500·600) 세 단계만.** 숫자 대신 토큰으로 적는다 — 획이 가는 글꼴(SUIT)의 벌은 600·700으로 올라간다. 제목·금액·핵심 숫자·주 버튼·고른 것 600, 표·행의 이름과 보조 버튼 500, 나머지 400. 굵은 글자(600)는 화면 글자의 절반을 넘지 않는다. 700·800은 랜딩·매체·가게 웹의 40px 이상 제목에만.
-- **앱 화면의 묶음은 폭 가득한 흰 구역 + 사이 8px 회색 띠다.** 가게 웹은 띠 없이 간격(붙임 4~16·묶음 20~40·구역 80~160)과 사진으로 가르고, 이웃한 두 구역은 배치·높이·바탕 가운데 하나가 다르다. 웹 업무 화면은 옅은 회색 바탕 위 흰 카드(1px 옅은 선, 모서리 `--radius-panel`). 카드 안에 카드를 두지 않는다.
+- **앱 화면의 묶음은 폭 가득한 흰 구역 + 사이 8px 회색 띠다.** 같은 묶음이 되풀이되는 설정·주문 내역을 빼면 띠는 하는 일이 바뀌는 곳 한두 번이고 나머지는 간격 32다. 똑같은 높이로 서너 번 자르면 가장 큰 것이 사라진다. 가게 웹은 띠 없이 간격(붙임 4~16·묶음 20~40·구역 80~160)과 사진으로 가르고, 이웃한 두 구역은 배치·높이·바탕 가운데 하나가 다르다. 웹 업무 화면은 옅은 회색 바탕 위 흰 카드(1px 옅은 선, 모서리 `--radius-panel`). 카드 안에 카드를 두지 않는다.
 - **앱의 하위 화면은 상단 바(뒤로 + 가운데 제목 17/600)로 시작한다.** 아래에 큰 제목을 다시 두지 않는다. 24/600 제목은 탭의 첫 화면에만. 웹사이트는 어느 쪽이든 사이트 머리(로고 + 메뉴)와 바닥글이 폭 전체다.
 - **`tabular-nums`는 오른쪽 정렬 금액 열·표·바뀌는 합계에만.** 제목·날짜·문장 속 숫자에 쓰면 자간이 벌어져 보인다.
 - **상태를 글자 앞 색 점이나 모든 행의 칩으로 표시하지 않는다.** 정상은 글자, 예외만 작은 칩이나 빨강 글자. 주문 내역처럼 상태가 행의 일이면 옅은 회색 칩이다.
@@ -104,6 +104,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 화면 뼈대 잡기 · 요청한 요소 끝까지 마감하기 | `references/design.md` (구조) · `references/detail.md` (조작·상태·마감) |
 | 가게·브랜드·예약 웹사이트, 소비재 소개 페이지 | `references/concept.md`(생각 하나) → `patterns/layout-principles/references/` 아래 `site-first-screens.md`(첫 화면 꼴 열한 가지) · `site-sections.md`(아래 구역과 닫는 장면) · `conventions-site.md`(틀·간격·메뉴·상세·예약·폰) |
 | 소프트웨어·앱 소개 페이지 | `references/concept.md` → `patterns/layout-principles/references/` 아래 `landing-shapes.md`(첫 화면 꼴 열두 가지·제품 화면 그리는 법·아래 구역) · `conventions-work.md`의 "랜딩"(사실 정보·요금·글자) |
+| 앱의 홈, 주문·예약·배송처럼 진행 중인 일의 화면 | `patterns/layout-principles/references/app-first-block.md` — 가장 큰 덩어리 하나를 고르는 순서와 아홉 꼴, 빈 날과 끝난 뒤 → 그다음 화면군 파일 |
 | 그 밖의 화면 유형의 세부 관례가 필요할 때 | `patterns/layout-principles/references/screen-conventions.md`(공통·안내) → 화면군 파일 1개(`conventions-commerce.md` · `conventions-app.md` · `conventions-work.md` · `conventions-learn.md`) |
 | 색 과학 · 그림자/층 · 문구 상세 · React Native | `patterns/layout-principles/references/tone.md` · `elevation.md` · `copy.md` · `react-native.md` |
 | 만든 화면을 캡처로 열어 볼 때, 사진을 구하거나 고를 때 | `references/eye-pass.md` — 순서·들키는 곳·사진 고르는 법·브라우저가 없을 때 |

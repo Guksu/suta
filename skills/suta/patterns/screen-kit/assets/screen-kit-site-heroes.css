@@ -313,6 +313,10 @@
   --kit-button-size: var(--text-name, 15px);
 }
 
+.kit-site-tool + .kit-site-head-act {
+  margin-inline-start: var(--space-2, 8px);
+}
+
 /* 끝이 채운 버튼이면 그 면이 여백 선에 닿는다 */
 .kit-site-tools:has(> .kit-site-head-act:last-child) {
   margin-inline-end: 0;
@@ -478,6 +482,10 @@ html:has(.kit-site-pass) {
   --_gap: var(--space-3, 12px);
 }
 
+[data-layout='scene'] .kit-site-hero-lead {
+  text-wrap: balance;
+}
+
 .kit-site-hero[data-layout='scene']:where(:has(.kit-site-lanes)) {
   --_h: clamp(460px, 64svh, 600px); /* 고르는 줄까지가 첫 화면이다 */
 }
@@ -535,7 +543,16 @@ html:has(.kit-site-pass) {
   letter-spacing: 0;
 }
 
-.kit-site-scene-act {
+/* 폰은 이 버튼이 첫 화면의 할 일이다 — 머리에 같은 버튼을 또 두지 않는다 */
+@container kit (max-width: 900.98px) {
+  .kit-screen:has(.kit-site-scene-act) .kit-site-head-act {
+    display: none;
+  }
+}
+
+.kit-site-hero > .kit-site-scene-act {
+  --_hero-fill: var(--color-accent, #181818); /* 사진 밖의 흰 바탕이다 */
+  --_hero-ink: var(--color-on-accent, #fff);
   --kit-button-height: 54px;
   inline-size: calc(100% - 2 * var(--_site-gutter));
   margin: var(--space-4, 16px) var(--_site-gutter) 0;
@@ -747,7 +764,7 @@ html:has(.kit-site-pass) {
  * 사진은 두 겹이다: 글자 뒤의 전체, 글자 앞의 잘라 낸 자리(.kit-site-front) */
 .kit-site-hero[data-copy='reach'] {
   --_t: min(calc((100cqi - 2 * var(--_site-gutter)) / (var(--kit-site-hero-em, 0.6) + 0.92)), calc(var(--_stage) * 0.33));
-  --_unit: min(var(--_title), calc((100cqi - 2 * var(--_site-gutter) - var(--_title) * var(--kit-site-hero-em, 0.6)) / var(--kit-site-hero-em-phone, 0.9)));
+  --_unit: min(var(--_title), calc((100cqi - 2 * var(--_site-gutter) - var(--_title) * var(--kit-site-hero-em, 0.6)) * 0.92 / var(--kit-site-hero-em-phone, 0.9))); /* min처럼 긴 단위도 숫자와 한 뼘 떨어지게 */
   --_say: 112px; /* 머리와 숫자 사이 — 두 줄 문장이 선다 */
   --_base: calc(var(--_over) + var(--_say) + var(--_title) * 0.73);
   --_wide: var(--kit-site-reach-width-phone, 170cqi);
@@ -774,6 +791,7 @@ html:has(.kit-site-pass) {
 [data-copy='reach'] .kit-site-side + .kit-site-side {
   margin-inline-end: 0.04em; /* layout-audit-ignore: spacing-off-scale — 끝 글자의 자간이 당긴 만큼 — 획이 여백 선 안에 남는다 */
   font-size: var(--_unit);
+  letter-spacing: var(--kit-site-hero-track, -0.04em); /* 물려받은 자간은 숫자 크기의 px다 — 작은 단위에는 제 크기로 다시 건다 */
 }
 
 [data-copy='reach'] > .kit-site-hero-lead {
@@ -1384,7 +1402,6 @@ html:has(.kit-site-pass) {
   [data-layout='scene'] .kit-site-hero-lead {
     max-inline-size: 32em;
     margin-inline: auto;
-    text-wrap: balance;
   }
 
   .kit-site-lanes {
@@ -1412,7 +1429,7 @@ html:has(.kit-site-pass) {
     font-size: var(--text-body, 16px);
   }
 
-  .kit-site-scene-act {
+  .kit-site-hero > .kit-site-scene-act {
     display: none; /* 넓은 화면의 버튼은 머리 오른쪽 끝에 있다 */
   }
 

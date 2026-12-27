@@ -839,18 +839,18 @@ const jobRow = (
 
 | 부품 | 값(웹 / 폰) |
 |---|---|
-| 머리 `SiteHeader` | 높이 76 / 56, 메뉴 글자 16/500(지금 쪽 600). 스크롤해도 위에 붙는다. 폰은 전체 메뉴 단추가 링크 목록을 펼친다 |
-| 픽업 칩 `pickup` | 머리 안 회색 칩 / 머리 아래 한 줄 44. `options`를 주면 받을 시간 목록이 펼쳐지고, `onClick`을 주면 직접 띄우는 창을 연다. 둘 다 없으면 꺾쇠 없는 글자다 |
-| 담은 알림 `added`·`onAddedClose` | 장바구니 아래 폭 400 / 화면 폭. 사진·이름·담은 수·장바구니 링크. 4초 뒤 접히고, 올려 두거나 초점이 있으면 서 있다 |
+| 머리 `SiteHeader` | 높이 76 / 56, 메뉴 글자 16/500(지금 쪽 600). 스크롤해도 위에 붙는다. 폰은 전체 메뉴 단추가 링크 목록을 펼친다. 이 쪽의 주 행동 하나를 머리 맨 끝에 둘 때는 `act`(아이콘 뒤) |
+| 픽업 칩 `pickup` | 머리 안 회색 칩 / 머리 아래 한 줄 44. `options`를 주면 받을 시간 목록이 펼쳐지고, `onClick`을 주면 직접 띄우는 창을 연다. 둘 다 없으면 꺾쇠 없는 글자다. 폰에서 머리가 통째로 따라오면(`stick`) 내려가는 동안 이 줄을 접고, 올리면 다시 편다 |
+| 담은 알림 `added`·`onAddedClose` | 장바구니 아래 폭 400 / 화면 폭. 사진·이름·담은 수·장바구니 링크. 4초 뒤 접히고, 올려 두거나 초점이 있으면 서 있다. 폰에 하단 바가 있으면 `SiteApplyBar`의 `added`로 넘긴다 — 바의 작은 줄이 "닭칼국수를 담았어요"를 1.5초 보이고, 머리 아래 알림은 뜨지 않는다 |
 | 첫 화면 `SiteHero` | `photo` 제목 56/700, 폰은 글을 사진 아래로 내리고 26/600. `panel` 제목 64/700, 폰은 색 면을 걷고 38/600. 아래 아홉 꼴에 걸리지 않을 때 쓴다 |
-| 첫 화면 아홉 꼴 `SiteHeroBooking`·`-Shelf`·`-Object`·`-Wordmark`·`-Column`·`-Card`·`-Statement`·`-Scene`·`-Frame` | `site-first-screens.md`의 순서로 고른다. 이름은 40 이하이거나 72 이상, `Wordmark`는 화면 폭을 채운다(처음에는 글자 수로 어림하고 화면이 뜬 뒤 재서 맞춘다). `Object`의 `copy="reach"`는 화면 끝에서 들어온 물건이 "3 \| 분" 같은 짧은 제목 사이를 지나간다. `front`(clip-path)로 글자 앞에 나올 자리를 정한다 |
+| 첫 화면 아홉 꼴 `SiteHeroBooking`·`-Shelf`·`-Object`·`-Wordmark`·`-Column`·`-Card`·`-Statement`·`-Scene`·`-Frame` | `site-first-screens.md`의 순서로 고른다. 이름은 40 이하이거나 72 이상, `Wordmark`는 화면 폭을 채운다(처음에는 글자 수로 어림하고 화면이 뜬 뒤 재서 맞춘다). `Object`의 `copy="reach"`는 화면 끝에서 들어온 물건이 "3 \| 분" 같은 짧은 제목 사이를 지나간다. `front`(clip-path)로 글자 앞에 나올 자리를 정한다. `Scene`의 제목은 장소 이름이면 가늘게(기본 400), 손님이 얻는 답이면 `--kit-site-hero-weight: 700`. `action`은 넓은 화면의 머리 오른쪽 끝과 폰의 값 줄 아래에 선다 |
 | 얹힌 머리와 붙는 머리 `SiteHeroHeader`·`SitePassBar` | 첫 화면 위에서는 투명하고, 지나가면 64 높이의 흰 줄(이름·메뉴·주 행동)이 붙는다. 픽업 칩과 장바구니를 끝까지 들고 가는 가게는 `stick` — 머리가 통째로 따라온다 |
 | 문장·값 `SiteLead`·`SiteValue`·`SitePhoneLine`·`SiteRates` | 문장 34/500 / 24. 큰 값은 글자 수에 따라 190~345 / 29cqi. 값 표는 이름과 값 28/600 / 20·24 |
-| 때 `SiteDates`·`SiteTimeline`·`SiteRack` | 날짜 148·110 / 20cqi. 사진 위 시간표의 시각 60. 선반의 큰 숫자 앞에 배경을 딴 물건 둘 |
-| 메뉴판 `SiteBoard` | 분류가 견줄 수 있는 수일 때(삶는 시간·숙성 일수). 사진의 높이가 그 수에 비례한다. 묶음 둘에서 넷, 나머지 메뉴는 아래 72 행. 담기·품절·행사 값은 `SiteMenu`와 같다 |
-| 고르면 바뀌는 것 `SiteAnswer`·`SiteNames`(`SiteNameLinks`는 가는 곳) | 실제 라디오. 답은 낭독 영역이라 바뀌면 읽힌다 |
+| 때 `SiteDates`·`SiteTimeline`·`SiteRack` | 날짜 148·110 / 20cqi. 날짜 대신 단계(0:00 → 3:00)면 `photo`로 폭 전체 사진 위에 세운다(폰은 사진 아래 줄). 사진 위 시간표의 시각 60. 선반의 큰 숫자 앞에 배경을 딴 물건 둘 |
+| 메뉴판 `SiteBoard` | 분류가 견줄 수 있는 수일 때(삶는 시간·숙성 일수). 사진의 높이가 그 수에 비례한다. 묶음 둘에서 넷, 나머지 메뉴는 아래 72 행. 담기·행사 값은 `SiteMenu`와 같다. 품절은 값 자리에 까닭을 적는다("오늘은 다 팔렸어요"). 첫 메뉴의 `note`는 모든 묶음에 있을 때만 보인다 — 한 묶음만 있으면 아래 줄이 어긋난다 |
+| 고르면 바뀌는 것 `SiteAnswer`·`SiteNames`(`SiteNameLinks`는 가는 곳) | 실제 라디오. 답은 낭독 영역이라 바뀌면 읽힌다. `SiteAnswer`는 `title`을 빼면 고르는 칸이 곧 첫 줄이다(이름은 `legend`가 낭독된다). 쉬는 날처럼 고른 칸에만 붙는 말은 `extra` |
 | 사진 짝·지도 `SiteHalves`·`SitePlace` | 사진 둘이나 셋이 틈 없이 붙는다. 지도 717 / 380~480, 주소 74/600 / 12.6cqi |
-| 닫는 장면·큰 이름 바닥글 `SiteClosing`·`SiteEndFooter` | `<main>`의 마지막 자식. 바로 뒤 바닥글이 틈 없이 같은 색으로 이어진다. 위가 빈 사진이면 `at="start"`(폰은 제목 위, 버튼 아래) |
+| 닫는 장면·큰 이름 바닥글 `SiteClosing`·`SiteEndFooter` | `<main>`의 마지막 자식. 바로 뒤 바닥글이 틈 없이 같은 색으로 이어진다. 위가 빈 사진이면 `at="start"`(폰은 제목 위, 버튼 아래), 물건이 왼쪽 절반에 있으면 `at="side"`. 로고 글꼴이 따로 있으면 큰 이름도 같게 — `--kit-site-name-font` |
 | 분류 탭과 격자 `SiteMenu` | 탭은 큰 글자 26/600 / 20. 격자 4열·사이 16 / 2열·사이 8. 큰 칸 하나가 2×2 / 폭 가득. 이름 400, 값 600 |
 | 사진과 글 `SiteSplit` | 글 440(`copy="wide"`는 12칸 격자) / 사진 위, 글 아래. `flip` 좌우 바꿈, `bleed` 사진을 화면 끝까지, `space="far"` 이야기가 바뀌는 자리 |
 | 사진 셋·사진 띠·요일 줄 `SiteTrio`·`SiteBand`·`SiteWeek` | 큰 사진 + 작은 둘 / 폭 전체 사진 580 + 44/700 두 줄 / 일곱 칸(폰은 마감과 도착만 2열) |
@@ -858,7 +858,7 @@ const jobRow = (
 | 상세 `SiteProduct`·`SiteGallery`·`SiteBuy` | 이름 32/600, 값 26/600 / 24·22. 구매 열이 머리 아래에 붙어 따라온다. 폰 사진은 옆으로 넘기고 "1 / 3" |
 | 고르는 칸 `SiteChoices`·`SiteExtras` | 실제 라디오와 체크박스. 고른 칸은 채우지 않고 2px 진한 테두리 + 600. 칸이 좁아 한 줄에 안 들면 보조 글이 통째로 다음 줄로 간다 |
 | 신청 `SiteApply` | 고른 것의 사진 + 고르는 열. 버튼 58에 값. 보낸 뒤에는 `done`을 넘긴다 — 버튼 자리에 끝난 일·다음 일정·바꾸는 곳이 선다 |
-| 폰 하단 바 `SitePhoneBar`·`SiteApplyBar` | 버튼 54, 넓은 화면에서는 없다. 신청 바는 첫 화면을 지나 신청 칸에 닿기 전까지만 나온다 |
+| 폰 하단 바 `SitePhoneBar`·`SiteApplyBar` | 버튼 54, 넓은 화면에서는 없다. 신청 바는 첫 화면을 지나 신청 칸에 닿기 전까지만 나온다. 담은 것이 있으면 `added`가 비워질 때까지 서 있다 |
 | 바닥글 `SiteFooter` | 옅은 회색 바탕, 링크 열 176 / 묶음 수만큼 나란히. 맨 아래 법적 줄 |
 
 ```tsx
@@ -1122,7 +1122,7 @@ const Landing = () => (
 | 학습 | `--kit-learn-flame`·`--kit-learn-flame-ink`(동 보상 색)·`--kit-learn-ring-size`(96)·`--kit-learn-ring-track`·`--kit-learn-ring-fill`(`--color-accent`)·`--kit-learn-title-size`(20)·`--kit-learn-continue-sub`·`--kit-learn-day-line`·`--kit-learn-bar-track`·`--kit-learn-bar-fill`(`--color-accent`)·`--kit-learn-chart-height`(168)·`--kit-learn-goal-line`(#767676)·`--kit-learn-mark-line`(#858585)·`--kit-learn-side`(360)·`--kit-learn-max`(1120) |
 | 커뮤니티 | `--kit-comm-thumb`(72)·`--kit-comm-photo-size`(240)·`--kit-comm-avatar-bg`·`--kit-comm-avatar-ink`(#767676)·`--kit-comm-like`(오류 빨강)·`--kit-comm-like-pop`(350ms)·`--kit-comm-composer-height`(64)·`--kit-comm-write-bottom`(16) |
 | 가게·브랜드 웹 | `--kit-site-gutter`(20, 웹은 40 이상)·`--kit-site-max`(1360)·`--kit-site-head-height`(76)·`--kit-site-panel`(`--color-accent`)·`--kit-site-on-panel`·`--kit-site-on-photo`(#fff)·`--kit-site-photo-ink`(#181818, 밝은 사진 위 글자)·`--kit-site-brand-font`·`--kit-site-brand-size`(25)·`--kit-site-brand-size-phone`(22)·`--kit-site-brand-weight`(700)·`--kit-site-line`·`--kit-site-rule`(주 글자색)·`--kit-site-edge`·`--kit-site-foot-bg`·`--kit-site-foot-column`(176)·`--kit-site-photo-radius`(`--radius-media`, 6)·`--kit-site-picked`(`--color-accent`)·`--kit-site-choice-columns`(2)·`--kit-site-choice-padding`(14)·`--kit-site-copy`(440)·`--kit-site-grid-gap-phone`(8)·`--kit-site-trio-height`(736)·글자 크기 `--kit-site-hero-size`(56)·`--kit-site-hero-size-phone`(26)·`--kit-site-panel-size`(52~64)·`--kit-site-panel-size-phone`(38)·`--kit-site-story-size`(44)·`--kit-site-title-size`(28)·`--kit-site-cat-size`(26)·`--kit-site-name-size`(32)·`--kit-site-price-size`(26)·`--kit-site-price-size-phone`(22)·`--kit-site-tel-size`(30, 폰 24) |
-| 가게·브랜드 웹의 첫 화면 꼴(`-phone`이 붙은 값이 따로 있으면 +) | `--kit-site-hero-size`+·`--kit-site-hero-height`+·`--kit-site-wordmark-size`+·`--kit-site-lap`(0.27em, 물건이 이름을 가리는 깊이)·`--kit-site-display-font`·`--kit-site-hero-bg`·`--kit-site-object-half`·`--kit-site-object-bleed`+·`--kit-site-scene-at`(34%)·`--kit-site-frame-inset`+·`--kit-site-column`·`--kit-site-card`·`--kit-site-over-height`(72)·`--kit-site-pass-height`(64)·`--kit-site-focus`+(사진에서 남길 자리) |
+| 가게·브랜드 웹의 첫 화면 꼴(`-phone`이 붙은 값이 따로 있으면 +) | `--kit-site-hero-size`+·`--kit-site-hero-weight`·`--kit-site-hero-track`·`--kit-site-hero-height`+·`--kit-site-wordmark-size`+·`--kit-site-lap`(0.27em, 물건이 이름을 가리는 깊이)·`--kit-site-display-font`·`--kit-site-hero-bg`·`--kit-site-object-half`·`--kit-site-object-bleed`+·`--kit-site-scene-at`(34%)·`--kit-site-frame-inset`+·`--kit-site-column`·`--kit-site-card`·`--kit-site-over-height`(72)·`--kit-site-pass-height`(64)·`--kit-site-focus`+(사진에서 남길 자리) |
 | 가게·브랜드 웹의 아래 구역 | `--kit-site-space`+(구역 사이)·`--kit-site-big-size`+(60 / 38)·`--kit-site-opening-size`+(34 / 24)·`--kit-site-mid-size`+(26 / 20)·`--kit-site-value-size`+·`--kit-site-date-size`+·`--kit-site-answer-size`+·`--kit-site-way-size`+·`--kit-site-closing-size`+·`--kit-site-closing-height`+·`--kit-site-prop-size`+·`--kit-site-prop-at`+·`--kit-site-good-tall`+(0.5 / 0.62)·`--kit-site-map-land`·`--kit-site-map-water`·`--kit-site-map-road`·`--kit-site-map-park`·`--kit-site-map-zoom-phone`(1.5) |
 | 예약 웹 | `--kit-room-side`(392, 좁은 웹 340)·`--kit-room-panel-top`·`--kit-room-panel-shadow`·`--kit-room-edge`·`--kit-room-line`·`--kit-room-day-off`(#767676, 못 고르는 날)·`--kit-room-turn-off`·글자 크기 `--kit-room-name-size`(44, 폰 30)·`--kit-room-done-size`(48, 폰 32)·`--kit-room-when-size`(28)·`--kit-room-food-size`(34, 폰 26)·`--kit-room-heading-size`(22, 폰 20)·`--kit-room-total-size`(22). 여백과 최대 폭은 `--kit-site-gutter`·`--kit-site-max`를 함께 쓴다 |
 | 랜딩 | `--kit-land-max`(1120)·`--kit-land-inline`(16)·`--kit-land-head-max`(640)·`--kit-land-copy-max`(640)·`--kit-land-hero-size`(30, 틀 720 이상 40)·`--kit-land-hero-gap`(32)·`--kit-land-visual-radius`(`--radius-surface`, 16)·`--kit-land-section-py`(48, 720 이상 64)·`--kit-land-plan-bg`·`--kit-land-plan-border`·`--kit-land-plan-radius`(`--radius-surface`, 16)·`--kit-land-faq-max`(760)·`--kit-land-cta-bg`(`--color-accent-soft`)·`--kit-land-cta-fg`·`--kit-land-cta-radius`(`--radius-sheet`, 24)·`--kit-land-footer-bg` |

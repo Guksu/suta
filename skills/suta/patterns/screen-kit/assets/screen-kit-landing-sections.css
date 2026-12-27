@@ -931,7 +931,8 @@
 .kit-land-sign .kit-land-sign-go {
   --kit-button-height: 60px;
   --kit-button-size: var(--text-section, 18px);
-  margin: 12px;
+  align-self: stretch;
+  margin: var(--kit-land-sign-go-gap, 12px);
 }
 
 .kit-land-sign[aria-busy] .kit-land-sign-go {

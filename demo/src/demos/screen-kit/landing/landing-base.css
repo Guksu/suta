@@ -1,0 +1,73 @@
+/* 소프트웨어 소개 — 구역이 함께 쓰는 것. 폭은 창이 아니라 화면 틀(kit)을 보고 바뀐다 */
+
+.skd-land {
+  overflow: clip;
+  letter-spacing: -0.01em;
+
+  em {
+    font-style: normal;
+  }
+}
+
+/* 화면 틀(.kit-screen)은 제 폭을 물을 수 없다 — 여백은 그 아래 구역이 갖는다 */
+.skd-land > * {
+  --gut: 20px;
+  --quiet: #4d545d;
+}
+
+/* 요소 하나의 힘 — 칸마다 제 클래스로 준 여백을 이기지 않게 */
+:where(.skd-land) :is(h2, p, ol, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skd-land :is(button, a):focus-visible {
+  outline: 3px solid var(--focus-ring-color, #0f1216);
+  outline-offset: 3px;
+}
+
+/* 가운뎃점에서 줄이 갈리지 않게 */
+.skd-keep {
+  white-space: nowrap;
+}
+
+/* 뜻이 이어진 말은 한 덩어리로 줄이 바뀐다 */
+.skd-part {
+  display: inline-block;
+}
+
+/* 구역 제목 — 줄은 문구가 정한다 */
+.skd-big {
+  font-size: 44px;
+  font-weight: var(--weight-bold, 700);
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+
+  > span {
+    display: block;
+  }
+}
+
+.skd-why {
+  color: var(--quiet);
+  font-size: 17px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* ================ 웹 ================ */
+
+@container kit (min-width: 901px) {
+  .skd-land > * {
+    --gut: max(40px, calc((100cqi - 1360px) / 2));
+  }
+
+  .skd-big {
+    font-size: clamp(38px, 4.4cqi, 60px);
+  }
+
+  .skd-why {
+    font-size: 18px;
+  }
+}

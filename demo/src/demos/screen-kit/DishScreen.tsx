@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { SiteBuy, SiteChoices, SiteExtras, SiteFacts, SiteGallery, SitePhoneBar, SiteProduct, SiteSplit, useSiteOrder, type SiteAddedItem } from '@skills/screen-kit/assets/ScreenKitSite'
 import { QuantityStepper } from '@skills/quantity-stepper/assets/QuantityStepper'
 import { defineCopy, useDemoLang } from '../../demoLang'
-import { addedPrice, DISH, MENU_CATEGORIES, PATH, pickupNote, price } from './siteData'
+import { addedPrice, boilOf, DISH, PATH, pickupNote, price } from './siteData'
 import { Lines, sitePhoto, SiteScreen, useSiteCart, type SiteFrame } from './siteShell'
 
 /* 메뉴 상세 — 왼쪽은 사진 셋, 오른쪽은 고르고 담는 열. 합계는 버튼 안에만 있고 고를 때마다 바뀐다. */
@@ -125,7 +125,7 @@ export const DishScreen = ({ frame }: { frame: SiteFrame }) => {
       >
         <SiteBuy
           id={FORM_ID}
-          category={MENU_CATEGORIES.find(({ id }) => id === DISH.category)?.label[lang]}
+          category={boilOf(DISH.id)?.label[lang]}
           name={DISH.name[lang]}
           lead={t.lead}
           price={won(DISH.amount)}

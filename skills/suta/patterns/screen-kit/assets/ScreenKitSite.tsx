@@ -288,6 +288,8 @@ type SiteHeaderProps = {
   end?: ReactNode
   /** 아이콘 단추를 더할 때 — <a className="kit-site-tool" href aria-label><svg/></a> */
   tools?: ReactNode
+  /** 아이콘 다음, 머리의 맨 끝에 서는 채운 버튼(SiteHeroHeader action) */
+  act?: ReactNode
   /** 넓은 화면의 사람 아이콘 */
   account?: { href: string; onClick?: () => void }
   cart?: { href: string; count?: number; onClick?: () => void }
@@ -305,7 +307,7 @@ type SiteHeaderProps = {
   className?: string
 }
 
-export const SiteHeader = ({ brand, brandHref = '/', links, pickup, end, tools, account, cart, added, onAddedClose, back, onMenu, line = true, labels, className }: SiteHeaderProps) => {
+export const SiteHeader = ({ brand, brandHref = '/', links, pickup, end, tools, act, account, cart, added, onAddedClose, back, onMenu, line = true, labels, className }: SiteHeaderProps) => {
   const text = { ...HEADER_LABELS, ...labels }
   // 폰의 전체 메뉴와 픽업 시간 칸은 같은 자리로 펼쳐진다 — 한 번에 하나만 연다
   const [open, setOpen] = useState<'menu' | 'times' | null>(null)
@@ -476,6 +478,7 @@ export const SiteHeader = ({ brand, brandHref = '/', links, pickup, end, tools, 
               )}
             </a>
           )}
+          {act}
           {!back && (
             <button ref={toggleRef} type="button" className="kit-site-tool kit-site-phone" aria-label={text.menu} aria-expanded={onMenu ? undefined : open === 'menu'} aria-controls={onMenu ? undefined : dropId} onClick={onMenu ?? (() => show('menu'))}>
               <Line>{open === 'menu' ? <path d="M18 6 6 18M6 6l12 12" /> : <path d="M4 6h16M4 12h16M4 18h16" />}</Line>
@@ -1348,14 +1351,10 @@ export const SiteApplyBar = ({ afterId, untilId, strong, sub, action, added, reg
     <div ref={barRef} className={cx('kit-site-bar', className)} data-on={on || added ? '' : undefined} data-says={added !== undefined ? '' : undefined}>
       <div className="kit-site-bar-in" role="region" aria-label={regionLabel}>
         <p>
-          <span className="kit-site-bar-strong">{strong}</span> {saying ? <small>{added.message}</small> : sub && <small>{sub}</small>}
+          <span className="kit-site-bar-strong">{strong}</span>{' '}
+          {/* 담은 이름, 이어서 개수 — 바뀔 때마다 읽힌다. 낭독 영역은 담기 전부터 있어야 한다 */}
+          {added !== undefined ? <small role="status">{saying ? added?.message : sub}</small> : sub && <small>{sub}</small>}
         </p>
-        {/* 보이는 글은 곧 개수로 돌아간다 — 낭독은 담은 말만 한 번 */}
-        {added !== undefined && (
-          <span className="kit-sr" role="status">
-            {added?.message}
-          </span>
-        )}
         <Act action={{ ...action, onClick: action.onClick ?? (action.href ? undefined : goToApply) }} className="kit-button" />
       </div>
     </div>
