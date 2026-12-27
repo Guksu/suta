@@ -40,8 +40,8 @@ const em = (text: string) => ({ '--kit-first-em': bigEm(text) }) as CSSPropertie
 /* ---------------- answer ---------------- */
 
 type FirstAnswerProps = {
-  /** 무엇의 값인가 — 14/400, 영역의 이름 */
-  label: string
+  /** 무엇의 값인가 — 14/400, 영역의 이름. 문장(sentence)이 스스로 다 말하면 비운다 — 그때는 문장이 제목이다 */
+  label?: string
   /** 값 — "3,420,000원". 자릿수가 늘면 크기가 저절로 준다 */
   value?: string
   /** 값 대신 문장이 답일 때(값이 아직 없는 날 포함) — 30/600 두 줄까지. 0을 크게 세우지 않는다 */
@@ -50,25 +50,34 @@ type FirstAnswerProps = {
   sub?: ReactNode
   /** 나란한 버튼 둘(.kit-button + .kit-button-outline) 또는 하나 */
   actions?: ReactNode
+  /** 값을 바로 풀어 주는 그림 하나 — 시간대 막대(<BarChart>)·예산 막대(<CategoryStack>). 값과 한 덩어리라 제목을 따로 달지 않는다 */
+  children?: ReactNode
   className?: string
 }
 
 /** 묻는 값이 하나 — 얼마·며칠·몇 도 */
-export const FirstAnswer = ({ label, value, sentence, sub, actions, className }: FirstAnswerProps) => {
+export const FirstAnswer = ({ label, value, sentence, sub, actions, children, className }: FirstAnswerProps) => {
   const id = useId()
   return (
     <First layout="answer" labelledBy={id} className={className}>
-      <h2 className="kit-first-label" id={id}>
-        {label}
-      </h2>
-      {value ? (
+      {label && (
+        <h2 className="kit-first-label" id={id}>
+          {label}
+        </h2>
+      )}
+      {value && (
         <p className="kit-first-value" style={em(value)}>
           {value}
         </p>
-      ) : (
-        sentence && <p className="kit-first-line">{sentence}</p>
+      )}
+      {!value && sentence && label && <p className="kit-first-line">{sentence}</p>}
+      {!value && sentence && !label && (
+        <h2 className="kit-first-line" id={id}>
+          {sentence}
+        </h2>
       )}
       {sub && <p className="kit-first-sub">{sub}</p>}
+      {children}
       {actions && <div className="kit-first-actions">{actions}</div>}
     </First>
   )
@@ -219,10 +228,10 @@ export type ShelfWords = { add: string; more: string; less: string; quantity: (n
 
 const SHELF_WORDS: ShelfWords = { add: '담기', more: '하나 더', less: '하나 빼기', quantity: (name) => `${name} 수량`, picked: ({ name, count }) => `${name} ${count}개 담음, 수량 바꾸기` }
 
-type TakeProps = { item: ShelfItem; count: number; open: boolean; big?: boolean; words: ShelfWords; onOpen: () => void; onAdd: () => void; onRemove?: () => void }
+type TakeProps = { item: ShelfItem; count: number; open: boolean; big?: boolean; /** 이미 담은 것이 있다 — 하단 주문 바가 주 버튼이니 큰 자리의 담기는 윤곽선이다 */ quiet?: boolean; words: ShelfWords; onOpen: () => void; onAdd: () => void; onRemove?: () => void }
 
 /** 담기 → 수량 조절 → 담은 수. 셋이 같은 자리에서 바뀌므로 누르던 초점을 다음 버튼으로 옮긴다 */
-const Take = ({ item: { name }, count, open, big, words, onOpen, onAdd, onRemove }: TakeProps) => {
+const Take = ({ item: { name }, count, open, big, quiet, words, onOpen, onAdd, onRemove }: TakeProps) => {
   const box = useRef<HTMLSpanElement>(null)
   const follow = useRef(false)
   const stepping = open && count > 0
@@ -265,7 +274,7 @@ const Take = ({ item: { name }, count, open, big, words, onOpen, onAdd, onRemove
       ) : (
         <button
           type="button"
-          className={big ? 'kit-button kit-button-small' : 'kit-first-add'}
+          className={big ? `kit-button kit-button-small${quiet ? ' kit-button-outline' : ''}` : 'kit-first-add'}
           data-take-focus=""
           onClick={press(() => {
             onOpen()
@@ -350,10 +359,11 @@ export const FirstShelf = ({ label, items, onAdd, counts, onRemove, words: given
     ) : (
       name
     )
+  const quiet = Object.values(counts ?? {}).some((count) => count > 0)
   const isOpen = (id: string) => open === id && (counts?.[id] ?? 0) > 0
   const take = ({ item, big }: { item: ShelfItem; big?: boolean }) =>
     onAdd && (
-      <Take item={item} big={big} count={counts?.[item.id] ?? 0} open={open === item.id} words={words} onOpen={() => setOpen(item.id)} onAdd={() => onAdd(item.id)} onRemove={onRemove && (() => onRemove(item.id))} />
+      <Take item={item} big={big} quiet={quiet} count={counts?.[item.id] ?? 0} open={open === item.id} words={words} onOpen={() => setOpen(item.id)} onAdd={() => onAdd(item.id)} onRemove={onRemove && (() => onRemove(item.id))} />
     )
   return (
     <First layout="shelf" label={label} className={className}>

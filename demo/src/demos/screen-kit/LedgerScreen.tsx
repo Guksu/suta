@@ -1,7 +1,6 @@
 import { useId, useState } from 'react'
 import {
   answerOf,
-  BudgetBar,
   budgetedSpent,
   budgetState,
   categoryRows,
@@ -18,22 +17,25 @@ import {
   monthLabel,
   monthNav,
   MoreButton,
+  overFirst,
+  overTotal,
   shares,
-  slotOf,
   spentIn,
-  SpentSummary,
   totalBudget,
   withParticle,
   type CategoryRow,
   type LedgerEntry,
   type MonthCompare,
 } from '@skills/screen-kit/assets/ScreenKitLedger'
+import { FirstAnswer } from '@skills/screen-kit/assets/ScreenKitAppFirst'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import type { IconName } from '@skills/layout-principles/assets/icons'
 import { defineCopy, useDemoLang } from '../../demoLang'
 import { OwnerTabs } from './AppTabs'
 
-/* 이번 달 장부 — 달 옮기기 · 쓴 돈 큰 숫자 · 예산 막대 · 번 돈 상자 · 답이 되는 제목 + 한 줄 막대 + 분류 행 · 날짜로 묶은 내역 · 하단 탭 바.
+/* 이번 달 장부 — 사장님이 가장 자주 묻는 것은 "돈이 어디서 샜나"다. 그 답이 문장으로 가장 크게 선다.
+ * 달 옮기기 → 답 문장 + 넘은 돈 + 막대 하나(전체가 예산, 넘은 분류만 빨강, 빈 칸이 남은 예산) → 분류 행(넘은 것 먼저, 색 원 없이) →
+ * 번 돈 한 줄 → 띠 한 번 → 날짜로 묶은 내역(이름과 금액만) → 하단 탭 바.
  * 숫자는 모두 아래 내역에서 센다(ledgerMath) — 총액·분류 합·몫·지난달 비교가 서로 맞는다.
  * 세 달이 저마다 다른 상태다: 12월은 두 분류가 예산을 넘었고, 11월은 모두 예산 안, 10월은 장부를 쓰기 시작한 달이라 견줄 달도 예산도 없다 */
 
@@ -98,15 +100,15 @@ const COPY = defineCopy({
     show: (month: string) => `${month} 보기`,
     noPrev: '이전 달 없음',
     noNext: '다음 달 없음',
-    spent: (month: string | null) => (month ? `${month}에 쓴 돈` : '이번 달 쓴 돈'),
+    spent: '쓴 돈',
+    overBy: '넘은 돈',
     compare: ({ kind, basis, amount, lastMonth }: { kind: MonthCompare['kind']; basis: MonthCompare['basis']; amount: string; lastMonth: string }) => {
       const than = basis === 'sofar' ? '지난달 이맘때' : lastMonth
-      return kind === 'same' ? `${than}만큼 썼어요` : <>{than}보다 <b>{amount}</b> {kind === 'more' ? '더' : '덜'} 썼어요</>
+      return kind === 'same' ? `${than}과 같음` : `${than}보다 ${amount} ${kind === 'more' ? '더' : '덜'}`
     },
-    firstMonth: '장부를 쓰기 시작한 달이에요',
-    budgetLabel: (percent: number) => `예산의 ${percent}%를 썼어요`,
+    firstMonth: '장부를 쓰기 시작한 달',
     budget: (amount: string) => `예산 ${amount}`,
-    rest: { none: () => '', under: (amount: string) => `${amount} 남음`, exact: () => '딱 맞게 썼어요', over: (amount: string) => `${amount} 넘었어요` },
+    rest: { none: () => '', under: (amount: string) => `${amount} 남음`, exact: () => '딱 맞음', over: (amount: string) => `${amount} 초과` },
     earned: '번 돈',
     earnedSub: (count: number) => `매출 입금 ${count}번`,
     answer: ({ kind, names }: { kind: ReturnType<typeof answerOf>['kind']; names: string[] }) => {
@@ -117,6 +119,7 @@ const COPY = defineCopy({
       const subject = names.length === 2 ? `${withParticle({ word: names[0], pair: ['과', '와'] })} ${names[1]}` : names.length === 1 ? names[0] : `${names[0]} 외 ${names.length - 1}개 분류`
       return `${withParticle({ word: subject, pair: ['이', '가'] })} 예산을 넘었어요`
     },
+    categories: '분류별 쓴 돈',
     stack: (list: string) => `분류별 쓴 돈: ${list}`,
     ofBudget: (percent: number) => `예산의 ${percent}%`,
     ofSpent: (percent: number) => `쓴 돈의 ${percent}%`,
@@ -141,13 +144,13 @@ const COPY = defineCopy({
     show: (month: string) => `Show ${month}`,
     noPrev: 'No earlier month',
     noNext: 'No later month',
-    spent: (month: string | null) => (month ? `Spent in ${month}` : 'Spent this month'),
+    spent: 'Spent',
+    overBy: 'Over by',
     compare: ({ kind, basis, amount, lastMonth }: { kind: MonthCompare['kind']; basis: MonthCompare['basis']; amount: string; lastMonth: string }) => {
       const than = basis === 'sofar' ? 'this time last month' : lastMonth
-      return kind === 'same' ? `Same as ${than}` : <><b>{amount}</b> {kind === 'more' ? 'more' : 'less'} than {than}</>
+      return kind === 'same' ? `Same as ${than}` : `${amount} ${kind === 'more' ? 'more' : 'less'} than ${than}`
     },
-    firstMonth: 'This is the first month in your books',
-    budgetLabel: (percent: number) => `${percent}% of budget spent`,
+    firstMonth: 'First month in your books',
     budget: (amount: string) => `Budget ${amount}`,
     rest: { none: () => '', under: (amount: string) => `${amount} left`, exact: () => 'Right on budget', over: (amount: string) => `${amount} over` },
     earned: 'Money in',
@@ -159,6 +162,7 @@ const COPY = defineCopy({
       if (kind === 'most') return `${names[0]} cost the most`
       return names.length === 1 ? `${names[0]} went over budget` : names.length === 2 ? `${names[0]} and ${names[1].toLowerCase()} went over budget` : `${names[0]} and ${names.length - 1} more went over budget`
     },
+    categories: 'Spending by category',
     stack: (list: string) => `Spending by category: ${list}`,
     ofBudget: (percent: number) => `${percent}% of budget`,
     ofSpent: (percent: number) => `${percent}% of spending`,
@@ -178,8 +182,6 @@ const COPY = defineCopy({
   },
 })
 
-/** 분류 원의 아이콘 — 분류 행과 내역 행이 같은 것을 쓴다 */
-const iconOf = (id: string) => <Icon name={ICON[id as CategoryId]} size={20} strokeWidth={2} />
 
 const LedgerMonth = ({ month }: { month: string }) => {
   const t = COPY[useDemoLang()]
@@ -201,7 +203,8 @@ const LedgerMonth = ({ month }: { month: string }) => {
   const compare = compareLastMonth({ entries: ENTRIES, month, today: TODAY, startedOn: FIRST })
   const lastMonth = monthNav({ month, today: TODAY, first: FIRST }).prev
 
-  const rows = categoryRows({ entries, order: ORDER, budgets })
+  const rows = overFirst(categoryRows({ entries, order: ORDER, budgets }))
+  const over = overTotal(rows)
   const parts = shares(rows.map((row) => row.amount))
   const nameOf = (id: string) => t.category[id as CategoryId]
   const answer = answerOf(rows)
@@ -215,24 +218,49 @@ const LedgerMonth = ({ month }: { month: string }) => {
 
   return (
     <>
-      <SpentSummary
-        label={t.spent(current ? null : label(month))}
-        amount={t.won(spent)}
-        compare={compare && lastMonth ? t.compare({ kind: compare.kind, basis: compare.basis, amount: t.won(compare.diff), lastMonth: label(lastMonth) }) : t.firstMonth}
+      <FirstAnswer
+        sentence={t.answer({ kind: answer.kind, names: answer.ids.map(nameOf) })}
+        sub={
+          over > 0 ? (
+            <>
+              {t.overBy} <b>{t.won(over)}</b>
+            </>
+          ) : undefined
+        }
       >
-        <BudgetBar spent={budgeted} budget={budget} label={t.budgetLabel(state.percent ?? 0)} budgetText={t.budget(t.won(budget ?? 0))} restText={t.rest[state.kind](t.won(state.diff))} />
-      </SpentSummary>
-      <IncomeBox title={t.earned} sub={t.earnedSub(entries.filter((entry) => entry.category == null).length)} amount={`+${t.won(earned)}`} />
+        <p className="kit-ledger-spend">
+          <span>
+            {t.spent} <span className="kit-ledger-amount">{t.won(spent)}</span>
+          </span>
+          {state.kind !== 'none' && (
+            <b className="kit-ledger-rest" data-state={state.kind}>
+              {t.rest[state.kind](t.won(state.diff))}
+            </b>
+          )}
+        </p>
+        <CategoryStack
+          label={t.stack(rows.map((row, index) => `${nameOf(row.id)} ${parts[index]}%`).join(', '))}
+          parts={rows.map(({ slot, amount, state: { kind, diff } }) => ({ slot, amount, over: kind === 'over' ? diff : undefined }))}
+          budget={budget ?? spent}
+        />
+        <p className="kit-ledger-line">
+          {budget !== null && <span className="kit-ledger-budget-text">{t.budget(t.won(budget))}</span>}
+          <span>{compare && lastMonth ? t.compare({ kind: compare.kind, basis: compare.basis, amount: t.won(compare.diff), lastMonth: label(lastMonth) }) : t.firstMonth}</span>
+        </p>
+      </FirstAnswer>
 
-      <div className="kit-band" />
-      <section className="kit-ledger-section" aria-labelledby={`${ids}-answer`}>
-        <h2 id={`${ids}-answer`} className="kit-block-title" data-size="answer">
-          {t.answer({ kind: answer.kind, names: answer.ids.map(nameOf) })}
-        </h2>
-        <CategoryStack label={t.stack(rows.map((row, index) => `${nameOf(row.id)} ${parts[index]}%`).join(', '))} parts={rows} />
-        <ul id={`${ids}-categories`} className="kit-ledger-rows" data-list="categories">
+      <section className="kit-ledger-section" aria-label={t.categories}>
+        <ul id={`${ids}-categories`} className="kit-ledger-rows" data-list="categories" data-marks="plain">
           {rows.slice(0, allCategories ? undefined : SHOWN_CATEGORIES).map((row, index) => (
-            <LedgerRow key={row.id} slot={row.slot} icon={iconOf(row.id)} name={nameOf(row.id)} sub={subOf(row, index)} subTone={row.state.kind === 'over' ? 'over' : undefined} value={t.won(row.amount)} />
+            <LedgerRow
+              key={row.id}
+              slot={row.slot}
+              icon={<Icon name={ICON[row.id as CategoryId]} />}
+              name={nameOf(row.id)}
+              sub={subOf(row, index)}
+              subTone={row.state.kind === 'over' ? 'over' : undefined}
+              value={t.won(row.amount)}
+            />
           ))}
         </ul>
         {hidden > 0 && (
@@ -241,6 +269,7 @@ const LedgerMonth = ({ month }: { month: string }) => {
           </MoreButton>
         )}
       </section>
+      <IncomeBox look="row" title={t.earned} sub={t.earnedSub(entries.filter((entry) => entry.category == null).length)} amount={`+${t.won(earned)}`} />
 
       <div className="kit-band" />
       <section className="kit-ledger-section" aria-labelledby={`${ids}-recent`}>
@@ -255,11 +284,8 @@ const LedgerMonth = ({ month }: { month: string }) => {
                 const kind = entry.category == null ? t.sales : nameOf(entry.category)
                 // 이름이 분류와 같은 말이면("카드 수수료") 보조 줄은 덧붙는 말만 남긴다
                 const sub = [kind === name ? '' : kind, note].filter(Boolean).join(' · ')
-                return entry.category == null ? (
-                  <LedgerRow key={entry.id} slot="income" icon={<Icon name="wallet" size={20} strokeWidth={2} />} name={name} sub={sub} value={`+${t.won(entry.amount)}`} valueTone="in" />
-                ) : (
-                  <LedgerRow key={entry.id} slot={slotOf({ id: entry.category, order: ORDER })} icon={iconOf(entry.category)} name={name} sub={sub} value={t.won(entry.amount)} />
-                )
+                const income = entry.category == null
+                return <LedgerRow key={entry.id} name={name} sub={sub} value={`${income ? '+' : ''}${t.won(entry.amount)}`} valueTone={income ? 'in' : undefined} />
               })}
             </DayGroup>
           ))}

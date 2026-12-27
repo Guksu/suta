@@ -249,13 +249,16 @@ type ItemRowProps = {
   sub?: ReactNode
   /** 오른쪽 값(금액) — 16/600 */
   value?: ReactNode
+  /** 상세로 가는 줄이면 줄 전체가 링크다 */
+  href?: string
   className?: string
 }
 
-export const ItemRow = ({ media, name, sub, value, className }: ItemRowProps) => {
+export const ItemRow = ({ media, name, sub, value, href, className }: ItemRowProps) => {
   const nameId = useId()
-  return (
-    <div className={className ? `kit-item ${className}` : 'kit-item'} aria-labelledby={nameId} role="group">
+  const classes = className ? `kit-item ${className}` : 'kit-item'
+  const body = (
+    <>
       {media}
       <span className="kit-item-text">
         <span id={nameId} className="kit-item-name">
@@ -264,6 +267,15 @@ export const ItemRow = ({ media, name, sub, value, className }: ItemRowProps) =>
         {sub && <span className="kit-item-sub">{sub}</span>}
       </span>
       {value !== undefined && <span className="kit-item-value">{value}</span>}
+    </>
+  )
+  return href ? (
+    <a className={classes} href={href}>
+      {body}
+    </a>
+  ) : (
+    <div className={classes} aria-labelledby={nameId} role="group">
+      {body}
     </div>
   )
 }

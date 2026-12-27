@@ -57,12 +57,14 @@ type PickGroupProps = {
   /** 묶음의 이름 — 보이는 구역 제목이 있으면 그 id를 labelledBy로 */
   label?: string
   labelledBy?: string
+  /** 둘째 글자를 아랫줄에 — 칸마다 둘째 글자가 있을 때("보통" 아래 "200g", "곱빼기" 아래 "300g, +1,500원"). 한 칸만 두 줄이 되는 일을 막는다 */
+  stacked?: boolean
   className?: string
 }
 
 /** 숨긴 네이티브 라디오 + 회색 채움 칸 — 화살표 키로 옮기고, 고른 칸은 강조색 채움 + 600 */
-export const PickGroup = ({ name, options, value, onChange, label, labelledBy, className }: PickGroupProps) => (
-  <div className={className ? `kit-picks ${className}` : 'kit-picks'} role="radiogroup" aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy}>
+export const PickGroup = ({ name, options, value, onChange, label, labelledBy, stacked, className }: PickGroupProps) => (
+  <div className={className ? `kit-picks ${className}` : 'kit-picks'} data-stacked={stacked ? '' : undefined} role="radiogroup" aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy}>
     {options.map((option) => (
       <label key={option.value} className="kit-pick">
         <input

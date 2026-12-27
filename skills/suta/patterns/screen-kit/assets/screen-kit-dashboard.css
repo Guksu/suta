@@ -223,10 +223,45 @@
   color: var(--color-danger, #cf2626);
 }
 
-/* ---------------- 구역 판 — 폰은 8px 회색 띠로 가른 흰 구역, 넓으면 간격, 960 이상 본문 | 320 두 열 ----------------
+/* 앱의 첫 화면 — 상자 없이 행으로(data-layout="rows"). 큰 답 숫자 바로 아래에 회색 상자를 놓으면 숫자가 둘로 갈려 답이 약해진다.
+ * 라벨 15/400 ↔ 보조 14 옅게 + 값 16/600, 높이 48. 행 사이에 선을 긋지 않는다. 화면 틀 768 이상이면 1px 선을 머리에 인 네 칸이 된다 */
+.kit-metrics[data-layout='rows'] {
+  --kit-metric-label-size: var(--text-name, 15px);
+  --kit-metric-value-size: var(--text-body, 16px);
+  display: block;
+  margin-block-start: var(--space-2, 8px);
+  border-radius: 0;
+  background: none;
+}
+
+.kit-metrics[data-layout='rows'] > .kit-metric {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-block-size: 48px;
+  padding: 0;
+}
+
+.kit-metrics[data-layout='rows'] dt {
+  flex: 1;
+}
+
+.kit-metrics[data-layout='rows'] .kit-metric-value {
+  order: 1; /* 값이 오른쪽 끝에 줄지어 선다 — 읽는 순서(라벨 → 값 → 보조)는 그대로다 */
+  margin: 0;
+  letter-spacing: 0;
+}
+
+.kit-metrics[data-layout='rows'] .kit-metric-sub {
+  margin: 0;
+  font-size: var(--text-small, 14px);
+}
+
+/* ---------------- 구역 판 — 폰은 첫 구역 위에만 8px 회색 띠, 나머지는 간격 32. 넓으면 간격, 960 이상 본문 | 320 두 열 ----------------
  * 두 열의 길이가 크게 다르면 짧은 쪽 아래가 빈다. 짧은 쪽에 요청에 없는 구역을 더하지 않는다 —
- * 짧은 목록을 비슷한 길이의 구역(그래프) 옆에 두고, 긴 구역(표)은 .kit-board-full로 두 열에 걸친다 */
-.kit-board {
+ * 짧은 목록을 비슷한 길이의 구역(그래프) 옆에 두고, 긴 구역(표)은 .kit-board-full로 두 열에 걸친다.
+ * data-layout이 있는 .kit-board는 업무 화면의 판(screen-kit-desk-board.css)이라 이 규칙을 받지 않는다(:where라 명시도는 그대로) */
+.kit-board:where(:not([data-layout])) {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -234,9 +269,14 @@
   margin-block-start: var(--space-6, 24px);
 }
 
-/* 띠는 구역의 위 테두리다 — 띠 요소(.kit-band)를 따로 끼우지 않아 넓은 화면의 두 열 배치가 깨지지 않는다 */
-.kit-board > * {
-  padding: var(--space-6, 24px) var(--_inline);
+.kit-board:where(:not([data-layout])) > * {
+  padding: var(--space-2, 8px) var(--_inline) var(--space-6, 24px);
+}
+
+/* 띠는 판의 첫 구역에 한 번만 — 답과 그 아래 목록을 가른다. 구역마다 그으면 화면이 회색 줄무늬가 된다.
+ * 띠 요소(.kit-band)를 따로 끼우지 않고 위 테두리로 그려 넓은 화면의 두 열 배치가 깨지지 않는다 */
+.kit-board:where(:not([data-layout])) > :first-child {
+  padding-block-start: var(--space-6, 24px);
   border-block-start: var(--kit-band, var(--band, 8px)) solid var(--color-canvas, #f4f4f4);
 }
 
@@ -261,6 +301,12 @@
   gap: var(--space-1, 4px);
   min-inline-size: 0;
   block-size: var(--kit-chart-height, 200px);
+}
+
+/* 앱의 큰 답 숫자 바로 아래(FirstAnswer의 children) — 숫자와 한 덩어리라 낮다. 제목·단위 줄을 달지 않고 막대 위 값에 단위를 붙인다("35만") */
+.kit-first > .kit-chart {
+  --kit-chart-height: 148px;
+  margin-block-start: var(--space-5, 20px);
 }
 
 /* 막대가 쓸 수 있는 높이 = 칸 높이 − 값 글자 줄 − 축 글자 줄 − 간격. 끝 모서리 4(바닥은 각지게 — 0에서 자란 막대다) */
@@ -429,10 +475,11 @@
   color: var(--color-text-tertiary, #6a6a6a);
 }
 
+/* 줄마다 있는 금액이라 500 — 600은 이 화면의 답 숫자에 남긴다 */
 .kit-rank-value {
   flex: none;
   font-size: var(--text-name, 15px);
-  font-weight: var(--weight-semibold, 600);
+  font-weight: var(--weight-medium, 500);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1015,20 +1062,39 @@
     margin-block-start: var(--space-8, 32px);
   }
 
-  .kit-board {
+  .kit-board:where(:not([data-layout])) {
     row-gap: var(--space-12, 48px);
     margin: 0;
     padding: var(--space-12, 48px) var(--_inline) var(--space-16, 64px);
   }
 
-  .kit-board > * {
+  .kit-board:where(:not([data-layout])) > :is(*, :first-child) {
     padding: 0;
     border: 0;
+  }
+
+  .kit-metrics[data-layout='rows'] {
+    --kit-metric-label-size: var(--text-small, 14px);
+    --kit-metric-value-size: 22px;
+    display: grid;
+    grid-template-columns: repeat(var(--kit-metrics-columns, 4), minmax(0, 1fr));
+    column-gap: var(--space-6, 24px);
+    margin-block-start: var(--space-8, 32px);
+  }
+
+  .kit-metrics[data-layout='rows'] > .kit-metric {
+    display: block;
+    padding-block-start: var(--space-3, 12px);
+    border-block-start: 1px solid var(--color-line, #ededed);
+  }
+
+  .kit-metrics[data-layout='rows'] .kit-metric-value {
+    letter-spacing: -0.02em;
   }
 }
 
 @container kit (min-width: 960px) {
-  .kit-board {
+  .kit-board:where(:not([data-layout])) {
     grid-template-columns: minmax(0, 1fr) var(--kit-board-aside, 320px);
     column-gap: var(--kit-board-gap, 72px);
   }

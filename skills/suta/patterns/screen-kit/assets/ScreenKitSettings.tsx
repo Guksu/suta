@@ -28,6 +28,8 @@ type ProfileRowProps = {
   sub?: ReactNode
   /** 사진이 있으면 원 안 img(alt="" — 이름이 옆 글자로 있다). 없으면 사람 선 아이콘이다 — 이름 첫 글자는 넣지 않는다 */
   photo?: string
+  /** square — 사람이 아니라 가게·물건의 사진(네모 64). 기본은 사람의 원 56 */
+  shape?: 'square'
   /** 기본 사람 아이콘 대신 프로젝트의 아이콘을 쓸 때 */
   avatar?: ReactNode
   /** 오른쪽 작은 버튼(.kit-profile-action "내 정보 수정") — 있으면 줄 전체는 링크가 아니다 */
@@ -38,11 +40,11 @@ type ProfileRowProps = {
 }
 
 /** 폭 가득한 흰 프로필 줄 — 상단 바 바로 아래에 둔다. 줄 전체가 내 정보로 들어가는 링크(또는 버튼)이거나, 오른쪽에 작은 버튼이 따로 있다 */
-export const ProfileRow = ({ name, sub, photo, avatar, action, href, onClick, className }: ProfileRowProps) => {
+export const ProfileRow = ({ name, sub, photo, shape, avatar, action, href, onClick, className }: ProfileRowProps) => {
   const classes = className ? `kit-profile ${className}` : 'kit-profile'
   const face = (
     <>
-      <span className="kit-profile-avatar" aria-hidden="true">
+      <span className="kit-profile-avatar" data-shape={shape} aria-hidden="true">
         {photo ? <img src={photo} alt="" /> : (avatar ?? <PersonIcon />)}
       </span>
       <span className="kit-profile-text">

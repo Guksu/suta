@@ -74,7 +74,7 @@
   color: var(--color-text-secondary, #575757);
 }
 
-/* 문장이 답일 때 — 언제 끝나는지, 몇 번 남았는지. 두 줄까지. 뜻이 끊기는 곳은 <br>로 못박는다 */
+/* 문장이 답일 때 — 언제 끝나는지. 두 줄까지. 끊는 곳은 <br>로 못박는다 */
 .kit-first-line {
   margin: 0;
   font-size: clamp(24px, 7.7cqi, var(--text-display, 30px));
@@ -135,6 +135,7 @@
 }
 
 .kit-first-actions > .kit-button {
+  --kit-button-padding: var(--space-3, 12px);
   flex: 1 1 0;
   min-inline-size: 0;
 }
@@ -216,7 +217,7 @@
 
 /* 값에 붙는 말 — "18:57에 가져가세요"의 뒷말 */
 .kit-first-value small {
-  font-size: 0.36em;
+  font-size: min(0.36em, var(--text-heading, 20px));
   letter-spacing: 0;
 }
 
@@ -270,14 +271,14 @@
   grid-row: span 2;
 }
 
-/* 남은 거리 — 그 일의 단위로(8점 다림, 2점 남음). 퍼센트로 적지 않는다 */
+/* 남은 거리 — 그 일의 단위로. 퍼센트로 적지 않는다 */
 .kit-first-left {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3, 12px);
-  min-block-size: 52px;
   margin: 0;
+  padding-block: var(--space-3, 12px);
   font-size: var(--text-body, 16px);
   font-weight: var(--weight-medium, 500);
 }
@@ -392,6 +393,7 @@
   line-height: 1.4;
 }
 
+.kit-first-left small,
 .kit-first-done-text > small {
   display: block;
   font-size: var(--text-small, 14px);

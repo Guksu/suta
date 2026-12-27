@@ -5,7 +5,10 @@
  * 화면 하나를 조립하는 최소 마크업 — 목록(탭의 첫 화면). 흰 바탕 하나에 구역 사이만 8 띠로 가른다:
  *   <main data-suta-tone="clean-product" class="kit-screen kit-app"><div class="kit-column">
  *     <header class="kit-appbar"><h1 class="kit-appbar-title">동네 이야기</h1><button class="kit-icon-button" aria-label="검색">(search 24)</button></header>
- *     <div class="kit-chips" role="group" aria-label="분류"><button class="kit-chip" aria-pressed="true">전체</button>…</div>
+ *     <div class="kit-tabs" role="group" aria-label="분류"><button class="kit-tab" aria-current="true">전체</button>…</div>
+ *     <article class="kit-comm-lead"><img class="kit-comm-lead-photo" src alt="사진이 보여 주는 것"><p class="kit-comm-category">분실</p><h2 class="kit-comm-lead-title"><a class="kit-comm-lead-link" href>제목</a></h2>
+ *       <p class="kit-comm-lead-excerpt">본문 두 줄</p><div class="kit-comm-post-foot">…아래 글 행과 같다</div></article>
+ *     (사진 있는 큰 글이 없는 목록이면 머리 글 대신 인기 글)
  *     <section class="kit-comm-popular"><div class="kit-block-head"><h2 class="kit-block-title">인기 글</h2></div>
  *       <ol class="kit-comm-popular-list"><li><a class="kit-comm-popular-row" href><span class="kit-comm-rank">1</span><span class="kit-comm-popular-title">제목</span><span class="kit-comm-count">(heart 16) 32</span></a></li>…</ol></section>
  *     <div class="kit-band"></div>
@@ -34,7 +37,9 @@
  *   - 반응 수는 회색 윤곽선 아이콘 + 숫자. 빨강은 내가 누른 공감(하트 채움)에만.
  *   - 아바타 자리는 둔다 — 글쓴이 줄·댓글의 아바타는 실제 제품 7곳 중 6곳이 지키는 구조 자리라, 받은 사진이 있으면 그 사진,
  *     없으면 옅은 회색 원 + 사람 선 아이콘(40 글쓴이 / 32 댓글 / 24 답글)이다. 이름 첫 글자·색은 넣지 않는다.
- *   - 인기 글은 상자 없이 순위 숫자 + 제목 한 줄.
+ *   - 인기 글은 상자 없이 순위 숫자 + 제목 한 줄. 받은 사진이 있는 글이 가장 많은 공감을 받았으면 순위 대신 그 글 하나를 크게 둔다(.kit-comm-lead) —
+ *     글자 행만 이어지는 목록은 어느 동네인지, 무슨 일이 있는지가 첫눈에 보이지 않는다. 화면에 하나뿐이고, 같은 글을 아래 목록에 다시 넣지 않는다.
+ *   - 반응 수는 메타 바로 뒤, 왼쪽에 둔다 — 오른쪽 끝이면 떠 있는 글쓰기 버튼이 덮는다.
  *   - 댓글 입력 바가 반응 막대를 가리지 않는다 — 본문 끝에서 바가 제자리로 오거나(sticky), 창에 고정하면 바 높이만큼 아래 자리를 둔다.
  *
  * 값의 사슬은 바탕 파일과 같다: 공개 변수(--kit-comm-*) → 프로젝트 토큰 → 숫자. */
@@ -156,9 +161,9 @@
 
 .kit-comm-post-foot {
   display: flex;
+  flex-wrap: wrap; /* 썸네일이 있는 좁은 행 — 시간을 자르지 않고 반응 수를 아래 줄로 내린다 */
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2, 8px);
+  gap: var(--space-1, 4px) var(--space-3, 12px);
   margin: var(--space-3, 12px) 0 0;
   font-size: var(--text-meta, 13px);
   color: var(--color-text-tertiary, #6a6a6a);
@@ -175,6 +180,65 @@
   display: flex;
   flex: none;
   gap: var(--space-3, 12px);
+}
+
+/* ---------------- C10 머리 글 — 목록에서 가장 큰 글 하나. 사진은 화면 양 끝까지(390×240), 제목 22/600, 본문 15 두 줄 ---------------- */
+.kit-comm-lead {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  position: relative;
+  padding: 0 var(--_inline) var(--space-6, 24px);
+}
+
+.kit-comm-lead-photo {
+  display: block;
+  inline-size: calc(100% + var(--_inline) * 2);
+  max-inline-size: none;
+  margin-inline: calc(var(--_inline) * -1);
+  margin-block-end: var(--space-4, 16px);
+  aspect-ratio: var(--kit-comm-lead-ratio, 390 / 240);
+  object-fit: cover;
+  background-color: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
+}
+
+.kit-comm-lead-title {
+  margin: 2px 0 0;
+  font-size: var(--kit-comm-lead-size, 22px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-tight, 1.3);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.kit-comm-lead-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 누르는 자리는 글 전체 — 링크의 이름은 제목만이다 */
+.kit-comm-lead-link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.kit-comm-lead-link:focus-visible {
+  outline: none;
+}
+
+.kit-comm-lead-link:focus-visible::after {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+.kit-comm-lead-excerpt {
+  display: -webkit-box;
+  margin: var(--space-2, 8px) 0 0;
+  overflow: hidden;
+  font-size: var(--text-name, 15px);
+  line-height: var(--leading-body, 1.45);
+  color: var(--color-text-secondary, #575757);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 /* 받은 사진이 있는 글만 — 오른쪽 72(모서리 기본 6, 많아야 12), 글 열 위쪽에 맞춘다 */
@@ -395,6 +459,15 @@
   flex: none;
   inline-size: var(--kit-comm-photo-size, 240px);
   scroll-snap-align: start;
+}
+
+/* 한 장을 크게 — 화면 폭의 86%, 4:3. 다음 장이 살짝 보여 더 있음을 알린다 */
+.kit-comm-photos[data-layout='strip'][data-size='wide'] {
+  --kit-comm-photo-size: min(86cqi, 460px);
+}
+
+.kit-comm-photos[data-layout='strip'][data-size='wide'] .kit-comm-photo img {
+  aspect-ratio: 4 / 3;
 }
 
 /* 줄이 넘침을 자르므로 포커스 링은 안쪽으로 */

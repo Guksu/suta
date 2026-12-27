@@ -1,13 +1,16 @@
-import { ContinueCard, CourseList, GoalChart, ReviewTerms, StreakMark, TodayGoal, WeekRow, curriculum, goalProgress, percentOf, streakOf, weekRow, type WeekCell } from '@skills/screen-kit/assets/ScreenKitLearn'
+import { ContinueCard, CourseList, GoalChart, ReviewTerms, StreakMark, curriculum, goalProgress, percentOf, streakOf } from '@skills/screen-kit/assets/ScreenKitLearn'
 import { AppBar } from '@skills/screen-kit/assets/ScreenKitApp'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { photoSrc } from '../../shared/dishes'
+import { sitePhotoAlt, sitePhotoSrc } from '../../shared/sitePhotos'
 import { defineCopy, useDemoLang } from '../../demoLang'
 import { COURSE_UNITS, COURSE_DONE, lessonMinutes } from './courseData'
 
-/* 학습 홈 — 국수 요리 교실. 앱 머리(제목 + 연속 기록 불꽃) → 오늘 목표 링 → 이어서 하기(강조색 채움) → 이번 주 요일 줄 →
- * 내 코스(표지는 받은 코스 하나만) → 복습할 요점 칩 → 최근 7일 막대 + 목표선. 화면 틀 960 이상이면 본문 | 360 두 열.
- * 모든 숫자는 한 값에서 센다 — 오늘 한 분, 공부한 날 목록, 코스의 끝낸 레슨 수(learnProgress.ts) */
+/* 학습 홈 — 국수 요리 교실. 배우는 사람이 여기서 가장 자주 묻는 것은 "어디부터 이어서 하지" 하나다.
+ * 그래서 지금 레슨이 가장 크다: 그 레슨의 사진(화면 양 끝까지) + 강조색 면 하나 + 흰 버튼. 바로 아래에 오늘 목표를 글자 한 줄로.
+ * 띠 한 번 → 내 코스(진행 막대는 여기에만) → 복습할 요점 → 최근 7일 막대. 연속 기록은 머리의 두 톤 불꽃 하나다.
+ * 목표 링·요일 원 일곱·레슨 칸 막대를 함께 두지 않는다 — 같은 "얼마나 했나"를 네 번 그리면 무엇을 누를지가 묻힌다.
+ * 화면 틀 960 이상이면 본문 | 360 두 열. 모든 숫자는 한 값에서 센다 — 오늘 한 분, 공부한 날 목록, 코스의 끝낸 레슨 수(learnProgress.ts) */
 
 const TODAY = '2026-12-03' // 목요일
 const GOAL = 20
@@ -28,7 +31,6 @@ const LAST7 = [22, 24, 32, 20, 21, 22, TODAY_MINUTES]
 const LAST7_DATES = range('2026-11-27', 7)
 
 const STREAK = streakOf({ today: TODAY, doneDates: DONE_DATES })
-const WEEK = weekRow({ today: TODAY, doneDates: DONE_DATES })
 const GOAL_STATE = goalProgress({ done: TODAY_MINUTES, goal: GOAL })
 const COURSE = curriculum({ units: COURSE_UNITS.map((unit) => unit.lessons.length), doneCount: COURSE_DONE })
 const NOW = COURSE.current ?? { unit: 0, lesson: 0 }
@@ -36,70 +38,50 @@ const NOW_UNIT = COURSE_UNITS[NOW.unit]
 const TOTAL_LESSONS = COURSE_UNITS.reduce((sum, unit) => sum + unit.lessons.length, 0)
 const WEEK_TOTAL = LAST7.reduce((sum, value) => sum + value, 0)
 
-type TermId = 'ratio' | 'rest' | 'dust' | 'gut' | 'cold'
-const TERMS: TermId[] = ['ratio', 'rest', 'dust', 'gut', 'cold']
+type TermId = 'ratio' | 'rest' | 'dust'
+const TERMS: TermId[] = ['ratio', 'rest', 'dust']
 const TERM_TOTAL = 9
 
 const COPY = defineCopy({
   ko: {
     title: '오늘의 수업',
     streakUnit: '일',
-    streakLabel: (days: number) => `연속 학습 ${days}일, 이번 주 기록 보기`,
-    goalLabel: '오늘 목표',
-    ringDone: (n: number) => `${n}분`,
-    ringGoal: (n: number) => `/ ${n}분`,
-    ringLabel: (goal: number, done: number) => `오늘 목표 ${goal}분 중 ${done}분`,
-    goalTitle: (left: number, reached: boolean) => (reached ? '오늘 목표를 채웠어요' : `${left}분 더 하면 오늘 목표 달성`),
-    goalSub: (
+    streakLabel: (days: number) => `연속 학습 ${days}일, 최근 7일 보기`,
+    goalDone: (done: number, goal: number) => (
       <>
-        오늘 <b>밤 12시</b>까지 하면 연속 기록이 이어져요
+        오늘 <b>{done}분</b> / 목표 {goal}분
       </>
     ),
+    goalLeft: (left: number, reached: boolean) => (reached ? '오늘 목표 끝' : `밤 12시까지 ${left}분`),
     continueLabel: '이어서 하기',
     course: '손칼국수 기초 코스',
-    unitLine: (unit: number, name: string) => `${unit}단원 ${name}`,
-    lessonTitle: (lesson: number, name: string) => `레슨 ${lesson} · ${name}`,
-    segments: (count: number, done: number) => `레슨 ${count}개 중 ${done}개 끝냄, ${done + 1}번째 진행 중`,
+    kicker: (course: string, unit: number) => `${course} ${unit}단원`,
     lessonMeta: (lesson: number, count: number, minutes: number) => (
       <>
         <b>
           레슨 {lesson}/{count}
-        </b>{' '}
-        · 약 {minutes}분
+        </b>
+        , {minutes}분
       </>
     ),
     go: '이어서 하기',
-    weekLabel: '이번 주 기록',
-    weekTitle: (days: number) => `연속 ${days}일째`,
     weekdays: ['일', '월', '화', '수', '목', '금', '토'],
     today: '오늘',
-    dayState: { done: '학습함', missed: '쉰 날', today: '아직 목표 전', future: '예정' },
-    weekNote: (longest: number, next: number) => (
-      <>
-        최장 <b>{longest}일</b> · 오늘 목표를 채우면 {next}일
-      </>
-    ),
     coursesLabel: '수강 중인 코스',
     coursesTitle: '내 코스',
     all: '전체 보기',
     courses: [
-      { name: '손칼국수 기초 코스', sub: (unit: number, units: number) => `성수 면공방 · ${units}단원 중 ${unit}단원` },
-      { name: '잔치국수 한 그릇 완성', sub: () => '망원 국수 교실 · 1단원 소면 삶기' },
-      { name: '손만두 빚기', sub: () => '성수 면공방 · 4단원' },
+      { name: '손칼국수 기초 코스', sub: (unit: number, units: number) => `성수 면공방, ${units}단원 중 ${unit}단원` },
+      { name: '잔치국수 한 그릇 완성', sub: () => '망원 국수 교실, 1단원 소면 삶기' },
+      { name: '손만두 빚기', sub: () => '성수 면공방, 4단원' },
     ],
     complete: '수강 완료',
     reviewLabel: '복습',
     reviewTitle: (n: number) => `복습할 요점 ${n}`,
-    reviewAside: '5분이면 끝나요',
-    terms: {
-      ratio: ['가수율', '밀가루 대비 물'],
-      rest: ['숙성', '반죽 쉬기 30분'],
-      dust: ['덧가루', '붙지 않게'],
-      gut: ['내장 빼기', '쓴맛 줄이기'],
-      cold: ['찬물 시작', '맑은 육수'],
-    } as Record<TermId, [string, string]>,
+    reviewAside: '약 5분',
+    terms: { ratio: '가수율', rest: '숙성', dust: '덧가루' } as Record<TermId, string>,
     more: (n: number) => `외 ${n}개`,
-    review: '복습 시작하기',
+    review: '복습 시작',
     chartLabel: '최근 7일',
     chartTitle: (total: number) => `최근 7일 ${total}분`,
     chartAside: (average: number) => `하루 평균 ${average}분`,
@@ -110,61 +92,41 @@ const COPY = defineCopy({
   en: {
     title: 'Today’s class',
     streakUnit: 'days',
-    streakLabel: (days: number) => `${days}-day streak, see this week`,
-    goalLabel: 'Today’s goal',
-    ringDone: (n: number) => `${n}`, // 링 안지름이 76이라 단위는 아랫줄(/ 20 min)에만 쓴다
-    ringGoal: (n: number) => `/ ${n} min`,
-    ringLabel: (goal: number, done: number) => `${done} of ${goal} minutes today`,
-    goalTitle: (left: number, reached: boolean) => (reached ? 'Today’s goal is done' : `${left} more minutes to today’s goal`),
-    goalSub: (
+    streakLabel: (days: number) => `${days}-day streak, see the last 7 days`,
+    goalDone: (done: number, goal: number) => (
       <>
-        Finish by <b>midnight</b> to keep your streak
+        <b>{done} min</b> of {goal} today
       </>
     ),
+    goalLeft: (left: number, reached: boolean) => (reached ? 'Goal reached' : `${left} min left until midnight`),
     continueLabel: 'Continue',
     course: 'Knife-cut noodle basics',
-    unitLine: (unit: number, name: string) => `Unit ${unit} ${name}`,
-    lessonTitle: (lesson: number, name: string) => `Lesson ${lesson} · ${name}`,
-    segments: (count: number, done: number) => `${done} of ${count} lessons done, lesson ${done + 1} in progress`,
+    kicker: (course: string, unit: number) => `${course}, unit ${unit}`,
     lessonMeta: (lesson: number, count: number, minutes: number) => (
       <>
         <b>
           Lesson {lesson}/{count}
-        </b>{' '}
-        · about {minutes} min
+        </b>
+        , {minutes} min
       </>
     ),
     go: 'Continue',
-    weekLabel: 'This week',
-    weekTitle: (days: number) => `${days}-day streak`,
     weekdays: ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
     today: 'Today',
-    dayState: { done: 'studied', missed: 'rest day', today: 'goal not met yet', future: 'upcoming' },
-    weekNote: (longest: number, next: number) => (
-      <>
-        Longest <b>{longest} days</b> · meet today’s goal for {next}
-      </>
-    ),
     coursesLabel: 'Courses in progress',
     coursesTitle: 'My courses',
     all: 'See all',
     courses: [
-      { name: 'Knife-cut noodle basics', sub: (unit: number, units: number) => `Seongsu Noodle Studio · unit ${unit} of ${units}` },
-      { name: 'One bowl of feast noodles', sub: () => 'Mangwon Noodle Class · unit 1 boiling somen' },
-      { name: 'Handmade dumplings', sub: () => 'Seongsu Noodle Studio · 4 units' },
+      { name: 'Knife-cut noodle basics', sub: (unit: number, units: number) => `Seongsu Noodle Studio, unit ${unit} of ${units}` },
+      { name: 'One bowl of feast noodles', sub: () => 'Mangwon Noodle Class, unit 1' },
+      { name: 'Handmade dumplings', sub: () => 'Seongsu Noodle Studio, 4 units' },
     ],
     complete: 'Completed',
     reviewLabel: 'Review',
     reviewTitle: (n: number) => `${n} points to review`,
-    reviewAside: 'Takes 5 minutes',
-    terms: {
-      ratio: ['Hydration', 'water to flour'],
-      rest: ['Resting', '30 min'],
-      dust: ['Dusting flour', 'no sticking'],
-      gut: ['Gutting', 'less bitter'],
-      cold: ['Cold start', 'clear broth'],
-    } as Record<TermId, [string, string]>,
-    more: (n: number) => `${n} more`,
+    reviewAside: 'About 5 min',
+    terms: { ratio: 'Hydration', rest: 'resting', dust: 'dusting flour' } as Record<TermId, string>,
+    more: (n: number) => `and ${n} more`,
     review: 'Start review',
     chartLabel: 'Last 7 days',
     chartTitle: (total: number) => `Last 7 days ${total} min`,
@@ -180,16 +142,8 @@ const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay()
 export const LearnScreen = () => {
   const lang = useDemoLang()
   const t = COPY[lang]
-  const unitName = lang === 'en' ? NOW_UNIT.nameEn : NOW_UNIT.name
   const lessonName = lang === 'en' ? NOW_UNIT.lessons[NOW.lesson].nameEn : NOW_UNIT.lessons[NOW.lesson].name
 
-  const days: WeekCell[] = WEEK.map((day) => ({
-    label: day.today ? t.today : t.weekdays[day.weekday],
-    state: day.state,
-    today: day.today,
-    stateText: t.dayState[day.state],
-    mark: <Icon name="check" size={18} strokeWidth={2.5} />,
-  }))
   const chartLabels = LAST7_DATES.map((date, index) => (index === LAST7.length - 1 ? t.today : t.weekdays[weekdayOf(date)]))
 
   return (
@@ -203,31 +157,26 @@ export const LearnScreen = () => {
               unit={t.streakUnit}
               label={t.streakLabel}
               icon={<Icon name="flame" size={20} strokeWidth={1.5} filled />}
-              onClick={() => document.getElementById('skd-learn-week')?.scrollIntoView({ block: 'center' })}
+              onClick={() => document.getElementById('skd-learn-days')?.scrollIntoView({ block: 'center' })}
             />
           }
         />
         <div className="kit-learn-board">
           <div className="kit-learn-main">
-            {/* 머리·오늘 목표와 이어지는 흰 구역 — 카드를 회색 바탕에 띄우지 않는다 */}
+            {/* 첫 덩어리 — 사진 + 강조색 면이 화면 양 끝까지. 오늘 목표는 그 아래 글자 한 줄 */}
             <div className="kit-learn-lead" data-order="2">
               <ContinueCard
-                surface="soft"
                 label={t.continueLabel}
-                kicker={`${t.course} · ${t.unitLine(NOW.unit + 1, unitName)}`}
-                title={t.lessonTitle(NOW.lesson + 1, lessonName)}
-                count={NOW_UNIT.lessons.length}
-                current={NOW.lesson}
-                segmentsLabel={t.segments(NOW_UNIT.lessons.length, NOW.lesson)}
+                kicker={t.kicker(t.course, NOW.unit + 1)}
+                title={lessonName}
                 meta={t.lessonMeta(NOW.lesson + 1, NOW_UNIT.lessons.length, lessonMinutes(NOW_UNIT.lessons[NOW.lesson]))}
-                cover={{ src: photoSrc('dough') }}
-                action={
-                  <>
-                    <Icon name="play" size={18} />
-                    {t.go}
-                  </>
-                }
+                photo={{ src: sitePhotoSrc('broth'), alt: sitePhotoAlt({ id: 'broth', lang }), position: '50% 42%' }}
+                action={t.go}
               />
+              <p className="kit-learn-goal-line-text">
+                <span>{t.goalDone(TODAY_MINUTES, GOAL)}</span>
+                <span>{t.goalLeft(GOAL_STATE.remaining, GOAL_STATE.reached)}</span>
+              </p>
             </div>
             <section className="kit-card" data-order="4" aria-label={t.coursesLabel}>
               <div className="kit-block-head">
@@ -238,12 +187,13 @@ export const LearnScreen = () => {
               </div>
               <CourseList
                 items={[
-                  { href: '#/screen-kit', name: t.courses[0].name, sub: t.courses[0].sub(NOW.unit + 1, COURSE_UNITS.length), percent: percentOf({ done: COURSE_DONE, total: TOTAL_LESSONS }), cover: { src: photoSrc('dough') } },
-                  { href: '#/screen-kit', name: t.courses[1].name, sub: t.courses[1].sub(0, 0), percent: percentOf({ done: 1, total: 8 }) },
+                  { href: '#/screen-kit', name: t.courses[0].name, sub: t.courses[0].sub(NOW.unit + 1, COURSE_UNITS.length), percent: percentOf({ done: COURSE_DONE, total: TOTAL_LESSONS }), cover: { src: sitePhotoSrc('cut') } },
+                  { href: '#/screen-kit', name: t.courses[1].name, sub: t.courses[1].sub(0, 0), percent: percentOf({ done: 1, total: 8 }), cover: { src: photoSrc('janchi') } },
                   {
                     href: '#/screen-kit',
                     name: t.courses[2].name,
                     sub: t.courses[2].sub(0, 0),
+                    cover: { src: photoSrc('mandu') },
                     complete: (
                       <>
                         <Icon name="check" size={16} strokeWidth={2.25} />
@@ -254,38 +204,19 @@ export const LearnScreen = () => {
                 ]}
               />
             </section>
+          </div>
+          <div className="kit-learn-side">
             <section className="kit-card" data-order="5" aria-label={t.reviewLabel}>
               <div className="kit-block-head">
                 <h2 className="kit-block-title">{t.reviewTitle(TERM_TOTAL)}</h2>
                 <p className="kit-block-aside">{t.reviewAside}</p>
               </div>
-              <ReviewTerms terms={TERMS.map((id) => ({ term: t.terms[id][0], meaning: t.terms[id][1] }))} more={t.more(TERM_TOTAL - TERMS.length)} />
+              <ReviewTerms look="line" terms={TERMS.map((id) => ({ term: t.terms[id] }))} more={t.more(TERM_TOTAL - TERMS.length)} />
               <button type="button" className="kit-button kit-button-outline kit-learn-review-action">
                 {t.review}
               </button>
             </section>
-          </div>
-          <div className="kit-learn-side">
-            <div data-order="1">
-              <TodayGoal
-                label={t.goalLabel}
-                done={TODAY_MINUTES}
-                goal={GOAL}
-                doneText={t.ringDone(TODAY_MINUTES)}
-                goalText={t.ringGoal(GOAL)}
-                ringLabel={t.ringLabel(GOAL, TODAY_MINUTES)}
-                title={t.goalTitle(GOAL_STATE.remaining, GOAL_STATE.reached)}
-                sub={t.goalSub}
-              />
-            </div>
-            <section className="kit-card" data-order="3" id="skd-learn-week" aria-label={t.weekLabel}>
-              <div className="kit-block-head">
-                <h2 className="kit-block-title">{t.weekTitle(STREAK.current)}</h2>
-              </div>
-              <WeekRow label={t.weekLabel} days={days} />
-              <p className="kit-learn-week-note">{t.weekNote(STREAK.longest, STREAK.ifTodayDone)}</p>
-            </section>
-            <section className="kit-card" data-order="6" aria-label={t.chartLabel}>
+            <section className="kit-card" data-order="6" id="skd-learn-days" aria-label={t.chartLabel}>
               <div className="kit-block-head">
                 <h2 className="kit-block-title">{t.chartTitle(WEEK_TOTAL)}</h2>
                 <p className="kit-block-aside">{t.chartAside(Math.round(WEEK_TOTAL / LAST7.length))}</p>

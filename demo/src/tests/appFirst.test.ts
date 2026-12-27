@@ -271,6 +271,11 @@ describe('bigEm — 큰 글자가 폭을 넘지 않게 하는 글자 폭', () =>
     expect(bigEm('3,420,000원')).toBeGreaterThanOrEqual(5.58)
   })
 
+  it('원화 기호는 숫자보다 훨씬 넓다 — 라틴 대문자 폭으로 어림하면 "₩1,284,000"이 320 화면의 여백을 14px 넘는다', () => {
+    // 크롬에서 굵기 600으로 잰 폭: 292.19px ÷ 51.10px = 5.72em
+    expect(bigEm('₩1,284,000')).toBeGreaterThanOrEqual(5.72)
+  })
+
   it('빈 글자도 0이 되지 않는다 — 0으로 나누면 선언이 통째로 버려진다', () => {
     expect(bigEm('')).toBe(1)
   })

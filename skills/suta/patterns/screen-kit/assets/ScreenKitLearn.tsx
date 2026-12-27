@@ -132,21 +132,23 @@ export const Segments = ({ count, current, label, className }: SegmentsProps) =>
 )
 
 type ContinueCardProps = {
-  /** 코스·단원 한 줄 — "손칼국수 기초 코스 · 2단원 멸치 육수 내기" */
+  /** 코스·단원 한 줄 — "손칼국수 기초 코스, 2단원" */
   kicker: ReactNode
-  /** 레슨 이름 — "레슨 3 · 멸치 내장 손질하고 볶기" */
+  /** 레슨 이름 — "멸치 내장 손질하고 볶기" */
   title: ReactNode
-  /** 이 단원의 레슨 수와 지금 레슨(0부터), 칸 막대의 이름 */
-  count: number
-  current: number
-  segmentsLabel: string
-  /** "레슨 3/5 · 약 8분" — 앞 숫자만 <b> */
+  /** 칸 막대 — 이 단원의 레슨 수와 지금 레슨(0부터), 막대의 이름. 메타 줄이 "레슨 3/5"를 이미 말하면 셋 다 뺀다(같은 진행을 두 번 그리지 않는다) */
+  count?: number
+  current?: number
+  segmentsLabel?: string
+  /** "레슨 3/5, 8분" — 앞 숫자만 <b> */
   meta: ReactNode
-  /** 버튼 글자(아이콘 포함) — "▶ 이어서 하기" */
+  /** 버튼 글자(아이콘 포함) — "이어서 하기" */
   action: ReactNode
   onAction?: () => void
   /** 받은 표지만 — 없으면 자리가 없다 */
   cover?: { src: string; alt?: string }
+  /** 지금 레슨의 장면 사진 — 덩어리의 위를 채운다(좁은 화면은 화면 양 끝까지, 높이 --kit-learn-photo-ratio). cover와 함께 쓰지 않는다 */
+  photo?: { src: string; alt?: string; position?: string }
   /** 구역 이름 — "이어서 하기" */
   label: string
   /** 제목 수준 — 앱 머리가 h1이면 2 */
@@ -157,16 +159,18 @@ type ContinueCardProps = {
 }
 
 /** 이어서 하기 카드 — 화면의 주 행동(주 행동 버튼의 확장). 화면에 하나만 둔다 */
-export const ContinueCard = ({ kicker, title, count, current, segmentsLabel, meta, action, onAction, cover, label, level = 2, surface = 'solid', className }: ContinueCardProps) => {
+export const ContinueCard = ({ kicker, title, count, current, segmentsLabel, meta, action, onAction, cover, photo, label, level = 2, surface = 'solid', className }: ContinueCardProps) => {
   const Heading = level === 2 ? 'h2' : 'h3'
   return (
     <section
       className={className ? `kit-learn-continue ${className}` : 'kit-learn-continue'}
       data-surface={surface === 'soft' ? 'soft' : undefined}
+      data-photo={photo ? '' : undefined}
       aria-label={label}
     >
+      {photo && <img className="kit-learn-photo" src={photo.src} alt={photo.alt ?? ''} style={photo.position ? { objectPosition: photo.position } : undefined} decoding="async" />}
       <div className="kit-learn-continue-top">
-        {cover && <img className="kit-learn-cover" src={cover.src} alt={cover.alt ?? ''} width={64} height={64} loading="lazy" decoding="async" />}
+        {cover && !photo && <img className="kit-learn-cover" src={cover.src} alt={cover.alt ?? ''} width={64} height={64} loading="lazy" decoding="async" />}
         <div className="kit-learn-continue-text">
           <p className="kit-learn-kicker">{kicker}</p>
           <Heading className="kit-learn-lesson-title">{title}</Heading>
@@ -174,7 +178,7 @@ export const ContinueCard = ({ kicker, title, count, current, segmentsLabel, met
       </div>
       <div className="kit-learn-continue-row">
         <div>
-          <Segments count={count} current={current} label={segmentsLabel} />
+          {count !== undefined && current !== undefined && <Segments count={count} current={current} label={segmentsLabel ?? ''} />}
           <p className="kit-learn-continue-meta">{meta}</p>
         </div>
         <button type="button" className="kit-button kit-learn-go" onClick={onAction}>
@@ -270,6 +274,8 @@ export type LessonItem = {
   stateText: string
   /** 잠기지 않은 레슨의 주소 — 잠긴 레슨은 링크가 아니다 */
   href?: string
+  /** 지금 레슨에만 — 그 레슨의 장면 사진. 행이 펼쳐져 사진 + 이름 20/600이 된다(목록에 하나) */
+  photo?: { src: string; alt?: string; position?: string }
 }
 
 type UnitGroupProps = {
@@ -317,6 +323,7 @@ export const UnitGroup = ({ number, name, meta, open, onToggle, note, lessons, i
           {lessons.map((lesson, index) => {
             const body = (
               <>
+                {lesson.photo && <img className="kit-learn-lesson-photo" src={lesson.photo.src} alt={lesson.photo.alt ?? ''} style={lesson.photo.position ? { objectPosition: lesson.photo.position } : undefined} decoding="async" />}
                 <span className="kit-learn-state" aria-hidden="true">
                   {lesson.state === 'done' ? icons.done : lesson.state === 'locked' ? icons.locked : null}
                 </span>
@@ -331,7 +338,7 @@ export const UnitGroup = ({ number, name, meta, open, onToggle, note, lessons, i
             return (
               <li key={index}>
                 {lesson.href && lesson.state !== 'locked' ? (
-                  <a className="kit-learn-lesson" data-state={lesson.state} href={lesson.href} aria-current={lesson.state === 'now' ? 'step' : undefined}>
+                  <a className="kit-learn-lesson" data-state={lesson.state} data-photo={lesson.photo ? '' : undefined} href={lesson.href} aria-current={lesson.state === 'now' ? 'step' : undefined}>
                     {body}
                   </a>
                 ) : (
@@ -351,19 +358,21 @@ export const UnitGroup = ({ number, name, meta, open, onToggle, note, lessons, i
 /* ---------------- L7 복습 묶음 ---------------- */
 
 type ReviewTermsProps = {
-  terms: { term: ReactNode; meaning: ReactNode }[]
+  terms: { term: ReactNode; meaning?: ReactNode }[]
   /** "외 4개" — 보인 것 말고 남은 수 */
   more?: ReactNode
+  /** line — 칩 상자 없이 쉼표로 이은 글자 한두 줄. 복습이 그 화면의 첫 일이 아닐 때(학습 홈의 아래쪽) */
+  look?: 'line'
   className?: string
 }
 
 /** 단어(요점) 칩 3~5개 + "외 N개". 표 행으로 펼치지 않는다 */
-export const ReviewTerms = ({ terms, more, className }: ReviewTermsProps) => (
-  <ul className={className ? `kit-learn-terms ${className}` : 'kit-learn-terms'}>
+export const ReviewTerms = ({ terms, more, look, className }: ReviewTermsProps) => (
+  <ul className={className ? `kit-learn-terms ${className}` : 'kit-learn-terms'} data-look={look}>
     {terms.map((item, index) => (
       <li key={index} className="kit-learn-term">
         {item.term}
-        <span className="kit-learn-term-meaning">{item.meaning}</span>
+        {item.meaning && <span className="kit-learn-term-meaning">{item.meaning}</span>}
       </li>
     ))}
     {more && <li className="kit-learn-term-more">{more}</li>}

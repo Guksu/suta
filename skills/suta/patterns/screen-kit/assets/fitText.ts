@@ -20,7 +20,8 @@ const SPACE = 0.24
 const widthOf = (char: string) => {
   if (/\s/.test(char)) return SPACE
   if (/[ㄱ-ㆎ가-힣]/.test(char)) return HANGUL
-  if (/[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/.test(char)) return FULL_WIDTH
+  // 원화 기호는 한 칸을 다 쓴다(잰 폭 1.01em) — 대문자로 어림하면 "₩1,284,000"이 좁은 화면의 여백을 넘는다
+  if (/[₩\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/.test(char)) return FULL_WIDTH
   if (/[0-9]/.test(char)) return DIGIT
   if (/[Iil.,:;'’!|·\-–()[\]]/.test(char)) return NARROW
   if (/[mwMW]/.test(char)) return WIDE

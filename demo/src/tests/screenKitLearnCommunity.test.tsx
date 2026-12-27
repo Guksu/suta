@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { ContinueCard, CourseList, GoalChart, StreakMark, TodayGoal, UnitGroup, WeekRow, type LessonItem } from '@skills/screen-kit/assets/ScreenKitLearn'
-import { Avatar, Composer, LikeToggle, PhotoStrip, PopularList, PostRow } from '@skills/screen-kit/assets/ScreenKitCommunity'
+import { ContinueCard, CourseList, GoalChart, ReviewTerms, StreakMark, TodayGoal, UnitGroup, WeekRow, type LessonItem } from '@skills/screen-kit/assets/ScreenKitLearn'
+import { Avatar, Composer, LeadPost, LikeToggle, PhotoStrip, PopularList, PostRow } from '@skills/screen-kit/assets/ScreenKitCommunity'
 import { contrastExact } from '@skills/layout-principles/assets/palette'
 
 const assetsDir = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
@@ -58,6 +58,36 @@ describe('ContinueCard — 이어서 하기(강조색 채움 덩어리)', () => 
   it('surface="soft"면 부드러운 연한 면(data-surface="soft")으로 그린다', () => {
     const { container } = render(<ContinueCard surface="soft" kicker="코스" title="레슨" count={3} current={1} segmentsLabel="칸" meta="메타" action="이어서" label="이어서 하기" />)
     expect(container.querySelector('.kit-learn-continue')).toHaveAttribute('data-surface', 'soft')
+  })
+})
+
+describe('ContinueCard photo — 지금 레슨의 사진이 덩어리의 위를 채운다', () => {
+  it('사진이 앞에 오고, 칸 막대를 주지 않으면 진행 그림이 없다(메타 줄이 "레슨 3/5"를 말한다)', () => {
+    const { container } = render(
+      <ContinueCard kicker="기초 코스 2단원" title="멸치 손질" meta="레슨 3/5, 8분" action="이어서 하기" label="이어서 하기" photo={{ src: '/broth.webp', alt: '마른 멸치와 다시마', position: '50% 42%' }} cover={{ src: '/x.webp' }} />,
+    )
+    const card = container.querySelector('.kit-learn-continue')!
+    expect(card).toHaveAttribute('data-photo')
+    expect(card.firstElementChild).toHaveClass('kit-learn-photo')
+    expect(screen.getAllByRole('img')).toHaveLength(1)
+    expect(container.querySelector('.kit-learn-segments')).toBeNull()
+    expect(container.querySelector('.kit-learn-cover')).toBeNull()
+  })
+
+  it('강조색 채움은 그대로이고, 좁은 화면에서는 상자가 아니라 화면 양 끝까지 이어진다. 띠는 그 뒤 한 번뿐이다', () => {
+    expect(learnCss).toMatch(/\.kit-learn-continue\[data-photo\] \{[^}]*margin-inline: 0;[^}]*border-radius: 0;/)
+    expect(learnCss).not.toMatch(/\.kit-learn-continue\[data-photo\] \{[^}]*background/)
+    expect(learnCss).toMatch(/\.kit-learn-board:has\(\.kit-learn-continue\[data-photo\]\) \{\s*--kit-card-gap: 0px;/)
+    expect(learnCss).toMatch(/\.kit-learn-lead:has\(> \.kit-learn-continue\[data-photo\]\) \{[^}]*border-block-end: var\(--band, 8px\) solid/)
+  })
+})
+
+describe('ReviewTerms look="line" — 상자 없는 글자', () => {
+  it('뜻을 빼면 단어와 남은 수만 목록으로 남는다', () => {
+    const { container } = render(<ReviewTerms look="line" terms={[{ term: '가수율' }, { term: '숙성' }]} more="외 6개" />)
+    expect(container.querySelector('ul')).toHaveAttribute('data-look', 'line')
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['가수율', '숙성', '외 6개'])
+    expect(container.querySelector('.kit-learn-term-meaning')).toBeNull()
   })
 })
 
@@ -126,6 +156,19 @@ describe('UnitGroup — 단원 묶음', () => {
   })
 })
 
+describe('UnitGroup photo — 지금 레슨 하나만 펼친다', () => {
+  it('사진을 준 행에만 사진과 data-photo가 붙고, 지금 레슨은 그대로 aria-current다', () => {
+    const lessons: LessonItem[] = [
+      { name: '찬물에서 시작하기', time: '7분', state: 'done', stateText: '완료', href: '#a' },
+      { name: '멸치 손질하기', time: '8분', state: 'now', stateText: '지금 레슨', href: '#b', photo: { src: '/broth.webp', alt: '마른 멸치' } },
+    ]
+    const { container } = render(<UnitGroup number={2} name="육수 내기" meta="레슨 2개" open onToggle={() => {}} lessons={lessons} icons={{ done: null, locked: null }} />)
+    expect(container.querySelectorAll('.kit-learn-lesson[data-photo]')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: /멸치 손질하기/ })).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByRole('img', { name: '마른 멸치' })).toHaveClass('kit-learn-lesson-photo')
+  })
+})
+
 describe('GoalChart — 주간 막대 + 목표선', () => {
   it('목표선 높이는 가장 큰 값에 대한 비율, 오늘(마지막 칸)이 강조', () => {
     const { container } = render(<GoalChart label="최근 7일" goal={20} legend="하루 목표 20분" data={[{ label: '일', value: 32 }, { label: '오늘', value: 12 }]} />)
@@ -154,6 +197,20 @@ describe('PostRow — 글 행', () => {
     expect(container.querySelector('.kit-comm-photo-count')).toHaveTextContent('사진 +2')
     render(<PostRow href="#q" title="한 장" meta="망원2동" photo={{ src: '/mandu.webp', count: 1 }} />)
     expect(container.ownerDocument.querySelectorAll('.kit-comm-photo-count')).toHaveLength(1)
+  })
+})
+
+describe('LeadPost — 목록에서 가장 큰 글 하나', () => {
+  it('사진이 앞에 오고, 링크의 이름은 제목만이다(누르는 자리는 글 전체)', () => {
+    const { container } = render(<LeadPost href="#/post" photo={{ src: '/cat.webp', alt: '줄무늬 고양이' }} category="분실" title="줄무늬 고양이 찾아요" excerpt="어제 저녁 8시쯤 놓쳤어요" meta="망원2동 · 2시간 전" />)
+    expect(container.querySelector('article')!.firstElementChild).toHaveAttribute('alt', '줄무늬 고양이')
+    expect(screen.getByRole('heading', { level: 2, name: '줄무늬 고양이 찾아요' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '줄무늬 고양이 찾아요' })).toHaveAttribute('href', '#/post')
+    expect(communityCss).toMatch(/\.kit-comm-lead-link::after \{\s*position: absolute;\s*inset: 0;/)
+  })
+
+  it('반응 수는 메타 바로 뒤에 선다 — 오른쪽 끝이면 떠 있는 글쓰기 버튼이 덮는다', () => {
+    expect(communityCss.match(/\.kit-comm-post-foot \{[^}]*\}/)![0]).not.toContain('space-between')
   })
 })
 
@@ -201,6 +258,15 @@ describe('PhotoStrip — 글 사진 묶음', () => {
   it('사진이 없으면 아무것도 그리지 않는다', () => {
     const { container } = render(<PhotoStrip label="사진" photos={[]} />)
     expect(container.firstChild).toBeNull()
+  })
+})
+
+describe('PhotoStrip size="wide" — 후기의 큰 사진', () => {
+  it('한 장이 화면 폭의 86%라 다음 장이 살짝 보인다', () => {
+    const photos = ['a', 'b', 'c'].map((id) => ({ src: `/${id}.webp`, alt: id }))
+    render(<PhotoStrip size="wide" label="사진 3장" photos={photos} />)
+    expect(screen.getByRole('region', { name: '사진 3장' })).toHaveAttribute('data-size', 'wide')
+    expect(communityCss).toMatch(/\[data-size='wide'\] \{\s*--kit-comm-photo-size: min\(86cqi, 460px\);/)
   })
 })
 

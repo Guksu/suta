@@ -10,6 +10,8 @@ import {
   groupByDay,
   monthLabel,
   monthNav,
+  overFirst,
+  overTotal,
   shares,
   shiftMonth,
   slotOf,
@@ -149,6 +151,26 @@ describe('budgetState — 남음·딱 맞음·넘음·예산 없음', () => {
     expect(totalBudget({ food: 300, wage: 200 })).toBe(500)
     expect(totalBudget({})).toBeNull()
     expect(totalBudget(undefined)).toBeNull()
+  })
+})
+
+describe('overFirst·overTotal — 예산을 넘은 분류', () => {
+  const order = ['food', 'wage', 'fee']
+  const entries = [out('2026-12-01', 'food', 600), out('2026-12-01', 'wage', 300), out('2026-12-02', 'fee', 90), out('2026-12-02', 'other', 40)]
+
+  it('넘은 분류가 넘은 돈이 큰 순서로 앞에 오고, 나머지는 쓴 돈 순서 그대로다', () => {
+    const rows = categoryRows({ entries, order, budgets: { food: 700, wage: 280, fee: 50, other: 100 } })
+    expect(overFirst(rows).map((row) => row.id)).toEqual(['fee', 'wage', 'food', 'other'])
+    expect(overTotal(rows)).toBe(60)
+    expect(rows.map((row) => row.id)).toEqual(['food', 'wage', 'fee', 'other']) // 넘겨받은 배열은 그대로다
+  })
+
+  it('넘은 분류가 없거나 예산이 없으면 순서가 그대로이고 0원이다', () => {
+    for (const budgets of [undefined, { food: 700, wage: 300, fee: 90, other: 100 }]) {
+      const rows = categoryRows({ entries, order, budgets })
+      expect(overFirst(rows)).toEqual(rows)
+      expect(overTotal(rows)).toBe(0)
+    }
   })
 })
 

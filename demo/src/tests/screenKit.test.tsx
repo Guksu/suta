@@ -1,8 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { DemoLangContext } from '../demoLang'
-import { HomeScreen } from '../demos/screen-kit/HomeScreen'
 import { Field, FieldGroup, NoPhoto, PageHead, PhotoFrame, ProductCell, SummaryPanel } from '@skills/screen-kit/assets/ScreenKit'
 
 const assetsDir = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
@@ -234,6 +232,7 @@ describe('부품 CSS — 창 전체 화면과 다른 전역 CSS 위에서', () =
     expect(rule(kit, '.kit-tabs')).toMatch(/box-shadow: inset 0 -1px 0/)
     expect(rule(kit, '.kit-tabs')).not.toMatch(/border-block-end|border-bottom/)
     expect(rule(kit, '.kit-tab')).not.toMatch(/margin-block-end: -1px/)
+    expect(rule(kit, '.kit-tab')).toMatch(/min-inline-size: 24px/) // "All"은 글자 폭이 19px뿐이다
   })
 
   it('고대비 모드에서 버튼·현재 탭·고른 시간과 날짜가 색 말고도 구별된다', () => {
@@ -256,18 +255,5 @@ describe('부품 CSS — 창 전체 화면과 다른 전역 CSS 위에서', () =
 
   it('한국어 연속 기록은 숫자와 단위를 붙인다("23일")', () => {
     expect(read('screen-kit-learn.css')).toMatch(/\.kit-learn-streak-unit:lang\(ko\) \{[^}]*margin-inline-start: calc\(var\(--space-1, 4px\) \* -1\)/)
-  })
-})
-
-describe('HomeScreen 데모 — 검색 결과 없음', () => {
-  it('검색어가 있으면 분류가 아니라 검색 결과가 없다고 말한다', () => {
-    render(
-      <DemoLangContext.Provider value="ko">
-        <HomeScreen />
-      </DemoLangContext.Provider>,
-    )
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '없는메뉴' } })
-    expect(screen.getByText(/없는메뉴/)).toBeInTheDocument()
-    expect(screen.queryByText('이 분류에는 아직 메뉴가 없어요')).toBeNull()
   })
 })

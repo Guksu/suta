@@ -17,6 +17,8 @@ export {
   groupByDay,
   monthLabel,
   monthNav,
+  overFirst,
+  overTotal,
   shares,
   shiftMonth,
   slotOf,
@@ -137,11 +139,13 @@ type IncomeBoxProps = {
   sub?: ReactNode
   /** "+3,420,000원" */
   amount: ReactNode
+  /** row — 회색 상자 없이 줄 하나. 위에 이미 큰 문장이나 막대가 있을 때(상자가 둘째 답처럼 보이지 않게) */
+  look?: 'row'
   className?: string
 }
 
-export const IncomeBox = ({ title, sub, amount, className }: IncomeBoxProps) => (
-  <div className={className ? `kit-ledger-income ${className}` : 'kit-ledger-income'}>
+export const IncomeBox = ({ title, sub, amount, look, className }: IncomeBoxProps) => (
+  <div className={className ? `kit-ledger-income ${className}` : 'kit-ledger-income'} data-look={look}>
     <p className="kit-ledger-income-text">
       {title}
       {sub && <small>{sub}</small>}
@@ -155,20 +159,30 @@ export const IncomeBox = ({ title, sub, amount, className }: IncomeBoxProps) => 
 type CategoryStackProps = {
   /** 그림의 이름 — 몫을 말한다("재료비 42%, 인건비 28%, …"). 몫은 shares()로 합을 100에 맞춘다 */
   label: string
-  /** categoryRows의 순서 그대로 — 아래 행과 같은 순서라야 막대에서 행을 찾는다 */
-  parts: { slot: CategorySlot; amount: number }[]
+  /** categoryRows의 순서 그대로 — 아래 행과 같은 순서라야 막대에서 행을 찾는다. over는 넘은 돈(budget을 줄 때만 쓴다) */
+  parts: { slot: CategorySlot; amount: number; over?: number }[]
+  /** 주면 막대 전체가 예산이다 — 분류 색 대신 회색 하나, 넘은 분류만 빨강(넘은 몫은 진하게), 남은 예산은 빈 칸. "어디서 샜나"가 물음일 때 예산 막대와 분류 막대를 하나로 합친다 */
+  budget?: number | null
   className?: string
 }
 
 /** 칸은 낭독하지 않고 마우스 설명도 붙이지 않는다 — 같은 값이 바로 아래 행에 이름·금액 글자로 있다 */
-export const CategoryStack = ({ label, parts, className }: CategoryStackProps) => {
+export const CategoryStack = ({ label, parts, budget, className }: CategoryStackProps) => {
   const shown = parts.filter(({ amount }) => amount > 0)
   if (shown.length === 0) return null
+  const rest = budget == null ? 0 : budget - shown.reduce((sum, { amount }) => sum + amount, 0)
   return (
-    <div className={className ? `kit-ledger-stack ${className}` : 'kit-ledger-stack'} role="img" aria-label={label}>
-      {shown.map(({ slot, amount }, index) => (
-        <span key={index} className="kit-ledger-part" data-slot={slot} style={{ '--kit-ledger-amount': amount } as CSSProperties} />
+    <div className={className ? `kit-ledger-stack ${className}` : 'kit-ledger-stack'} data-tone={budget == null ? undefined : 'budget'} role="img" aria-label={label}>
+      {shown.map(({ slot, amount, over }, index) => (
+        <span
+          key={index}
+          className="kit-ledger-part"
+          data-slot={slot}
+          data-over={budget != null && over ? '' : undefined}
+          style={{ '--kit-ledger-amount': amount, ...(budget != null && over && { '--kit-ledger-over': over / amount }) } as CSSProperties}
+        />
       ))}
+      {rest > 0 && <span className="kit-ledger-part" data-slot="rest" style={{ '--kit-ledger-amount': rest } as CSSProperties} />}
     </div>
   )
 }
@@ -177,9 +191,10 @@ export const CategoryStack = ({ label, parts, className }: CategoryStackProps) =
 
 type LedgerRowProps = {
   /** 분류의 색 자리(slotOf) — 내역 행도 그 분류의 자리를 쓴다. 번 돈은 income(무채색) */
-  slot: CategorySlot | 'income'
-  /** 선 아이콘 20 — 분류마다 다른 모양. 이름이 옆 글자로 있어 장식이다 */
-  icon: ReactNode
+  slot?: CategorySlot | 'income'
+  /** 선 아이콘 20(원 없이 두는 목록 data-marks="plain"에서는 24) — 분류마다 다른 모양. 이름이 옆 글자로 있어 장식이다.
+   * 없으면 이름부터 시작한다 — 날짜로 되짚는 내역은 원이 줄마다 서면 이름보다 원이 먼저 보인다 */
+  icon?: ReactNode
   name: ReactNode
   /** 분류 행 "예산의 96%", 내역 행 "재료비 · 밀가루 20포" */
   sub?: ReactNode
@@ -194,9 +209,11 @@ type LedgerRowProps = {
 /** ul.kit-ledger-rows 안의 li 하나 */
 export const LedgerRow = ({ slot, icon, name, sub, subTone, value, valueTone, className }: LedgerRowProps) => (
   <li className={className ? `kit-ledger-row ${className}` : 'kit-ledger-row'}>
-    <span className="kit-ledger-mark" data-slot={slot} aria-hidden="true">
-      {icon}
-    </span>
+    {icon && (
+      <span className="kit-ledger-mark" data-slot={slot} aria-hidden="true">
+        {icon}
+      </span>
+    )}
     <span className="kit-ledger-text">
       <span className="kit-ledger-name">{name}</span>
       {sub && (

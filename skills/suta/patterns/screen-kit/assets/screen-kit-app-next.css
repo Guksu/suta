@@ -105,6 +105,17 @@
   --kit-next-lead: 72px;
 }
 
+/* 좁은 폰 — 이름이 낱말마다 꺾이지 않게 날짜 칸을 글자 폭까지 줄인다 */
+@container kit (max-width: 359px) {
+  .kit-next-rows[data-lead='date'] {
+    --kit-next-lead: 60px;
+  }
+
+  .kit-next-row {
+    column-gap: var(--space-2, 8px);
+  }
+}
+
 .kit-next-lead {
   font-size: var(--text-small, 14px);
   color: var(--color-text-secondary, #575757);

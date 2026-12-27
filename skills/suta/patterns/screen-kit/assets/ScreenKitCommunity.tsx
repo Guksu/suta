@@ -80,6 +80,45 @@ export const PostRow = ({ href, category, title, excerpt, meta, counts, photo, p
   )
 }
 
+/* ---------------- C10 머리 글 ---------------- */
+
+type LeadPostProps = {
+  href: string
+  /** 받은 사진 — 사진이 없는 글은 머리 글이 되지 않는다(글 행으로 둔다) */
+  photo: { src: string; alt: string; position?: string }
+  category?: ReactNode
+  title: ReactNode
+  /** 본문 첫 두 줄 */
+  excerpt?: ReactNode
+  meta: ReactNode
+  counts?: ReactNode
+  /** 제목 수준 — 앱 머리가 h1이면 2 */
+  level?: 2 | 3
+  className?: string
+}
+
+/** 목록에서 가장 큰 글 하나 — 사진이 화면 양 끝까지, 그 아래 제목 22/600. 화면에 하나만, 분류 탭 바로 아래에 둔다.
+ * 링크의 이름은 제목이고(제목 안의 a), 누르는 자리는 글 전체다 */
+export const LeadPost = ({ href, photo, category, title, excerpt, meta, counts, level = 2, className }: LeadPostProps) => {
+  const Heading = level === 2 ? 'h2' : 'h3'
+  return (
+    <article className={className ? `kit-comm-lead ${className}` : 'kit-comm-lead'}>
+      <img className="kit-comm-lead-photo" src={photo.src} alt={photo.alt} style={photo.position ? { objectPosition: photo.position } : undefined} decoding="async" />
+      {category && <p className="kit-comm-category">{category}</p>}
+      <Heading className="kit-comm-lead-title">
+        <a className="kit-comm-lead-link" href={href}>
+          {title}
+        </a>
+      </Heading>
+      {excerpt && <p className="kit-comm-lead-excerpt">{excerpt}</p>}
+      <div className="kit-comm-post-foot">
+        <span className="kit-comm-meta">{meta}</span>
+        {counts && <span className="kit-comm-counts">{counts}</span>}
+      </div>
+    </article>
+  )
+}
+
 /* ---------------- C6 인기 글 ---------------- */
 
 type PopularListProps = {
@@ -148,6 +187,8 @@ type PhotoStripProps = {
   photos: { src: string; alt: string }[]
   /** 묶음의 이름 — "사진 3장" */
   label: string
+  /** wide — 3장부터의 줄에서 한 장이 화면 폭의 86%(다음 장이 살짝 보인다). 사진이 글보다 먼저 답하는 글(후기)에. 기본 240 */
+  size?: 'wide'
   /** 오른쪽에서 왼쪽으로 쓰는 화면 */
   rtl?: boolean
   className?: string
@@ -155,7 +196,7 @@ type PhotoStripProps = {
 
 /** 1장 폭 가득·2장 나란히·3장부터 가로 줄(photoLayout). 줄은 포커스를 받아 화살표·Home·End로 넘기고,
  * 손으로 넘긴 자리에서 이어 넘긴다(observeActiveSlide가 지금 사진을 따라간다). 사진마다 "1/3" 알약 */
-export const PhotoStrip = ({ photos, label, rtl = false, className }: PhotoStripProps) => {
+export const PhotoStrip = ({ photos, label, size, rtl = false, className }: PhotoStripProps) => {
   const layout = photoLayout({ count: photos.length })
   const trackRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
@@ -186,6 +227,7 @@ export const PhotoStrip = ({ photos, label, rtl = false, className }: PhotoStrip
       ref={trackRef}
       className={className ? `kit-comm-photos ${className}` : 'kit-comm-photos'}
       data-layout={layout}
+      data-size={size}
       role="region"
       aria-label={label}
       tabIndex={strip ? 0 : undefined}

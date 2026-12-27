@@ -126,6 +126,21 @@ describe('ProfileRow — 프로필 줄', () => {
   })
 })
 
+describe('ProfileRow shape="square" · .kit-switch-lead — 가게 앱의 설정', () => {
+  const settingsCss = readFileSync(resolve(assetsDir, 'screen-kit-settings.css'), 'utf8')
+
+  it('가게 사진은 원이 아니라 네모 64다', () => {
+    const { container } = render(<ProfileRow name="성수 국수집" photo="/shop.webp" shape="square" href="#/shop" />)
+    expect(container.querySelector('.kit-profile-avatar')).toHaveAttribute('data-shape', 'square')
+    expect(settingsCss).toMatch(/\.kit-profile-avatar\[data-shape='square'\] \{\s*inline-size: 64px;/)
+  })
+
+  it('가장 큰 스위치는 24/600이고 프로필 줄과 한 덩어리다(사이에 띠가 없다)', () => {
+    expect(settingsCss).toMatch(/\.kit-switch-lead \.switch-label \{\s*font-size: var\(--text-title, 24px\);\s*font-weight: var\(--weight-semibold, 600\);/)
+    expect(settingsCss).toMatch(/\.kit-profile:has\(\+ \.kit-switch-lead\) \{\s*margin-block-end: 0;/)
+  })
+})
+
 describe('SettingsGroup·SettingsRow — 폭 가득 행', () => {
   it('묶음 이름이 구역의 이름이고, 아래 안내 한 줄이 있다', () => {
     render(
@@ -304,6 +319,12 @@ describe('AnswerHead·Periods·Metrics', () => {
     expect(list?.querySelector('dt')).toHaveTextContent('주문')
     expect(list?.querySelector('.kit-metric-value')).toHaveTextContent('148건')
     expect(list?.querySelector('.kit-metric-sub')).toHaveTextContent('지난주 139건')
+    expect(list).not.toHaveAttribute('data-layout')
+  })
+
+  it('rows — 같은 정의 목록이 상자 없는 행이 된다', () => {
+    const { container } = render(<Metrics layout="rows" items={[{ label: '오늘 목표', value: '1,500,000원', sub: '216,000원 남음' }]} />)
+    expect(container.querySelector('dl.kit-metrics')).toHaveAttribute('data-layout', 'rows')
   })
 })
 
@@ -342,10 +363,16 @@ describe('screen-kit-dashboard.css — 승인된 꼴의 값(2026-12-24)', () => 
     for (const selector of ['.kit-table .kit-table-num', '.kit-rank-value']) expect(rule(selector), selector).toMatch(/tabular-nums/)
   })
 
-  it('폰에서는 판의 구역을 8px 회색 띠로 가르고, 넓으면 간격으로 바꾼다', () => {
-    expect(rule('.kit-board > *')).toMatch(/border-block-start: var\(--kit-band, var\(--band, 8px\)\) solid var\(--color-canvas/)
+  it('폰에서는 8px 회색 띠를 첫 구역에 한 번만 긋고 나머지는 간격으로 가른다. 넓으면 띠가 없다', () => {
+    expect(rule('.kit-board:where(:not([data-layout])) > *')).not.toMatch(/border/)
+    expect(rule('.kit-board:where(:not([data-layout])) > :first-child')).toMatch(/border-block-start: var\(--kit-band, var\(--band, 8px\)\) solid var\(--color-canvas/)
     const wide = css.slice(css.indexOf('@container kit (min-width: 768px)'))
-    expect(wide).toMatch(/\.kit-board > \* \{[^}]*border: 0/)
+    expect(wide).toMatch(/\.kit-board:where\(:not\(\[data-layout\]\)\) > :is\(\*, :first-child\) \{[^}]*border: 0/)
+  })
+
+  it('행 꼴의 지표는 회색 상자가 없다 — 큰 답 숫자 아래에 온다', () => {
+    expect(rule(".kit-metrics[data-layout='rows']")).toMatch(/background: none/)
+    expect(rule(".kit-metrics[data-layout='rows'] > .kit-metric")).toMatch(/min-block-size: 48px/)
   })
 })
 

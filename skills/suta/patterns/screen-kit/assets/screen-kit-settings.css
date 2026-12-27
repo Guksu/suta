@@ -6,6 +6,7 @@
  *   - 행 이름 16/400, 현재 값 15/400 회색 + 꺾쇠, 묶음 이름 14/500 회색. 600은 화면 제목과 프로필의 이름에만 쓴다.
  *     설정은 이름이 여덟 줄 넘게 쌓이는 화면이라, 이름을 굵게 하면 모두 굵어져 아무것도 앞에 서지 않는다.
  *   - 묶음 이름은 흰 구역 안 맨 위, 행 글자와 같은 왼쪽 선에서 시작한다.
+ *   - 묶음이 네댓 개면 회색 바탕(.kit-canvas)을 떼고 첫 덩어리 뒤에만 띠(.kit-band)를 둔다 — 묶음마다 띠를 그으면 회색 줄무늬가 먼저 보인다.
  * 프로젝트의 설정이 띄운 둥근 묶음이면 공개 변수로 바꾼다: --kit-card-inline: 12px; --kit-rows-radius: 16px; --kit-card-gap: 12px
  *
  * 스위치는 이 파일이 그리지 않는다 — switch 패턴(switch.css·Switch.tsx)을 행 안에 넣고, 이 파일은 놓는 자리만 정한다.
@@ -82,6 +83,13 @@ button.kit-profile {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+}
+
+/* 사람이 아니라 가게·물건의 사진이면 네모 64 — 원은 사람의 자리다 */
+.kit-profile-avatar[data-shape='square'] {
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: var(--radius-media, var(--radius-tag, 6px));
 }
 
 .kit-profile-text {
@@ -166,6 +174,11 @@ button.kit-profile {
   overflow: clip; /* 둥글게 바꿨을 때 행의 호버 면이 모서리 밖으로 새지 않게 */
   border-radius: var(--kit-rows-radius, var(--kit-card-radius, var(--_card-wide, 0px)));
   background: var(--color-surface, #fff);
+}
+
+/* 첫 덩어리 뒤에 띠를 한 번 둔 화면 — 그 아래 묶음은 띠 자리(8)도 거두고 간격으로만 가른다 */
+.kit-band ~ .kit-group {
+  --kit-card-gap: 0px;
 }
 
 /* 넓은 화면의 열 안에서 상단 바에 바로 이어지는 첫 구역은 위를 둥글리지 않는다 — 바와 한 면이다 */
@@ -259,6 +272,32 @@ button.kit-profile {
   min-inline-size: 0;
   font-size: var(--text-body, 16px);
   font-weight: var(--weight-regular, 400);
+}
+
+/* 이 화면에서 가장 큰 스위치 하나 — 가게 앱의 "주문 받기"처럼 켜고 끄는 것이 화면의 첫 일일 때. 프로필 줄 바로 아래에 상자 없이 선다.
+ * 이름은 켜도 꺼도 같고("주문 받기"), 지금 상태는 스위치와 보조 줄("오늘 21:00까지")이 말한다 */
+.switch.kit-switch-lead {
+  background: var(--color-surface, #fff);
+  padding-block-end: var(--space-5, 20px);
+}
+
+.kit-switch-lead .switch-label {
+  font-size: var(--text-title, 24px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-tight, 1.3);
+  letter-spacing: -0.02em;
+}
+
+.kit-switch-lead .kit-row-desc {
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-regular, 400);
+  letter-spacing: 0;
+}
+
+/* 위에 붙은 프로필 줄과 한 덩어리 */
+.kit-profile:has(+ .kit-switch-lead) {
+  margin-block-end: 0;
+  padding-block-end: var(--space-2, 8px);
 }
 
 /* 설명 줄 — 결과가 낯선 행에만(스위치 화면 행의 24%). 이름 아래 13 옅은 글자 */

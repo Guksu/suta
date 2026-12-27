@@ -101,26 +101,28 @@ const COPY = defineCopy({
     postWidth: '글 상세 틀',
     landingWidth: '랜딩(서비스 소개) 틀',
     widths: { phone: '휴대폰 390', wide: '넓게' },
-    note: '스물네 화면 모두 이 패턴의 CSS만으로 그렸습니다(스위치는 switch, 수량은 quantity-stepper, 하단 탭 바는 bottom-nav 패턴). 같은 종류의 실제 앱 화면과 나란히 재서 고친 꼴입니다 — 글자는 400이 바탕이고 제목·금액·주 버튼·고른 것만 600입니다. 묶음은 띄운 카드가 아니라 폭 가득한 흰 구역을 8px 회색 띠로 가르고, 하위 화면은 뒤로 + 가운데 제목의 상단 바를 씁니다. 강조색은 맑은 파랑이고, 음식 사진이 색을 채우는 화면(소비자용 웹 다섯, 앱의 홈·메뉴 상세)만 거의 검정입니다. 분류 줄의 칸은 그 분류에서 가장 많이 팔린 메뉴의 사진이고, 사진이 없는 음료 칸만 회색 원 + 선 아이콘입니다. 목록에서 사진이 없는 메뉴(김치만두·유자차)는 회색 칸 + 선 아이콘입니다 — 격자인지 행 목록인지는 가게 전체 메뉴로 한 번 정해, 만두·음료를 골라도 격자 그대로입니다. 업무 도구 화면(판매 현황·직원 계정·고객 관리·내 작업·채용 공고)은 밀도·정렬·글자 위계로 가르고, 빨강은 손봐야 할 한 자리에만 씁니다. 틀 폭을 바꾸면 격자 열·입력칸·표가 창이 아니라 틀의 폭을 따라 바뀝니다(컨테이너 쿼리). 네 화면(학습 홈·코스 상세·커뮤니티 목록·글 상세)은 학습·커뮤니티 부품입니다 — 강조색으로 채우는 덩어리는 이어서 하기 카드 하나, 연속 기록 불꽃은 동 보상 색, 아바타는 받은 사진이 없어 회색 원 + 사람 선 아이콘, 빨강은 내가 누른 공감에만 씁니다. 마지막 화면(랜딩)은 서비스 소개 페이지 부품입니다.',
-    homeCaption: '홈·메뉴 목록 — 앱 머리 · 검색칸 · 사진 분류 줄 · 목록 머리(개수와 글자 정렬) · 모서리 6 사진 상품 칸(순위 표, 담은 메뉴는 수량 알약, 특징은 회색 한 줄) · 주문 바 · 하단 탭 바',
-    ordersCaption: '주문 내역 — 칩 줄 · 폭 가득한 흰 구역 + 8px 회색 띠 · 상태 글자 · 진행 단계 막대 · 사진 줄 · 상태 칩 · 작은 윤곽선 버튼',
-    cartCaption: '장바구니 — 상단 바(뒤로 + 가운데 제목) · 가게 줄 · 구역 띠 · 담은 메뉴 행(옵션 변경, 수량, 빼기) · 합계 · 하단 주문 바(담은 수 + 결제할 금액)',
-    bookingsCaption: '내 예약 — 상단 바 · 두 칸 탭 · 폭 가득한 흰 구역 · 날짜 칸(월·일) · 날짜와 시간이 앞줄 · 윤곽선 버튼 두 개(시간 변경만 강조색)',
-    ledgerCaption: '이번 달 장부 — 월 이동 · 쓴 돈 큰 숫자 · 예산 막대 · 번 돈 회색 상자 · 답이 되는 제목 · 분류별 한 줄 막대 · 분류 행(넘은 것만 빨강) · 날짜로 묶은 최근 내역',
+    note: '스물네 화면 모두 이 패턴의 CSS만으로 그렸습니다(스위치는 switch, 수량은 quantity-stepper, 하단 탭 바는 bottom-nav 패턴). 같은 종류의 실제 앱 화면과 나란히 재서 고친 꼴입니다 — 글자는 400이 바탕이고 제목·금액·주 버튼·고른 것만 600입니다. 묶음은 띄운 카드가 아니라 폭 가득한 흰 구역을 8px 회색 띠로 가르고, 하위 화면은 뒤로 + 가운데 제목의 상단 바를 씁니다. 강조색은 맑은 파랑이고, 음식 사진이 색을 채우는 소비자용 웹 다섯과 손님 앱 다섯(홈·주문 내역·장바구니·내 예약·메뉴 상세)만 거의 검정입니다. 손님 앱은 화면마다 손님이 가장 자주 묻는 것 하나를 가장 크게 세웁니다 — 홈은 주문 전과 끓이는 중을 바꿔 볼 수 있습니다. 업무 도구 화면(판매 현황·직원 계정·고객 관리·내 작업·채용 공고)은 밀도·정렬·글자 위계로 가르고, 빨강은 손봐야 할 한 자리에만 씁니다. 틀 폭을 바꾸면 격자 열·입력칸·표가 창이 아니라 틀의 폭을 따라 바뀝니다(컨테이너 쿼리). 네 화면(학습 홈·코스 상세·커뮤니티 목록·글 상세)은 학습·커뮤니티 부품입니다 — 강조색으로 채우는 덩어리는 이어서 하기 카드 하나, 연속 기록 불꽃은 동 보상 색, 아바타는 받은 사진이 없어 회색 원 + 사람 선 아이콘, 빨강은 내가 누른 공감에만 씁니다. 마지막 화면(랜딩)은 서비스 소개 페이지 부품입니다.',
+    homeState: '홈의 때',
+    homeStates: { menu: '주문 전', cooking: '끓이는 중' },
+    homeCaption: '홈 — 때에 따라 첫 덩어리가 바뀐다. 주문 전에는 칼국수 사진 한 장과 두 열 메뉴, 끓이는 중에는 가져갈 때(18:57)와 지금 솥에 든 것',
+    ordersCaption: '주문 내역 — 가져갈 때(56) · 시킨 셋을 한 판에 모은 사진 · 길 안내와 전화 · 날짜로 되짚는 지난 주문(다시 담기)',
+    cartCaption: '장바구니 — 받는 때 · 사진이 앞선 행(옵션, 수량, 1개에서 −가 휴지통) · 다 팔린 메뉴 한 줄 · 내는 돈 · 결제 · 하단 주문 바',
+    bookingsCaption: '내 예약 — 가장 가까운 예약의 날과 시각 · 그 수업 사진 · 그다음 예약 한 줄 · 날짜로 되짚는 지난 예약',
+    ledgerCaption: '이번 달 장부 — 어디서 샜는지를 문장으로 먼저 말한다 · 예산 막대 한 줄(넘은 몫만 진한 빨강) · 넘은 분류가 앞서는 분류 행 · 번 돈 한 줄 · 날짜로 묶은 최근 내역',
     formCaption: '예약 폼 — 사진 카드 · 날짜 띠 · 시간 칸 · 입력칸 묶음 · 요약 패널',
-    detailCaption: '메뉴 상세 — 사진 머리 · 이름 묶음 · 옵션 구역 · 하나 고르는 칸 · 체크 행 · 수량 줄 · 하단 고정 바',
-    settingsCaption: '설정 — 상단 바(뒤로 + 가운데 제목) · 프로필 줄 · 묶음마다 폭 가득한 흰 구역 + 8px 회색 띠(스위치·현재 값, 행 사이 선 없음) · 글자 링크',
-    dashboardCaption: '매출 대시보드 — 앱 머리 · 기간 칩 · 답 머리 · 목표 막대 · 회색 상자 하나를 나눈 지표 넷 · 막대 줄(값은 가장 높은 막대와 지금만) · 순위 목록 · 상자 없는 표',
+    detailCaption: '메뉴 상세 — 화면 폭 사진 · 이름과 값 · 면 양(g) · 더 넣기 · 수량 · 하단 담기 바',
+    settingsCaption: '사장님 앱 설정 — 가게 사진과 이름 · 가장 큰 스위치 "주문 받기" · 띠 한 번 · 주문 방식·알림·가게·앱 묶음(간격으로만 가른다)',
+    dashboardCaption: '오늘 매출 — 56px 금액 바로 아래 시간대 막대 · 기간 탭 · 가장 오래 기다린 주문 한 줄 · 상자 없는 지표 행 · 많이 팔린 메뉴 · 최근 주문. 넓게 두면 두 열 판',
     salesCaption: '판매 현황(웹) — 옆 메뉴 · 비교 기준은 제목 줄에 한 번 · 지표 네 칸 한 줄 · 지난주와 견주는 막대 그래프(끝나지 않은 오늘은 옅게) · 최근 주문 표',
     membersCaption: '직원 계정 — 옆 메뉴 · 제목 + 인원수 · 초대 버튼 하나 · 폭을 정한 표(이름만 500, 초대된 사람만 칩). 휴대폰 틀이면 두 줄 행',
     customersCaption: '고객 관리 — 옆 메뉴 · 상태 탭(개수) · 도구 줄 · 데이터 표(체크·두 줄 이름·정렬 머리·예외만 표시하는 상태·행 메뉴) · 일괄 처리 줄 · 옆 패널 · 쪽 넘김. 이름을 누르면 옆 패널, 체크하면 머리 줄이 일괄 처리 줄로',
     tasksCaption: '내 작업 — 프로젝트 탭 · 묶음 머리(접기·개수·더하기) · 작업 행(완료 원 · 이름 글자 · 우선순위 글자 · N일 지남 · 윤곽선 상태 선택, 숫자 키 1~4)',
     jobsCaption: '채용 공고 — 거르기 옆 칸(조건마다 개수·접기) · 고른 조건 칩 · 정렬 글자 · 마감 칸이 닻인 공고 행(D-3 이하 빨강) · 쪽 넘김',
-    learnCaption: '학습 홈(국수 요리 교실) — 머리의 연속 기록 불꽃(동 채움) · 오늘 목표 링 · 강조색으로 채운 이어서 하기(칸 막대, 받은 표지) · 요일 줄 · 강의 진도 행(표지는 받은 코스만) · 복습 칩 · 최근 7일 막대 + 목표선. 넓게 두면 본문 | 360 두 열',
-    courseCaption: '코스 상세 — 진도 줄 · 단원 묶음(번호 칸, 접고 펴기) · 레슨 행(완료·지금·남음·잠김) · 하단 고정 "레슨 3 이어서 하기"',
-    communityCaption: '커뮤니티 목록(망원동 이웃) — 분류 칩 · 상자 없는 인기 글 순위 · 글 행(분류 글자, 사진이 있는 글만 72 썸네일 + "+2", 회색 반응 수) · 떠 있는 글쓰기',
-    postCaption: '글 상세 — 작성자 줄(사진이 없어 회색 원 + 사람 선 아이콘) · 사진 줄("1/3", 화살표 키) · 반응 막대(내가 누른 공감만 빨강) · 댓글과 답글(글쓴이 칩) · 댓글 입력 바(끝에서 제자리 — 반응 막대를 가리지 않는다)',
-    landingCaption: '랜딩(소프트웨어 소개 · 가게가 쓰는 주문·배송 관리 프로그램) — 상단 내비 · 히어로(제품 화면 프리뷰 + 모바일 한 열 요약) · 기능 교차 구역 · 요금제(월간/연간 토글 · 절약률 · 추천 1개 테두리) · 자주 묻는 질문 · 마지막 행동 띠 · 푸터(예시 안내)',
+    learnCaption: '학습 홈(국수 요리 교실) — 지금 레슨의 사진과 강조색으로 채운 이어서 하기 · 오늘 목표는 글자 한 줄 · 머리의 연속 기록 불꽃 · 내 코스(진행 막대는 여기에만) · 복습 · 최근 7일 막대. 넓게 두면 본문 | 360 두 열',
+    courseCaption: '코스 상세 — 차례 안에서 지금 레슨 하나만 사진과 함께 펼친다 · 끝낸 단원과 잠긴 단원은 접힌 머리 줄 · 하단 고정 "레슨 3 이어서 하기"',
+    communityCaption: '커뮤니티 목록(망원동 이웃) — 분류 글자 탭 · 공감이 가장 많은 글 하나를 사진과 함께 크게 · 글 행(사진이 있는 글만 72 썸네일 + "+2", 반응 수는 왼쪽) · 떠 있는 글쓰기',
+    postCaption: '글 상세 — 제목 · 작성자 줄 · 본문보다 먼저 오는 큰 사진 줄("1/3", 화살표 키) · 본문 · 반응 막대(내가 누른 공감만 빨강) · 댓글과 답글(글쓴이 칩) · 댓글 입력 바',
+    landingCaption: '랜딩(소프트웨어 소개 · 명세서를 찍으면 장부가 되는 프로그램) — 종이와 폰의 줄이 맞물리는 첫 화면 · 글씨 확인 · 영수증 찍기 · 눌러 보는 장부 · 오려 낸 줄로 보는 단가 · 명세서 한 줄로 된 신청서',
     shop: '성수 국수집',
     price: (n: number) => `${n.toLocaleString('ko-KR')}원`,
     site: { home: '메뉴', booking: '단체 예약', map: '오시는 길' },
@@ -197,26 +199,28 @@ const COPY = defineCopy({
     postWidth: 'Post detail frame',
     landingWidth: 'Landing page frame',
     widths: { phone: 'Phone 390', wide: 'Wide' },
-    note: 'All twenty-four screens are drawn with this pattern’s CSS alone (the switch, the stepper and the tab bar come from the switch, quantity-stepper and bottom-nav patterns). The shape was corrected by measuring it side by side with real app screens of the same kind: text is 400 by default, and only titles, amounts, the main button and the selected item are 600. Groups are full-width white sections separated by 8px gray bands instead of floating cards, and sub-screens use a top bar with a back button and a centered title. The accent is a clear blue; only the screens where food photos carry the color (the five website screens and the app’s home and dish detail) stay near-black. Each category cell shows the photo of that category’s best-selling dish; only the drinks cell, which has no photo, is a gray circle with a line icon. In the grid, dishes without a photo (kimchi dumplings, yuja tea) get a gray box with a line icon; grid or row list is decided once from the whole menu, so picking dumplings or drinks keeps the grid. The work-tool screens (sales overview, staff accounts, customers, my tasks, jobs) separate things by density, alignment and type, and red appears only where something needs attention. Change the frame width and the grid columns, fields and table follow the frame, not the window (container queries). Four screens (learning home, course detail, community list, post detail) use the learning and community parts: the continue card is the only block filled with the accent, the streak flame uses the bronze reward color, avatars without a photo are a gray circle with a person icon, and red is only for your own like. The final screen is a landing page.',
-    homeCaption: 'Home and menu: app bar, search field, photo category row, list head (count and text sort), product cells with 6px photo corners (rank mark, a quantity pill once added, traits as one gray line), order bar, tab bar',
-    ordersCaption: 'Orders: chip row, full-width white sections with 8px gray bands, status text, progress steps, photo row, status chips, small outline buttons',
-    cartCaption: 'Cart: top bar (back and centered title), shop line, section bands, item rows (change options, quantity, remove), totals, sticky order bar (count and amount due)',
-    bookingsCaption: 'My bookings: top bar, two equal tabs, full-width white sections, date tile, date and time as the lead line, two outline buttons (only “Change time” in the accent)',
-    ledgerCaption: 'Monthly books: month switcher, big spent amount, budget bar, gray income box, a heading that states the answer, one stacked bar, category rows (red only when over), recent entries grouped by day',
+    note: 'All twenty-four screens are drawn with this pattern’s CSS alone (the switch, the stepper and the tab bar come from the switch, quantity-stepper and bottom-nav patterns). The shape was corrected by measuring it side by side with real app screens of the same kind: text is 400 by default, and only titles, amounts, the main button and the selected item are 600. Groups are full-width white sections separated by 8px gray bands instead of floating cards, and sub-screens use a top bar with a back button and a centered title. The accent is a clear blue; only the screens where food photos carry the color (the five website screens and the five customer app screens: home, orders, cart, bookings and dish detail) stay near-black. Each customer app screen makes the one thing people ask there the largest; on the home screen you can switch between before ordering and while the food cooks. The work-tool screens (sales overview, staff accounts, customers, my tasks, jobs) separate things by density, alignment and type, and red appears only where something needs attention. Change the frame width and the grid columns, fields and table follow the frame, not the window (container queries). Four screens (learning home, course detail, community list, post detail) use the learning and community parts: the continue card is the only block filled with the accent, the streak flame uses the bronze reward color, avatars without a photo are a gray circle with a person icon, and red is only for your own like. The final screen is a landing page.',
+    homeState: 'Moment on the home screen',
+    homeStates: { menu: 'Before ordering', cooking: 'While it cooks' },
+    homeCaption: 'Home: the first block changes with the moment. Before ordering, one photo of knife-cut noodles and a two-column menu; while the food cooks, the pickup time (18:57) and what is in the pot now',
+    ordersCaption: 'Orders: pickup time at 56px, one mosaic of the three dishes you ordered, directions and call, past orders by date (add again)',
+    cartCaption: 'Cart: pickup time, photo-led rows (options, quantity, the minus turns into a bin at 1), one line for the sold-out dish, total, payment, sticky order bar',
+    bookingsCaption: 'My bookings: day and time of the nearest booking, a photo of that class, one row for the next one, past bookings by date',
+    ledgerCaption: 'Monthly books: a sentence says where the money leaked, one budget bar (only the overspent part is dark red), category rows with the overspent ones first, income in one line, recent entries by day',
     formCaption: 'Booking form: photo cards, date strip, time slots, field group, summary panel',
-    detailCaption: 'Dish detail: photo header, name block, option sections, single-choice cells, check rows, quantity row, bottom action bar',
-    settingsCaption: 'Settings: top bar (back and centered title), profile row, one full-width white section per group with 8px gray bands (switches, current values, no row lines), text links',
-    dashboardCaption: 'Sales dashboard: app bar, period chips, answer head, goal bar, four metrics in one gray box, bar row (values only on the highest and current bars), ranked list, boxless table',
+    detailCaption: 'Dish detail: full-width photo, name and price, noodle size in grams, extras, quantity, bottom add bar',
+    settingsCaption: 'Shop owner settings: shop photo and name, the largest switch is “Taking orders”, one gray band, then order types, notifications, shop and app groups separated by space alone',
+    dashboardCaption: 'Today’s sales: a 56px amount with the hourly bars right under it, period tabs, the order that has waited longest, boxless metric rows, best sellers, recent orders. Wide frame: two-column board',
     salesCaption: 'Sales overview (web): side nav, comparison basis stated once by the title, four metrics in one row, bar chart against last week (today is lighter because it is not over), recent orders table',
     membersCaption: 'Staff accounts: side nav, title with head count, one invite button, a table with a set width (only names at 500, only invited people get a chip). Two-line rows in the phone frame',
     customersCaption: 'Customers: side nav, status tabs with counts, toolbar, data table (checkboxes, two-line names, sortable headers, status shown only for exceptions, row menu), bulk bar, side panel, pagination. Click a name for the side panel; tick rows and the header turns into the bulk bar',
     tasksCaption: 'My tasks: project tabs, group heads (collapse, count, add), task rows (done circle, names as text, priority as text, days overdue, outlined status select with number keys 1–4)',
     jobsCaption: 'Jobs: filter rail (counts per option, collapsible), chosen filter chips, text sort, rows anchored by the deadline tile (red at three days or less), pagination',
-    learnCaption: 'Learning home (noodle cooking class): streak flame in the app bar (bronze), today’s goal ring, a continue card filled with the accent (segment bar, supplied cover), weekday row, course progress rows (covers only where supplied), review chips, last-7-days bars with a goal line. Wide frame: main | 360 columns',
-    courseCaption: 'Course detail: progress line, unit groups (number tile, collapsible), lesson rows (done, current, not started, locked), sticky “Continue lesson 3” bar',
-    communityCaption: 'Community list (Mangwon Neighbors): category chips, boxless popular ranking, post rows (category as text, 72 thumbnail with “+2” only on posts with photos, gray reaction counts), floating write button',
-    postCaption: 'Post detail: author line (no photo, so a gray circle with a person icon), photo strip (“1/3”, arrow keys), reaction bar (only your own like is red), comments and replies (author chip), comment bar (settles at the end, never covers the reaction bar)',
-    landingCaption: 'Landing page (order and delivery software for shops): top nav, hero (product preview with mobile summary), alternating features, pricing (monthly/annual toggle, savings badge, one featured border), FAQ, CTA band, footer (sample notice)',
+    learnCaption: 'Learning home (noodle cooking class): the current lesson’s photo with a continue block filled with the accent, today’s goal as one line of text, streak flame in the app bar, my courses (the only progress bars), review, last 7 days. Wide frame: main | 360 columns',
+    courseCaption: 'Course detail: only the current lesson opens with its photo inside the lesson list, finished and locked units stay as folded heads, sticky “Continue lesson 3” bar',
+    communityCaption: 'Community list (Mangwon Neighbors): category text tabs, the most liked post shown large with its photo, post rows (72 thumbnail with “+2” only on posts with photos, reaction counts on the left), floating write button',
+    postCaption: 'Post detail: title, author line, a large photo strip before the text (“1/3”, arrow keys), body, reaction bar (only your own like is red), comments and replies (author chip), comment bar',
+    landingCaption: 'Landing page (software that turns paper delivery notes into books): paper and phone share the same rows, a handwriting check, snapping a receipt, books you can press, prices as cut-out strips, sign-up as one line on a bill',
     shop: 'Seongsu Noodle House',
     price: (n: number) => `₩${n.toLocaleString('en-US')}`,
     site: { home: 'Menu', booking: 'Group booking', map: 'Directions' },
@@ -458,7 +462,7 @@ const BookingForm = () => {
 type ToneMode = 'recommended' | TonePresetId
 const PRESET_IDS: TonePresetId[] = ['clean-product', 'editorial-calm', 'crisp-commerce']
 
-/** 화면 성격과 사진 유무에 맞춘 추천 톤 — 사진이 주인공인 소비자용 웹과 앱의 홈·상세만 거의 검정, 학습은 차분한 파랑, 나머지는 맑은 파랑 */
+/** 화면 성격과 사진 유무에 맞춘 추천 톤 — 음식 사진이 색을 채우는 소비자용 웹과 손님 앱(다섯 화면이 한 앱이라 색도 하나)은 거의 검정, 나머지는 맑은 파랑 */
 const RECOMMENDED_TONE = {
   store: 'crisp-commerce',
   dish: 'crisp-commerce',
@@ -466,9 +470,9 @@ const RECOMMENDED_TONE = {
   booked: 'crisp-commerce',
   subscribe: 'crisp-commerce',
   home: 'crisp-commerce',
-  orders: 'clean-product',
-  cart: 'clean-product',
-  bookings: 'clean-product',
+  orders: 'crisp-commerce',
+  cart: 'crisp-commerce',
+  bookings: 'crisp-commerce',
   ledger: 'clean-product',
   form: 'clean-product',
   detail: 'crisp-commerce',
@@ -479,8 +483,8 @@ const RECOMMENDED_TONE = {
   customers: 'clean-product',
   tasks: 'clean-product',
   jobs: 'clean-product',
-  learn: 'editorial-calm',
-  course: 'editorial-calm',
+  learn: 'clean-product',
+  course: 'clean-product',
   community: 'clean-product',
   post: 'clean-product',
   landing: 'clean-product',
@@ -502,6 +506,7 @@ export const ScreenKitDemo = () => {
   const [surfaceTheme, setSurfaceTheme] = useState<'light' | 'dark'>('light')
   const shape = useServiceShape()
   const [webWidths, setWebWidths] = useState<Record<SiteScreenId, FrameWidth>>({ store: 'wide', dish: 'wide', room: 'wide', booked: 'wide', subscribe: 'wide' })
+  const [cooking, setCooking] = useState(false)
   const [homeWidth, setHomeWidth] = useState<FrameWidth>('phone')
   const [ordersWidth, setOrdersWidth] = useState<FrameWidth>('phone')
   const [cartWidth, setCartWidth] = useState<FrameWidth>('phone')
@@ -637,8 +642,16 @@ export const ScreenKitDemo = () => {
           {t.homeCaption}
           {toneTag('home')}
         </figcaption>
+        {/* 같은 앱의 두 때 — 앱 안의 조작이 아니라 데모의 장치라 화면 틀 밖에 둔다 */}
+        <div className="skd-tone-bar skd-home-state" role="group" aria-label={t.homeState}>
+          {([false, true] as const).map((on) => (
+            <button key={String(on)} type="button" className="skd-tone-btn" aria-pressed={cooking === on} onClick={() => setCooking(on)}>
+              {on ? t.homeStates.cooking : t.homeStates.menu}
+            </button>
+          ))}
+        </div>
         <div className="skd-frame" data-width={homeWidth} data-screen="home" data-suta-tone={toneFor('home')}>
-          <HomeScreen />
+          <HomeScreen key={String(cooking)} cooking={cooking} />
         </div>
       </figure>
 

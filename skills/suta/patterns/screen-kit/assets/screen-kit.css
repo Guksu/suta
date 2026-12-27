@@ -178,6 +178,7 @@ html:has(.kit-actionbar):has(.bottom-nav) {
   flex: none;
   display: inline-flex;
   align-items: center;
+  min-inline-size: 24px; /* "All"·"홈"처럼 두세 글자뿐인 탭도 누르는 폭의 바닥을 지킨다 — 글자는 왼쪽 선 그대로 */
   min-block-size: var(--kit-tab-height, 46px);
   padding: 0;
   border: 0;
@@ -351,6 +352,11 @@ html:has(.kit-actionbar):has(.bottom-nav) {
 
 .kit-actionbar-space {
   block-size: calc(var(--kit-actionbar-height, 75px) + env(safe-area-inset-bottom, 0px));
+}
+
+/* 좁은 버튼에서 글자가 두 줄이 되어도 아이콘은 줄지 않는다 */
+.kit-button > svg {
+  flex: none;
 }
 
 /* 큰 하단 주 버튼 — 54·모서리 기본 12(--radius-cta)·17/600. 행동 이름 왼쪽 + 합계 오른쪽,

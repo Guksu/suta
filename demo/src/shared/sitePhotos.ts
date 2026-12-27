@@ -58,6 +58,7 @@ export const SITE_CREDITS = {
   broth: stock({ name: '육수 재료', nameEn: 'Broth ingredients', title: 'Broth ingredients.jpg', author: '굿바이 조미료', license: 'CC BY 2.0 KR', licenseUrl: BY2_KR, source: commons('Broth ingredients.jpg') }),
   knead: stock({ name: '반죽하는 손', nameEn: 'Kneading the dough', title: 'PxHere 1364439', license: 'CC0', licenseUrl: CC0, source: pxhere(1364439) }),
   cook: stock({ name: '불 위의 냄비', nameEn: 'Pot on the stove', title: 'PxHere 917756', license: 'CC0', licenseUrl: CC0, source: pxhere(917756) }),
+  cat: stock({ name: '줄무늬 고양이', nameEn: 'Tabby cat', title: 'PxHere 1374224', author: 'CC0-Photographers', license: 'CC0', licenseUrl: CC0, source: pxhere(1374224) }),
   // 라벨의 글자는 Pretendard와 가게 이름 글꼴이다
   box: render({
     name: '정기배송 상자와 생면 봉지',
@@ -143,6 +144,7 @@ export const SITE_PHOTOS = {
   'pack-kal': photo({ size: [780, 1108], alt: '6:00이라고 크게 적힌 칼국수 생면 봉지', altEn: 'A pack of fresh knife-cut noodles marked 6:00', credit: 'box' }),
   cut: photo({ size: [708, 531], alt: '반죽을 칼로 써는 모습', altEn: 'Dough being cut into noodles with a knife', credit: 'cut' }),
   broth: photo({ size: [900, 676], alt: '육수에 넣는 멸치와 다시마, 황태', altEn: 'Dried anchovies, kelp and pollock for the broth', credit: 'broth' }),
+  cat: photo({ size: [800, 600], alt: '옆을 보고 앉은 줄무늬 고양이', altEn: 'A tabby cat sitting and looking to the side', credit: 'cat' }),
   table: photo({ size: [1680, 1120], alt: '나무 식탁에 놓인 칼국수 면과 따로 담은 육수', altEn: 'Knife-cut noodles and a separate bowl of broth on a wooden table', credit: 'bowl' }),
   'window-a': photo({ size: [1520, 950], alt: '창가에 긴 의자와 나무 식탁이 놓인 창가방', altEn: 'The Window Room with a bench and a wooden table by the window', credit: 'rooms' }),
   'window-b': photo({ size: [960, 600], alt: '방 안쪽에서 본 창가방 식탁과 창', altEn: 'The Window Room table and window seen from inside the room', credit: 'rooms' }),
@@ -237,6 +239,11 @@ export const SITE_SPOTS = {
   landYangpa: spot({ photo: 'land-onion' }),
   landClip: spot({ photo: 'land-clip' }),
   landCounter: spot({ photo: 'land-counter' }),
+  // 앱 화면 — 수업 앱의 지금 레슨(육수 재료)과 코스 표지, 커뮤니티의 분실 글, 사장 앱의 가게
+  learnNow: spot({ photo: 'broth', focus: '50% 42%' }),
+  learnCourse: spot({ photo: 'cut' }),
+  communityLost: spot({ photo: 'cat', focus: '50% 30%' }),
+  ownerShop: spot({ photo: 'inner-a', focus: '50% 60%' }),
 } satisfies Record<string, SiteSpot>
 
 export type SiteSpotId = keyof typeof SITE_SPOTS

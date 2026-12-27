@@ -1,0 +1,52 @@
+/* 업무 화면의 단축키 · 되돌리기 · 두 번 누름 막기 — 의존성 0. React 훅은 ScreenKitDeskFrame.tsx(useHotkeys·useUndo·usePressGate).
+ * 버튼에 적은 쇠 이름과 여기의 이름이 같다: 'Enter' · '2' · 'H' · 'Ctrl+Z' · 'Shift+ArrowDown'. 맥의 Command도 'Ctrl+'다 */
+
+type KeyParts = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
+
+/** 누른 쇠의 이름 — 글자쇠와 숫자는 자판의 자리(code)로 읽어 한글 자판('ㅋ')에서도 Ctrl+Z가 듣는다 */
+export const keyName = ({ key, code, ctrlKey, metaKey, altKey, shiftKey }: KeyParts): string => {
+  const base = /^Key[A-Z]$/.test(code) ? code.slice(3) : /^(?:Digit|Numpad)\d$/.test(code) ? code.slice(-1) : key
+  return `${ctrlKey || metaKey ? 'Ctrl+' : ''}${altKey ? 'Alt+' : ''}${shiftKey ? 'Shift+' : ''}${base}`
+}
+
+type Target = {
+  name: string
+  tag: string
+  /** input의 type */
+  type?: string
+  editable?: boolean
+  /** 고른 줄처럼 판의 Enter를 그대로 들을 자리(data-hotkey-through) */
+  through?: boolean
+}
+
+const TEXTLESS = new Set(['checkbox', 'radio', 'button', 'submit', 'range'])
+
+/** 이 자리에서는 판의 단축키가 아니라 그 칸의 것인가 — 글자 칸은 Ctrl+K와 Escape만 판이 듣고, 다른 버튼의 Enter·스페이스는 그 버튼이 듣는다 */
+export const ignoresHotkey = ({ name, tag, type = 'text', editable = false, through = false }: Target): boolean => {
+  const writing = editable || tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && !TEXTLESS.has(type))
+  if (writing) return name !== 'Ctrl+K' && name !== 'Escape'
+  const pressable = tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY' || tag === 'INPUT'
+  return pressable && !through && (name === 'Enter' || name === ' ')
+}
+
+/** 처리한 뒤 hold(400ms) 안의 누름은 받지 않는다 — 다음 것이 같은 자리에 와서 두 번째 누름이 다른 일을 한다 */
+export const pressAllowed = ({ last, now, hold = 400 }: { last: number | null; now: number; hold?: number }) => last === null || now - last >= hold
+
+/** id는 되돌린 뒤 다시 고를 줄 — 되돌린 것이 어디로 돌아왔는지 눈으로 찾지 않게 */
+export type UndoEntry<T> = { state: T; label: string; id?: string }
+
+/** 되돌리기 쌓기 — 처리하기 앞의 상태와 한 일의 이름. limit을 넘으면 오래된 것부터 버린다 */
+export const undoPush = <T>({ past, state, label, id, limit = 20 }: { past: readonly UndoEntry<T>[]; state: T; label: string; id?: string; limit?: number }): UndoEntry<T>[] =>
+  [...past, id === undefined ? { state, label } : { state, label, id }].slice(-limit)
+
+export const undoPop = <T>(past: readonly UndoEntry<T>[]): { entry: UndoEntry<T>; past: UndoEntry<T>[] } | null => (past.length === 0 ? null : { entry: past[past.length - 1], past: past.slice(0, -1) })
+
+/** 줄에서 위아래·처음·끝. 화살표가 아니거나 줄이 비었으면 null */
+export const listMove = ({ key, index, count }: { key: string; index: number; count: number }): number | null => {
+  if (count === 0) return null
+  if (key === 'ArrowDown') return Math.min(index + 1, count - 1)
+  if (key === 'ArrowUp') return Math.max(index - 1, 0)
+  if (key === 'Home') return 0
+  if (key === 'End') return count - 1
+  return null
+}

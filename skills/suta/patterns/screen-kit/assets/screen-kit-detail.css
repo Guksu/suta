@@ -22,7 +22,7 @@
  *     <div class="kit-band"></div>
  *     <section class="kit-option" aria-labelledby="size">
  *       <div class="kit-option-head"><h2 class="kit-option-title" id="size">면 양</h2><p class="kit-option-hint">하나 선택</p></div>
- *       <div class="kit-picks" role="radiogroup" aria-labelledby="size">
+ *       <div class="kit-picks" role="radiogroup" aria-labelledby="size">   (둘째 글자를 아랫줄에: data-stacked)
  *         <label class="kit-pick"><input class="kit-pick-input" type="radio" name="size" checked><span class="kit-pick-face">보통</span></label>
  *         <label class="kit-pick"><input class="kit-pick-input" type="radio" name="size"><span class="kit-pick-face">곱빼기<span class="kit-pick-extra"> +1,500원</span></span></label>
  *       </div>
@@ -116,6 +116,11 @@
 .kit-info {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
   padding: var(--space-5, 20px) var(--_inline) var(--space-6, 24px);
+}
+
+/* 띠(.kit-band) 없이 고르는 구역이 바로 이어지면 여백이 두 번 쌓인다 */
+.kit-info + .kit-option {
+  padding-block-start: var(--space-2, 8px);
 }
 
 /* 사진 없는 상세 — 상단 바가 위 여백 노릇을 하니 이름 묶음의 위 여백을 줄인다 */
@@ -241,6 +246,17 @@
   line-height: var(--leading-tight, 1.3);
   overflow-wrap: anywhere;
   text-align: center;
+}
+
+/* 칸마다 둘째 글자가 있으면 모두 두 줄로 — 긴 칸만 꺾여 높이가 어긋나지 않게(200g | 300g, +1,500원). 낱말 사이 빈칸은 낭독용이라 그대로 둔다 */
+.kit-picks[data-stacked] .kit-pick-face {
+  flex-direction: column;
+  min-block-size: 60px;
+}
+
+.kit-picks[data-stacked] .kit-pick-extra {
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-regular, 400);
 }
 
 .kit-pick-input:checked + .kit-pick-face {

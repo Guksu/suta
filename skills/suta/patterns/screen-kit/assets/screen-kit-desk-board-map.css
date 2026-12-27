@@ -1,0 +1,921 @@
+/* screen-kit — 업무 화면의 판(kit-board) 가운데 실물을 닮은 세 꼴: seats(자리 판) · span(날짜 막대) · route(경로와 지도).
+ * 나머지 다섯 꼴과 공통 규칙은 screen-kit-desk-board.css, 바깥 틀·옆 칸·처리 버튼·견본은 screen-kit-desk-frame.css — 셋을 함께 부른다.
+ *
+ *   seats  어디에 앉히나(극장·식당·주차·병상) — 실물의 배치가 곧 화면. 팔린 자리는 물러나고 빈자리가 뜬다
+ *   span   언제 떨어지나·언제 비나(재고·대여·숙소) — 표의 줄마다 같은 날짜 축의 막대. 사이가 비면 그만큼 모자란다
+ *   route  어떤 차례로 도나(배달·방문·점검) — 경로 목록 | 지도, 그 아래 시간 띠
+ *
+ * 최소 마크업 — seats(자리는 격자의 줄·칸, 예매 한 건은 한 덩어리. 셈은 deskBoard.ts의 seatRuns·seatRange·suggestSeats):
+ *   <section class="kit-board" data-layout="seats" aria-label="1층 자리" style="--kit-seat-cols: 14; --kit-seat-rows: 9"><p class="kit-seats-stage">무대</p>
+ *     <div class="kit-seats" role="group"><span class="kit-seat-row" style="--kit-row: 1; --kit-col: 1">가</span>
+ *       <button class="kit-seat" data-state="free" aria-pressed="false" aria-label="가 1, 빈자리" style="--kit-row: 1; --kit-col: 2">1</button>
+ *       <button class="kit-seat-run" style="--kit-row: 1; --kit-col: 3; --kit-span: 3"><b>한지우</b> 3</button></div></section>
+ *   상태: free 빈자리(파랑 테두리) · want 앉힐 자리(점선) · held 잡아 둔 자리(흰 칸 회색 테두리) · shut 못 쓰는 자리(빗금) · 덩어리의 data-mine 지금 옮기는 예매
+ *
+ * span: <table class="kit-span-table" style="--kit-span-days: 14; --kit-span-arrive: 0.36"> — 머리 칸 th.kit-span-axis > span.kit-span-days > span(날짜마다, 쉬는 날 data-closed)
+ *       줄 칸 td.kit-span-cell > span.kit-span-bar[role=img][aria-label] > i.kit-span-part[data-kind="have|gap|rest|want|added"](--kit-at · --kit-size)
+ * route: section[data-layout=route] > div.kit-route-list(.kit-route > button.kit-route-head + ol.kit-route-stops > li > button.kit-route-stop)
+ *        + div.kit-route-map > div.kit-route-canvas(지도 그림 + button.kit-route-pin(--kit-x · --kit-y 0~1)) + div.kit-route-times */
+
+/* ---------------- seats ---------------- */
+.kit-board[data-layout='seats'] {
+  --_seat: var(--kit-seat, 36px);
+  align-content: safe center;
+  justify-items: safe center;
+  overflow: auto;
+  padding: var(--space-4, 16px);
+  background: var(--kit-seats-bg, var(--_past));
+}
+
+.kit-seats-stage {
+  box-sizing: border-box;
+  inline-size: calc(var(--kit-seat-cols, 12) * (var(--_seat) + 4px));
+  max-inline-size: 100%;
+  margin: 0 0 var(--space-6, 24px);
+  padding-block: var(--space-2, 8px);
+  border-end-start-radius: 50% 12px;
+  border-end-end-radius: 50% 12px;
+  background: var(--color-surface, #fff);
+  box-shadow: 0 0 0 1px var(--_edge);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  text-align: center;
+}
+
+.kit-seats {
+  display: grid;
+  grid-template-rows: repeat(var(--kit-seat-rows, 1), var(--kit-seat-high, 36px));
+  grid-template-columns: 24px repeat(var(--kit-seat-cols, 12), var(--_seat)) 24px;
+  gap: 4px;
+}
+
+.kit-seat-row,
+.kit-seat,
+.kit-seat-run {
+  grid-row: var(--kit-row, 1) / span var(--kit-tall, 1);
+  grid-column: var(--kit-col, 1) / span var(--kit-span, 1);
+}
+
+.kit-seat-row {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+.kit-seat,
+.kit-seat-run {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: min(var(--radius-tag, 6px), 6px);
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #181818);
+  font: inherit;
+  font-size: var(--text-meta, 13px);
+  font-variant-numeric: tabular-nums;
+}
+
+button.kit-seat,
+button.kit-seat-run {
+  cursor: pointer;
+}
+
+/* 빈자리가 뜬다 — 지금 팔 수 있는 것이 먼저 보여야 한다 */
+.kit-seat[data-state='free'] {
+  border: 1.5px solid var(--color-accent, #181818);
+  color: var(--color-accent-text, var(--color-accent, #181818));
+  font-weight: var(--weight-medium, 500);
+}
+
+.kit-seat[data-state='want'] {
+  border: 2px dashed var(--color-accent, #181818);
+  background: var(--color-accent-soft, #ebebeb);
+  color: var(--color-accent-text, var(--color-accent, #181818));
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-seat[data-state='held'] {
+  border-color: var(--_edge);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-seat[data-state='shut'] {
+  border-color: var(--_edge);
+  background: var(--_hatch);
+  color: transparent;
+}
+
+/* 옮기면 비게 될 자리 */
+.kit-seat[data-state='from'] {
+  border: 1.5px dashed var(--color-text-tertiary, #6a6a6a);
+  color: var(--color-text-secondary, #575757);
+}
+
+/* 예매 한 건 = 한 덩어리 — 이름이 그 위에 */
+.kit-seat-run {
+  overflow: hidden;
+  padding-inline: var(--space-1, 4px);
+  background: var(--kit-seat-sold, var(--_busy));
+  color: var(--color-text-secondary, #575757);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-seat-run b {
+  color: var(--color-text, #181818);
+  font-weight: var(--weight-medium, 500);
+}
+
+/* 한 자리뿐인 예매 — 세 글자 이름이 36 칸에도 들어가게 */
+.kit-seat-run[data-one] {
+  padding-inline: 0;
+  letter-spacing: -0.05em;
+}
+
+.kit-seat-run[data-mine] {
+  outline: 2px solid var(--color-accent, #181818);
+  outline-offset: -1px;
+}
+
+/* 이미 들어온 사람 — 한 번 더 물러난다 */
+.kit-seat-run[data-in] {
+  background: color-mix(in srgb, var(--_busy) 55%, var(--color-surface, #fff));
+}
+
+.kit-seat-run[data-in] b {
+  color: var(--color-text-secondary, #575757);
+  font-weight: var(--weight-regular, 400);
+}
+
+.kit-seat:focus-visible,
+.kit-seat-run:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* 문·기둥처럼 자리가 아닌 것 */
+.kit-seats-note {
+  grid-row: var(--kit-row, 1) / span var(--kit-tall, 1);
+  grid-column: var(--kit-col, 1) / span var(--kit-span, 1);
+  display: grid;
+  place-items: center;
+  color: var(--color-text-tertiary, #6a6a6a);
+  font-size: var(--text-caption, 12px);
+}
+
+/* ---------------- span — 줄마다 같은 날짜 축 ---------------- */
+.kit-board[data-layout='span'] {
+  align-content: start;
+  overflow: auto;
+}
+
+.kit-span-table {
+  inline-size: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  table-layout: fixed;
+}
+
+.kit-span-table col {
+  inline-size: var(--kit-span-col, auto);
+}
+
+.kit-span-table th {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: 0;
+  block-size: 44px;
+  padding: 0 var(--space-2, 8px);
+  border-block-end: 1px solid var(--color-line-control, #e0e0e0);
+  background: var(--color-surface, #fff);
+  color: var(--color-text-tertiary, #6a6a6a);
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-regular, 400);
+  text-align: start;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.kit-span-table td {
+  block-size: var(--kit-span-row, 36px);
+  overflow: hidden;
+  padding: 0 var(--space-2, 8px);
+  border-block-end: 1px solid var(--color-line, #ededed);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.kit-span-table :is(th, td)[data-num] {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.kit-span-table :is(th, td):first-child {
+  padding-inline-start: var(--space-4, 16px);
+}
+
+.kit-span-table :is(th, td):last-child {
+  padding-inline-end: var(--space-4, 16px);
+}
+
+.kit-span-table :is(th, td).kit-span-pick {
+  padding-inline: var(--space-2, 8px) 0;
+}
+
+.kit-span-sub {
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+.kit-span-open {
+  display: block;
+  overflow: hidden;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kit-span-open:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+.kit-span-table tbody tr:is([data-open], [data-selected]) > td {
+  background-color: var(--color-accent-soft, #ebebeb);
+}
+
+.kit-span-table tbody tr[data-done] > td {
+  color: var(--color-text-secondary, #575757);
+}
+
+/* 축 — 날마다 한 칸. 머리와 줄의 칸 폭이 같아야 세로로 읽힌다 */
+.kit-span-table .kit-span-axis,
+.kit-span-table .kit-span-cell {
+  padding: 0;
+}
+
+.kit-span-days {
+  display: grid;
+  grid-template-columns: repeat(var(--kit-span-days, 14), minmax(0, 1fr));
+  align-items: center;
+  block-size: 100%;
+  container: kit-days / inline-size;
+}
+
+.kit-span-month {
+  font-style: normal;
+}
+
+/* 칸이 좁으면 달 이름을 빼고 날만 — 옆 칸의 숫자와 겹치지 않게 */
+@container kit-days (width < 440px) {
+  .kit-span-month {
+    display: none;
+  }
+}
+
+.kit-span-days > span {
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-caption, 12px);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  text-align: center;
+}
+
+.kit-span-days small {
+  display: block;
+  color: var(--color-text-tertiary, #6a6a6a);
+  font-size: inherit;
+}
+
+.kit-span-days > [data-closed] {
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-span-days > [data-today] {
+  color: var(--color-text, #181818);
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* 줄의 바탕 — 날 사이 옅은 선. 쉬는 날의 옅은 면은 --kit-span-shut(래퍼가 만든다) */
+.kit-span-bar {
+  position: relative;
+  display: block;
+  block-size: 100%;
+  min-block-size: var(--kit-span-row, 36px);
+  color: var(--color-line, #ededed); /* 날 사이 선의 색 */
+  --_days: linear-gradient(to right, currentColor 1px, transparent 1px);
+  background-image: var(--kit-span-shut, none), var(--_days);
+  background-size: 100% 100%, calc(100% / var(--kit-span-days, 14)) 100%;
+}
+
+/* 닿는 날 — 이 선까지 버티면 된다. 모든 줄을 가로질러 하나로 읽힌다 */
+.kit-span-bar::after,
+.kit-span-days::after {
+  position: absolute;
+  inset-block: 0 -1px;
+  inset-inline-start: calc(var(--kit-span-arrive, -1) * 100%);
+  border-inline-start: 1.5px solid var(--color-text, #181818);
+  content: '';
+}
+
+.kit-span-days {
+  position: relative;
+}
+
+.kit-span-days::after {
+  inset-block-start: calc(100% - 5px);
+}
+
+.kit-span-part {
+  position: absolute;
+  z-index: 1;
+  inset-block: calc(50% - 6px) auto;
+  inset-inline-start: calc(var(--kit-at, 0) * 100%);
+  box-sizing: border-box;
+  inline-size: max(calc(var(--kit-size, 0) * 100%), 2px);
+  block-size: 12px;
+  background: var(--_have);
+}
+
+.kit-span-part[data-kind='gap'] {
+  background: var(--color-danger, #cf2626);
+}
+
+.kit-span-part[data-kind='rest'] {
+  background: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 4px);
+  box-shadow: inset 0 0 0 1px currentColor;
+  color: var(--color-danger, #cf2626);
+}
+
+/* 이미 담았거나 급하지 않은 줄의 비는 날 — 테두리만 */
+.kit-span-part[data-kind='gap'][data-quiet],
+.kit-span-part[data-kind='rest'][data-quiet] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--_have);
+}
+
+.kit-span-part[data-kind='want'] {
+  border: 1px dashed var(--color-accent, #181818);
+  background: var(--color-accent-soft, #ebebeb);
+}
+
+.kit-span-part[data-kind='added'] {
+  background: color-mix(in srgb, var(--color-accent, #181818) 32%, var(--color-surface, #fff));
+}
+
+.kit-span-part[data-kind='booked'] {
+  border: 1px solid var(--_edge);
+  background: var(--color-surface, #fff);
+}
+
+/* 줄 끝의 처리 — 글자 버튼. 담은 줄은 담은 수가 그 자리에 */
+.kit-span-act {
+  min-inline-size: 64px;
+  min-block-size: 28px;
+  padding: 0 var(--space-2, 8px);
+  border: 0;
+  border-radius: min(var(--radius-button-small, var(--radius-tag, 6px)), 12px);
+  background: none;
+  color: var(--color-accent-text, var(--color-accent, #181818));
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kit-span-act[data-done] {
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-span-act:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+/* 고른 것을 크게 — 옆 칸의 축. 같은 막대를 높이 24로 */
+.kit-span-large {
+  --kit-span-row: 40px;
+  border-block: 1px solid var(--color-line, #ededed);
+}
+
+.kit-span-large .kit-span-part {
+  inset-block: calc(50% - 10px) auto;
+  block-size: 20px;
+}
+
+/* ---------------- route — 경로 목록 | 지도 + 시간 띠 ---------------- */
+.kit-route-list {
+  min-inline-size: 0;
+}
+
+.kit-route {
+  border-block-end: 1px solid var(--color-line, #ededed);
+}
+
+.kit-route-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-3, 12px);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 56px;
+  align-content: center;
+  padding: var(--space-2, 8px) var(--space-4, 16px);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text, #181818);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kit-route-head b {
+  overflow: hidden;
+  font-weight: var(--weight-medium, 500);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-route[data-picked] > .kit-route-head b {
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-route-head > span {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.kit-route-head small {
+  overflow: hidden;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-route-head small:last-child {
+  text-align: end;
+}
+
+.kit-route-stops {
+  margin: 0;
+  padding: 0 0 var(--space-2, 8px);
+  list-style: none;
+}
+
+.kit-route-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 0 var(--space-3, 12px);
+  align-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: var(--space-1, 4px) var(--space-4, 16px);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text, #181818);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* 들르는 차례 — 지도의 핀과 같은 원 */
+.kit-route-no {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 24px;
+  block-size: 24px;
+  border: 1.5px solid var(--color-accent, #181818);
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-surface, #fff);
+  color: var(--color-accent-text, var(--color-accent, #181818));
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-medium, 500);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-route-stop[data-state='done'] {
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-route-stop[data-state='done'] .kit-route-no,
+.kit-route-pin[data-state='done'] {
+  border-color: transparent;
+  background: var(--_busy);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-route-stop > span:nth-child(2),
+.kit-route-stop small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-route-stop small {
+  display: block;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+.kit-route-eta {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.kit-route-stop[aria-current='true'] {
+  background: var(--color-accent-soft, #ebebeb);
+}
+
+:is(.kit-route-head, .kit-route-stop):focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+/* 지도 자리 — 그림은 쓰는 쪽이 넣는다. 칸이 어떤 비율이든 그림이 칸을 덮고, 핀은 그림 위의 비율(0~1)로 선다 */
+.kit-route-map {
+  position: relative;
+  overflow: hidden;
+  min-inline-size: 0;
+  block-size: 280px;
+  background: var(--_past);
+  container: kit-map / size;
+}
+
+.kit-route-canvas {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: max(100cqi, calc(100cqb * var(--kit-map-ratio, 1.6)));
+  aspect-ratio: var(--kit-map-ratio, 1.6);
+  transform: translate(-50%, -50%);
+}
+
+.kit-route-canvas > :is(svg, img) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.kit-route-pin {
+  position: absolute;
+  inset-block-start: calc(var(--kit-y, 0.5) * 100%);
+  inset-inline-start: calc(var(--kit-x, 0.5) * 100%);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 26px;
+  block-size: 26px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--color-accent, #181818);
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-surface, #fff);
+  color: var(--color-accent-text, var(--color-accent, #181818));
+  font: inherit;
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.kit-route-pin[aria-current='true'] {
+  z-index: 2;
+  inline-size: 32px;
+  block-size: 32px;
+  border-width: 3px;
+  font-size: var(--text-small, 14px);
+}
+
+.kit-route-pin[data-late] {
+  border-color: var(--color-danger, #cf2626);
+  color: var(--color-danger, #cf2626);
+}
+
+/* 고르지 않은 경로의 곳 — 번호 없이 작은 회색 원. 눌러서 그 경로를 고른다 */
+.kit-route-pin[data-quiet] {
+  inline-size: 12px;
+  block-size: 12px;
+  border: 2px solid var(--color-surface, #fff);
+  background: var(--color-text-tertiary, #6a6a6a);
+}
+
+/* 보이는 원은 12, 누르는 칸은 24 */
+.kit-route-pin[data-quiet]::after {
+  position: absolute;
+  inset: -8px;
+  content: '';
+}
+
+/* 아직 경로가 없는 곳 */
+.kit-route-pin[data-unset] {
+  border-style: dashed;
+  border-color: var(--color-text, #181818);
+  color: var(--color-text, #181818);
+}
+
+.kit-route-pin:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* 시간 띠 — 기사마다 한 줄, 지금 선 하나 */
+.kit-route-times {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--kit-route-name, 88px) minmax(0, 1fr);
+  grid-auto-rows: var(--kit-route-row, 32px);
+  overflow-x: auto;
+  padding: 0 var(--space-4, 16px) var(--space-2, 8px);
+  border-block-start: 1px solid var(--color-line-control, #e0e0e0);
+  background: var(--color-surface, #fff);
+}
+
+.kit-route-axis {
+  position: relative;
+  grid-column: 2;
+  min-inline-size: var(--kit-route-min, 640px);
+  color: var(--color-text-tertiary, #6a6a6a);
+  font-size: var(--text-caption, 12px);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-route-axis > * {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: calc(var(--kit-at, 0) * 100%);
+  line-height: 16px;
+  transform: translateX(-50%);
+}
+
+/* 끝 시각은 판 안으로 */
+.kit-route-axis > span[data-end] {
+  transform: translateX(-100%);
+}
+
+.kit-route-axis > b {
+  z-index: 1;
+  padding: 0 var(--space-1, 4px);
+  border-radius: min(var(--radius-tag, 6px), 4px);
+  background: var(--color-text, #181818);
+  color: var(--color-surface, #fff);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-route-name {
+  position: sticky;
+  z-index: 3;
+  inset-inline-start: 0;
+  grid-column: 1;
+  align-self: center;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: var(--color-surface, #fff);
+  color: var(--color-text-secondary, #575757);
+  font: inherit;
+  font-size: var(--text-meta, 13px);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kit-route-name[aria-pressed='true'] {
+  color: var(--color-text, #181818);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-route-track {
+  position: relative;
+  grid-column: 2;
+  min-inline-size: var(--kit-route-min, 640px);
+  border-block-start: 1px solid var(--color-line, #ededed);
+}
+
+.kit-route-track::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--kit-board-now, 0) * 100%);
+  border-inline-start: 2px solid var(--color-text, #181818);
+  content: '';
+}
+
+.kit-route-tick {
+  position: absolute;
+  inset-block-start: calc(50% - 6px);
+  inset-inline-start: calc(var(--kit-at, 0) * 100% - 6px);
+  box-sizing: border-box;
+  inline-size: 12px;
+  block-size: 12px;
+  border: 1.5px solid var(--color-text-tertiary, #6a6a6a);
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-surface, #fff);
+}
+
+.kit-route-tick[data-state='done'] {
+  border-color: transparent;
+  background: var(--_have);
+}
+
+.kit-route-track[data-picked] .kit-route-tick:not([data-state='done'], [data-late], [data-kind]) {
+  border-color: var(--color-accent, #181818);
+  border-width: 2px;
+}
+
+.kit-route-tick[data-late] {
+  border-color: var(--color-danger, #cf2626);
+  border-width: 2px;
+}
+
+/* 비는 때·쉬는 때 — 곳이 아니라 구간 */
+.kit-route-tick[data-kind='rest'] {
+  inset-inline-start: calc(var(--kit-at, 0) * 100%);
+  inline-size: calc(var(--kit-size, 0) * 100%);
+  border: 1px solid var(--_edge);
+  border-radius: min(var(--radius-tag, 6px), 3px);
+  background: var(--_hatch);
+}
+
+/* ---------------- 좁은 화면의 날짜 막대 — 표가 줄마다 두 줄(이름 · 며칠 치 / 막대)이 된다 ---------------- */
+@container kit (width < 768px) {
+  .kit-span-table,
+  .kit-span-table tbody {
+    display: block;
+  }
+
+  .kit-span-table colgroup {
+    display: none;
+  }
+
+  .kit-span-table thead,
+  .kit-span-table thead tr {
+    display: block;
+  }
+
+  .kit-span-table th:not(.kit-span-axis) {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+
+  .kit-span-table th.kit-span-axis {
+    display: block;
+    margin-inline: var(--space-4, 16px);
+  }
+
+  .kit-span-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    padding: var(--space-2, 8px) var(--space-4, 16px);
+    border-block-end: 1px solid var(--color-line, #ededed);
+  }
+
+  .kit-span-table tbody td {
+    display: block;
+    block-size: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .kit-span-table tbody tr:is([data-open], [data-selected]) {
+    background: var(--color-accent-soft, #ebebeb);
+  }
+
+  .kit-span-table tbody tr:is([data-open], [data-selected]) > td {
+    background: none;
+  }
+
+  .kit-span-table tbody td:is(.kit-span-pick, [data-wide]) {
+    display: none;
+  }
+
+  .kit-span-table tbody td.kit-span-cell {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .kit-span-table tbody td.kit-span-cell .kit-span-bar {
+    min-block-size: 28px;
+  }
+
+  .kit-span-act {
+    min-block-size: 44px;
+    margin-inline: var(--space-3, 12px) calc(-1 * var(--space-2, 8px));
+  }
+
+  .kit-span-open {
+    min-block-size: 44px;
+    font-size: var(--text-name, 15px);
+  }
+
+  /* 무대가 자리만큼 넓게 이어진다 — 오른쪽 자리가 더 있다는 것이 무대의 끝이 잘린 데서 보인다 */
+  .kit-seats-stage {
+    max-inline-size: none;
+  }
+
+  .kit-board[data-layout='seats'] {
+    justify-items: start;
+  }
+}
+
+@container kit (min-width: 1024px) {
+  /* 판이 넓으면 자리가 커진다 — 폭과 높이 가운데 모자란 쪽에 맞춘다(--kit-seat-wide 36에서 --kit-seat-max 64까지) */
+  .kit-board[data-layout='seats'] {
+    container: kit-seats / size;
+  }
+
+  .kit-seats,
+  .kit-seats-stage {
+    --_seat: clamp(var(--kit-seat-wide, 36px), min(calc((100cqi - 64px) / var(--kit-seat-cols, 12) - 4px), calc((100cqb - 96px) / var(--kit-seat-rows, 1) - 4px)), var(--kit-seat-max, 64px));
+    --kit-seat-high: var(--kit-seat-tall, calc(var(--_seat) * 0.9));
+  }
+
+  .kit-board[data-layout='route'] {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: var(--kit-route-list, 384px) minmax(0, 1fr);
+  }
+
+  .kit-route-list {
+    grid-row: 1 / -1;
+    overflow-y: auto;
+    border-inline-end: 1px solid var(--color-line-control, #e0e0e0);
+    overscroll-behavior: contain;
+  }
+
+  .kit-route-map {
+    block-size: auto;
+  }
+
+  .kit-route-stop {
+    min-block-size: 40px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit-seat[data-state='free']:hover {
+    background: var(--color-accent-soft, #ebebeb);
+  }
+
+  button.kit-seat-run:hover {
+    background: color-mix(in srgb, var(--_busy), var(--color-text, #181818) var(--hover-mix, 5%));
+  }
+
+  .kit-span-table tbody tr:hover:not([data-open], [data-selected]) > td {
+    background-color: var(--_quiet);
+  }
+
+  .kit-span-act:hover {
+    background: var(--color-surface-hover, #ebebeb);
+  }
+
+  :is(.kit-route-head, .kit-route-stop):hover:not([aria-current='true']) {
+    background: color-mix(in srgb, transparent, var(--color-text, #181818) var(--hover-mix, 5%));
+  }
+}
+
+/* 고대비 — 지워지는 막대와 자리를 테두리로 다시 그린다 */
+@media (forced-colors: active) {
+  .kit-seat,
+  .kit-seat-run,
+  .kit-span-part,
+  .kit-route-tick {
+    border: 1px solid CanvasText;
+  }
+
+  .kit-seat[data-state='free'],
+  .kit-seat[data-state='want'] {
+    border: 2px solid Highlight;
+  }
+
+  .kit-span-part[data-kind='gap'] {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}

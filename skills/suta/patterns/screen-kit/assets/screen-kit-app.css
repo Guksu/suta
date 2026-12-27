@@ -122,6 +122,11 @@
   color: var(--color-text-tertiary, #6a6a6a);
 }
 
+/* 바로 아래가 화면 폭 사진이면 글자가 사진에 붙지 않게 */
+.kit-appbar-sub:has(+ .kit-first) {
+  padding-block-end: var(--space-3, 12px);
+}
+
 .kit-appbar-sub b {
   display: inline-flex;
   align-items: center;
@@ -460,6 +465,17 @@ a.kit-block-aside:focus-visible {
   align-items: center;
   gap: var(--space-3, 12px);
   margin: 20px 0 0;
+}
+
+/* 상세로 가는 줄 — 줄 전체가 링크 하나다 */
+.kit-item:is(a) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-item:is(a):focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
 }
 
 .kit-item > .kit-frame {

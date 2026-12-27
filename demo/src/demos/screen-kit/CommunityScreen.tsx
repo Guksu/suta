@@ -1,16 +1,16 @@
 import { useState } from 'react'
-import { AppBar, ChipRow } from '@skills/screen-kit/assets/ScreenKitApp'
-import { PopularList, PostRow, ReactionCount, WriteButton, rankBy } from '@skills/screen-kit/assets/ScreenKitCommunity'
+import { AppBar } from '@skills/screen-kit/assets/ScreenKitApp'
+import { LeadPost, PostRow, ReactionCount, WriteButton, rankBy } from '@skills/screen-kit/assets/ScreenKitCommunity'
 import { Icon } from '@skills/layout-principles/assets/Icon'
-import { photoSrc } from '../../shared/dishes'
 import { defineCopy, useDemoLang } from '../../demoLang'
-import { CATEGORY_IDS, POSTS, type CategoryId } from './communityData'
+import { CATEGORY_IDS, POSTS, postPhoto, type CategoryId } from './communityData'
 
-/* 커뮤니티 목록 — 앱 머리(동네 이름 + 검색·알림) → 분류 칩 줄(고른 것 검정 채움) → 이번 주 인기 글(상자 없이 순위 1~3) →
- * 구역 띠 → 글 행(분류 글자 → 제목 → 본문 첫 줄 → 동네·시간 ↔ 댓글·공감 수, 사진이 있는 글만 오른쪽 72 + "+2") →
- * 떠 있는 글쓰기 알약. 분류마다 색 꼬리표를 달지 않고, 목록의 하트는 회색이다 */
+/* 커뮤니티 목록 — 이웃이 여기서 가장 자주 묻는 것은 "지금 동네에 무슨 일이 있나"다.
+ * 그래서 공감을 가장 많이 받은 글 하나가 사진과 함께 가장 크다(화면 양 끝까지). 앱 머리(동네 이름 + 검색·알림) → 분류 글자 탭 →
+ * 머리 글 → 구역 띠 한 번 → 글 행(분류 글자 → 제목 → 본문 첫 줄 → 동네·시간과 댓글·공감 수, 사진이 있는 글만 오른쪽 72 + "+2") → 떠 있는 글쓰기.
+ * 머리 글은 "전체"에만 있고 아래 목록에 다시 넣지 않는다. 분류마다 색 꼬리표를 달지 않고, 목록의 하트는 회색이다 */
 
-const POPULAR = rankBy({ items: POSTS, value: (post) => post.likes, limit: 3 })
+const LEAD = rankBy({ items: POSTS.filter((post) => post.photos), value: (post) => post.likes, limit: 1 })[0]
 
 const COPY = defineCopy({
   ko: {
@@ -20,8 +20,6 @@ const COPY = defineCopy({
     filterLabel: '분류',
     all: '전체',
     categories: { question: '동네 질문', food: '맛집', lost: '분실/실종', share: '나눔', news: '소식' } as Record<CategoryId, string>,
-    popularLabel: '이번 주 인기 글',
-    popularAside: '공감 많은 순',
     feedLabel: '글 목록',
     comments: '댓글',
     likes: '공감',
@@ -36,8 +34,6 @@ const COPY = defineCopy({
     filterLabel: 'Category',
     all: 'All',
     categories: { question: 'Questions', food: 'Food', lost: 'Lost & found', share: 'Giveaways', news: 'News' } as Record<CategoryId, string>,
-    popularLabel: 'Popular this week',
-    popularAside: 'Most liked',
     feedLabel: 'Posts',
     comments: 'Comments',
     likes: 'Likes',
@@ -52,7 +48,9 @@ export const CommunityScreen = () => {
   const t = COPY[lang]
   const at = lang === 'en' ? 1 : 0 // 견본의 [한국어, 영어] 두 벌
   const [category, setCategory] = useState<'all' | CategoryId>('all')
-  const posts = POSTS.filter((post) => category === 'all' || post.category === category)
+  const lead = category === 'all' ? LEAD : undefined
+  const posts = POSTS.filter((post) => (category === 'all' || post.category === category) && post !== lead)
+  const options: { value: 'all' | CategoryId; label: string }[] = [{ value: 'all', label: t.all }, ...CATEGORY_IDS.map((id) => ({ value: id, label: t.categories[id] }))]
   const counts = (comments: number, likes: number) => (
     <>
       <ReactionCount icon={<Icon name="message" size={16} />} value={comments} label={t.comments} />
@@ -76,29 +74,28 @@ export const CommunityScreen = () => {
             </>
           }
         />
-        <ChipRow
-          label={t.filterLabel}
-          value={category}
-          onChange={(value) => setCategory(value as 'all' | CategoryId)}
-          options={[{ value: 'all', label: t.all }, ...CATEGORY_IDS.map((id) => ({ value: id, label: t.categories[id] }))]}
-        />
+        <div className="kit-tabs" role="group" aria-label={t.filterLabel}>
+          {options.map((option) => (
+            <button key={option.value} type="button" className="kit-tab" aria-current={option.value === category ? 'true' : undefined} onClick={() => setCategory(option.value)}>
+              {option.label}
+            </button>
+          ))}
+        </div>
 
-        <section className="kit-comm-popular" aria-labelledby="skd-popular">
-          <div className="kit-block-head">
-            <h2 id="skd-popular" className="kit-block-title">
-              {t.popularLabel}
-            </h2>
-            <p className="kit-block-aside">{t.popularAside}</p>
-          </div>
-          <PopularList
-            items={POPULAR.map((post) => ({
-              href: '#/screen-kit',
-              title: post.title[at],
-              count: <ReactionCount icon={<Icon name="heart" size={16} />} value={post.likes} label={t.likes} />,
-            }))}
-          />
-        </section>
-        <div className="kit-band" />
+        {lead && (
+          <>
+            <LeadPost
+              href="#/screen-kit"
+              photo={{ ...postPhoto({ id: lead.photos?.[0] ?? 'cat', lang }), position: '50% 25%' }}
+              category={t.categories[lead.category]}
+              title={lead.title[at]}
+              excerpt={lead.excerpt[at]}
+              meta={`${lead.place[at]} · ${lead.ago[at]}`}
+              counts={counts(lead.comments, lead.likes)}
+            />
+            <div className="kit-band" />
+          </>
+        )}
 
         {posts.length === 0 ? (
           <p className="kit-head-sub skd-empty">{t.empty}</p>
@@ -108,13 +105,13 @@ export const CommunityScreen = () => {
               <li key={post.id}>
                 <PostRow
                   href="#/screen-kit"
-                  category={t.categories[post.category]}
+                  category={category === 'all' ? t.categories[post.category] : undefined}
                   title={post.title[at]}
                   excerpt={post.excerpt[at]}
                   meta={`${post.place[at]} · ${post.ago[at]}`}
                   counts={counts(post.comments, post.likes)}
                   photoLabel={t.photo}
-                  photo={post.photos ? { src: photoSrc(post.photos[0]), count: post.photos.length } : undefined}
+                  photo={post.photos ? { src: postPhoto({ id: post.photos[0], lang }).src, count: post.photos.length } : undefined}
                 />
               </li>
             ))}

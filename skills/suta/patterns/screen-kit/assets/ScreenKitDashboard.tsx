@@ -46,11 +46,21 @@ type PeriodsProps = {
   options: { value: string; label: ReactNode }[]
   value: string
   onChange: (value: string) => void
+  /** tabs — 폭을 똑같이 나눈 탭 줄(screen-kit.css .kit-tabs). 큰 답 숫자의 그래프 바로 아래에 둔다 — 채운 칩은 숫자보다 먼저 눈에 든다 */
+  look?: 'tabs'
   className?: string
 }
 
 /** 채운 칩 줄 — 고른 것은 aria-pressed + 강조색 채움(screen-kit-app.css .kit-chip) */
-export const Periods = ({ label, options, value, onChange, className }: PeriodsProps) => (
+export const Periods = ({ label, options, value, onChange, look, className }: PeriodsProps) => look === 'tabs' ? (
+  <div className={className ? `kit-tabs ${className}` : 'kit-tabs'} data-fill="" role="group" aria-label={label}>
+    {options.map((option) => (
+      <button key={option.value} type="button" className="kit-tab" aria-current={value === option.value ? 'true' : undefined} onClick={() => onChange(option.value)}>
+        {option.label}
+      </button>
+    ))}
+  </div>
+) : (
   <div className={className ? `kit-chips kit-periods ${className}` : 'kit-chips kit-periods'} role="group" aria-label={label}>
     {options.map((option) => (
       <button key={option.value} type="button" className="kit-chip kit-period" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
@@ -109,12 +119,14 @@ export const Trend = ({ dir, good = dir === 'up', spoken, children }: TrendProps
 type MetricsProps = {
   /** sub — 앞 기간 값이나 <Trend>. tone="danger"는 손봐야 할 보조 줄만 빨강(대기 초과 등) */
   items: { label: ReactNode; value: ReactNode; sub?: ReactNode; tone?: 'danger' }[]
+  /** rows — 상자 없이 48 높이의 행. 큰 답 숫자(FirstAnswer) 아래에 둔다(회색 상자는 답을 둘로 가른다) */
+  layout?: 'rows'
   className?: string
 }
 
-/** 정의 목록 — 칸마다 라벨(dt) → 값 → 보조(dd 둘). 그대로 두면 회색 상자 하나, <Panel> 안에 두면 흰 칸 하나를 1px 선으로 나눈 한 줄 */
-export const Metrics = ({ items, className }: MetricsProps) => (
-  <dl className={className ? `kit-metrics ${className}` : 'kit-metrics'}>
+/** 정의 목록 — 칸마다 라벨(dt) → 값 → 보조(dd 둘). 그대로 두면 회색 상자 하나, rows면 행, <Panel> 안에 두면 흰 칸 하나를 1px 선으로 나눈 한 줄 */
+export const Metrics = ({ items, layout, className }: MetricsProps) => (
+  <dl className={className ? `kit-metrics ${className}` : 'kit-metrics'} data-layout={layout}>
     {items.map((item, index) => (
       <div key={index} className="kit-metric">
         <dt>{item.label}</dt>
