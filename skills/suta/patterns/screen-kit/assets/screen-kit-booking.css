@@ -35,6 +35,14 @@
  *       </article>
  *     </div>
  *   </main>
+ * 예약이 탭의 첫 화면이고 다가오는 것이 한둘이면 탭으로 나누지 않는다 — 가장 가까운 예약을 첫 덩어리(.kit-visit)로 세우고, 그다음 예약과 지난 예약을 아래에 잇는다:
+ *   <section class="kit-first kit-visit" data-layout="visit" aria-labelledby="v">
+ *     <div class="kit-visit-text"><p class="kit-visit-left">모레</p>
+ *       <h2 class="kit-visit-when" id="v"><a class="kit-visit-open" href="/bookings/31">12월 26일 토요일 <br>오후 2:30</a></h2><p class="kit-visit-name"><span>손칼국수 면 뽑기 수업</span>(chevron-right 16)</p></div>
+ *     <img class="kit-visit-photo" src="class.webp" alt="칼로 면을 써는 손">
+ *     <dl class="kit-visit-facts"><div><dt>장소</dt><dd>주방 교실</dd></div><div><dt>인원</dt><dd>2명</dd></div><div><dt>금액</dt><dd>90,000원</dd></div></dl>
+ *     <div class="kit-visit-actions"><a class="kit-button kit-button-outline" href="…">길 안내</a><button class="kit-button kit-button-outline">시간 변경</button></div>
+ *     <button class="kit-visit-cancel" aria-describedby="v">예약 취소</button></section>
  * 지난 예약은 data-state="past"(남은 날 문구 없음, 버튼은 "다시 예약"·"후기 쓰기"), 취소된 예약은 data-state="canceled" +
  *   앞줄에 <span class="kit-state" data-tone="danger">취소됨</span>, 금액 줄 자리에 <p class="kit-booking-note">가게 사정으로 취소돼 90,000원을 환불했어요</p>.
  * 탭은 좌우 화살표로 옮긴다(ScreenKitBooking.tsx의 BookingTabs). 넓은 창에서는 전체를 <div class="kit-column">으로 한 번 감싼다.
@@ -203,9 +211,185 @@
   margin-block-start: var(--space-4, 16px);
 }
 
+/* ---------------- 가장 가까운 예약 — 예약 탭의 첫 덩어리 ----------------
+ * 가장 큰 글자는 날짜와 시각이다. 사진은 화면 폭이 아니라 그 옆 120 — 폭 가득한 사진은 주문·홈이 이미 쓴다.
+ * 버튼 둘은 가는 날에 쓰는 것이고, 물리는 일은 그 아래 글자 버튼이다 */
+.kit-first.kit-visit {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3, 12px);
+  margin: 0;
+  padding: var(--space-3, 12px) var(--_inline) var(--space-2, 8px);
+}
+
+.kit-visit > * {
+  grid-column: 1 / -1;
+}
+
+.kit-visit > .kit-visit-text {
+  grid-column: 1;
+  min-inline-size: 0;
+}
+
+.kit-visit > .kit-visit-photo {
+  grid-area: 1 / 2;
+  inline-size: var(--kit-visit-photo, min(120px, calc(46cqi - 59px))); /* 390에서 120, 320에서 88 — 좁아지면 날짜가 한 줄에 남도록 사진이 먼저 준다 */
+  aspect-ratio: var(--kit-visit-ratio, 1);
+  object-fit: cover;
+  border-radius: var(--radius-control, 8px);
+  background-color: var(--color-surface-subtle, #f2f2f2);
+}
+
+.kit-visit-left,
+.kit-visit-name {
+  margin: 0;
+  font-size: var(--text-small, 14px);
+  line-height: var(--leading-body, 1.45);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-visit-when {
+  margin: 2px 0 0;
+  font-size: clamp(20px, 6.2cqi, var(--text-title, 24px));
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-tight, 1.3);
+  letter-spacing: -0.02em;
+}
+
+.kit-visit-open {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 덩어리 전체가 예약 상세로 간다 — 버튼은 이 위에 선다 */
+.kit-visit-open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.kit-visit-open:focus-visible {
+  outline: none;
+}
+
+.kit-visit-open:focus-visible::after,
+.kit-visit-cancel:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+.kit-visit-name {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-block-start: var(--space-2, 8px);
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-text, #181818);
+}
+
+.kit-visit-name > svg {
+  flex: none;
+  color: var(--color-icon-muted, #767676);
+}
+
+[dir='rtl'] .kit-visit-name > svg {
+  transform: scaleX(-1);
+}
+
+.kit-visit-facts {
+  margin: var(--space-2, 8px) 0;
+}
+
+.kit-visit-facts > div {
+  display: grid;
+  grid-template-columns: var(--kit-visit-label, 56px) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3, 12px);
+  min-block-size: 40px;
+  font-size: var(--text-body, 16px);
+}
+
+.kit-visit-facts dt {
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-visit-facts dd {
+  margin: 0;
+}
+
+.kit-visit-actions {
+  position: relative;
+  z-index: 1; /* 덩어리를 덮는 링크 위 */
+  display: flex;
+  gap: var(--space-3, 12px);
+}
+
+.kit-visit-actions > .kit-button {
+  --kit-button-height: 52px;
+  --kit-button-padding: var(--space-3, 12px);
+  --kit-button-radius: var(--radius-cta, var(--radius-card, 12px));
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.kit-visit > .kit-visit-cancel {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  min-block-size: var(--tap-min, 44px);
+  padding: 0 var(--space-3, 12px);
+  border: 0;
+  border-radius: var(--radius-tag, 6px);
+  background: none;
+  color: var(--color-text-secondary, #575757);
+  font: inherit;
+  font-size: var(--text-small, 14px);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit-visit-cancel:hover {
+    color: var(--color-text, #181818);
+  }
+}
+
+/* 넓은 창 — 사진이 왼쪽 절반의 큰 자리로 가고, 글과 버튼이 오른쪽에 선다 */
+@container kit (min-width: 901px) {
+  .kit-first.kit-visit {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+    column-gap: 48px;
+    padding-block: var(--space-8, 32px);
+  }
+
+  .kit-first.kit-visit > * {
+    grid-column: 2;
+  }
+
+  .kit-first.kit-visit > .kit-visit-photo {
+    grid-area: 1 / 1 / span 5;
+    inline-size: 100%;
+    aspect-ratio: 4 / 3;
+  }
+
+  .kit-visit-when {
+    font-size: var(--text-display, 30px);
+  }
+
+  .kit-visit > .kit-visit-cancel {
+    justify-self: start;
+    margin-inline-start: calc(var(--space-3, 12px) * -1);
+  }
+}
+
 /* 움직임이 없는 부품이다(버튼의 눌림과 그 동작 줄이기는 screen-kit.css가 맡는다). 탭을 바꿀 때 전환을 더하면 여기서 끈다 */
 @media (prefers-reduced-motion: reduce) {
-  .kit-booking {
+  .kit-booking,
+  .kit-visit {
     transition: none;
   }
 }

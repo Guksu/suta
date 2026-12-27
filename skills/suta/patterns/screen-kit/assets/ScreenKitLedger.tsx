@@ -3,7 +3,7 @@ import './screen-kit.css'
 import './screen-kit-app.css'
 import './screen-kit-ledger.css'
 
-import { budgetState, type CategorySlot } from './ledgerMath'
+import { budgetState, type BudgetState, type CategorySlot } from './ledgerMath'
 
 export {
   answerOf,
@@ -108,17 +108,20 @@ type BudgetBarProps = {
   label: string
   /** 왼쪽 — "예산 2,400,000원" */
   budgetText: ReactNode
-  /** 오른쪽 — "213,600원 남음"·"62,000원 넘었어요"·"딱 맞게 썼어요"(budgetState의 kind로 고른다) */
+  /** 오른쪽 — "213,600원 남음"·"62,000원 넘었어요"·"딱 맞게 썼어요"(budgetState의 kind로 고른다).
+   * 위 문장이 분류의 초과를 말했으면 무엇이 남았는지 함께 적는다("전체 예산은 671,100원 남음") — 넘었다면서 남았다는 말로 읽히지 않게 */
   restText: ReactNode
+  /** ink — 높이 12의 진한 회색. 첫 덩어리(FirstAnswer)의 큰 금액 아래에 둔다 — 색은 넘은 몫의 빨강에만 남긴다 */
+  look?: 'ink'
   className?: string
 }
 
 /** 값을 말하는 그림 하나(role="img") + 양 끝 글자. 넘으면 빨강이고 예산이 끝나는 자리에 틈을 둔다 */
-export const BudgetBar = ({ spent, budget, label, budgetText, restText, className }: BudgetBarProps) => {
+export const BudgetBar = ({ spent, budget, label, budgetText, restText, look, className }: BudgetBarProps) => {
   const state = budgetState({ spent, budget })
   if (state.kind === 'none') return null
   return (
-    <div className={className ? `kit-ledger-budget ${className}` : 'kit-ledger-budget'}>
+    <div className={className ? `kit-ledger-budget ${className}` : 'kit-ledger-budget'} data-look={look}>
       <div className="kit-ledger-bar" role="img" aria-label={label} data-state={state.kind} style={{ '--kit-ledger-value': state.fill } as CSSProperties} />
       <p className="kit-ledger-line">
         <span className="kit-ledger-budget-text">{budgetText}</span>
@@ -159,30 +162,21 @@ export const IncomeBox = ({ title, sub, amount, look, className }: IncomeBoxProp
 type CategoryStackProps = {
   /** 그림의 이름 — 몫을 말한다("재료비 42%, 인건비 28%, …"). 몫은 shares()로 합을 100에 맞춘다 */
   label: string
-  /** categoryRows의 순서 그대로 — 아래 행과 같은 순서라야 막대에서 행을 찾는다. over는 넘은 돈(budget을 줄 때만 쓴다) */
-  parts: { slot: CategorySlot; amount: number; over?: number }[]
-  /** 주면 막대 전체가 예산이다 — 분류 색 대신 회색 하나, 넘은 분류만 빨강(넘은 몫은 진하게), 남은 예산은 빈 칸. "어디서 샜나"가 물음일 때 예산 막대와 분류 막대를 하나로 합친다 */
-  budget?: number | null
+  /** categoryRows의 순서 그대로 — 아래 행과 같은 순서라야 막대에서 행을 찾는다 */
+  parts: { slot: CategorySlot; amount: number }[]
   className?: string
 }
 
-/** 칸은 낭독하지 않고 마우스 설명도 붙이지 않는다 — 같은 값이 바로 아래 행에 이름·금액 글자로 있다 */
-export const CategoryStack = ({ label, parts, budget, className }: CategoryStackProps) => {
+/** 몫을 견주는 막대 — 예산이 물음이면 쓰지 않는다(BudgetBar 하나 + 넘은 행의 막대). 여덟 칸으로 나뉜 회색 막대에서는 칸과 분류가 이어지지 않는다.
+ * 칸은 낭독하지 않고 마우스 설명도 붙이지 않는다 — 같은 값이 바로 아래 행에 이름·금액 글자로 있다 */
+export const CategoryStack = ({ label, parts, className }: CategoryStackProps) => {
   const shown = parts.filter(({ amount }) => amount > 0)
   if (shown.length === 0) return null
-  const rest = budget == null ? 0 : budget - shown.reduce((sum, { amount }) => sum + amount, 0)
   return (
-    <div className={className ? `kit-ledger-stack ${className}` : 'kit-ledger-stack'} data-tone={budget == null ? undefined : 'budget'} role="img" aria-label={label}>
-      {shown.map(({ slot, amount, over }, index) => (
-        <span
-          key={index}
-          className="kit-ledger-part"
-          data-slot={slot}
-          data-over={budget != null && over ? '' : undefined}
-          style={{ '--kit-ledger-amount': amount, ...(budget != null && over && { '--kit-ledger-over': over / amount }) } as CSSProperties}
-        />
+    <div className={className ? `kit-ledger-stack ${className}` : 'kit-ledger-stack'} role="img" aria-label={label}>
+      {shown.map(({ slot, amount }, index) => (
+        <span key={index} className="kit-ledger-part" data-slot={slot} style={{ '--kit-ledger-amount': amount } as CSSProperties} />
       ))}
-      {rest > 0 && <span className="kit-ledger-part" data-slot="rest" style={{ '--kit-ledger-amount': rest } as CSSProperties} />}
     </div>
   )
 }
@@ -203,11 +197,13 @@ type LedgerRowProps = {
   value: ReactNode
   /** 들어온 돈만 — 강조색. 값에 +를 함께 적는다 */
   valueTone?: 'in'
+  /** 분류 행의 예산 상태(categoryRows의 row.state) — 넘었을 때만 행 아래에 막대 4를 그린다: 예산만큼 진한 회색, 틈 2, 넘은 몫 빨강 */
+  state?: BudgetState
   className?: string
 }
 
 /** ul.kit-ledger-rows 안의 li 하나 */
-export const LedgerRow = ({ slot, icon, name, sub, subTone, value, valueTone, className }: LedgerRowProps) => (
+export const LedgerRow = ({ slot, icon, name, sub, subTone, value, valueTone, state, className }: LedgerRowProps) => (
   <li className={className ? `kit-ledger-row ${className}` : 'kit-ledger-row'}>
     {icon && (
       <span className="kit-ledger-mark" data-slot={slot} aria-hidden="true">
@@ -225,6 +221,7 @@ export const LedgerRow = ({ slot, icon, name, sub, subTone, value, valueTone, cl
     <span className="kit-ledger-value" data-tone={valueTone}>
       {value}
     </span>
+    {state?.kind === 'over' && <span className="kit-ledger-bar" data-state="over" aria-hidden="true" style={{ '--kit-ledger-value': state.fill } as CSSProperties} />}
   </li>
 )
 

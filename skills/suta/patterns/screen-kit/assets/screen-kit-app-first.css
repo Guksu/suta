@@ -24,7 +24,7 @@
  *     때 하나가 답이면 <h2 class="kit-first-value" style="--kit-first-em: 4.6"><a …>18:57<small>에 가져가세요</small></a></h2>. 시킨 것이 둘셋이면 <div class="kit-first-photos">(img 둘셋)</div>. 버튼은 .kit-first-left 뒤 .kit-first-actions
  *     맡긴 것이 없는 날: data-state="none" — .kit-first-line 물음 + ul.kit-first-choices > li > button.kit-first-choice[aria-pressed]. 끝난 뒤: 그 위에 a.kit-first-done
  *   <section … data-layout="shelf"><article class="kit-first-lead"><img class="kit-first-scene" src="box.webp" alt="">
- *       <div class="kit-first-tag"><h2 class="kit-first-tag-name">천도복숭아 1kg</h2><p class="kit-first-tag-value">12,900원 <small>6개 안팎</small></p><span class="kit-first-take"><button class="kit-button kit-button-small">담기</button></span></div></article>
+ *       <div class="kit-first-tag"><h2 class="kit-first-tag-name">천도복숭아 1kg</h2><p class="kit-first-tag-value">12,900원 <small>6개 안팎</small></p><span class="kit-first-take"><button class="kit-first-add">(plus 18)<span class="kit-sr">천도복숭아 1kg 담기</span></button></span></div></article>
  *     <ul class="kit-first-rest"><li class="kit-first-item" data-span="3"><span class="kit-first-stand"><img src="cherry.webp" alt=""></span><a class="kit-first-tag-name kit-first-open" href="…">체리 500g</a>
  *         <span class="kit-first-tag-value">14,800원</span><span class="kit-first-take"><button class="kit-first-add">(plus 18)<span class="kit-sr">체리 500g 담기</span></button></span></li>
  *       <li class="kit-first-item" data-empty><span class="kit-first-stand"></span><span class="kit-first-tag-name">포도</span><span class="kit-first-tag-note">비로 못 땀</span></li></ul></section>
@@ -59,10 +59,6 @@
 .kit-first .kit-button {
   --kit-button-height: var(--kit-first-button, 52px);
   --kit-button-radius: var(--radius-cta, var(--radius-card, 12px));
-}
-
-.kit-first .kit-button-small {
-  --kit-button-radius: var(--radius-button, var(--radius-control, 8px));
 }
 
 /* ---------------- 함께 쓰는 글자 ---------------- */
@@ -406,7 +402,7 @@
   color: var(--color-icon-muted, #767676);
 }
 
-/* ---------------- shelf — 고를 것이 여섯 안팎. 먼저 팔 것은 통사진으로 크게, 나머지는 벽 앞에 서고 흰 값표가 밑에 붙는다 ---------------- */
+/* ---------------- shelf — 먼저 팔 것은 통사진으로 크게, 나머지는 벽 앞에 ---------------- */
 .kit-first[data-layout='shelf'] {
   padding: 0;
 }
@@ -453,7 +449,7 @@
 
 .kit-first-tag-value > small {
   margin-inline-start: var(--space-1, 4px);
-  font-size: var(--text-small, 14px);
+  font-size: var(--text-name, 15px);
   font-weight: var(--weight-regular, 400);
   color: var(--color-text-secondary, #575757);
 }
@@ -463,11 +459,13 @@
 }
 
 .kit-first-lead .kit-first-tag-name {
-  font-size: var(--text-section, 18px);
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.3;
 }
 
 .kit-first-lead .kit-first-tag-value {
-  font-size: var(--text-heading, 20px);
+  font-size: var(--text-price, 17px);
 }
 
 .kit-first-rest {
@@ -505,7 +503,7 @@
   grid-column: span 6;
 }
 
-/* 줄의 첫 칸은 본문 왼쪽 선에 맞고, 끝 칸은 화면 끝에서 16 안쪽에 선다. 래퍼가 data-edge(start·end·both)로 알린다 */
+/* 줄의 첫 칸은 본문 왼쪽 선에, 끝 칸은 화면 끝에서 16 안쪽에 선다(data-edge) */
 .kit-first-item:is([data-edge='start'], [data-edge='both']) {
   --_pad: var(--_inline);
 }
@@ -574,7 +572,7 @@
   color: var(--color-text-tertiary, #6a6a6a);
 }
 
-/* 담기 — 지름 36, 누르는 자리 44. 담으면 그 자리에서 수량 조절 100×36이 열리고, 다른 곳을 누르면 담은 수가 든 원으로 접힌다 */
+/* 담기 — 지름 36(큰 칸 44). 담으면 수량 조절 100×36이 열리고, 3초 뒤나 다른 곳을 누르면 담은 수가 든 원으로 접힌다(takeFold.ts) */
 .kit-first-take {
   position: relative;
   z-index: 1; /* 칸을 덮는 링크(::after) 위 */
@@ -602,13 +600,14 @@
 }
 
 .kit-first-add {
-  background: var(--color-surface, #fff);
+  --_face: var(--color-surface, #fff);
+  background: var(--_face);
   box-shadow: inset 0 0 0 1px var(--color-line-control, #e0e0e0);
   transition: transform var(--motion-duration-release, 220ms) var(--_ease);
 }
 
 .kit-first-add[data-count] {
-  background: var(--color-accent, #181818);
+  --_face: var(--color-accent, #181818);
   color: var(--color-on-accent, #fff);
   box-shadow: none;
 }
@@ -618,6 +617,16 @@
   position: absolute;
   inset: -4px;
   content: '';
+}
+
+.kit-first-add:hover,
+.kit-first-qty > button:hover {
+  background: var(--_face, none); /* 전역 button:hover 색이 폰에 묻어 남지 않게 */
+}
+
+.kit-first-add:not([data-count]):active,
+.kit-first-qty > button:active {
+  --_face: var(--color-surface-subtle, #f2f2f2);
 }
 
 .kit-first-add:active {
@@ -641,17 +650,13 @@
   font-weight: var(--weight-semibold, 600);
 }
 
-.kit-first-tag .kit-first-qty,
-.kit-first-tag .kit-first-qty > button {
-  block-size: var(--tap-min, 44px);
+.kit-first-tag :is(.kit-first-add, .kit-first-qty > button) {
+  inline-size: 44px;
+  block-size: 44px;
 }
 
 .kit-first-tag .kit-first-qty {
   inline-size: 120px;
-}
-
-.kit-first-tag .kit-first-qty > button {
-  inline-size: 44px;
 }
 
 /* 폰의 칸(130~195)에는 값과 수량 조절이 나란히 들어가지 않는다 — 여는 동안만 값 자리에 조절이 선다 */
@@ -673,7 +678,7 @@
   font-size: var(--text-name, 15px);
 }
 
-/* 여섯 자리 값(data-long)이 셋이 선 줄에 있거나 폰이 좁으면 값이 제 줄을 다 쓰고, 담기는 물건 위 오른쪽 아래로 올라간다 */
+/* 값이 길거나(data-long) 폰이 좁으면 값이 제 줄을 다 쓰고, 담기는 물건 위로 올라간다 */
 .kit-first-item[data-span='2'][data-long] > .kit-first-tag-value {
   grid-column: 1 / -1;
   opacity: 1;
@@ -792,8 +797,8 @@
   margin-block-start: var(--space-4, 16px);
 }
 
-/* 펼친 자리의 물건 — 한 줄에 하나, 그림 왼쪽에 이름과 양이 오른쪽에. 그림은 모두 같은 배율로 그려 같은 크기의 투명 바탕(104×92)에 얹어 둔다 —
- * 칸을 채우도록 저마다 늘리면 반 알이 온 알만 해진다. 셋부터는 셋이 함께 줄어 버튼이 첫 화면에 남는다 */
+/* 펼친 자리의 물건 — 한 줄에 하나. 그림은 모두 같은 배율로 그려 같은 크기의 투명 바탕(104×92)에 얹는다 —
+ * 칸마다 늘리면 반 알이 온 알만 해진다. 셋부터는 함께 줄어 버튼이 첫 화면에 남는다 */
 .kit-first-doses {
   display: grid;
   gap: var(--space-1, 4px);
@@ -862,7 +867,7 @@
   font-size: var(--text-section, 18px);
 }
 
-/* 끝내기를 누른 뒤 — 물건과 버튼이 먼저 사라지고(100ms), 제목이 한 줄 자리로 줄어들며(200ms), 다음 때가 올라와 펼쳐진다(200ms).
+/* 끝내기를 누른 뒤 — 물건과 버튼이 먼저 사라지고(100ms), 제목이 줄어들며 다음 때가 펼쳐진다(200ms).
  * 옮길 거리는 래퍼가 재서(appFirst.ts의 moveOf) 변수로 준다. 처음 그린 화면에서는 움직이지 않는다 */
 .kit-first-time[data-moved] {
   animation: kit-first-slide var(--motion-duration-fast-plus, 200ms) var(--_ease) backwards;
@@ -1378,15 +1383,19 @@ button.kit-first-slot {
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
-/* 끝내기를 누른 뒤 초점이 옮겨 오는 글(tabindex="-1") — 누를 것이 아니라 링을 그리지 않는다 */
+/* 초점이 옮겨 오는 글(tabindex="-1") — 누를 것이 아니다 */
 .kit-first [tabindex='-1']:focus-visible {
   outline: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .kit-first-tool:hover > .kit-first-tool-icon,
-  .kit-first-add:not([data-count]):hover {
+  .kit-first-tool:hover > .kit-first-tool-icon {
     background: var(--color-surface-hover, #ebebeb);
+  }
+
+  .kit-first-add:not([data-count]):hover,
+  .kit-first-qty > button:hover {
+    --_face: var(--color-surface-subtle, #f2f2f2);
   }
 
   .kit-first-tool[data-primary]:hover > .kit-first-tool-icon {

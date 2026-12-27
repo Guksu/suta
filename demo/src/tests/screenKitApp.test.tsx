@@ -299,37 +299,38 @@ describe('ProductCell — 순위 표·숫자 줄·특징 줄', () => {
   })
 })
 
-describe('ProductCell — 담은 메뉴의 수량 알약', () => {
+describe('ProductCell — 담기는 접힌 원 둘과 누른 칸 하나의 수량 조절', () => {
   const media = <PhotoFrame src="/a.webp" alt="" />
   const cell = (props: Partial<Parameters<typeof ProductCell>[0]> = {}) => (
     <ul>
       <ProductCell name="잔치국수" price="7,000원" media={media} onAdd={() => {}} onRemove={() => {}} {...props} />
     </ul>
   )
+  const PICKED = /^잔치국수 담기, 담은 수 2 ?개$/
 
-  it('onRemove가 있고 담은 수가 1 이상이면 담기 원 대신 − 수 + 알약이다 — 목록에서 바로 고친다', () => {
+  it('담은 칸은 숫자가 든 원으로 접혀 있다. 누르면 담지 않고 펼치기만 한다', () => {
     const onAdd = vi.fn()
     const onRemove = vi.fn()
     const { container } = render(cell({ count: 2, onAdd, onRemove }))
-    const group = screen.getByRole('group', { name: '잔치국수 담은 수' })
-    expect(group).toHaveClass('kit-cell-qty')
+    expect(screen.queryByRole('group')).toBeNull()
+    const circle = screen.getByRole('button', { name: PICKED })
+    expect(circle).toHaveAttribute('data-count')
+    expect(circle).not.toHaveAttribute('aria-label')
+    fireEvent.click(circle)
+    expect(onAdd).not.toHaveBeenCalled()
+    expect(screen.getByRole('group', { name: '잔치국수 담은 수' })).toHaveClass('kit-cell-qty')
     expect(container.querySelector('.kit-cell-add')).toBeNull()
-    expect(container.querySelector('.kit-count')).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('2')
     fireEvent.click(screen.getByRole('button', { name: '잔치국수 하나 빼기' }))
     fireEvent.click(screen.getByRole('button', { name: '잔치국수 하나 더 담기' }))
     expect(onRemove).toHaveBeenCalledTimes(1)
     expect(onAdd).toHaveBeenCalledTimes(1)
   })
 
-  it('바뀐 수는 한 번만 읽힌다(role="status")', () => {
-    render(cell({ count: 3 }))
-    expect(screen.getByRole('status')).toHaveTextContent('3')
-  })
-
-  it('담은 수가 0이면 담기 원이다', () => {
+  it('담은 수가 0이면 +가 든 원이고 이름은 "담기"뿐이다', () => {
     const { container } = render(cell({ count: 0 }))
     expect(container.querySelector('.kit-cell-qty')).toBeNull()
-    expect(screen.getByRole('button', { name: '잔치국수 담기' })).toHaveClass('kit-cell-add')
+    expect(screen.getByRole('button', { name: '잔치국수 담기' })).not.toHaveAttribute('data-count')
   })
 
   const Live = () => {
@@ -337,7 +338,7 @@ describe('ProductCell — 담은 메뉴의 수량 알약', () => {
     return cell({ count, onAdd: () => setCount((n) => n + 1), onRemove: () => setCount((n) => n - 1) })
   }
 
-  it('누른 버튼이 사라져도 초점을 잃지 않는다 — 담기 원 → 알약의 +, 마지막 하나 빼기 → 담기 원', () => {
+  it('누른 버튼이 사라져도 초점을 잃지 않는다 — 원 → 수량 조절의 +, 마지막 하나 빼기 → 원', () => {
     render(<Live />)
     fireEvent.click(screen.getByRole('button', { name: '잔치국수 담기' }))
     expect(screen.getByRole('button', { name: '잔치국수 하나 더 담기' })).toHaveFocus()
@@ -345,46 +346,36 @@ describe('ProductCell — 담은 메뉴의 수량 알약', () => {
     expect(screen.getByRole('button', { name: '잔치국수 담기' })).toHaveFocus()
   })
 
-  it('다른 곳에서 담은 수가 바뀌면 초점을 옮기지 않는다', () => {
+  it('다른 칸을 누르면 앞의 칸은 접힌다 — 펼친 칸은 하나다', () => {
+    render(
+      <ul>
+        <ProductCell name="손만두" price="7,500원" media={media} count={1} onAdd={() => {}} onRemove={() => {}} />
+        <ProductCell name="감자전" price="8,000원" media={media} count={1} onAdd={() => {}} onRemove={() => {}} />
+      </ul>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /^손만두 담기/ }))
+    const next = screen.getByRole('button', { name: /^감자전 담기/ })
+    fireEvent.pointerDown(next)
+    fireEvent.click(next)
+    expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['감자전 담은 수'])
+  })
+
+  it('다른 곳에서 담은 수가 바뀌면 펼치지도 초점을 옮기지도 않는다', () => {
     const { rerender } = render(cell({ count: 0 }))
     rerender(cell({ count: 1 }))
+    expect(screen.queryByRole('group')).toBeNull()
     expect(document.body).toHaveFocus()
   })
-})
 
-describe('ProductCell — 담은 수 배지와 버튼 이름(옵션을 고르는 메뉴 — onRemove 없음)', () => {
-  const media = <PhotoFrame src="/a.webp" alt="" />
-
-  it('담은 수가 있으면 담기 원 위에 개수 배지를 두고, 보이는 숫자가 버튼 이름 안에 낱말로 들어간다', () => {
-    const { container } = render(
-      <ul>
-        <ProductCell name="잔치국수" price="7,000원" media={media} onAdd={() => {}} count={1} />
-      </ul>,
-    )
-    const button = screen.getByRole('button', { name: /^잔치국수 담기, 담은 수 1 ?개$/ })
-    expect(button).not.toHaveAttribute('aria-label')
-    const badge = button.querySelector('.kit-count')
-    expect(badge).toHaveTextContent('1')
-    expect(badge).not.toHaveAttribute('aria-hidden')
-    expect(container.querySelectorAll('.kit-count')).toHaveLength(1)
-  })
-
-  it('담은 것이 없으면 배지가 없고 이름은 "담기"뿐이다', () => {
-    const { container } = render(
-      <ul>
-        <ProductCell name="비빔국수" price="7,200원" media={media} onAdd={() => {}} />
-      </ul>,
-    )
-    expect(screen.getByRole('button', { name: '비빔국수 담기' })).toBeInTheDocument()
-    expect(container.querySelector('.kit-count')).toBeNull()
+  it('옵션을 고르는 메뉴의 원은 상세로 가는 링크다 — 담은 수가 이름 안에 낱말로 들어간다', () => {
+    render(cell({ count: 2, onAdd: undefined, onRemove: undefined, pickHref: '#/menu/janchi' }))
+    const link = screen.getByRole('link', { name: /^잔치국수 옵션 고르기, 담은 수 2 ?개$/ })
+    expect(link).toHaveAttribute('href', '#/menu/janchi')
+    expect(link).toHaveClass('kit-cell-add')
   })
 
   it('다른 언어의 낭독 글자로 바꿀 수 있다 — 숫자는 그대로 이름 안에 있다', () => {
-    render(
-      <ul>
-        <ProductCell name="Feast noodles" price="₩7,000" media={media} onAdd={() => {}} count={2} labels={{ add: (name) => `Add ${name}`, inCart: { before: ', ', after: ' in cart' } }} />
-      </ul>,
-    )
+    render(cell({ name: 'Feast noodles', count: 2, onRemove: undefined, labels: { add: (name) => `Add ${name}`, inCart: { before: ', ', after: ' in cart' } } }))
     expect(screen.getByRole('button', { name: /^Add Feast noodles, 2 +in cart$/ })).toBeInTheDocument()
   })
 })
@@ -485,7 +476,7 @@ describe('앱 화면 CSS — 승인된 꼴의 값', () => {
     }
   })
 
-  it('목록 파일의 상품 칸 예시가 꼬리표·담은 수 배지·하단 주문 바를 가리킨다 — 홈을 만들 때 여는 파일이다', () => {
+  it('목록 파일의 상품 칸 예시가 꼬리표·개수 배지·하단 주문 바를 가리킨다 — 홈을 만들 때 여는 파일이다', () => {
     const raw = readFileSync(resolve(assetsDir, 'screen-kit-list.css'), 'utf8')
     for (const part of ['kit-tags', 'kit-tag', 'kit-count', 'kit-actionbar', 'kit-cell-note']) expect(raw, part).toContain(part)
   })

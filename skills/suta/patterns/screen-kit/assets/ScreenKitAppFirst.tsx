@@ -6,6 +6,8 @@ import './screen-kit-app-first.css'
 import './screen-kit-app-first-map.css'
 import './screen-kit-app-first-wide.css'
 
+import { watchFold } from './takeFold'
+
 export { SHELF_MAX, TIME_LEAD, bandGroups, bigEm, groupPins, orderBands, pickedPin, ratioOf, shelfPlan, slotsLeft, timeStates, toggleSlot, type PinGroup, type ShelfKind, type TimeState } from './appFirst'
 
 /* 앱의 첫 덩어리 아홉 꼴 — 마크업과 접근성 연결만 한다. 모양은 screen-kit-app-first.css(지도는 -map, 넓은 화면은 -wide), 무엇을 펼치고 칠할지는 appFirst.ts가 정한다.
@@ -42,6 +44,8 @@ const em = (text: string) => ({ '--kit-first-em': bigEm(text) }) as CSSPropertie
 type FirstAnswerProps = {
   /** 무엇의 값인가 — 14/400, 영역의 이름. 문장(sentence)이 스스로 다 말하면 비운다 — 그때는 문장이 제목이다 */
   label?: string
+  /** 라벨 줄의 오른쪽 끝 — 값의 범위를 바꾸는 글자 탭(<Periods look="line">). 라벨은 짧게("매출 · 18:42 기준") — 길면 탭이 다음 줄로 내려간다 */
+  aside?: ReactNode
   /** 값 — "3,420,000원". 자릿수가 늘면 크기가 저절로 준다 */
   value?: string
   /** 값 대신 문장이 답일 때(값이 아직 없는 날 포함) — 30/600 두 줄까지. 0을 크게 세우지 않는다 */
@@ -50,20 +54,28 @@ type FirstAnswerProps = {
   sub?: ReactNode
   /** 나란한 버튼 둘(.kit-button + .kit-button-outline) 또는 하나 */
   actions?: ReactNode
-  /** 값을 바로 풀어 주는 그림 하나 — 시간대 막대(<BarChart>)·예산 막대(<CategoryStack>). 값과 한 덩어리라 제목을 따로 달지 않는다 */
+  /** 값을 바로 풀어 주는 그림 하나 — 시간대 막대(<BarChart>)·예산 막대(<BudgetBar look="ink">). 값과 한 덩어리라 제목을 따로 달지 않는다 */
   children?: ReactNode
   className?: string
 }
 
 /** 묻는 값이 하나 — 얼마·며칠·몇 도 */
-export const FirstAnswer = ({ label, value, sentence, sub, actions, children, className }: FirstAnswerProps) => {
+export const FirstAnswer = ({ label, aside, value, sentence, sub, actions, children, className }: FirstAnswerProps) => {
   const id = useId()
+  const name = label && (
+    <h2 className="kit-first-label" id={id}>
+      {label}
+    </h2>
+  )
   return (
     <First layout="answer" labelledBy={id} className={className}>
-      {label && (
-        <h2 className="kit-first-label" id={id}>
-          {label}
-        </h2>
+      {aside ? (
+        <div className="kit-first-top">
+          {name}
+          {aside}
+        </div>
+      ) : (
+        name
       )}
       {value && (
         <p className="kit-first-value" style={em(value)}>
@@ -228,19 +240,28 @@ export type ShelfWords = { add: string; more: string; less: string; quantity: (n
 
 const SHELF_WORDS: ShelfWords = { add: '담기', more: '하나 더', less: '하나 빼기', quantity: (name) => `${name} 수량`, picked: ({ name, count }) => `${name} ${count}개 담음, 수량 바꾸기` }
 
-type TakeProps = { item: ShelfItem; count: number; open: boolean; big?: boolean; /** 이미 담은 것이 있다 — 하단 주문 바가 주 버튼이니 큰 자리의 담기는 윤곽선이다 */ quiet?: boolean; words: ShelfWords; onOpen: () => void; onAdd: () => void; onRemove?: () => void }
+type TakeProps = { item: ShelfItem; count: number; open: boolean; words: ShelfWords; onOpen: () => void; onFold: () => void; onAdd: () => void; onRemove?: () => void }
 
-/** 담기 → 수량 조절 → 담은 수. 셋이 같은 자리에서 바뀌므로 누르던 초점을 다음 버튼으로 옮긴다 */
-const Take = ({ item: { name }, count, open, big, quiet, words, onOpen, onAdd, onRemove }: TakeProps) => {
+/** 담기 → 수량 조절 → 담은 수. 셋이 같은 자리에서 바뀌므로 누르던 초점을 다음 버튼으로 옮긴다. 접히는 때는 takeFold.ts가 정한다 */
+const Take = ({ item: { name }, count, open, words, onOpen, onFold, onAdd, onRemove }: TakeProps) => {
   const box = useRef<HTMLSpanElement>(null)
   const follow = useRef(false)
   const stepping = open && count > 0
   useEffect(
     function followFocus() {
-      if (!follow.current) return
+      if (follow.current) box.current?.querySelector<HTMLElement>('[data-take-focus]')?.focus({ preventScroll: true })
       follow.current = false
-      box.current?.querySelector<HTMLElement>('[data-take-focus]')?.focus({ preventScroll: true })
+      if (!stepping || !box.current) return
+      return watchFold({
+        box: box.current,
+        onFold: ({ focused }) => {
+          follow.current = focused
+          onFold()
+        },
+      })
     },
+    // onFold는 렌더마다 새 함수지만 하는 일이 같다 — 넣으면 수가 바뀔 때마다 3초를 다시 건다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [stepping],
   )
   const press = (act: () => void) => () => {
@@ -249,7 +270,7 @@ const Take = ({ item: { name }, count, open, big, quiet, words, onOpen, onAdd, o
   }
   if (stepping) {
     return (
-      <span ref={box} className="kit-first-take" data-take="">
+      <span ref={box} className="kit-first-take">
         <span className="kit-first-qty" role="group" aria-label={words.quantity(name)}>
           <button type="button" onClick={count === 1 ? press(() => onRemove?.()) : onRemove}>
             <Stroke />
@@ -265,7 +286,7 @@ const Take = ({ item: { name }, count, open, big, quiet, words, onOpen, onAdd, o
     )
   }
   return (
-    <span ref={box} className="kit-first-take" data-take="">
+    <span ref={box} className="kit-first-take">
       {count > 0 ? (
         <button type="button" className="kit-first-add" data-count="" data-take-focus="" onClick={press(onOpen)}>
           <span aria-hidden="true">{count}</span>
@@ -274,26 +295,17 @@ const Take = ({ item: { name }, count, open, big, quiet, words, onOpen, onAdd, o
       ) : (
         <button
           type="button"
-          className={big ? `kit-button kit-button-small${quiet ? ' kit-button-outline' : ''}` : 'kit-first-add'}
+          className="kit-first-add"
           data-take-focus=""
           onClick={press(() => {
             onOpen()
             onAdd()
           })}
         >
-          {big ? (
-            <span>
-              <span className="kit-sr">{name} </span>
-              {words.add}
-            </span>
-          ) : (
-            <>
-              <Stroke plus />
-              <span className="kit-sr">
-                {name} {words.add}
-              </span>
-            </>
-          )}
+          <Stroke plus />
+          <span className="kit-sr">
+            {name} {words.add}
+          </span>
         </button>
       )}
     </span>
@@ -323,23 +335,6 @@ type FirstShelfProps = {
 /** 고를 것이 여섯 안팎 — 먼저 팔 것은 통사진으로 크게, 나머지는 한 벽 앞에 */
 export const FirstShelf = ({ label, items, onAdd, counts, onRemove, words: given, outTitle, outSub, noPhotoIcon, fallback, className }: FirstShelfProps) => {
   const [open, setOpen] = useState<string | null>(null)
-  useEffect(
-    function closeOutside() {
-      if (!open) return
-      // 다른 곳을 누르거나 초점이 떠나면 접는다 — 열린 조절이 화면에 여럿 남지 않는다
-      const leave = (event: Event) => {
-        const target = event.target instanceof Element ? event.target.closest('[data-take]') : null
-        if (!target || target.closest('[data-shelf-id]')?.getAttribute('data-shelf-id') !== open) setOpen(null)
-      }
-      document.addEventListener('pointerdown', leave)
-      document.addEventListener('focusin', leave)
-      return () => {
-        document.removeEventListener('pointerdown', leave)
-        document.removeEventListener('focusin', leave)
-      }
-    },
-    [open],
-  )
   const { kind, lead, rest } = shelfPlan({ items })
   if (kind !== 'shelf') return <>{fallback?.(kind)}</>
   const words = { ...SHELF_WORDS, ...given }
@@ -359,16 +354,24 @@ export const FirstShelf = ({ label, items, onAdd, counts, onRemove, words: given
     ) : (
       name
     )
-  const quiet = Object.values(counts ?? {}).some((count) => count > 0)
   const isOpen = (id: string) => open === id && (counts?.[id] ?? 0) > 0
-  const take = ({ item, big }: { item: ShelfItem; big?: boolean }) =>
+  const take = (item: ShelfItem) =>
     onAdd && (
-      <Take item={item} big={big} quiet={quiet} count={counts?.[item.id] ?? 0} open={open === item.id} words={words} onOpen={() => setOpen(item.id)} onAdd={() => onAdd(item.id)} onRemove={onRemove && (() => onRemove(item.id))} />
+      <Take
+        item={item}
+        count={counts?.[item.id] ?? 0}
+        open={open === item.id}
+        words={words}
+        onOpen={() => setOpen(item.id)}
+        onFold={() => setOpen((now) => (now === item.id ? null : now))}
+        onAdd={() => onAdd(item.id)}
+        onRemove={onRemove && (() => onRemove(item.id))}
+      />
     )
   return (
     <First layout="shelf" label={label} className={className}>
       {lead && (
-        <article className="kit-first-lead" data-shelf-id={lead.id}>
+        <article className="kit-first-lead">
           {lead.scene ? (
             <img className="kit-first-scene" src={lead.scene} alt="" />
           ) : (
@@ -383,7 +386,7 @@ export const FirstShelf = ({ label, items, onAdd, counts, onRemove, words: given
                 {lead.price} {lead.note && <small>{lead.note}</small>}
               </p>
             )}
-            {take({ item: lead, big: true })}
+            {take(lead)}
           </div>
         </article>
       )}
@@ -399,7 +402,6 @@ export const FirstShelf = ({ label, items, onAdd, counts, onRemove, words: given
             <li
               key={item.id}
               className="kit-first-item"
-              data-shelf-id={item.id}
               data-span={spans[index]}
               data-edge={edgeOf(index)}
               data-empty={item.soldOut ? '' : undefined}
@@ -410,7 +412,7 @@ export const FirstShelf = ({ label, items, onAdd, counts, onRemove, words: given
               <span className="kit-first-stand">{item.soldOut ? null : item.photo ? <img src={item.photo} alt="" /> : noPhotoIcon}</span>
               <span className="kit-first-tag-name">{nameOf(item)}</span>
               {item.soldOut ? !out && item.reason && <span className="kit-first-tag-note">{item.reason}</span> : item.price && <span className="kit-first-tag-value">{item.price}</span>}
-              {!item.soldOut && take({ item })}
+              {!item.soldOut && take(item)}
             </li>
           ))}
         </ul>

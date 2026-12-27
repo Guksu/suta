@@ -131,6 +131,16 @@ export const Segments = ({ count, current, label, className }: SegmentsProps) =>
   </div>
 )
 
+/** 장면 사진 — zoom으로 당겨 이 레슨이 다루는 것만 남긴다. position은 당기는 자리("100% 100%"면 오른쪽 아래) */
+export type ScenePhoto = { src: string; alt?: string; position?: string; zoom?: number }
+
+const Scene = ({ photo, className, children }: { photo: ScenePhoto; className: string; children?: ReactNode }) => (
+  <span className={`kit-learn-scene ${className}`}>
+    <img src={photo.src} alt={photo.alt ?? ''} style={{ objectPosition: photo.position, transformOrigin: photo.position, '--kit-learn-zoom': photo.zoom } as CSSProperties} decoding="async" />
+    {children}
+  </span>
+)
+
 type ContinueCardProps = {
   /** 코스·단원 한 줄 — "손칼국수 기초 코스, 2단원" */
   kicker: ReactNode
@@ -147,8 +157,8 @@ type ContinueCardProps = {
   onAction?: () => void
   /** 받은 표지만 — 없으면 자리가 없다 */
   cover?: { src: string; alt?: string }
-  /** 지금 레슨의 장면 사진 — 덩어리의 위를 채운다(좁은 화면은 화면 양 끝까지, 높이 --kit-learn-photo-ratio). cover와 함께 쓰지 않는다 */
-  photo?: { src: string; alt?: string; position?: string }
+  /** 지금 레슨의 장면 사진 — 카드 오른쪽 112(--kit-learn-photo). 메타 줄이 제목 바로 아래로 온다. cover와 함께 쓰지 않는다 */
+  photo?: ScenePhoto
   /** 구역 이름 — "이어서 하기" */
   label: string
   /** 제목 수준 — 앱 머리가 h1이면 2 */
@@ -161,6 +171,8 @@ type ContinueCardProps = {
 /** 이어서 하기 카드 — 화면의 주 행동(주 행동 버튼의 확장). 화면에 하나만 둔다 */
 export const ContinueCard = ({ kicker, title, count, current, segmentsLabel, meta, action, onAction, cover, photo, label, level = 2, surface = 'solid', className }: ContinueCardProps) => {
   const Heading = level === 2 ? 'h2' : 'h3'
+  const metaLine = <p className="kit-learn-continue-meta">{meta}</p>
+  const segments = count !== undefined && current !== undefined && <Segments count={count} current={current} label={segmentsLabel ?? ''} />
   return (
     <section
       className={className ? `kit-learn-continue ${className}` : 'kit-learn-continue'}
@@ -168,19 +180,25 @@ export const ContinueCard = ({ kicker, title, count, current, segmentsLabel, met
       data-photo={photo ? '' : undefined}
       aria-label={label}
     >
-      {photo && <img className="kit-learn-photo" src={photo.src} alt={photo.alt ?? ''} style={photo.position ? { objectPosition: photo.position } : undefined} decoding="async" />}
       <div className="kit-learn-continue-top">
         {cover && !photo && <img className="kit-learn-cover" src={cover.src} alt={cover.alt ?? ''} width={64} height={64} loading="lazy" decoding="async" />}
         <div className="kit-learn-continue-text">
           <p className="kit-learn-kicker">{kicker}</p>
-          <Heading className="kit-learn-lesson-title">{title}</Heading>
+          {/* 내려 보면 앱 머리가 이 이름을 넘겨받는다(AppBar answer) */}
+          <Heading className="kit-learn-lesson-title" data-head-mark="">
+            {title}
+          </Heading>
+          {photo && metaLine}
         </div>
+        {photo && <Scene photo={photo} className="kit-learn-photo" />}
       </div>
       <div className="kit-learn-continue-row">
-        <div>
-          {count !== undefined && current !== undefined && <Segments count={count} current={current} label={segmentsLabel ?? ''} />}
-          <p className="kit-learn-continue-meta">{meta}</p>
-        </div>
+        {(!photo || segments) && (
+          <div>
+            {segments}
+            {!photo && metaLine}
+          </div>
+        )}
         <button type="button" className="kit-button kit-learn-go" onClick={onAction}>
           {action}
         </button>
@@ -274,9 +292,56 @@ export type LessonItem = {
   stateText: string
   /** 잠기지 않은 레슨의 주소 — 잠긴 레슨은 링크가 아니다 */
   href?: string
-  /** 지금 레슨에만 — 그 레슨의 장면 사진. 행이 펼쳐져 이름 20/600 + 그 아래 사진이 된다(목록에 하나) */
-  photo?: { src: string; alt?: string; position?: string }
+  /** 지금 레슨에만 — 그 레슨의 장면 사진. 이름 17/600, 그 아래 이름과 같은 선에서 사진이 선다(목록에 하나) */
+  photo?: ScenePhoto
 }
+
+/** 상태 원 안의 아이콘 — 완료 check, 잠김 lock. play는 사진 가운데 재생 원 44(사진이 있을 때만) */
+type LessonIcons = { done: ReactNode; locked?: ReactNode; play?: ReactNode }
+
+/** 한 단원의 레슨 행 — 상태 원 → 번호와 이름 → 시간, 행 48. 학습 홈에서는 이어서 하기 바로 아래에 이 단원만 둔다(다음에 무엇을 하나).
+ * 지금 레슨은 aria-current="step" */
+export const LessonList = ({ lessons, icons, className }: { lessons: LessonItem[]; icons: LessonIcons; className?: string }) => (
+  <ol className={className ? `kit-learn-lessons ${className}` : 'kit-learn-lessons'}>
+    {lessons.map((lesson, index) => {
+      const body = (
+        <>
+          <span className="kit-learn-state" aria-hidden="true">
+            {lesson.state === 'done' ? icons.done : lesson.state === 'locked' ? icons.locked : null}
+          </span>
+          <span className="kit-learn-lesson-name">
+            <span className="kit-learn-lesson-no">{String(index + 1).padStart(2, '0')}</span>
+            {lesson.name}
+            <span className="kit-sr">, {lesson.stateText}</span>
+          </span>
+          <span className="kit-learn-lesson-time">{lesson.time}</span>
+          {lesson.photo && (
+            <Scene photo={lesson.photo} className="kit-learn-lesson-photo">
+              {icons.play && (
+                <span className="kit-learn-play" aria-hidden="true">
+                  {icons.play}
+                </span>
+              )}
+            </Scene>
+          )}
+        </>
+      )
+      return (
+        <li key={index}>
+          {lesson.href && lesson.state !== 'locked' ? (
+            <a className="kit-learn-lesson" data-state={lesson.state} data-photo={lesson.photo ? '' : undefined} href={lesson.href} aria-current={lesson.state === 'now' ? 'step' : undefined}>
+              {body}
+            </a>
+          ) : (
+            <div className="kit-learn-lesson" data-state={lesson.state}>
+              {body}
+            </div>
+          )}
+        </li>
+      )
+    })}
+  </ol>
+)
 
 type UnitGroupProps = {
   number: number
@@ -288,8 +353,7 @@ type UnitGroupProps = {
   /** 잠긴 단원의 여는 조건 — "2단원을 끝내면 열려요" */
   note?: ReactNode
   lessons: LessonItem[]
-  /** 상태 원 안의 아이콘 — 완료 check, 잠김 lock */
-  icons: { done: ReactNode; locked: ReactNode }
+  icons: LessonIcons
   /** 단원 제목 수준 — 쪽 머리가 h1이면 2 */
   level?: 2 | 3
   className?: string
@@ -319,37 +383,7 @@ export const UnitGroup = ({ number, name, meta, open, onToggle, note, lessons, i
       </Heading>
       <div id={panelId} hidden={!open}>
         {note && <p className="kit-learn-unit-note">{note}</p>}
-        <ol className="kit-learn-lessons">
-          {lessons.map((lesson, index) => {
-            const body = (
-              <>
-                <span className="kit-learn-state" aria-hidden="true">
-                  {lesson.state === 'done' ? icons.done : lesson.state === 'locked' ? icons.locked : null}
-                </span>
-                <span className="kit-learn-lesson-name">
-                  <span className="kit-learn-lesson-no">{String(index + 1).padStart(2, '0')}</span>
-                  {lesson.name}
-                  <span className="kit-sr">, {lesson.stateText}</span>
-                </span>
-                <span className="kit-learn-lesson-time">{lesson.time}</span>
-                {lesson.photo && <img className="kit-learn-lesson-photo" src={lesson.photo.src} alt={lesson.photo.alt ?? ''} style={lesson.photo.position ? { objectPosition: lesson.photo.position } : undefined} decoding="async" />}
-              </>
-            )
-            return (
-              <li key={index}>
-                {lesson.href && lesson.state !== 'locked' ? (
-                  <a className="kit-learn-lesson" data-state={lesson.state} data-photo={lesson.photo ? '' : undefined} href={lesson.href} aria-current={lesson.state === 'now' ? 'step' : undefined}>
-                    {body}
-                  </a>
-                ) : (
-                  <div className="kit-learn-lesson" data-state={lesson.state}>
-                    {body}
-                  </div>
-                )}
-              </li>
-            )
-          })}
-        </ol>
+        <LessonList lessons={lessons} icons={icons} />
       </div>
     </section>
   )

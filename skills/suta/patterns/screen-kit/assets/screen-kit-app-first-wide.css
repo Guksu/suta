@@ -179,10 +179,6 @@
     margin-block-start: var(--space-5, 20px);
   }
 
-  .kit-first-lead:only-child .kit-button {
-    min-inline-size: 120px;
-  }
-
   .kit-first-item:is([data-span], [data-edge]) {
     --_pad: var(--space-3, 12px);
     --_end: var(--space-3, 12px);

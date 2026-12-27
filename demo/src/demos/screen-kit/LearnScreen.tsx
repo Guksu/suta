@@ -1,4 +1,4 @@
-import { ContinueCard, CourseList, GoalChart, ReviewTerms, StreakMark, curriculum, goalProgress, percentOf, streakOf } from '@skills/screen-kit/assets/ScreenKitLearn'
+import { ContinueCard, CourseList, GoalChart, LessonList, ReviewTerms, StreakMark, curriculum, goalProgress, percentOf, streakOf } from '@skills/screen-kit/assets/ScreenKitLearn'
 import { AppBar } from '@skills/screen-kit/assets/ScreenKitApp'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { photoSrc } from '../../shared/dishes'
@@ -7,14 +7,15 @@ import { defineCopy, useDemoLang } from '../../demoLang'
 import { ClassMenu, ClassTabs } from './AppTabs'
 import { COURSE_UNITS, COURSE_DONE, lessonMinutes } from './courseData'
 
-/* 학습 홈 — 국수 요리 교실. 배우는 사람이 여기서 가장 자주 묻는 것은 "어디부터 이어서 하지" 하나다.
- * 그래서 지금 레슨이 가장 크다: 그 레슨의 사진(화면 양 끝까지) + 강조색 면 하나 + 흰 버튼. 바로 아래에 오늘 목표를 글자 한 줄로.
+/* 학습 홈 — 국수 요리 교실. 배우는 사람이 여기서 가장 자주 묻는 것은 "어디부터 이어서 하지"와 "다음은 뭐지"다.
+ * 그래서 지금 레슨이 강조색 카드 하나로 가장 크고(왼쪽 제목, 오른쪽 사진 112, 흰 버튼), 바로 아래에 오늘 목표 한 줄과 이 단원의 레슨 다섯이 이어진다.
  * 띠 한 번 → 내 코스(진행 막대는 여기에만) → 복습할 요점 → 최근 7일 막대. 연속 기록은 머리의 두 톤 불꽃 하나다.
+ * 사진을 화면 폭으로 깔지 않는다 — 손님 앱의 첫 화면과 뼈대가 같아지고, 홍보 배너로 읽힌다. 사진은 멸치와 다시마만 남게 오른쪽 아래를 당겨 자른다.
  * 목표 링·요일 원 일곱·레슨 칸 막대를 함께 두지 않는다 — 같은 "얼마나 했나"를 네 번 그리면 무엇을 누를지가 묻힌다.
  * 오늘 남은 분은 "8분 더 하면 24일째"로 적는다 — 자정까지 남은 시간과 섞어 적으면 8분밖에 안 남은 것으로 읽힌다.
  * 화면 틀 960 이상이면 본문 | 360 두 열이고, 하단 탭 바 대신 머리의 글자 메뉴다. 모든 숫자는 한 값에서 센다 — 오늘 한 분, 공부한 날 목록, 코스의 끝낸 레슨 수(learnProgress.ts) */
 
-const TODAY = '2026-12-03' // 목요일
+const TODAY = '2026-12-24' // 목요일 — 앱 데모의 오늘은 모두 이 날이다
 const GOAL = 20
 const TODAY_MINUTES = 12
 
@@ -26,11 +27,11 @@ const range = (from: string, days: number) =>
     return date.toISOString().slice(0, 10)
   })
 
-/** 목표를 채운 날 — 9월 20일부터 41일(최장), 11월 10일부터 어제(12월 2일)까지 23일 */
-const DONE_DATES = [...range('2026-09-20', 41), ...range('2026-11-10', 23)]
+/** 목표를 채운 날 — 10월 5일부터 41일(최장), 12월 1일부터 어제(12월 23일)까지 23일 */
+const DONE_DATES = [...range('2026-10-05', 41), ...range('2026-12-01', 23)]
 /** 지난 7일(오늘이 오른쪽 끝)의 분 — 어제까지는 모두 목표(20분) 이상이라 연속 기록과 맞는다 */
 const LAST7 = [22, 24, 32, 20, 21, 22, TODAY_MINUTES]
-const LAST7_DATES = range('2026-11-27', 7)
+const LAST7_DATES = range('2026-12-18', 7)
 
 const STREAK = streakOf({ today: TODAY, doneDates: DONE_DATES })
 const GOAL_STATE = goalProgress({ done: TODAY_MINUTES, goal: GOAL })
@@ -67,6 +68,10 @@ const COPY = defineCopy({
       </>
     ),
     go: '이어서 하기',
+    unitTitle: (unit: number, name: string) => `${unit}단원 ${name}`,
+    courseLink: '코스 보기',
+    minutes: (n: number) => `${n}분`,
+    states: { done: '완료', now: '지금 레슨', todo: '남음', locked: '잠김' },
     weekdays: ['일', '월', '화', '수', '목', '금', '토'],
     today: '오늘',
     coursesLabel: '수강 중인 코스',
@@ -113,6 +118,10 @@ const COPY = defineCopy({
       </>
     ),
     go: 'Continue',
+    unitTitle: (unit: number, name: string) => `Unit ${unit}: ${name}`,
+    courseLink: 'See course',
+    minutes: (n: number) => `${n} min`,
+    states: { done: 'Done', now: 'Current lesson', todo: 'To do', locked: 'Locked' },
     weekdays: ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
     today: 'Today',
     coursesLabel: 'Courses in progress',
@@ -144,7 +153,8 @@ const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay()
 export const LearnScreen = () => {
   const lang = useDemoLang()
   const t = COPY[lang]
-  const lessonName = lang === 'en' ? NOW_UNIT.lessons[NOW.lesson].nameEn : NOW_UNIT.lessons[NOW.lesson].name
+  const nameOf = (item: { name: string; nameEn: string }) => (lang === 'en' ? item.nameEn : item.name)
+  const lessonName = nameOf(NOW_UNIT.lessons[NOW.lesson])
 
   const chartLabels = LAST7_DATES.map((date, index) => (index === LAST7.length - 1 ? t.today : t.weekdays[weekdayOf(date)]))
 
@@ -153,6 +163,7 @@ export const LearnScreen = () => {
       <div className="kit-learn">
         <AppBar
           title={t.title}
+          answer={lessonName}
           actions={
             <>
               <ClassMenu current="today" />
@@ -168,14 +179,14 @@ export const LearnScreen = () => {
         />
         <div className="kit-learn-board">
           <div className="kit-learn-main">
-            {/* 첫 덩어리 — 사진 + 강조색 면이 화면 양 끝까지. 오늘 목표는 그 아래 글자 한 줄 */}
+            {/* 첫 덩어리 — 강조색 카드 하나. 오늘 목표는 그 아래 글자 한 줄 */}
             <div className="kit-learn-lead" data-order="2">
               <ContinueCard
                 label={t.continueLabel}
                 kicker={t.kicker(t.course, NOW.unit + 1)}
                 title={lessonName}
                 meta={t.lessonMeta(NOW.lesson + 1, NOW_UNIT.lessons.length, lessonMinutes(NOW_UNIT.lessons[NOW.lesson]))}
-                photo={{ src: sitePhotoSrc('broth'), alt: sitePhotoAlt({ id: 'broth', lang }), position: '50% 42%' }}
+                photo={{ src: sitePhotoSrc('broth'), alt: sitePhotoAlt({ id: 'broth', lang }), position: '72% 100%', zoom: 1.5 }}
                 action={t.go}
               />
               <p className="kit-learn-goal-line-text">
@@ -183,6 +194,23 @@ export const LearnScreen = () => {
                 <span>{t.goalLeft(GOAL_STATE.remaining, GOAL_STATE.reached, STREAK.current + 1)}</span>
               </p>
             </div>
+            <section className="kit-learn-next" data-order="3" aria-labelledby="skd-learn-unit">
+              <div className="kit-block-head">
+                <h2 className="kit-block-title" id="skd-learn-unit">
+                  {t.unitTitle(NOW.unit + 1, nameOf(NOW_UNIT))}
+                </h2>
+                <a className="kit-block-aside" href="#/screen-kit">
+                  {t.courseLink}
+                </a>
+              </div>
+              <LessonList
+                icons={{ done: <Icon name="check" size={14} strokeWidth={2.5} /> }}
+                lessons={NOW_UNIT.lessons.map((item, index) => {
+                  const state = COURSE.units[NOW.unit].lessons[index]
+                  return { name: nameOf(item), time: t.minutes(lessonMinutes(item)), state, stateText: t.states[state], href: '#/screen-kit' }
+                })}
+              />
+            </section>
             <section className="kit-card" data-order="4" aria-label={t.coursesLabel}>
               <div className="kit-block-head">
                 <h2 className="kit-block-title">{t.coursesTitle}</h2>

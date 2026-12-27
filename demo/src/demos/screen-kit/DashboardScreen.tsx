@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { PhotoFrame } from '@skills/screen-kit/assets/ScreenKit'
 import { AppBar } from '@skills/screen-kit/assets/ScreenKitApp'
 import { FirstAnswer } from '@skills/screen-kit/assets/ScreenKitAppFirst'
-import { AnswerHead, BarChart, Metrics, Periods, Trend } from '@skills/screen-kit/assets/ScreenKitDashboard'
+import { AnswerHead, BarChart, Metrics, Periods, TodoRows, Trend } from '@skills/screen-kit/assets/ScreenKitDashboard'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { photoSrc, type DishId } from '../../shared/dishes'
 import type { Lang } from '../../i18n'
@@ -10,12 +10,13 @@ import { defineCopy, useDemoLang } from '../../demoLang'
 import { OwnerTabs } from './AppTabs'
 
 /* 사장님 매출 대시보드 — 가장 자주 묻는 것은 "지금까지 얼마 팔았나" 하나다.
- * (휴대폰) 앱 머리 → 가장 오래 기다린 주문 한 줄(그 메뉴의 사진 — 기간을 바꿔도 그대로인 지금 할 일이라 금액 위에 선다) →
- * 매출 금액(48~56)과 시간대 막대가 한 덩어리 → 기간 → 지표 행 →
- * 띠 한 번 → 많이 팔린 메뉴 · 최근 주문. 회색 지표 상자와 목표 막대는 두지 않는다 — 큰 숫자 아래에 상자가 오면 답이 둘로 갈린다.
+ * (휴대폰) 앱 머리 → 지금 할 일 두 줄(새 주문은 여기서 바로 받고, 가장 오래 기다린 주문은 빨강으로 — 기간을 바꿔도 그대로라 금액 위에 선다) →
+ * 매출 금액(48~56)과 시간대 막대가 한 덩어리, 기간은 그 라벨 줄의 글자 탭 → 지표 행 →
+ * 띠 한 번 → 많이 팔린 메뉴 · 최근 주문. 내려 보면 "오늘 1,284,000원"이 머리에 남는다.
+ * 회색 지표 상자와 목표 막대는 두지 않는다 — 큰 숫자 아래에 상자가 오면 답이 둘로 갈린다.
  * (넓은 틀) 사이트 머리 아래 같은 부품이 두 열 판으로. 비교 기준은 답에 한 번 적고, 막대의 값 글자는 가장 높은 막대와 지금 막대에만 둔다.
  * 견본 숫자는 이 한곳에 모았다. 합계는 막대 값의 합, 주문당 금액은 합계 ÷ 주문 수, 순위의 금액은 그릇 수 × 메뉴 가격,
- * 표의 금액은 메뉴 가격 × 수량에서 계산한다 — 지표·차트·표의 숫자가 서로 맞는다 */
+ * 표의 금액은 메뉴 가격 × 수량에서 계산한다 — 지표·차트·표의 숫자가 서로 맞는다. 앱 데모의 오늘은 모두 12월 24일 목요일이다 */
 
 type PeriodId = 'today' | 'week' | 'month'
 type MenuId = 'janchi' | 'deulkkae' | 'bibim' | 'mandu'
@@ -38,19 +39,19 @@ const PERIODS: Record<
   },
   week: {
     goal: 6000000,
-    bars: [1046, null, 982, 1108, 1284, null, null], // 월 ~ 일, 화요일 휴무, 오늘 금요일
-    emphasis: 4,
-    orders: 512,
-    previous: { total: 4180000, orders: 489 },
-    bowls: { janchi: 131, deulkkae: 96, bibim: 88, mandu: 79 },
+    bars: [1046, null, 1108, 1284, null, null, null], // 월 ~ 일, 화요일 휴무, 오늘 목요일
+    emphasis: 3,
+    orders: 397,
+    previous: { total: 3182000, orders: 372 },
+    bowls: { janchi: 101, deulkkae: 74, bibim: 68, mandu: 61 },
   },
   month: {
     goal: 26000000,
-    bars: [6210, 5840, 6030, 4420], // 1~8일, 9~15일, 16~22일, 23~27일
+    bars: [6210, 5840, 6030, 2392], // 1~7일, 8~14일, 15~21일, 22~24일(22일 휴무 — 이번 주의 수·목과 같은 값)
     emphasis: 3,
-    orders: 2604,
-    previous: { total: 21350000, orders: 2470 },
-    bowls: { janchi: 640, deulkkae: 470, bibim: 430, mandu: 395 },
+    orders: 2356,
+    previous: { total: 19420000, orders: 2240 },
+    bowls: { janchi: 579, deulkkae: 425, bibim: 389, mandu: 357 },
   },
 }
 
@@ -86,10 +87,12 @@ const COPY = defineCopy({
     goalDone: '채움',
     answer: {
       today: '오늘 매출 · 18:42 기준',
-      week: '이번 주 매출 · 11월 23일 ~ 27일',
-      month: '이번 달 매출 · 11월 1일 ~ 27일',
+      week: '이번 주 매출 · 12월 21일 ~ 24일',
+      month: '이번 달 매출 · 12월 1일 ~ 24일',
     } as Record<PeriodId, string>,
-    compareWith: { today: '지난주 금요일 이 시각보다', week: '지난주 같은 기간보다', month: '지난달 같은 기간보다' } as Record<PeriodId, string>,
+    /** 휴대폰의 라벨 — 기간의 이름은 같은 줄의 글자 탭이 말한다 */
+    basis: { today: '매출 · 18:42 기준', week: '매출 · 12월 21~24일', month: '매출 · 12월 1~24일' } as Record<PeriodId, string>,
+    compareWith: { today: '지난주 목요일 이 시각보다', week: '지난주 같은 기간보다', month: '지난달 같은 기간보다' } as Record<PeriodId, string>,
     won: (n: number) => `${n.toLocaleString('ko-KR')}원`,
     trend: { up: '늘어남', down: '줄어듦' },
     metricOrders: '주문',
@@ -98,15 +101,20 @@ const COPY = defineCopy({
     count: (n: number) => `${n.toLocaleString('ko-KR')}건`,
     /** 만 원 단위 — 막대 위 값에만 */
     man: (thousands: number) => `${Math.round(thousands / 10).toLocaleString('ko-KR')}만`,
+    todoLabel: '지금 할 일',
+    newOrder: (time: string) => `${time} 새 주문`,
+    accept: '받기',
+    accepted: '받았어요',
+    cookingNow: (time: string) => `${time} 주문, 준비 중`,
     waiting: (behind: number) => (behind > 0 ? `픽업 대기, 뒤에 ${behind}건 더` : '픽업 대기'),
-    minutes: (n: number) => `${n}분째`,
+    minutes: (n: number) => `${n}분째 기다림`,
     soldOutName: '메밀국수',
     chartTitle: { today: '시간대별 매출', week: '요일별 매출', month: '주별 매출' } as Record<PeriodId, string>,
     closedNote: '화요일 휴무',
     axis: {
       today: ['11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21'],
       week: ['월', '화', '수', '목', '금', '토', '일'],
-      month: ['1~8', '9~15', '16~22', '23~27'],
+      month: ['1~7', '8~14', '15~21', '22~24'],
     } as Record<PeriodId, string[]>,
     spoken: {
       today: (label: string) => `${label}시`,
@@ -118,6 +126,8 @@ const COPY = defineCopy({
     noData: '없음',
     rankTitle: '많이 팔린 메뉴',
     menu: { janchi: '잔치국수', deulkkae: '들깨 칼국수', bibim: '비빔국수', mandu: '손만두' } as Record<MenuId, string>,
+    /** 할 일 줄의 짧은 이름 — 버튼과 한 줄에 선다 */
+    short: { janchi: '잔치국수', deulkkae: '들깨 칼국수', bibim: '비빔국수', mandu: '손만두' } as Record<MenuId, string>,
     bowls: (n: number) => `${n.toLocaleString('ko-KR')}그릇`,
     time: (hhmm: string) => hhmm,
     ordersTitle: '최근 주문',
@@ -140,10 +150,11 @@ const COPY = defineCopy({
     goalDone: 'Reached',
     answer: {
       today: 'Sales today · as of 6:42 PM',
-      week: 'Sales this week · Nov 23 – 27',
-      month: 'Sales this month · Nov 1 – 27',
+      week: 'Sales this week · Dec 21 – 24',
+      month: 'Sales this month · Dec 1 – 24',
     } as Record<PeriodId, string>,
-    compareWith: { today: 'vs. last Friday at this time', week: 'vs. the same days last week', month: 'vs. the same days last month' } as Record<PeriodId, string>,
+    basis: { today: 'Sales · 6:42 PM', week: 'Sales · Dec 21–24', month: 'Sales · Dec 1–24' } as Record<PeriodId, string>,
+    compareWith: { today: 'vs. last Thursday at this time', week: 'vs. the same days last week', month: 'vs. the same days last month' } as Record<PeriodId, string>,
     won: (n: number) => `₩${n.toLocaleString('en-US')}`,
     trend: { up: 'up', down: 'down' },
     metricOrders: 'Orders',
@@ -151,26 +162,32 @@ const COPY = defineCopy({
     metricSoldOut: 'Sold out',
     count: (n: number) => n.toLocaleString('en-US'),
     man: (thousands: number) => (thousands >= 1000 ? `₩${(thousands / 1000).toFixed(1)}M` : `₩${thousands}K`),
-    waiting: (behind: number) => (behind > 0 ? `Ready for pickup, ${behind} more after this` : 'Ready for pickup'),
-    minutes: (n: number) => `${n} min`,
+    todoLabel: 'To do now',
+    newOrder: (time: string) => `New order, ${time}`,
+    accept: 'Accept',
+    accepted: 'Accepted',
+    cookingNow: (time: string) => `Cooking, ordered ${time}`,
+    waiting: (behind: number) => (behind > 0 ? `Ready, ${behind} more after this` : 'Ready for pickup'),
+    minutes: (n: number) => `${n} min waiting`,
     soldOutName: 'Cold soba',
     chartTitle: { today: 'Sales by hour', week: 'Sales by day', month: 'Sales by week' } as Record<PeriodId, string>,
     closedNote: 'Closed Tuesdays',
     axis: {
       today: ['11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21'],
       week: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
-      month: ['1–8', '9–15', '16–22', '23–27'],
+      month: ['1–7', '8–14', '15–21', '22–24'],
     } as Record<PeriodId, string[]>,
     spoken: {
       today: (label: string) => `${label}:00`,
       week: (label: string) => label,
-      month: (label: string) => `Nov ${label}`,
+      month: (label: string) => `Dec ${label}`,
     } as Record<PeriodId, (label: string) => string>,
     now: { today: 'now', week: 'today', month: 'this week' } as Record<PeriodId, string>,
     chartLabel: (title: string, parts: string[]) => `${title} bar chart, in thousands of won. ${parts.join(', ')}`,
     noData: 'no data',
     rankTitle: 'Top dishes',
     menu: { janchi: 'Feast noodles', deulkkae: 'Perilla knife-cut noodles', bibim: 'Spicy mixed noodles', mandu: 'Handmade dumplings' } as Record<MenuId, string>,
+    short: { janchi: 'Feast noodles', deulkkae: 'Perilla noodles', bibim: 'Spicy noodles', mandu: 'Dumplings' } as Record<MenuId, string>,
     bowls: (n: number) => `${n.toLocaleString('en-US')} sold`,
     time: (hhmm: string) => `${(Number(hhmm.slice(0, 2)) + 11) % 12 + 1}${hhmm.slice(2)} ${hhmm < '12' ? 'AM' : 'PM'}`,
     ordersTitle: 'Recent orders',
@@ -198,13 +215,17 @@ export const DashboardScreen = ({ frame = 'phone' }: { frame?: 'phone' | 'wide' 
   const lang = useDemoLang()
   const t = COPY[lang]
   const [period, setPeriod] = useState<PeriodId>('today')
+  const [accepted, setAccepted] = useState(false)
   const data = PERIODS[period]
 
   const total = sumOf(data.bars) * 1000
   const diff = total - data.previous.total
   const average = Math.round(total / data.orders)
   const percent = ((Math.abs(diff) / data.previous.total) * 100).toFixed(1)
-  const ready = ORDERS.filter((order) => order.status === 'ready')
+  const incoming = ORDERS.find((order) => order.status === 'new') ?? ORDERS[0]
+  /** 받은 주문은 표에서도 곧바로 준비 중이 된다 */
+  const orders = ORDERS.map((order) => (accepted && order === incoming ? { ...order, status: 'cooking' as const } : order))
+  const ready = orders.filter((order) => order.status === 'ready')
   const oldest = ready[ready.length - 1] // 새 주문이 위라 맨 끝이 가장 오래 기다린 주문이다
   const phone = frame === 'phone'
 
@@ -224,7 +245,7 @@ export const DashboardScreen = ({ frame = 'phone' }: { frame?: 'phone' | 'wide' 
       value={period}
       onChange={(value) => setPeriod(value as PeriodId)}
       options={(['today', 'week', 'month'] as const).map((id) => ({ value: id, label: t.periods[id] }))}
-      look={phone ? 'tabs' : undefined}
+      look={phone ? 'line' : undefined}
     />
   )
   const compare = (
@@ -241,16 +262,18 @@ export const DashboardScreen = ({ frame = 'phone' }: { frame?: 'phone' | 'wide' 
     />
   )
   // 이름과 개수 사이는 줄이 바뀌지 않는 빈칸 — 좁은 화면에서 "1"만 다음 줄로 떨어지지 않게
-  const itemsOf = (items: [MenuId, number][]) => items.map(([id, count]) => `${t.menu[id]}\u00a0${count}`).join(', ')
+  const itemsOf = ({ items, names = t.menu }: { items: [MenuId, number][]; names?: Record<MenuId, string> }) =>
+    items.map(([id, count]) => `${names[id]}\u00a0${count}`).join(', ')
 
   return (
     <div className={phone ? 'kit-screen kit-app skd-app' : 'kit-screen skd-site'}>
       {phone ? (
         <>
           <AppBar
+            answer={`${t.periods[period]} ${t.won(total)}`}
             title={
               <button type="button" className="skd-shop-switch" aria-label={`${t.shop}, ${t.switchShop}`}>
-                {t.shop}
+                <span>{t.shop}</span>
                 <Icon name="chevron-down" size={20} strokeWidth={2.25} />
               </button>
             }
@@ -289,17 +312,24 @@ export const DashboardScreen = ({ frame = 'phone' }: { frame?: 'phone' | 'wide' 
       <div className={phone ? undefined : 'skd-site-inner skd-flush'}>
         {phone ? (
           <>
-            <a className="kit-item skd-waiting" href="#/screen-kit">
-              <PhotoFrame src={photoSrc(PHOTO[oldest.items[0][0]])} alt="" width={56} height={56} />
-              <span className="kit-item-text">
-                <span className="kit-item-name">{itemsOf(oldest.items)}</span> <span className="kit-item-sub">{t.waiting(ready.length - 1)}</span>
-              </span>{' '}
-              <span className="kit-item-value">{t.minutes(6)}</span>
-            </a>
-            <FirstAnswer label={t.answer[period]} value={t.won(total)} sub={compare}>
+            <TodoRows
+              label={t.todoLabel}
+              items={[
+                {
+                  name: itemsOf({ items: incoming.items, names: t.short }),
+                  sub: accepted ? t.cookingNow(t.time(incoming.time)) : t.newOrder(t.time(incoming.time)),
+                  action: (
+                    <button type="button" className="kit-button kit-todo-action" aria-disabled={accepted || undefined} onClick={() => setAccepted(true)}>
+                      {accepted ? t.accepted : t.accept}
+                    </button>
+                  ),
+                },
+                { name: itemsOf({ items: oldest.items, names: t.short }), sub: t.waiting(ready.length - 1), late: t.minutes(6), href: '#/screen-kit' },
+              ]}
+            />
+            <FirstAnswer label={t.basis[period]} aside={periods} value={t.won(total)} sub={compare}>
               {chart}
             </FirstAnswer>
-            <div data-suta-tabs="track">{periods}</div>
           </>
         ) : (
           <AnswerHead level={2} label={t.answer[period]} value={t.won(total)} compare={compare} aside={periods} />
@@ -370,10 +400,10 @@ export const DashboardScreen = ({ frame = 'phone' }: { frame?: 'phone' | 'wide' 
                 </tr>
               </thead>
               <tbody>
-                {ORDERS.map((order) => (
+                {orders.map((order) => (
                   <tr key={order.time}>
                     <td className="kit-table-sub">{t.time(order.time)}</td>
-                    <td className="kit-table-name">{itemsOf(order.items)}</td>
+                    <td className="kit-table-name">{itemsOf({ items: order.items })}</td>
                     <td>
                       <span className="kit-status" data-attention={order.status === 'new' ? '' : undefined}>
                         {t.status[order.status]}

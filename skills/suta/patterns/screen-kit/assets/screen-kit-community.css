@@ -6,16 +6,17 @@
  *   <main data-suta-tone="clean-product" class="kit-screen kit-app"><div class="kit-column">
  *     <header class="kit-appbar"><h1 class="kit-appbar-title">동네 이야기</h1><button class="kit-icon-button" aria-label="검색">(search 24)</button></header>
  *     <div class="kit-tabs" role="group" aria-label="분류"><button class="kit-tab" aria-current="true">전체</button>…</div>
- *     <article class="kit-comm-lead"><img class="kit-comm-lead-photo" src alt="사진이 보여 주는 것"><p class="kit-comm-category">분실</p><h2 class="kit-comm-lead-title"><a class="kit-comm-lead-link" href>제목</a></h2>
- *       <p class="kit-comm-lead-excerpt">본문 두 줄</p><div class="kit-comm-post-foot">…아래 글 행과 같다</div></article>
- *     (사진 있는 큰 글이 없는 목록이면 머리 글 대신 인기 글)
- *     <section class="kit-comm-popular"><div class="kit-block-head"><h2 class="kit-block-title">인기 글</h2></div>
+ *     <article class="kit-comm-lead"><img class="kit-comm-lead-photo" src alt="사진이 보여 주는 것"><h2 class="kit-comm-lead-title"><a class="kit-comm-lead-link" href>제목</a></h2>
+ *       <p class="kit-comm-lead-excerpt">본문 한 줄</p><div class="kit-comm-post-foot">…아래 글 행과 같다(meta 앞에 분류)</div></article>
+ *     (사진 있는 큰 글이 없는 목록이면 인기 글부터)
+ *     <section class="kit-comm-popular"><div class="kit-block-head"><h2 class="kit-block-title">이번 주 인기 글</h2></div>
  *       <ol class="kit-comm-popular-list"><li><a class="kit-comm-popular-row" href><span class="kit-comm-rank">1</span><span class="kit-comm-popular-title">제목</span><span class="kit-comm-count">(heart 16) 32</span></a></li>…</ol></section>
  *     <div class="kit-band"></div>
  *     <ul class="kit-comm-feed"><li><a class="kit-comm-post" href><div class="kit-comm-post-text"><p class="kit-comm-category">질문</p><h3 class="kit-comm-post-title">제목</h3><p class="kit-comm-excerpt">본문 첫 줄</p>
  *       <div class="kit-comm-post-foot"><span class="kit-comm-meta">글쓴이 · 12분 전</span><span class="kit-comm-counts"><span class="kit-comm-count">(heart 16) 8</span><span class="kit-comm-count">(message 16) 14</span></span></div></div>
  *       <span class="kit-comm-thumb"><img alt><span class="kit-comm-photo-count">+2</span></span></a></li>…</ul>
- *     <a class="kit-comm-write" href>(pencil 18) 글쓰기</a></div></main>
+ *     (글이 셋 이하인 분류) <p class="kit-comm-end">맛집 글을 처음부터 다 봤어요</p>
+ *     <a class="kit-comm-write" href>(pencil 18) <span class="kit-comm-write-label">글쓰기</span></a></div></main>
  * 글 상세(하위 화면) — 상단 바는 뒤로·더 보기만 둔다. 화면의 제목은 글 제목 자체이고 두세 줄이 되므로 한 줄 바에 넣지 않는다:
  *   <main data-suta-tone="clean-product" class="kit-screen kit-app"><div class="kit-column">
  *     <nav class="kit-topbar" aria-label="글"><a class="kit-icon-button" href=".." aria-label="뒤로">(chevron-left 24)</a></nav>
@@ -37,8 +38,9 @@
  *   - 반응 수는 회색 윤곽선 아이콘 + 숫자. 빨강은 내가 누른 공감(하트 채움)에만.
  *   - 아바타 자리는 둔다 — 글쓴이 줄·댓글의 아바타는 실제 제품 7곳 중 6곳이 지키는 구조 자리라, 받은 사진이 있으면 그 사진,
  *     없으면 옅은 회색 원 + 사람 선 아이콘(40 글쓴이 / 32 댓글 / 24 답글)이다. 이름 첫 글자·색은 넣지 않는다.
- *   - 인기 글은 상자 없이 순위 숫자 + 제목 한 줄. 받은 사진이 있는 글이 가장 많은 공감을 받았으면 순위 대신 그 글 하나를 크게 둔다(.kit-comm-lead) —
- *     글자 행만 이어지는 목록은 어느 동네인지, 무슨 일이 있는지가 첫눈에 보이지 않는다. 화면에 하나뿐이고, 같은 글을 아래 목록에 다시 넣지 않는다.
+ *   - 인기 글은 상자 없이 순위 숫자 + 제목 한 줄. 받은 사진이 있는 글이 가장 많은 공감을 받았으면 그 글 하나를 위에 크게 둔다(.kit-comm-lead) —
+ *     글자 행만 이어지는 목록은 어느 동네인지, 무슨 일이 있는지가 첫눈에 보이지 않는다. 화면에 하나뿐이고, 같은 글을 아래에 다시 넣지 않는다.
+ *     큰 글이 첫 화면을 다 가져가면 커뮤니티가 아니라 기사로 읽힌다 — 첫 화면에 글이 다섯 개 이상 보이게 한다.
  *   - 반응 수는 메타 바로 뒤, 왼쪽에 둔다 — 오른쪽 끝이면 떠 있는 글쓰기 버튼이 덮는다.
  *   - 댓글 입력 바가 반응 막대를 가리지 않는다 — 본문 끝에서 바가 제자리로 오거나(sticky), 창에 고정하면 바 높이만큼 아래 자리를 둔다.
  *
@@ -64,7 +66,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3, 12px);
-  min-block-size: 48px;
+  min-block-size: 44px;
   color: inherit;
   text-decoration: none;
 }
@@ -182,31 +184,40 @@
   gap: var(--space-3, 12px);
 }
 
-/* ---------------- C10 머리 글 — 목록에서 가장 큰 글 하나. 사진은 화면 양 끝까지(390×240), 제목 22/600, 본문 15 두 줄 ---------------- */
+/* ---------------- C10 머리 글 — 목록에서 가장 큰 글 하나. 사진은 좌우 여백 안 350×168(모서리 12), 제목 20/600, 본문 14 한 줄 ----------------
+ * 화면 폭 사진(390×240)에 본문 두 줄이면 덩어리가 412라 첫 화면에 글이 두 개 반뿐이었다. 300 안에 들면 인기 글 셋과 다음 글까지 보인다.
+ * 사진은 위의 탭 줄에서 16 떨어진다 — 붙으면 사진 속 머리(사람·동물)가 밑줄에 잘린 것처럼 보인다 */
 .kit-comm-lead {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
   position: relative;
-  padding: 0 var(--_inline) var(--space-6, 24px);
+  margin-block-start: var(--space-4, 16px);
+  padding: 0 var(--_inline);
 }
 
 .kit-comm-lead-photo {
   display: block;
-  inline-size: calc(100% + var(--_inline) * 2);
-  max-inline-size: none;
-  margin-inline: calc(var(--_inline) * -1);
-  margin-block-end: var(--space-4, 16px);
-  aspect-ratio: var(--kit-comm-lead-ratio, 390 / 240);
+  inline-size: 100%;
+  margin-block-end: var(--space-3, 12px);
+  border-radius: min(var(--kit-comm-lead-radius, var(--radius-card, 12px)), 16px);
+  aspect-ratio: var(--kit-comm-lead-ratio, 350 / 168);
   object-fit: cover;
   background-color: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
 }
 
 .kit-comm-lead-title {
-  margin: 2px 0 0;
-  font-size: var(--kit-comm-lead-size, 22px);
+  margin: 0;
+  font-size: var(--kit-comm-lead-size, var(--text-heading, 20px));
   font-weight: var(--weight-semibold, 600);
   line-height: var(--leading-tight, 1.3);
   letter-spacing: -0.02em;
-  text-wrap: balance;
+}
+
+.kit-comm-lead .kit-comm-category {
+  margin-block-end: 2px;
+}
+
+.kit-comm-lead .kit-comm-post-foot {
+  margin-block-start: var(--space-2, 8px);
 }
 
 .kit-comm-lead-link {
@@ -231,14 +242,22 @@
 }
 
 .kit-comm-lead-excerpt {
-  display: -webkit-box;
-  margin: var(--space-2, 8px) 0 0;
+  margin: var(--space-1, 4px) 0 0;
   overflow: hidden;
-  font-size: var(--text-name, 15px);
-  line-height: var(--leading-body, 1.45);
+  font-size: var(--text-small, 14px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--color-text-secondary, #575757);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+}
+
+/* 목록을 다 봤다는 한 줄 — 글이 셋 이하인 분류에서 아래 빈 자리가 덜 그려진 화면으로 읽히지 않게(14/400 옅게) */
+.kit-comm-end {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  margin: 0 var(--_inline);
+  padding-block: var(--space-4, 16px);
+  border-block-start: 1px solid var(--color-line, #ededed);
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 /* 받은 사진이 있는 글만 — 오른쪽 72(모서리 기본 6, 많아야 12), 글 열 위쪽에 맞춘다 */
@@ -279,7 +298,14 @@
 
 /* ---------------- C7 글쓰기 — 오른쪽 아래 떠 있는 버튼 52(기본은 알약, 강조색 채움 + 연필 18 + 15/600) ----------------
  * 기본은 sticky: 목록 끝에 두면 스크롤하는 동안 화면 아래에 떠 있고, 끝까지 내리면 마지막 글 아래 제자리로 와 글을 가리지 않는다.
- * 앱 셸처럼 창에 고정하려면 data-fixed(오른쪽 아래 16 + 안전 영역). 하단 탭 바가 있으면 --kit-comm-write-bottom을 탭 바 높이 + 16으로 */
+ * 앱 셸처럼 창에 고정하려면 data-fixed(오른쪽 아래 16 + 안전 영역). 하단 탭 바가 있으면 --kit-comm-write-bottom을 탭 바 높이 + 16으로.
+ * 내려 읽는 동안에는 data-folded — 연필만 든 원 52로 접혀 글과 공감 수를 가리지 않는다(communityFeed.ts의 foldNext가 정한다).
+ * 글이 적은 분류에서도 버튼은 글 바로 아래가 아니라 화면 아래에 선다 — 앱 화면 열을 세로로 쌓고 위 여백 auto가 남는 자리를 먹는다 */
+:where(.kit-screen.kit-app, .kit-screen.kit-app .kit-column):has(> .kit-comm-write) {
+  display: flex;
+  flex-direction: column;
+}
+
 .kit-comm-write {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
   position: sticky;
@@ -289,8 +315,9 @@
   align-items: center;
   gap: var(--space-2, 8px);
   inline-size: fit-content;
+  min-inline-size: 52px;
   min-block-size: 52px;
-  margin: var(--space-4, 16px) var(--space-4, 16px) var(--space-4, 16px) auto;
+  margin: auto var(--_inline) var(--space-3, 12px) auto;
   padding: 0 var(--space-5, 20px) 0 var(--space-4, 16px);
   border: 0;
   border-radius: var(--radius-chip, var(--radius-full, 999px));
@@ -313,6 +340,33 @@
 
 .kit-comm-write svg {
   flex: none;
+}
+
+.kit-comm-write[data-folded] {
+  justify-content: center;
+  inline-size: 52px;
+  padding: 0;
+}
+
+/* 글자는 보이지 않게만 — 접혀도 버튼의 이름은 "글쓰기"다 */
+.kit-comm-write[data-folded] .kit-comm-write-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 폭은 한 번에 바뀌고(레이아웃 속성은 움직이지 않는다) 펼칠 때 글자만 옅게 들어온다 */
+.kit-comm-write:not([data-folded]) .kit-comm-write-label {
+  animation: kit-comm-write-label var(--motion-duration-fast, 150ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes kit-comm-write-label {
+  from {
+    opacity: 0;
+  }
 }
 
 .kit-comm-write:active {
@@ -804,6 +858,10 @@ html:has(.kit-comm-composer[data-docked]) {
 
   .kit-comm-write:active {
     transform: none;
+  }
+
+  .kit-comm-write:not([data-folded]) .kit-comm-write-label {
+    animation: none;
   }
 
   .kit-comm-like[aria-pressed='true']:not([data-pop='false']) svg {

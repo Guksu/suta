@@ -1,16 +1,18 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { useState } from 'react'
+import { createRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { DeskActions, DeskDeck, DeskFrame, DeskLine, DeskNow, DeskWork, Kbd, UndoButton, useHotkeys, usePressGate, useUndo } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
-import { CaseBoard, LanesBoard, QueueBoard, QueueHead, ReplyBox, StagesBoard, Talk, TicketsBoard } from '@skills/screen-kit/assets/ScreenKitDeskBoard'
-import type { LaneItem } from '@skills/screen-kit/assets/ScreenKitDeskBoard'
-import { RouteBoard, SeatsBoard, SpanBar, SpanBoard, SpanDays } from '@skills/screen-kit/assets/ScreenKitDeskBoardMap'
+import { BoardFoot, DeskActions, DeskDeck, DeskFacts, DeskFrame, DeskLine, DeskNow, DeskWork, Kbd, UndoButton, useHotkeys, usePressGate, useUndo } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
+import { LanesBoard, StagesBoard, TicketsBoard } from '@skills/screen-kit/assets/ScreenKitDeskBoard'
+import type { LaneItem, TicketsHandle } from '@skills/screen-kit/assets/ScreenKitDeskBoard'
+import { CaseBoard, CaseSpread, QueueBoard, QueueHead, ReplyBox, Talk } from '@skills/screen-kit/assets/ScreenKitDeskBoardList'
+import { RouteBoard, RouteLate, SeatsBoard, SpanBar, SpanBoard, SpanDays, SpanGroup } from '@skills/screen-kit/assets/ScreenKitDeskBoardMap'
 import { dayMarks, minutesOf } from '@skills/screen-kit/assets/deskBoard'
-import { DeskPanel } from '@skills/screen-kit/assets/ScreenKitDesk'
+import { DeskCheck, DeskPanel } from '@skills/screen-kit/assets/ScreenKitDesk'
 
 const assetsDir = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
-const FILES = ['screen-kit-desk-frame.css', 'screen-kit-desk-board.css', 'screen-kit-desk-board-map.css']
+const FILES = ['screen-kit-desk-frame.css', 'screen-kit-desk-work.css', 'screen-kit-desk-board.css', 'screen-kit-desk-board-list.css', 'screen-kit-desk-board-map.css']
 const read = (file: string) => readFileSync(resolve(assetsDir, file), 'utf8')
 const bare = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '')
 
@@ -33,13 +35,30 @@ describe('판 부품의 CSS', () => {
   })
 
   it('지금 선은 막대 위로 지나지 않는다 — 막대의 글자가 취소선 그은 것처럼 읽힌다', () => {
-    expect(all).toMatch(/\.kit-lanes-rules::after \{[^}]*--kit-board-now/)
+    expect(all).toMatch(/\.kit-lanes-rules::after \{[^}]*--kit-desk-board-now/)
     expect(all).not.toContain('.kit-lanes-now')
   })
 
-  it('빨강은 한 줄에 하나 — 넘긴 줄의 아래 글과 고른 경로의 시간 띠는 물들이지 않는다', () => {
+  it('빨강은 한 줄에 하나 — 넘긴 줄의 아래 글은 물들이지 않고, 빨간 테두리는 가장 오래된 카드 하나다', () => {
     expect(all).not.toMatch(/\[data-over\] \.kit-queue-wait small/)
-    expect(all).toMatch(/\.kit-route-track:not\(\[data-picked\]\) \.kit-route-tick\[data-late\]/)
+    expect(all).toMatch(/\.kit-stage-card\[data-over='oldest'\] \{\s*border-color: var\(--color-danger/)
+    expect(all).not.toMatch(/\.kit-stage-card\[data-over\] \{/)
+  })
+
+  it('늦는 곳은 고른 경로와 상관없이 빨강이다', () => {
+    expect(all).toMatch(/\.kit-route-pin\[data-quiet\]\[data-late\] \{[^}]*--color-danger/)
+    expect(all).toMatch(/\.kit-route-tick\[data-late\]:not\(\[data-state='done'\]\) \{[^}]*--color-danger/)
+  })
+
+  it('대시보드의 판(.kit-board)과 이름이 겹치지 않는다', () => {
+    expect(all).not.toMatch(/\.kit-board[^-\w]/)
+    const others = ['screen-kit.css', 'screen-kit-app.css', 'screen-kit-desk.css', 'screen-kit-dashboard.css'].map((file) => bare(read(file))).join('\n')
+    const names = (css: string) => new Set([...css.matchAll(/\.(kit-[\w-]+)/g)].map((found) => found[1]))
+    const mine = names(all)
+    for (const taken of ['kit-desk-board', 'kit-desk-frame', 'kit-work-side', 'kit-lane-item', 'kit-stage-card', 'kit-ticket', 'kit-queue-row', 'kit-seat', 'kit-span-bar', 'kit-route-pin']) {
+      expect(mine.has(taken)).toBe(true)
+      expect(names(others).has(taken)).toBe(false)
+    }
   })
 
   it('움직이는 것은 자리와 투명도뿐이다', () => {
@@ -123,7 +142,7 @@ describe('useUndo · usePressGate · useHotkeys', () => {
 
 const nav = [{ label: '오늘', current: true, count: 3 }, { label: '예약', count: 0 }]
 const frame = (kind: 'side' | 'top' | 'rail' | 'dark-top', extra = {}) => (
-  <DeskFrame kind={kind} brand="모루 정비소" nav={nav} user={{ seat: '접수대', name: '노은결' }} settings={{ label: '설정', icon: '*' }} menu={{ label: '메뉴 열기', icon: '=' }} clock={{ time: '10:14' }} {...extra}>
+  <DeskFrame kind={kind} brand="모루 정비소" nav={nav} keys={[['Enter', '올리기']]} user={{ seat: '접수대', name: '노은결' }} settings={{ label: '설정', icon: '*' }} menu={{ label: '메뉴 열기', icon: '=' }} clock={{ time: '10:14' }} {...extra}>
     <DeskWork title="리프트" count="19대" now={<DeskNow label="2번이 비었어요" title="64도 3958" />}>
       판
     </DeskWork>
@@ -138,8 +157,38 @@ describe('DeskFrame', () => {
     expect(menu.querySelector('[aria-current="page"]')).toHaveTextContent('오늘')
     expect(screen.getByRole('main')).toHaveTextContent('판')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('리프트 19대')
-    expect(screen.getAllByRole('button', { name: '설정' }).length).toBeGreaterThan(0)
+    // jsdom은 컨테이너 쿼리를 읽지 않아 늘 좁은 화면이다 — 접힌 메뉴 안의 버튼은 역할로 찾히지 않는다
+    expect(container.querySelector('button[title="설정"], button[aria-label="설정"]')).not.toBeNull()
     expect(screen.getAllByText('노은결').length).toBeGreaterThan(0)
+  })
+
+  it.each([['side', false], ['rail', false], ['top', true], ['dark-top', true]] as const)('%s — 사람과 설정의 자리는 틀이 정한다(위 줄 끝 또는 메뉴 바닥)', (kind, inBar) => {
+    const { container } = render(frame(kind))
+    expect(container.querySelector('.kit-desk-frame-bar > .kit-desk-frame-user') !== null).toBe(inBar)
+    expect(container.querySelector('.kit-desk-frame-self .kit-desk-frame-user')).not.toBeNull()
+  })
+
+  it('?를 누르면 단축키 목록이 뜨고, Esc가 닫으며 연 버튼으로 초점을 돌려준다', () => {
+    render(frame('top'))
+    expect(screen.queryByRole('group', { name: '단축키' })).toBeNull()
+    fireEvent.keyDown(document.body, { key: '?', code: 'Slash', shiftKey: true })
+    expect(screen.getByRole('group', { name: '단축키' })).toHaveTextContent('Enter올리기')
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.queryByRole('group', { name: '단축키' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '단축키', hidden: true }))
+    expect(screen.getByRole('group', { name: '단축키' })).toBeInTheDocument()
+  })
+
+  it('메뉴가 이미 말한 이름은 도구 줄에서 되풀이하지 않는다 — 제목은 남고 보이지만 않는다', () => {
+    const page = (title: string) => (
+      <DeskFrame kind="side" brand="모루" nav={nav} user={{ seat: '접수대', name: '노은결' }} settings={{ label: '설정', icon: '*' }} menu={{ label: '메뉴 열기', icon: '=' }}>
+        <DeskWork title={title}>판</DeskWork>
+      </DeskFrame>
+    )
+    const { rerender } = render(page('오늘'))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('data-told')
+    rerender(page('리프트'))
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveAttribute('data-told')
   })
 
   it('메뉴 버튼이 열고, Esc가 닫으며 초점을 돌려준다', () => {
@@ -178,6 +227,52 @@ describe('DeskActions · DeskLine', () => {
     rerender(deck('31 보리를 진찰로 보냈어요'))
     expect(screen.getByRole('status')).toHaveTextContent('31 보리를 진찰로 보냈어요')
     expect(screen.getByRole('button', { name: '진찰로 보내기' }).parentElement).toHaveClass('kit-deck-acts')
+  })
+
+  it('띠의 칸은 폭이 정해져 있고, 값이 없어도 칸이 남는다', () => {
+    const { container } = render(
+      <DeskDeck name="고른 동물이 없어요" facts={[{ label: '온 까닭', value: undefined, width: 200 }, { label: '알아 둘 것', value: '' }]}>
+        <button type="button">보내기</button>
+      </DeskDeck>,
+    )
+    expect((container.querySelector('.kit-work-deck') as HTMLElement).style.getPropertyValue('--kit-deck-cols')).toBe('minmax(0, 200px) minmax(9em, 1fr)')
+    expect(container.querySelectorAll('.kit-deck-facts > [data-none]')).toHaveLength(2)
+  })
+
+  it('결과는 5초 뒤에 물러나고 그 자리에 안내가 돌아온다', () => {
+    vi.useFakeTimers()
+    try {
+      const line = (result: string | null) => <DeskActions main={<button type="button">넣기</button>} hint="11:30에 나가요" result={result} />
+      const { rerender } = render(line('4471을 넣었어요'))
+      act(() => void vi.advanceTimersByTime(4900))
+      expect(screen.getByRole('status')).toHaveTextContent('4471을 넣었어요')
+      act(() => void vi.advanceTimersByTime(200))
+      expect(screen.getByRole('status')).toHaveTextContent('11:30에 나가요')
+      rerender(line('4468을 넣었어요'))
+      expect(screen.getByRole('status')).toHaveTextContent('4468을 넣었어요')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('건마다 길이가 다른 값은 줄 수를 정해 두어 아래 버튼이 움직이지 않는다', () => {
+    render(<DeskFacts items={[['맡긴 일', '엔진오일'], ['언제', '아무 때나', 2]]} />)
+    const values = screen.getAllByRole('definition')
+    expect(values[0]).not.toHaveAttribute('data-lines')
+    expect(values[1].style.getPropertyValue('--kit-lines')).toBe('2')
+  })
+
+  it('확인 줄은 확인할 것이 없는 건에도 글로 남아 버튼 자리를 지킨다', () => {
+    const acts = (confirm: ReactNode) => <DeskActions confirm={confirm} main={<button type="button">넣기</button>} />
+    const { container, rerender } = render(acts(<><DeskCheck checked={false} onChange={() => {}} />깎은 까닭을 읽었어요</>))
+    expect(screen.getByRole('checkbox', { name: '깎은 까닭을 읽었어요' })).toBeInTheDocument()
+    rerender(acts('깎은 항목이 없어요.'))
+    expect(container.querySelector('p.kit-act-confirm')).toHaveTextContent('깎은 항목이 없어요.')
+  })
+
+  it('바닥 줄 견본은 판에 그린 것과 같은 이름을 쓴다', () => {
+    const { container } = render(<BoardFoot legend={[{ mark: 'want', label: '넣을 자리' }, { mark: 'mine', label: '지금 자리' }]} />)
+    expect([...container.querySelectorAll('.kit-desk-mark')].map((one) => one.getAttribute('data-mark'))).toEqual(['want', 'mine'])
   })
 
   it('고를 수 있는 줄만 버튼이고 지금 줄을 알린다', () => {
@@ -229,9 +324,27 @@ describe('LanesBoard', () => {
   it('들어가는 빈 때만 누를 수 있다', () => {
     const onPlace = vi.fn()
     render(board({ gaps: { least: 30, need: 60, text: (minutes: number) => `${minutes}분 비어요`, placeText: () => '여기에 넣기', onPlace } }))
-    fireEvent.click(screen.getAllByRole('button', { name: '여기에 넣기' })[0])
+    fireEvent.click(screen.getByRole('button', { name: '1 여기에 넣기, 420분 비어요' }))
     expect(onPlace).toHaveBeenCalledWith({ lane: '1', start: at('12:00') })
-    expect(screen.getByText('30분 비어요').closest('button')).toBeNull()
+    // 60분이 필요한데 30분만 빈 때는 버튼이 아니다
+    expect(screen.queryByRole('button', { name: /30분 비어요$/ })).toBeNull()
+  })
+
+  it('빈 때는 줄마다 하나, 판에 여섯까지만 말한다 — 모두 적으면 막대가 묻힌다', () => {
+    const many = Array.from({ length: 8 }, (_, index) => ({ id: String(index + 1), no: String(index + 1) }))
+    render(board({ lanes: many, items: [], gaps: { least: 30, need: 60, text: (minutes: number) => `${minutes}분 비어요`, onPlace: () => {} } }))
+    expect(screen.getAllByText(/분 비어요$/)).toHaveLength(6)
+    expect(screen.getAllByRole('button', { name: /분 비어요$/ })).toHaveLength(8)
+  })
+
+  it('넘긴 일은 지금 선까지 자라고, 약속을 넘긴 만큼만 빗금이다', () => {
+    const { container } = render(board())
+    const late = container.querySelector<HTMLElement>('.kit-lane-item[data-state="late"]')!
+    // 09:00에 시작해 10:00에 끝날 일 — 지금 10:14까지
+    expect(Number(late.style.getPropertyValue('--kit-size'))).toBeCloseTo(74 / 600, 3)
+    const over = container.querySelectorAll<HTMLElement>('.kit-lane-over')
+    expect(over).toHaveLength(1)
+    expect(Number(over[0].style.getPropertyValue('--kit-due'))).toBeCloseTo(60 / 74, 2)
   })
 
   it('좁은 화면의 첫 자원은 넣을 자리가 있는 쪽이고, 탭으로 바꾼다', () => {
@@ -287,6 +400,16 @@ describe('StagesBoard', () => {
     fireEvent.click(screen.getByRole('button', { name: /퇴원 14/ }))
     expect(onFold).toHaveBeenCalledWith('home')
   })
+
+  it('먼저 볼 것은 온 차례와 상관없이 열 맨 위 묶음이고, 빨간 테두리는 가장 오래 넘긴 하나다', () => {
+    const { container } = render(
+      <StagesBoard label="단계별 환자" picked="36" onPick={() => {}} firstText="먼저 볼 동물" stages={[{ id: 'wait', name: '접수 대기', cards: [{ id: '31', no: '31', wait: '42분', over: true }, { id: '33', no: '33', wait: '35분', over: true }, { id: '36', no: '36', wait: '6분', why: '피가 나요', first: true }] }]} />,
+    )
+    expect([...container.querySelectorAll('.kit-stage-card')].map((card) => card.getAttribute('data-id'))).toEqual(['36', '31', '33'])
+    expect(screen.getByText('먼저 볼 동물').nextElementSibling).toHaveAttribute('data-id', '36')
+    expect([...container.querySelectorAll('[data-over="oldest"]')].map((card) => card.getAttribute('data-id'))).toEqual(['31'])
+    expect(container.querySelectorAll('[data-over]')).toHaveLength(2)
+  })
 })
 
 describe('TicketsBoard', () => {
@@ -303,6 +426,13 @@ describe('TicketsBoard', () => {
     expect(onDone).toHaveBeenCalledWith('58')
     expect(onRecall).toHaveBeenCalledWith('57')
     expect(screen.getByRole('status')).toHaveTextContent('57번 완료')
+  })
+
+  it('화면 밖 전표만 데려온다 — 다 보이면 아무 일도 하지 않는다', () => {
+    const boardRef = createRef<TicketsHandle>()
+    render(<TicketsBoard label="전표" tickets={[ticket('58')]} onLine={() => {}} onDone={() => {}} onRecall={() => {}} boardRef={boardRef} />)
+    expect(boardRef.current?.show('58')).toBe(false)
+    expect(boardRef.current?.show('없는 번호')).toBe(false)
   })
 
   it('줄마다 따로 끝내고, 열린 전표가 없어도 옆 띠가 남는다', () => {
@@ -348,6 +478,16 @@ describe('QueueBoard · ReplyBox', () => {
     fireEvent.keyDown(box, { key: 'Enter', ctrlKey: true })
     expect(onSend).toHaveBeenCalledTimes(1)
   })
+
+  it('보낸 결과는 보내기 버튼과 같은 줄에 뜬다', () => {
+    render(
+      <ReplyBox label="답장" value="" onChange={() => {}} onSend={() => {}} result="차은솔 님께 답장을 보냈어요">
+        <button type="submit">보내기</button>
+      </ReplyBox>,
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('차은솔 님께 답장을 보냈어요')
+    expect(screen.getByRole('status').parentElement).toBe(screen.getByRole('button', { name: '보내기' }).parentElement)
+  })
 })
 
 describe('CaseBoard', () => {
@@ -361,6 +501,44 @@ describe('CaseBoard', () => {
     expect(screen.getByRole('article', { name: '진료비 영수증' })).toHaveTextContent('본문')
     expect(screen.getByRole('group', { name: '고른 청구' })).toHaveTextContent('처리')
   })
+
+  it('받은 그림과 옮겨 적은 표를 탭으로 바꾸고, 밖에서도 바꿀 수 있다', () => {
+    const spread = (extra = {}) => (
+      <CaseSpread source={<img src="/receipt.jpg" alt="영수증 사진" />} caption="진료비 영수증" sourceLabel="받은 그림" linesLabel="옮겨 적은 표" {...extra}>
+        <section className="kit-paper">표</section>
+      </CaseSpread>
+    )
+    const { container, unmount } = render(spread())
+    expect(container.querySelector('.kit-case-spread')).toHaveAttribute('data-view', 'lines')
+    fireEvent.click(screen.getByRole('button', { name: '받은 그림' }))
+    expect(container.querySelector('.kit-case-spread')).toHaveAttribute('data-view', 'source')
+    expect(screen.getByRole('button', { name: '받은 그림' })).toHaveAttribute('aria-current', 'true')
+    unmount()
+    const onView = vi.fn()
+    render(spread({ view: 'lines', onView }))
+    fireEvent.click(screen.getByRole('button', { name: '받은 그림' }))
+    expect(onView).toHaveBeenCalledWith('source')
+  })
+
+  it('다른 자리의 말이 가리킨 줄을 켜고, 가려 있으면 보이는 데로 넘긴다', () => {
+    const scroll = vi.fn()
+    const old = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = scroll
+    try {
+      const page = (lit: boolean) => (
+        <CaseBoard label="청구" list="줄" listLabel="줄" bodyLabel="본문" sideLabel="처리" current="a" side={<ul><DeskLine name="도수치료" sub="10월 2일" lit={lit} /><DeskLine name="감기" sub="9월 11일" /></ul>}>
+          본문
+        </CaseBoard>
+      )
+      const { container, rerender } = render(page(false))
+      scroll.mockClear()
+      rerender(page(true))
+      expect(container.querySelectorAll('[data-lit]')).toHaveLength(1)
+      expect(scroll).toHaveBeenCalled()
+    } finally {
+      Element.prototype.scrollIntoView = old
+    }
+  })
 })
 
 /* ---------------- seats · span · route ---------------- */
@@ -370,7 +548,7 @@ describe('SeatsBoard', () => {
     { name: '가', seats: ['가1', '가2', '가3', null, '가4'] },
     { name: '나', seats: ['나1', '나2', '나3', null, '나4'] },
   ]
-  const board = (extra = {}) => <SeatsBoard label="자리" front="무대" rows={rows} holderOf={(seat) => (['가2', '가3'].includes(seat) ? 'x' : undefined)} holder={() => ({ name: '민서윤' })} stateOf={(seat) => (seat === '나4' ? 'shut' : undefined)} mine="x" want={['나1']} onSeat={() => {}} {...extra} />
+  const board = (extra = {}) => <SeatsBoard label="자리" front="무대" rows={rows} holderOf={(seat) => (['가2', '가3'].includes(seat) ? 'x' : undefined)} holder={() => ({ name: '민서윤' })} isShut={(seat) => seat === '나4'} mine="x" want={['나1']} onSeat={() => {}} {...extra} />
 
   it('예매 한 건은 한 덩어리이고, 이름에 자리를 함께 부른다', () => {
     const onHolder = vi.fn()
@@ -379,6 +557,18 @@ describe('SeatsBoard', () => {
     expect(onHolder).toHaveBeenCalledWith('x')
     expect(screen.getByRole('button', { name: '나 1 앉힐 자리' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.queryByRole('button', { name: /나 4/ })).toBeNull()
+  })
+
+  it('초대석처럼 이름만 있는 묶음은 누를 수 없고, 휠체어 자리는 이름에 든다', () => {
+    render(board({ holder: () => ({ name: '초대석', fixed: true }), isAccess: (seat: string) => seat === '나2' }))
+    expect(screen.getByRole('img', { name: '초대석 2, 가 2–3' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /초대석/ })).toBeNull()
+    expect(screen.getByRole('button', { name: '나 2 빈자리, 휠체어 자리' }).querySelector('.kit-seat-access')).not.toBeNull()
+  })
+
+  it('팔린 자리도 번호를 적는다 — 덩어리가 몇 번부터 몇 번인지 센다', () => {
+    const { container } = render(board())
+    expect([...container.querySelectorAll('.kit-seat-run .kit-seat-no')].map((one) => one.getAttribute('data-no'))).toEqual(['2', '3'])
   })
 
   it('Tab은 판에 한 번만 멈추고 화살표로 옮겨 다닌다', () => {
@@ -417,7 +607,64 @@ describe('SpanBoard', () => {
   })
 })
 
+describe('SpanGroup', () => {
+  it('묶음 머리가 이름과 그 묶음의 답을 갖는다', () => {
+    render(
+      <table>
+        <tbody>
+          <SpanGroup cols={3} name="한울공구" end="2가지, 545,000원" />
+        </tbody>
+      </table>,
+    )
+    const head = screen.getByRole('rowheader', { name: '한울공구 2가지, 545,000원' })
+    expect(head).toHaveAttribute('scope', 'rowgroup')
+    expect(head).toHaveAttribute('colspan', '3')
+  })
+})
+
 describe('RouteBoard', () => {
+  const place = (id: string, eta: string, extra = {}) => ({ id, name: `곳 ${id}`, eta: at(eta), x: 0.2, y: 0.3, ...extra })
+  const route = (stops: ReturnType<typeof place>[], extra = {}) => (
+    <RouteBoard label="오후 배달" listLabel="차" routes={[{ id: '1', name: '1호차', stops }, { id: '2', name: '2호차', stops: [place('r', '14:00', { due: at('13:50') })] }]} picked="1" onPick={() => {}} onStop={() => {}} map={<svg />} from={at('11:00')} to={at('16:00')} now={at('13:22')} {...extra} />
+  )
+
+  it('넣을 곳은 누르기 전에 차례와 시각까지 점선으로 서고, 수에는 아직 들지 않는다', () => {
+    const { container } = render(route([place('p', '13:30'), place('n', '13:45', { draft: true }), place('q', '14:05')]))
+    const list = screen.getByRole('group', { name: '차' })
+    expect(list.querySelector('.kit-route-draft')).toHaveTextContent('2여기13:45')
+    expect(within(list).getByRole('button', { name: /1호차/ })).toHaveTextContent('0 / 2곳')
+    // 밀린 다음 곳의 차례는 넣은 뒤의 것이다
+    expect(within(list).getByRole('button', { name: /곳 q/ })).toHaveTextContent('3')
+    expect(container.querySelector('.kit-route-pin[data-draft]')).toHaveTextContent('2')
+    expect(container.querySelectorAll('.kit-route-tick[data-draft]')).toHaveLength(1)
+  })
+
+  it('다녀온 곳은 한 줄로 접히고 누르면 펼쳐진다', () => {
+    render(route([place('a', '11:00', { doneAt: at('11:08') }), place('b', '11:30', { doneAt: at('11:47') }), place('c', '13:30')]))
+    const list = screen.getByRole('group', { name: '차' })
+    expect(within(list).queryByText('곳 a')).toBeNull()
+    fireEvent.click(within(list).getByRole('button', { name: /전달한 2곳/ }))
+    expect(within(list).getByText('곳 a')).toBeInTheDocument()
+  })
+
+  it('늦는 곳은 어느 경로에 있든 지도와 시간 띠에서 알린다', () => {
+    const { container } = render(route([place('p', '13:30')]))
+    expect(container.querySelectorAll('.kit-route-pin[data-late]')).toHaveLength(1)
+    expect(container.querySelector('.kit-route-tick[data-late]')).toHaveAttribute('title', expect.stringContaining('늦어요'))
+  })
+
+  it('늦는 곳의 줄은 고르는 자리와 할 일 버튼이 따로다', () => {
+    const onSelect = vi.fn()
+    render(
+      <RouteLate id="d" name="우물길 21" sub="1호차 6번째, 10분 늦어요" onSelect={onSelect}>
+        <a href="tel:01000000000">전화하기</a>
+      </RouteLate>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /우물길 21/ }))
+    expect(onSelect).toHaveBeenCalled()
+    expect(screen.getByRole('link', { name: '전화하기' }).closest('button')).toBeNull()
+  })
+
   it('고른 경로만 펼치고, 차 없는 곳은 지도에서도 고른다', () => {
     const onPick = vi.fn()
     const onStop = vi.fn()

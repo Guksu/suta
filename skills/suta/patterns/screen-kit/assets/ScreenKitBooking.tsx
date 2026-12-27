@@ -149,6 +149,69 @@ export const BookingCard = ({ date, time, today, place, content, person, price, 
   )
 }
 
+/* ---------------- 가장 가까운 예약 — 예약 탭의 첫 덩어리 ---------------- */
+
+type BookingNextProps = {
+  /** 남은 날 — daysLeftLabel의 "모레" */
+  left: string
+  /** 날짜 줄과 시각 줄 — "12월 26일 토요일" / "오후 2:30". 화면에서 가장 큰 글자다 */
+  day: string
+  time: string
+  /** 무엇을 예약했는지 — "손칼국수 면 뽑기 수업" */
+  name: string
+  /** 예약 상세 — 날짜가 링크이고 덩어리 전체가 눌린다 */
+  href: string
+  onOpen?: () => void
+  /** 그 수업·방·음식의 사진 — 날짜 옆 정사각. 없으면 글자가 폭을 다 쓴다 */
+  photo?: { src: string; alt?: string }
+  /** 가기 전에 확인하는 것 두세 줄 — 장소·인원·금액 */
+  facts: { label: string; value: ReactNode }[]
+  /** 가는 날에 쓰는 것 둘(.kit-button-outline) — 길 안내·시간 변경. 물리는 일(취소)을 나란히 두지 않는다 */
+  actions?: ReactNode
+  /** 예약 취소 — 아래 글자 버튼. 누르면 되묻는다 */
+  cancel?: { label: string; onClick: () => void }
+  className?: string
+}
+
+/** 언제 가면 되는지가 답이다 — 사진은 폭을 채우지 않고 날짜 옆에 선다(주문 화면의 사진 판과 갈린다). 목록의 예약은 BookingCard */
+export const BookingNext = ({ left, day, time, name, href, onOpen, photo, facts, actions, cancel, className }: BookingNextProps) => {
+  const id = useId()
+  return (
+    <section className={className ? `kit-first kit-visit ${className}` : 'kit-first kit-visit'} data-layout="visit" aria-labelledby={id}>
+      <div className="kit-visit-text">
+        <p className="kit-visit-left">{left}</p>
+        <h2 className="kit-visit-when" id={id}>
+          <a className="kit-visit-open" href={href} onClick={onOpen}>
+            {day} <br />
+            {time}
+          </a>
+        </h2>
+        <p className="kit-visit-name">
+          <span>{name}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </p>
+      </div>
+      {photo && <img className="kit-visit-photo" src={photo.src} alt={photo.alt ?? ''} />}
+      <dl className="kit-visit-facts">
+        {facts.map(({ label, value }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {actions && <div className="kit-visit-actions">{actions}</div>}
+      {cancel && (
+        <button type="button" className="kit-visit-cancel" aria-describedby={id} onClick={cancel.onClick}>
+          {cancel.label}
+        </button>
+      )}
+    </section>
+  )
+}
+
 /* ---------------- 탭 — 다가오는 예약 | 지난 예약 ---------------- */
 
 type BookingTabsProps = {

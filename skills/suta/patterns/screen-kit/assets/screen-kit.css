@@ -344,7 +344,8 @@ html:has(.kit-actionbar):has(.bottom-nav) {
   inset-block-end: 0;
   z-index: var(--z-sticky, 30);
   margin-block-start: auto; /* 내용이 짧으면 화면 아래로 밀린다(.kit-app의 세로 쌓기) */
-  padding: var(--space-2, 8px) var(--space-4, 16px) calc(var(--space-3, 12px) + env(safe-area-inset-bottom, 0px));
+  /* 좌우는 본문과 같은 선 — 앱 화면이면 20. 본문과 버튼의 끝이 4만 어긋나면 실수로 보인다 */
+  padding: var(--space-2, 8px) var(--kit-inline, var(--space-4, 16px)) calc(var(--space-3, 12px) + env(safe-area-inset-bottom, 0px));
   border-block-start: 1px solid var(--color-line, #ededed);
   background: var(--color-surface, #fff);
 }

@@ -178,7 +178,7 @@ CSS를 부르는 순서: 토큰 둘 → `screen-kit.css` → `screen-kit-app.css
 - 사진 줄: `ul.kit-next-strip > li.kit-next-card > img[data-cut] + .kit-next-name + small + button.kit-next-take`.
 - 변수: `--kit-next-title`(18px) · `--kit-next-row`(행 높이) · `--kit-next-lead`(앞자리 폭 56) · `--kit-next-card`(카드 폭 200) · `--kit-next-ratio`(4 / 3) · `--kit-next-radius`(`--radius-media`).
 - `NextSection { title; edge?: 'band'|'line'; aside?: { label; href }; children; className? }`
-- `NextRows { rows: NextRow[]; lead?: 'time'|'date'; style? }`, `NextRow { id; when?; name; sub?; value?; href?; onOpen?; past? }`
+- `NextRows { rows: NextRow[]; lead?: 'time'|'date'|'photo'; style? }`, `NextRow { id; when?; photo?; name; sub?; value?; href?; onOpen?; past? }`. 지난 일은 물건을 사진으로 알아보면 `photo`(사진 48, 날짜는 `sub`), 날짜로 되짚으면 `date`다. 취소는 "12월 12일 취소, 14,700원 환불"처럼 한 줄로 적는다
 - `NextStrip { label; cards: NextCard[]; width?=200; ratio?; take?; onTake?(id) }`, `NextCard { id; name; sub?; photo?; cut?; href?; onOpen? }` — 폭은 200(사진)·136(물건)·96(다시 담기).
 
 ## 11. 넓은 창(화면 틀 901 이상)

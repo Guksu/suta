@@ -85,10 +85,10 @@ button.kit-profile {
   object-fit: cover;
 }
 
-/* 사람이 아니라 가게·물건의 사진이면 네모 64 — 원은 사람의 자리다 */
+/* 사람이 아니라 가게·물건의 사진이면 네모 48 — 원은 사람의 자리다. 설정에서 가게 사진은 어느 가게인지만 말하면 된다 */
 .kit-profile-avatar[data-shape='square'] {
-  inline-size: 64px;
-  block-size: 64px;
+  inline-size: 48px;
+  block-size: 48px;
   border-radius: var(--radius-media, var(--radius-tag, 6px));
 }
 
@@ -197,6 +197,29 @@ button.kit-profile {
   color: var(--color-text-tertiary, #6a6a6a);
 }
 
+/* 이름 옆 한마디 — 묶음이 지금 멈춘 까닭. 이름과 한 줄에 서고, 좁으면 아래로 내려간다 */
+.kit-group:has(> .kit-group-aside) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end; /* 한마디가 붙고 떨어져도 아래 행이 움직이지 않게 — 줄 높이를 이름과 맞춘다 */
+}
+
+.kit-group:has(> .kit-group-aside) > .kit-group-label {
+  padding-inline-end: var(--space-2, 8px);
+}
+
+.kit-group:has(> .kit-group-aside) > :is(.kit-rows, .kit-group-note) {
+  flex-basis: 100%;
+}
+
+.kit-group-aside {
+  margin: 0;
+  padding: 0 var(--_inline) var(--space-1, 4px) 0;
+  font-size: var(--text-meta, 13px);
+  line-height: calc(var(--text-small, 14px) * var(--leading-body, 1.45));
+  color: var(--color-text-secondary, #575757);
+}
+
 /* 행 목록 — 행이 구역 폭을 가득 채우고, 행 안 글자는 안쪽 20에서 시작한다 */
 .kit-rows {
   margin: 0;
@@ -278,7 +301,7 @@ button.kit-profile {
  * 이름은 켜도 꺼도 같고("주문 받기"), 지금 상태는 스위치와 보조 줄("오늘 21:00까지")이 말한다 */
 .switch.kit-switch-lead {
   background: var(--color-surface, #fff);
-  padding-block-end: var(--space-5, 20px);
+  padding-block: var(--space-5, 20px);
 }
 
 .kit-switch-lead .switch-label {
@@ -294,10 +317,21 @@ button.kit-profile {
   letter-spacing: 0;
 }
 
-/* 위에 붙은 프로필 줄과 한 덩어리 */
+/* 위의 가게 줄과는 20 · 1px 선 · 20 — 붙이면 큰 이름이 가게 사진의 설명처럼 읽히고, 띠로 가르면 첫 덩어리가 둘이 된다 */
 .kit-profile:has(+ .kit-switch-lead) {
   margin-block-end: 0;
-  padding-block-end: var(--space-2, 8px);
+  padding-block-start: var(--space-3, 12px);
+  position: relative;
+  border-radius: 0;
+}
+
+.kit-profile:has(+ .kit-switch-lead)::after {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: var(--kit-card-padding, 20px);
+  block-size: 1px;
+  background: var(--color-line, #ededed);
+  content: '';
 }
 
 /* 설명 줄 — 결과가 낯선 행에만(스위치 화면 행의 24%). 이름 아래 13 옅은 글자 */
@@ -358,6 +392,11 @@ button.kit-profile {
   .kit-row-link:not([data-static]):hover,
   .kit-row-switch:hover {
     background: var(--kit-row-hover, var(--color-surface-hover, #ebebeb));
+  }
+
+  /* 화면에서 가장 큰 줄이 통째로 회색이 되면 상자로 읽힌다 */
+  .switch.kit-switch-lead:hover {
+    background: var(--color-surface, #fff);
   }
 
   .kit-text-link:hover {

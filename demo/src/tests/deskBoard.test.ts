@@ -1,23 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import {
   axisRatio,
+  bestInsert,
+  bestPlace,
   clashOf,
   clockOf,
   dayMarks,
   firstGap,
   groupByWait,
+  growOpen,
   hourMarks,
+  insertStop,
   laneNow,
   minutesOf,
   nextAfter,
   openGaps,
   orderByWait,
+  packTickets,
   placeSpans,
   routeProgress,
+  sayGaps,
   seatMove,
   seatRange,
   seatRuns,
   snapTo,
+  ticketsOutside,
   stageStats,
   suggestSeats,
   supplySpan,
@@ -257,5 +264,133 @@ describe('경로', () => {
     ]
     expect(routeProgress({ stops })).toEqual({ done: 1, total: 3, next: stops[1], endAt: 640, late: ['2'] })
     expect(routeProgress({ stops: [] })).toEqual({ done: 0, total: 0, next: null, endAt: null, late: [] })
+  })
+})
+
+describe('권하는 자리가 그 건의 조건을 지키나', () => {
+  const items = (...spans: [string, string][]) => spans.map(([a, b]) => ({ start: minutesOf(a), end: minutesOf(b) }))
+  const lanes = [
+    { id: '1', items: items(['09:40', '11:10'], ['11:30', '12:30']) },
+    { id: '2', items: items(['10:30', '11:45'], ['13:30', '14:30']) },
+  ]
+  const day = { from: minutesOf('10:14'), to: minutesOf('19:00') }
+
+  it('나갈 시각 안에 끝나는 자리가 있으면 그 자리', () => {
+    expect(bestPlace({ lanes, need: 45, by: minutesOf('13:00'), ...day })).toEqual({ lane: '2', start: minutesOf('11:45'), end: minutesOf('12:30'), inTime: true })
+  })
+
+  it('없으면 가장 빠른 자리를 주되 시각을 넘긴다고 알린다 — 부르는 쪽이 그대로 적는다', () => {
+    expect(bestPlace({ lanes, need: 45, by: minutesOf('12:00'), ...day })).toEqual({ lane: '2', start: minutesOf('11:45'), end: minutesOf('12:30'), inTime: false })
+    expect(bestPlace({ lanes, need: 600, ...day })).toBeNull()
+  })
+
+  it('빈 때의 말은 고른 것이 들어가고 나갈 시각을 지키는 곳에만, 이른 것부터 정한 수까지', () => {
+    const gaps = [
+      { lane: '1', start: minutesOf('10:50'), end: minutesOf('11:30') },
+      { lane: '2', start: minutesOf('11:45'), end: minutesOf('13:30') },
+      { lane: '3', start: minutesOf('10:20'), end: minutesOf('12:00') },
+      { lane: '4', start: minutesOf('15:00'), end: minutesOf('17:00') },
+    ]
+    const say = (over: object) => sayGaps({ gaps, need: 45, ...over }).filter((gap) => gap.say).map((gap) => gap.lane)
+    expect(say({})).toEqual(['2', '3', '4'])
+    expect(say({ by: minutesOf('12:00') })).toEqual(['3'])
+    expect(say({ most: 1 })).toEqual(['3'])
+    // 손님이 오기 전에는 넣지 않는다 — 13:00에 오는 차에 11:45를 권하면 틀린 답이다
+    expect(sayGaps({ gaps, need: 45, after: minutesOf('12:30') }).map((gap) => gap.place)).toEqual([null, minutesOf('12:30'), null, minutesOf('15:00')])
+    // 말하지 않는 곳도 들어가면 누를 수는 있다. 시작은 15분에 붙는다
+    expect(sayGaps({ gaps, need: 45, by: minutesOf('12:00') }).map((gap) => gap.place)).toEqual([null, minutesOf('11:45'), minutesOf('10:30'), minutesOf('15:00')])
+    // 고른 것이 없으면 긴 것부터 말한다
+    expect(sayGaps({ gaps, most: 2 }).filter((gap) => gap.say).map((gap) => gap.lane)).toEqual(['2', '4'])
+  })
+})
+
+describe('growOpen — 끝나지 않은 일은 지금 선까지 자란다', () => {
+  it('약속이 지났는데 끝내지 않은 것만 늘리고 원래 끝을 due로 남긴다', () => {
+    const now = 614
+    const [late, open, done] = growOpen({ now, items: [{ start: 540, end: 600, open: true }, { start: 580, end: 670, open: true }, { start: 540, end: 580 }] })
+    expect(late).toEqual({ start: 540, end: 614, due: 600, open: true })
+    expect(open.end).toBe(670)
+    expect(open).not.toHaveProperty('due')
+    expect(done.end).toBe(580)
+  })
+})
+
+describe('packTickets — 전표를 열에 채운다', () => {
+  const slip = (id: string, lines: number) => ({ id, head: 50, lines: Array.from({ length: lines }, () => 36), end: 60 })
+  const heights = (parts: ReturnType<typeof packTickets>) => parts.map((part) => [part.id, part.col, part.top, part.from, part.to])
+
+  it('들어가면 같은 열에 이어서 쌓는다', () => {
+    expect(heights(packTickets({ tickets: [slip('a', 2), slip('b', 1)], height: 400, gap: 8, again: 40 }))).toEqual([['a', 0, 0, 0, 2], ['b', 0, 190, 0, 1]])
+  })
+
+  it('긴 전표는 남은 자리에 두 줄 이상 들어가면 나눠 다음 열로 잇는다', () => {
+    const parts = packTickets({ tickets: [slip('a', 2), slip('b', 5)], height: 400, gap: 8, again: 40 })
+    expect(heights(parts)).toEqual([['a', 0, 0, 0, 2], ['b', 0, 190, 0, 3], ['b', 1, 0, 3, 5]])
+    expect(parts[1]).toMatchObject({ part: 0, last: false })
+    expect(parts[2]).toMatchObject({ part: 1, last: true })
+  })
+
+  it('짧은 전표는 나누지 않고 다음 열로 넘긴다 — 나눈 쪽마다 두 줄은 남는다', () => {
+    expect(heights(packTickets({ tickets: [slip('a', 4), slip('b', 3)], height: 400, gap: 8, again: 40 }))).toEqual([['a', 0, 0, 0, 4], ['b', 1, 0, 0, 3]])
+  })
+
+  it('한 열보다 긴 전표는 몇 열이든 잇고, 어느 열도 높이를 넘지 않는다', () => {
+    const tickets = [slip('a', 3), slip('b', 26), slip('c', 6)]
+    const parts = packTickets({ tickets, height: 420, gap: 8, again: 40 })
+    const lines = parts.filter((part) => part.id === 'b').reduce((sum, part) => sum + part.to - part.from, 0)
+    expect(lines).toBe(26)
+    for (const part of parts) expect(part.top + part.height).toBeLessThanOrEqual(420)
+    const byCol = new Map<number, typeof parts>()
+    parts.forEach((part) => byCol.set(part.col, [...(byCol.get(part.col) ?? []), part]))
+    for (const list of byCol.values()) list.forEach((part, index) => index > 0 && expect(part.top).toBeGreaterThanOrEqual(list[index - 1].top + list[index - 1].height))
+  })
+
+  it('넘겨서 보이지 않는 전표를 쪽마다 센다 — 나뉜 전표는 한 쪽이라도 보이면 센 것이 아니다', () => {
+    const parts = [{ id: 'a', col: 0 }, { id: 'b', col: 0 }, { id: 'b', col: 1 }, { id: 'c', col: 2 }, { id: 'd', col: 4 }, { id: 'e', col: 5 }]
+    expect(ticketsOutside({ parts, width: 100, left: 100, view: 250 })).toEqual({ before: ['a'], after: ['d', 'e'] })
+    expect(ticketsOutside({ parts, width: 100, left: 0, view: 600 })).toEqual({ before: [], after: [] })
+  })
+})
+
+describe('경로에 한 곳을 넣으면', () => {
+  const stops = [
+    { id: 'a', eta: 700, doneAt: 700 },
+    { id: 'b', eta: 811, due: 800 },
+    { id: 'c', eta: 825 },
+    { id: 'd', eta: 842, due: 850 },
+  ]
+
+  it('뒤의 곳이 얼마나 더 늦어지는지 — 이미 늦은 곳도 "더 늦어요"로 센다', () => {
+    const put = insertStop({ stops, at: 1, now: 802, leg: 14 })
+    expect(put.eta).toBe(816)
+    expect(put.hurts).toEqual([{ id: 'b', eta: 825, by: 14 }, { id: 'd', eta: 856, by: 6 }])
+    expect(put.stops.map((stop) => [stop.id, stop.eta])).toEqual([['a', 700], ['b', 825], ['c', 839], ['d', 856]])
+  })
+
+  it('늦은 곳 앞에는 권하지 않는다 — 덜 돌아가도 뒤로 보낸다', () => {
+    const best = bestInsert({ stops, now: 802, leg: 14, cost: (at) => (at === 1 ? 0 : at) })
+    expect(best?.at).toBe(4)
+    expect(best?.hurts).toEqual([])
+  })
+
+  it('제 약속을 못 지키는 차례는 뒤로 밀리고, 이미 다녀온 곳 앞에는 넣지 않는다', () => {
+    const due = bestInsert({ stops, now: 802, leg: 14, due: 830, cost: () => 0 })
+    expect(due?.at).toBe(2)
+    expect(due?.over).toBe(0)
+    expect(bestInsert({ stops: stops.slice(0, 1), now: 802, leg: 14, cost: () => 0 })?.at).toBe(1)
+    expect(bestInsert({ stops: [], now: 802, leg: 14, cost: () => 0 })).toMatchObject({ at: 0, eta: 816 })
+  })
+})
+
+describe('seatRuns — 두 줄에 걸친 한 건', () => {
+  it('폭이 달라 합치지 못해도 겹친 칸을 이어 준다 — 두 건으로 읽히지 않게', () => {
+    const rows: SeatRow[] = [
+      { name: '가', seats: [null, '가1', '가2', '가3'] },
+      { name: '나', seats: ['나1', '나2', '나3', '나4'] },
+    ]
+    const runs = seatRuns({ rows, holderOf: (seat) => (['가1', '가2', '나1', '나2', '나3'].includes(seat) ? 'x' : undefined) })
+    expect(runs).toHaveLength(2)
+    expect(runs[1].up).toEqual({ col: 1, colSpan: 2 })
+    expect(runs[0].up).toBeUndefined()
   })
 })

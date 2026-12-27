@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { ActionBar } from '@skills/screen-kit/assets/ScreenKit'
 import { CheckList, OptionSection, PickGroup } from '@skills/screen-kit/assets/ScreenKitDetail'
 import { ProfileRow, SettingsGroup, SettingsRow } from '@skills/screen-kit/assets/ScreenKitSettings'
-import { AnswerHead, BarChart, Metrics, Periods, barShare } from '@skills/screen-kit/assets/ScreenKitDashboard'
+import { AnswerHead, BarChart, Metrics, Periods, TodoRows, barShare } from '@skills/screen-kit/assets/ScreenKitDashboard'
 
 const assetsDir = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
 
@@ -129,15 +129,16 @@ describe('ProfileRow — 프로필 줄', () => {
 describe('ProfileRow shape="square" · .kit-switch-lead — 가게 앱의 설정', () => {
   const settingsCss = readFileSync(resolve(assetsDir, 'screen-kit-settings.css'), 'utf8')
 
-  it('가게 사진은 원이 아니라 네모 64다', () => {
+  it('가게 사진은 원이 아니라 네모 48이다 — 이름을 말하는 줄이지 화면의 주인공이 아니다', () => {
     const { container } = render(<ProfileRow name="성수 국수집" photo="/shop.webp" shape="square" href="#/shop" />)
     expect(container.querySelector('.kit-profile-avatar')).toHaveAttribute('data-shape', 'square')
-    expect(settingsCss).toMatch(/\.kit-profile-avatar\[data-shape='square'\] \{\s*inline-size: 64px;/)
+    expect(settingsCss).toMatch(/\.kit-profile-avatar\[data-shape='square'\] \{\s*inline-size: 48px;/)
   })
 
-  it('가장 큰 스위치는 24/600이고 프로필 줄과 한 덩어리다(사이에 띠가 없다)', () => {
+  it('가장 큰 스위치는 24/600이고 프로필 줄과는 띠가 아니라 선 하나로 갈린다', () => {
     expect(settingsCss).toMatch(/\.kit-switch-lead \.switch-label \{\s*font-size: var\(--text-title, 24px\);\s*font-weight: var\(--weight-semibold, 600\);/)
     expect(settingsCss).toMatch(/\.kit-profile:has\(\+ \.kit-switch-lead\) \{\s*margin-block-end: 0;/)
+    expect(settingsCss).toMatch(/\.kit-profile:has\(\+ \.kit-switch-lead\)::after \{[^}]*block-size: 1px;\s*background: var\(--color-line, #ededed\);/)
   })
 })
 
@@ -151,6 +152,15 @@ describe('SettingsGroup·SettingsRow — 폭 가득 행', () => {
     const group = screen.getByRole('region', { name: '화면' })
     expect(group.querySelector('ul.kit-rows')).not.toBeNull()
     expect(screen.getByText('테마는 기기 설정을 따라요')).toHaveClass('kit-group-note')
+  })
+
+  it('aside — 묶음이 멈춘 까닭은 이름 옆에 서고, 구역의 이름이 아니라 설명으로 읽힌다', () => {
+    render(
+      <SettingsGroup label="주문 방식" aside="주문을 받지 않는 동안 멈춤">
+        <SettingsRow label="배달" />
+      </SettingsGroup>,
+    )
+    expect(screen.getByRole('region', { name: '주문 방식' })).toHaveAccessibleDescription('주문을 받지 않는 동안 멈춤')
   })
 
   it('링크 행은 행 전체가 누르는 영역이고, 이름은 라벨 + 현재 값(보이는 글자)이다', () => {
@@ -278,12 +288,37 @@ describe('BarChart — CSS 막대 줄', () => {
   })
 })
 
+describe('TodoRows — 지금 할 일', () => {
+  it('여기서 끝나는 일은 버튼, 다른 화면의 일은 행 전체가 링크다. 넘긴 값도 이름에 든다', () => {
+    const onAccept = vi.fn()
+    render(
+      <TodoRows
+        label="지금 할 일"
+        items={[
+          { name: '잔치국수 2', sub: '18:42 새 주문', action: <button onClick={onAccept}>받기</button> },
+          { name: '손만두 1', sub: '픽업 대기', late: '6분째 기다림', href: '#/orders' },
+        ]}
+      />,
+    )
+    expect(screen.getByRole('list', { name: '지금 할 일' }).children).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: '받기' }))
+    expect(onAccept).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('link', { name: '손만두 1 픽업 대기 6분째 기다림' })).toHaveAttribute('href', '#/orders')
+  })
+})
+
 describe('AnswerHead·Periods·Metrics', () => {
   it('답 머리 — 라벨이 제목이고 큰 수치·비교 한 줄이 이어진다', () => {
     const { container } = render(<AnswerHead label="오늘 매출" value="1,284,000원" compare="지난주보다 ▲ 96,000원" />)
     expect(screen.getByRole('heading', { level: 1, name: '오늘 매출' })).toHaveClass('kit-answer-label')
     expect(container.querySelector('.kit-answer-value')).toHaveTextContent('1,284,000원')
     expect(container.querySelector('.kit-answer-compare')).toHaveTextContent('지난주보다 ▲ 96,000원')
+  })
+
+  it('기간 고르기 look="line" — 상자 없는 글자 탭도 같은 묶음·같은 aria-pressed다', () => {
+    render(<Periods look="line" label="기간" options={[{ value: 'today', label: '오늘' }, { value: 'week', label: '이번 주' }]} value="week" onChange={() => {}} />)
+    expect(screen.getByRole('group', { name: '기간' })).toHaveClass('kit-period-line')
+    expect(screen.getByRole('button', { pressed: true })).toHaveTextContent('이번 주')
   })
 
   it('기간 고르기 — 이름 있는 묶음 안의 글자 버튼, 고른 것은 aria-pressed', () => {
@@ -364,10 +399,10 @@ describe('screen-kit-dashboard.css — 승인된 꼴의 값(2026-12-24)', () => 
   })
 
   it('폰에서는 8px 회색 띠를 첫 구역에 한 번만 긋고 나머지는 간격으로 가른다. 넓으면 띠가 없다', () => {
-    expect(rule('.kit-board:where(:not([data-layout])) > *')).not.toMatch(/border/)
-    expect(rule('.kit-board:where(:not([data-layout])) > :first-child')).toMatch(/border-block-start: var\(--kit-band, var\(--band, 8px\)\) solid var\(--color-canvas/)
+    expect(rule('.kit-board > *')).not.toMatch(/border/)
+    expect(rule('.kit-board > :first-child')).toMatch(/border-block-start: var\(--kit-band, var\(--band, 8px\)\) solid var\(--color-canvas/)
     const wide = css.slice(css.indexOf('@container kit (min-width: 768px)'))
-    expect(wide).toMatch(/\.kit-board:where\(:not\(\[data-layout\]\)\) > :is\(\*, :first-child\) \{[^}]*border: 0/)
+    expect(wide).toMatch(/\.kit-board > :is\(\*, :first-child\) \{[^}]*border: 0/)
   })
 
   it('행 꼴의 지표는 회색 상자가 없다 — 큰 답 숫자 아래에 온다', () => {

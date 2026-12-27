@@ -1,10 +1,10 @@
-/* 업무 화면의 판 — screen-kit-desk-board.css의 React 래퍼 다섯 꼴(LanesBoard · StagesBoard · TicketsBoard · QueueBoard · CaseBoard).
- * 자리(SeatsBoard)·날짜 막대(SpanBoard)·경로(RouteBoard)는 ScreenKitDeskBoardMap.tsx, 바깥 틀·되돌리기·처리 버튼은 ScreenKitDeskFrame.tsx.
+/* 업무 화면의 판 — screen-kit-desk-board.css의 React 래퍼 세 꼴(LanesBoard · StagesBoard · TicketsBoard).
+ * 줄과 한 건(QueueBoard · CaseBoard)은 ScreenKitDeskBoardList.tsx, 자리·날짜 막대·경로(SeatsBoard · SpanBoard · RouteBoard)는 ScreenKitDeskBoardMap.tsx, 바깥 틀·되돌리기·처리 버튼은 ScreenKitDeskFrame.tsx.
  * 마크업·접근성·끌기만 갖는다. 줄의 상태와 처리는 쓰는 쪽이 useUndo로 갖고, 셈은 deskBoard.ts가 한다. */
-import { useEffect, useRef, useState } from 'react'
-import type { FormEvent, PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react'
-import { axisRatio, clashOf, clockOf, hourMarks, openGaps, placeSpans, snapTo } from './deskBoard'
-import type { AxisMark } from './deskBoard'
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent, ReactNode, Ref } from 'react'
+import { axisRatio, clashOf, clockOf, growOpen, hourMarks, openGaps, packTickets, placeSpans, sayGaps, snapTo, ticketsOutside } from './deskBoard'
+import type { AxisMark, TicketPart, TicketSize } from './deskBoard'
 import { useFollow, useShowNow, vars } from './ScreenKitDeskFrame'
 
 /* ---------------- lanes — 자원이 열, 시각이 세로 ---------------- */
@@ -36,13 +36,29 @@ export type LaneItem = {
   what?: string
   /** 셋째 줄 — 없으면 시작–끝 */
   when?: string
-  /** 약속을 넘겼을 때의 말 — "25분 넘김" */
+  /** 약속을 넘겼을 때의 말 — "25분 넘김". state가 late이면 막대는 지금 선까지 자라고, 약속(end) 뒤의 부분만 빨간 테두리와 빗금이다 */
   late?: string
   movable?: boolean
   /** want인데 겹칠 때 */
   clash?: boolean
   /** 찾기·거르기에 걸리지 않은 것 — 자리는 남기고 옅어진다(빼면 빈 때로 읽힌다) */
   quiet?: boolean
+}
+
+/** 빈 때 — "1시간 30분 빔". need가 있으면 고른 것이 들어가고 by(나갈 시각)를 지키는 곳에만 적는다. 들어가는 곳은 말이 없어도 누를 수 있다 */
+export type LaneGaps = {
+  /** 이보다(분) 짧은 빈 때는 빈 때로 치지 않는다 */
+  least: number
+  text: (minutes: number) => string
+  need?: number
+  by?: number
+  /** 손님이 오는 때 — 그 앞에는 놓지 않는다 */
+  after?: number
+  /** 한 화면에서 말하는 수(6) */
+  most?: number
+  /** 버튼의 낭독 이름 — 들어가는 첫 시각을 받는다("11:45에 넣기") */
+  placeText?: (start: number) => string
+  onPlace?: (to: { lane: string; start: number }) => void
 }
 
 type LanesBoardProps = {
@@ -68,8 +84,7 @@ type LanesBoardProps = {
   onBlocked?: (why: { id: string; with: LaneItem | null }) => void
   /** 끄는 동안 점선 막대에 적을 말 */
   moveText?: (to: { start: number; end: number; clash: LaneItem | null; past: boolean }) => string
-  /** 빈 때 — least(분)보다 길면 글로 말한다. need가 있으면 그만큼 들어가는 곳만 누를 수 있다 */
-  gaps?: { least: number; text: (minutes: number) => string; need?: number; /** 누를 수 있는 빈 때의 말 — 들어가는 첫 시각을 받는다 */ placeText?: (start: number) => string; onPlace?: (to: { lane: string; start: number }) => void }
+  gaps?: LaneGaps
   /** 방금 처리한 것 — 이것 하나만 움직인다 */
   fresh?: string | null
   tabsLabel?: string
@@ -123,7 +138,7 @@ export const LanesBoard = ({
 
   const tryAt = ({ item, toLane, start }: { item: LaneItem; toLane: string; start: number }) => {
     const end = start + item.end - item.start
-    return { clash: clashOf({ items: items.filter((one) => one.lane === toLane && one.state !== 'done'), start, end, ignore: item.id }), past: now !== undefined && start < now }
+    return { clash: clashOf({ items: drawn.filter((one) => one.lane === toLane && one.state !== 'done'), start, end, ignore: item.id }), past: now !== undefined && start < now }
   }
 
   const follow = (event: ReactPointerEvent, item: LaneItem) => {
@@ -187,16 +202,30 @@ export const LanesBoard = ({
 
   const axisMarks = marks ?? hourMarks({ from, to })
   const nowAt = now === undefined ? undefined : ratio(now)
+  // 넘긴 막대는 지금 선까지 — 약속 시각에서 끝나면 그 뒤가 빈자리로 읽힌다
+  const drawn: (LaneItem & { due?: number })[] = now === undefined ? items : growOpen({ items: items.map((item) => ({ ...item, open: item.state === 'late' })), now })
+  const open = gaps
+    ? sayGaps({
+        ...gaps,
+        gaps: lanes.flatMap((one) => openGaps({ items: drawn.filter((item) => item.lane === one.id), from: Math.max(from, now ?? from), to, least: gaps.least }).map((gap) => ({ ...gap, lane: one.id }))),
+        step,
+      })
+    : []
+  /** 빈 때의 말이 정시 선에 줄 그이지 않게 — 바로 아래에 선이 지나면 그 선 밑에서 시작한다 */
+  const skipOf = (gap: { start: number; end: number }) => {
+    const line = axisMarks.find((mark) => mark.at > gap.start && ratio(mark.at) - ratio(gap.start) < 0.034)
+    return line && !rows ? (line.at - gap.start) / (gap.end - gap.start) : undefined
+  }
   useShowNow({ ref: boxRef, at: rows ? nowAt : undefined, axis })
 
   return (
     <section
       ref={boxRef}
-      className="kit-board"
+      className="kit-desk-board"
       data-layout="lanes"
       data-axis={rows ? 'rows' : undefined}
       aria-label={label}
-      style={vars({ '--kit-lanes': lanes.length, '--kit-board-hours': (to - from) / 60, '--kit-board-now': nowAt })}
+      style={vars({ '--kit-lanes': lanes.length, '--kit-desk-board-hours': (to - from) / 60, '--kit-desk-board-now': nowAt })}
     >
       {!rows && (
         <div className="kit-tabs kit-lane-tabs" role="group" aria-label={tabsLabel}>
@@ -227,9 +256,8 @@ export const LanesBoard = ({
           ))}
         </div>
         {lanes.map((one, laneAt) => {
-          const mine = items.filter((item) => item.lane === one.id).sort((a, b) => a.start - b.start)
+          const mine = drawn.filter((item) => item.lane === one.id).sort((a, b) => a.start - b.start)
           const placed = new Map(placeSpans({ items: mine.filter((item) => item.state !== 'want'), from, to }).map((spot) => [spot.id, spot]))
-          const open = gaps ? openGaps({ items: mine, from: Math.max(from, now ?? from), to, least: gaps.least }) : []
           return (
             <div key={one.id} className="kit-lane" data-shown={one.id === lane || undefined} role="group" aria-label={`${one.no}${typeof one.name === 'string' ? ` ${one.name}` : ''}`} style={vars({ '--kit-lane-no': laneAt })}>
               <div className="kit-lane-head">
@@ -259,19 +287,21 @@ export const LanesBoard = ({
               >
                 {gaps &&
                   open.map((gap) => {
-                    const start = Math.ceil(gap.start / step) * step
-                    const place = vars({ '--kit-at': ratio(gap.start), '--kit-size': ratio(gap.end) - ratio(gap.start) })
-                    if (gaps.need !== undefined && gaps.onPlace && start + gaps.need <= gap.end)
+                    if (gap.lane !== one.id) return null
+                    const { place, say } = gap
+                    const length = gaps.text(gap.end - gap.start)
+                    const shared = { className: 'kit-lane-gap', style: vars({ '--kit-at': ratio(gap.start), '--kit-size': ratio(gap.end) - ratio(gap.start), '--kit-gap-skip': skipOf(gap) }) }
+                    if (place !== null && gaps.onPlace)
                       return (
-                        <button key={`gap-${gap.start}`} type="button" className="kit-lane-gap" style={place} onClick={() => gaps.onPlace!({ lane: one.id, start })}>
-                          <span>{gaps.placeText?.(start) ?? gaps.text(gap.end - gap.start)}</span>
+                        <button key={`gap-${gap.start}`} type="button" {...shared} aria-label={`${one.no} ${gaps.placeText?.(place) ?? format(place)}, ${length}`} onClick={() => gaps.onPlace!({ lane: one.id, start: place })}>
+                          {say && <span>{length}</span>}
                         </button>
                       )
-                    return (
-                      <span key={`gap-${gap.start}`} className="kit-lane-gap" style={place}>
-                        <span>{gaps.text(gap.end - gap.start)}</span>
+                    return say ? (
+                      <span key={`gap-${gap.start}`} {...shared}>
+                        <span>{length}</span>
                       </span>
-                    )
+                    ) : null
                   })}
                 {mine.map((item) => {
                   const spot = placed.get(item.id)
@@ -281,10 +311,22 @@ export const LanesBoard = ({
                     '--kit-track': spot && spot.tracks > 1 ? spot.track : undefined,
                     '--kit-tracks': spot && spot.tracks > 1 ? spot.tracks : undefined,
                   })
-                  const when = item.when ?? `${format(item.start)}–${format(item.end)}`
+                  const when = item.when ?? `${format(item.start)}–${format(item.due ?? item.end)}`
+                  const cut = item.code?.lastIndexOf(' ') ?? -1
                   const inner = (
                     <span className="kit-lane-in">
-                      {item.code && <b className="kit-lane-code">{item.code}</b>}{' '}
+                      {item.due !== undefined && <i className="kit-lane-over" style={vars({ '--kit-due': (item.due - Math.max(item.start, from)) / (item.end - Math.max(item.start, from)) })} />}
+                      {item.code && (
+                        <b className="kit-lane-code">
+                          {cut > 0 ? (
+                            <>
+                              {item.code.slice(0, cut)} <span>{item.code.slice(cut + 1)}</span>
+                            </>
+                          ) : (
+                            item.code
+                          )}
+                        </b>
+                      )}{' '}
                       {(item.late ?? item.what) && <span className={item.late ? 'kit-lane-what kit-lane-late' : 'kit-lane-what'}>{item.late ?? item.what}</span>}{' '}
                       <span className="kit-lane-when">{when}</span>
                     </span>
@@ -359,6 +401,8 @@ export type StageCard = {
   wait: ReactNode
   /** 정한 시간을 넘김 — 이 카드만 빨강 */
   over?: boolean
+  /** 온 차례와 상관없이 먼저 볼 것(피가 남·숨이 가쁨) — 열 맨 위의 묶음으로 올라가고 까닭이 본문 글자로 커진다. 빨강은 시간을 넘긴 카드의 것이라 쓰지 않는다 */
+  first?: boolean
 }
 export type Stage = {
   id: string
@@ -380,18 +424,24 @@ type StagesBoardProps = {
   /** Shift+←→ — 앞뒤 단계로 */
   onStep?: (to: { id: string; by: -1 | 1 }) => void
   onFold?: (stage: string) => void
+  /** 먼저 볼 묶음의 이름 — "먼저 볼 동물" */
+  firstText?: string
   noneText?: string
   countUnit?: string
   fresh?: string | null
 }
 
-export const StagesBoard = ({ label, stages, picked, onPick, onStep, onFold, noneText = '없음', countUnit = '건', fresh }: StagesBoardProps) => {
+export const StagesBoard = ({ label, stages, picked, onPick, onStep, onFold, firstText = '먼저 볼 것', noneText = '없음', countUnit = '건', fresh }: StagesBoardProps) => {
   const boxRef = useRef<HTMLElement>(null)
   useFollow({ ref: boxRef, current: picked })
   return (
-    <section ref={boxRef} className="kit-board" data-layout="stages" aria-label={label}>
+    <section ref={boxRef} className="kit-desk-board" data-layout="stages" aria-label={label}>
       {stages.map((stage) => {
         const total = stage.total ?? stage.cards.length
+        const urgent = stage.cards.filter((card) => card.first)
+        const cards = [...urgent, ...stage.cards.filter((card) => !card.first)]
+        // 빨간 테두리는 가장 오래 넘긴 한 장만 — 숫자는 넘긴 카드 모두
+        const oldest = cards.find((card) => card.over)
         if (stage.folded)
           return (
             <div key={stage.id} className="kit-stage" data-folded>
@@ -412,13 +462,14 @@ export const StagesBoard = ({ label, stages, picked, onPick, onStep, onFold, non
               <p className="kit-stage-none">{noneText}</p>
             ) : (
               <ul className="kit-stage-list">
-                {stage.cards.map((card) => (
-                  <li key={card.id}>
+                {cards.map((card, at) => (
+                  <li key={card.id} data-first={card.first || undefined} data-last={at === urgent.length - 1 || undefined}>
+                    {at === 0 && card.first && <p className="kit-stage-first">{firstText}</p>}
                     <button
                       type="button"
                       className="kit-stage-card"
                       data-id={card.id}
-                      data-over={card.over || undefined}
+                      data-over={card.over ? (card === oldest ? 'oldest' : '') : undefined}
                       data-fresh={fresh === card.id || undefined}
                       data-hotkey-through={picked === card.id || undefined}
                       aria-pressed={picked === card.id}
@@ -462,6 +513,10 @@ export type Ticket = {
   lines: TicketItem[]
 }
 
+type MoreTickets = { side: 'before' | 'after'; count: number; /** 밖에 있는 전표 가운데 정한 시간을 넘긴 첫 장 */ late?: Ticket }
+/** Enter가 화면 밖의 전표를 끝내지 않게 — show(id)는 그 전표가 밖에 있으면 데려오고 true를 준다. true면 이번 누름은 거기서 끝낸다 */
+export type TicketsHandle = { show: (id: string) => boolean }
+
 type TicketsBoardProps = {
   label: string
   tickets: Ticket[]
@@ -474,62 +529,158 @@ type TicketsBoardProps = {
   recallText?: string
   /** 채운 버튼 안의 쇠 */
   doneKey?: ReactNode
-  /** 오른쪽 밖에 있는 전표 수 */
-  moreText?: (count: number) => string
+  /** 옆으로 넘겨서 안 보이는 전표 — 정한 시간을 넘긴 것이 있으면 버튼이 빨강이 된다 */
+  moreText?: (more: MoreTickets) => ReactNode
+  /** 다음 열로 이어진 전표의 머리 — 번호 뒤에 붙는다 */
+  againText?: string
   /** 열린 전표가 없을 때 — 옆 띠(되부르기)는 남는다 */
   none?: ReactNode
   /** 방금 한 일 — 화면에는 전표가 물러난 것으로 보이므로 낭독으로만 알린다 */
   result?: string | null
+  boardRef?: Ref<TicketsHandle>
 }
 
-export const TicketsBoard = ({ label, tickets, rail, onLine, onDone, onRecall, doneText = '완료', recallText = '되부르기', doneKey, moreText = (count) => `오른쪽에 ${count}장 더`, none, result }: TicketsBoardProps) => {
-  const flowRef = useRef<HTMLDivElement>(null)
-  const [hidden, setHidden] = useState(0)
+type Packed = { parts: TicketPart[]; wide: number; high: number }
 
-  // 열이 창 밖으로 흐르면 전표가 잘린 줄도 모른다 — 오른쪽 밖의 수를 센다
-  useEffect(
-    function 밖의전표세기() {
-      const flow = flowRef.current
-      if (!flow) return
-      const count = () => {
-        const edge = flow.getBoundingClientRect().right
-        setHidden([...flow.children].filter((one) => one.getBoundingClientRect().left >= edge - 24).length)
-      }
-      count()
-      flow.addEventListener('scroll', count, { passive: true })
-      const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(count)
-      watch?.observe(flow)
-      return () => {
-        flow.removeEventListener('scroll', count)
-        watch?.disconnect()
-      }
+const TICKET_GAP = 12
+const AGAIN = 32
+
+/** 판 안의 전표를 재서 열에 채운다 — 전표마다 높이가 달라 그려 봐야 안다. 열의 폭은 채우기 전후가 같으므로 한 번에 멎는다 */
+const packBoard = (flow: HTMLElement): Packed | null => {
+  const look = getComputedStyle(flow)
+  // 좁은 화면은 전표가 아래로 흐른다(CSS columns) — 채우는 폭에서만 1
+  if (look.getPropertyValue('--_pack').trim() !== '1' || flow.clientHeight === 0) return null
+  const least = parseFloat(look.getPropertyValue('--kit-ticket')) || 256
+  const room = flow.clientWidth - TICKET_GAP * 2
+  const count = Math.max(1, Math.floor((room + TICKET_GAP) / (least + TICKET_GAP)))
+  const wide = (room + TICKET_GAP) / count - TICKET_GAP
+  const tickets = new Map<string, TicketSize>()
+  for (const slip of flow.querySelectorAll<HTMLElement>('.kit-ticket')) {
+    const id = slip.dataset.id!
+    const seen = tickets.get(id) ?? { id, head: 0, lines: [], end: 0 }
+    const head = slip.querySelector<HTMLElement>('.kit-ticket-head:not([data-again])')
+    // 줄 목록의 위아래 여백 8은 머리에 얹는다
+    if (head) seen.head = head.offsetHeight + 8
+    tickets.set(id, { ...seen, lines: [...seen.lines, ...[...slip.querySelectorAll<HTMLElement>('.kit-ticket-lines > li')].map((line) => line.offsetHeight)], end: seen.end || (slip.querySelector<HTMLElement>('.kit-ticket-end')?.offsetHeight ?? 0) })
+  }
+  const fill = (high: number) => ({ parts: packTickets({ tickets: [...tickets.values()], height: high, gap: TICKET_GAP, again: AGAIN + 8 }), wide, high })
+  const full = fill(flow.clientHeight - TICKET_GAP * 2)
+  // 넘치면 "왼쪽에 2장"이 전표를 덮지 않게 바닥을 비운다
+  return Math.max(-1, ...full.parts.map((part) => part.col)) >= count ? fill(full.high - 56) : full
+}
+
+export const TicketsBoard = ({
+  label,
+  tickets,
+  rail,
+  onLine,
+  onDone,
+  onRecall,
+  doneText = '완료',
+  recallText = '되부르기',
+  doneKey,
+  moreText = ({ side, count, late }) => `${side === 'before' ? '왼쪽' : '오른쪽'}에 ${count}장${late ? `, ${late.wait} 지남` : ' 더'}`,
+  againText = '이어서',
+  none,
+  result,
+  boardRef,
+}: TicketsBoardProps) => {
+  const flowRef = useRef<HTMLDivElement>(null)
+  const [packed, setPacked] = useState<Packed | null>(null)
+  const [out, setOut] = useState<{ before: string[]; after: string[] }>({ before: [], after: [] })
+
+  const look = () => {
+    const flow = flowRef.current
+    if (!flow) return null
+    const next = packBoard(flow)
+    setPacked((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next))
+    const outside = next ? ticketsOutside({ parts: next.parts, width: next.wide + TICKET_GAP, left: flow.scrollLeft, view: flow.clientWidth }) : { before: [], after: [] }
+    setOut((old) => (String(old.before) === String(outside.before) && String(old.after) === String(outside.after) ? old : outside))
+    return next && { ...next, outside }
+  }
+  const latest = useRef(look)
+  useLayoutEffect(function 전표채우기() {
+    latest.current = look
+    look()
+  })
+  useEffect(function 크기와넘김지켜보기() {
+    const flow = flowRef.current
+    if (!flow) return
+    const again = () => void latest.current()
+    flow.addEventListener('scroll', again, { passive: true })
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(again)
+    watch?.observe(flow)
+    // 글꼴이 늦게 오면 줄 높이가 바뀐다
+    void document.fonts?.ready.then(again)
+    return () => {
+      flow.removeEventListener('scroll', again)
+      watch?.disconnect()
+    }
+  }, [])
+  useImperativeHandle(boardRef, () => ({
+    show: (id) => {
+      const now = latest.current()
+      const part = now?.parts.find((one) => one.id === id)
+      if (!now || !part || ![...now.outside.before, ...now.outside.after].includes(id)) return false
+      flowRef.current!.scrollLeft = part.col * (now.wide + TICKET_GAP)
+      return true
     },
-    [tickets],
-  )
+  }))
+
+  /** 보이는 열 수만큼 넘긴다 — 열이 반쯤 걸치지 않게. 손으로 눌렀으면 초점을 놓는다: 이어서 친 Enter가 완료 쇠이지 한 번 더 넘기기가 아니다 */
+  const flip = ({ side, button }: { side: 'before' | 'after'; button: HTMLElement | null }) => {
+    const flow = flowRef.current
+    if (!flow) return
+    const column = (packed?.wide ?? flow.clientWidth) + TICKET_GAP
+    flow.scrollBy({ left: (side === 'before' ? -1 : 1) * Math.max(1, Math.floor(flow.clientWidth / column)) * column })
+    button?.blur()
+  }
+
+  const whole = (ticket: Ticket): TicketPart => ({ id: ticket.id, part: 0, from: 0, to: ticket.lines.length, last: true, col: 0, top: 0, height: 0 })
+  const slips = tickets.flatMap((ticket) => {
+    const parts = packed?.parts.filter((part) => part.id === ticket.id) ?? []
+    // 새로 온 전표나 줄 수가 바뀐 전표는 한 번 통째로 그려서 잰다
+    return (parts.at(-1)?.to === ticket.lines.length ? parts : [whole(ticket)]).map((part) => ({ ticket, part }))
+  })
+  const more = (['before', 'after'] as const).filter((side) => out[side].length > 0)
 
   return (
-    <section className="kit-board" data-layout="tickets" aria-label={label}>
+    <section className="kit-desk-board" data-layout="tickets" aria-label={label}>
       {rail && <div className="kit-ticket-rail">{rail}</div>}
       <div className="kit-tickets-box">
         <p className="kit-sr" role="status">
           {result}
         </p>
-        {tickets.length === 0 && <p className="kit-queue-none">{none}</p>}
-        <div ref={flowRef} className="kit-tickets">
-          {tickets.map((ticket) => {
+        {tickets.length === 0 && <p className="kit-desk-board-none">{none}</p>}
+        <div ref={flowRef} className="kit-tickets" data-packed={packed ? true : undefined} style={vars({ '--kit-ticket-wide': packed ? `${packed.wide}px` : undefined })}>
+          {slips.map(({ ticket, part }) => {
             const gone = ticket.state === 'done'
             return (
-              <article key={ticket.id} className="kit-ticket" data-state={ticket.state} aria-label={`${ticket.no} ${ticket.where}`}>
-                <header className="kit-ticket-head">
-                  <b className="kit-ticket-no">{ticket.no}</b>
-                  <span className="kit-ticket-where">{ticket.where}</span>
-                  <span className="kit-ticket-wait">{ticket.wait}</span>
-                  {ticket.note && <p className="kit-ticket-note">{ticket.note}</p>}
-                </header>
+              <article
+                key={`${ticket.id}-${part.part}`}
+                className="kit-ticket"
+                data-id={ticket.id}
+                data-state={ticket.state}
+                data-cut={!part.last || undefined}
+                aria-label={`${ticket.no} ${part.part > 0 ? againText : ticket.where}`}
+                style={packed ? vars({ '--kit-col': part.col, '--kit-top': `${part.top}px` }) : undefined}
+              >
+                {part.part > 0 ? (
+                  <header className="kit-ticket-head" data-again>
+                    <b>{ticket.no}</b> {againText}
+                  </header>
+                ) : (
+                  <header className="kit-ticket-head">
+                    <b className="kit-ticket-no">{ticket.no}</b>
+                    <span className="kit-ticket-where">{ticket.where}</span>
+                    <span className="kit-ticket-wait">{ticket.wait}</span>
+                    {ticket.note && <p className="kit-ticket-note">{ticket.note}</p>}
+                  </header>
+                )}
                 <ul className="kit-ticket-lines">
-                  {ticket.lines.map((line, index) => (
-                    <li key={index}>
-                      <button type="button" className="kit-ticket-line" aria-pressed={line.done ?? false} disabled={gone} onClick={() => onLine({ id: ticket.id, index })}>
+                  {ticket.lines.slice(part.from, part.to).map((line, at) => (
+                    <li key={part.from + at}>
+                      <button type="button" className="kit-ticket-line" aria-pressed={line.done ?? false} disabled={gone} onClick={() => onLine({ id: ticket.id, index: part.from + at })}>
                         <b>{line.qty}</b>
                         <span>
                           {line.name}
@@ -539,213 +690,27 @@ export const TicketsBoard = ({ label, tickets, rail, onLine, onDone, onRecall, d
                     </li>
                   ))}
                 </ul>
-                <div className="kit-ticket-end">
-                  <button
-                    type="button"
-                    className={ticket.first && !gone ? 'kit-button' : 'kit-button kit-button-outline'}
-                    onClick={() => (gone ? onRecall(ticket.id) : onDone(ticket.id))}
-                  >
-                    <span className="kit-sr">{ticket.no} </span>
-                    {gone ? recallText : doneText}
-                    {ticket.first && !gone && doneKey}
-                  </button>
-                </div>
+                {part.last && (
+                  <div className="kit-ticket-end">
+                    <button type="button" className={ticket.first && !gone ? 'kit-button' : 'kit-button kit-button-outline'} onClick={() => (gone ? onRecall(ticket.id) : onDone(ticket.id))}>
+                      <span className="kit-sr">{ticket.no} </span>
+                      {gone ? recallText : doneText}
+                      {ticket.first && !gone && doneKey}
+                    </button>
+                  </div>
+                )}
               </article>
             )
           })}
         </div>
-        {hidden > 0 && (
-          <button type="button" className="kit-tickets-more" onClick={() => flowRef.current?.scrollBy({ left: flowRef.current.clientWidth })}>
-            {moreText(hidden)}
-          </button>
-        )}
-      </div>
-    </section>
-  )
-}
-
-/* ---------------- queue — 급한 차례 줄 | 펼친 첫 건 ---------------- */
-
-export type QueueItem = { id: string; wait: ReactNode; /** 아래 줄 — "약속 10:00" */ waitSub?: ReactNode; what: ReactNode; why: ReactNode; over?: boolean }
-
-type QueueBoardProps = {
-  label: string
-  listLabel: string
-  groups: { key: string; title: ReactNode; end?: ReactNode; items: QueueItem[] }[]
-  current?: string | null
-  onPick: (id: string) => void
-  /** 새로 온 것 — 줄을 밀지 않고 띠로 모인다 */
-  arrived?: { text: string; onShow: () => void } | null
-  none?: ReactNode
-  fresh?: string | null
-  /** 펼친 건 — QueueHead · Talk · ReplyBox */
-  children?: ReactNode
-  openLabel?: string
-  /** 좁은 화면에서 보이는 쪽 — 줄을 누르면 'open', back을 누르면 'list'. 없으면 줄 아래에 이어 보인다 */
-  view?: 'list' | 'open'
-  back?: ReactNode
-}
-
-export const QueueBoard = ({ label, listLabel, groups, current, onPick, arrived, none, fresh, children, openLabel, view, back }: QueueBoardProps) => {
-  const listRef = useRef<HTMLDivElement>(null)
-  useFollow({ ref: listRef, current })
-  return (
-    <section className="kit-board" data-layout="queue" data-view={view} aria-label={label}>
-      <div ref={listRef} className="kit-queue-list" role="group" aria-label={listLabel}>
-        {arrived && (
-          <button type="button" className="kit-queue-new" onClick={arrived.onShow}>
-            {arrived.text}
-          </button>
-        )}
-        {groups.map((group) => (
-          <section key={group.key} aria-label={typeof group.title === 'string' ? group.title : undefined}>
-            <h2 className="kit-queue-group">
-              <span>{group.title}</span>
-              <span>{group.end ?? group.items.length}</span>
-            </h2>
-            {group.items.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="kit-queue-row"
-                data-id={item.id}
-                data-over={item.over || undefined}
-                data-fresh={fresh === item.id || undefined}
-                data-hotkey-through={current === item.id || undefined}
-                aria-current={current === item.id ? 'true' : undefined}
-                onClick={() => onPick(item.id)}
-              >
-                <span className="kit-queue-wait">
-                  {item.wait}
-                  {item.waitSub && <small>{item.waitSub}</small>}
-                </span>
-                <span style={{ minInlineSize: 0 }}>
-                  <span className="kit-queue-what">{item.what}</span>
-                  <span className="kit-queue-why">{item.why}</span>
-                </span>
-              </button>
-            ))}
-          </section>
-        ))}
-        {groups.length === 0 && <p className="kit-queue-none">{none}</p>}
-      </div>
-      {children && (
-        <article className="kit-queue-open" aria-label={openLabel}>
-          {back && <div className="kit-queue-back">{back}</div>}
-          {children}
-        </article>
-      )}
-    </section>
-  )
-}
-
-export const QueueHead = ({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) => (
-  <header className="kit-queue-head">
-    <div>
-      <h2 className="kit-queue-title">{title}</h2>
-      {sub && <p className="kit-queue-sub">{sub}</p>}
-    </div>
-    {children}
-  </header>
-)
-
-export type TalkLine = { id: string; from: 'them' | 'us' | 'note'; who: string; when: string; text: ReactNode; /** 사진·파일 */ file?: ReactNode }
-
-/** 주고받은 말 — 열면 마지막 말이 보인다(답할 말은 늘 끝에 있다) */
-export const Talk = ({ lines, label }: { lines: TalkLine[]; label: string }) => {
-  const listRef = useRef<HTMLOListElement>(null)
-  const last = lines[lines.length - 1]?.id
-  const first = lines[0]?.when + lines[0]?.who
-  useEffect(
-    function 마지막말보이기() {
-      if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
-    },
-    [last, first],
-  )
-  return (
-    <ol ref={listRef} className="kit-talk" aria-label={label} tabIndex={0}>
-      {lines.map((line) => (
-        <li key={line.id} data-from={line.from}>
-          <small>
-            {line.who} {line.when}
-          </small>
-          <p>{line.text}</p>
-          {line.file && <div className="kit-talk-file">{line.file}</div>}
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-type ReplyBoxProps = { label: string; value: string; onChange: (value: string) => void; placeholder?: string; onSend: () => void; /** 자주 쓰는 답 — 입력칸 위 */ quick?: ReactNode; /** 보내기 버튼 — 오른쪽 끝에 채운 것 하나 */ children: ReactNode; inputRef?: RefObject<HTMLTextAreaElement | null> }
-
-/** 답장 칸 — 늘 바닥. quick에 자주 쓰는 답, children에 보내기 버튼(type="submit"). Ctrl+Enter로도 보낸다 */
-export const ReplyBox = ({ label, value, onChange, placeholder, onSend, quick, children, inputRef }: ReplyBoxProps) => (
-  <form
-    className="kit-reply"
-    onSubmit={(event: FormEvent) => {
-      event.preventDefault()
-      onSend()
-    }}
-  >
-    {quick && <div className="kit-reply-quick">{quick}</div>}
-    <textarea
-      ref={inputRef}
-      aria-label={label}
-      placeholder={placeholder}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      onKeyDown={(event) => {
-        if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.repeat || event.nativeEvent.isComposing) return
-        event.preventDefault()
-        onSend()
-      }}
-    />
-    <div className="kit-reply-acts">{children}</div>
-  </form>
-)
-
-/* ---------------- case — 줄 | 본문 | 사실과 처리 ---------------- */
-
-type CaseBoardProps = {
-  label: string
-  /** 줄 — SideBlock과 DeskLine으로 */
-  list: ReactNode
-  listLabel: string
-  /** 본문 — .kit-paper 종이와 .kit-case-lines 표 */
-  children: ReactNode
-  bodyLabel: string
-  /** 사실과 처리(DeskFacts · DeskActions) */
-  side: ReactNode
-  sideLabel: string
-  /** 좁은 화면에서 보이는 쪽 — 줄을 누르면 'case', 돌아가기를 누르면 'list' */
-  view?: 'list' | 'case'
-  back?: ReactNode
-  current?: string | null
-}
-
-export const CaseBoard = ({ label, list, listLabel, children, bodyLabel, side, sideLabel, view = 'case', back, current }: CaseBoardProps) => {
-  const listRef = useRef<HTMLDivElement>(null)
-  const bodyRef = useRef<HTMLElement>(null)
-  useFollow({ ref: listRef, current })
-  // 다음 건은 맨 위부터 읽는다
-  useEffect(
-    function 본문맨위로() {
-      if (bodyRef.current) bodyRef.current.scrollTop = 0
-    },
-    [current],
-  )
-  return (
-    <section className="kit-board" data-layout="case" data-view={view} aria-label={label}>
-      <div ref={listRef} className="kit-case-list" role="group" aria-label={listLabel}>
-        {list}
-      </div>
-      <article ref={bodyRef} className="kit-case-body" aria-label={bodyLabel} tabIndex={0}>
-        {back && <div className="kit-case-back">{back}</div>}
-        {children}
-      </article>
-      <div className="kit-case-side" role="group" aria-label={sideLabel}>
-        {side}
+        {more.map((side) => {
+          const late = tickets.find((ticket) => ticket.state === 'late' && out[side].includes(ticket.id))
+          return (
+            <button key={side} type="button" className="kit-tickets-more" data-side={side} data-late={late ? true : undefined} onClick={(event) => flip({ side, button: event.detail > 0 ? event.currentTarget : null })}>
+              {moreText({ side, count: out[side].length, late })}
+            </button>
+          )
+        })}
       </div>
     </section>
   )

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { ContinueCard, CourseList, GoalChart, ReviewTerms, StreakMark, TodayGoal, UnitGroup, WeekRow, type LessonItem } from '@skills/screen-kit/assets/ScreenKitLearn'
+import { ContinueCard, CourseList, GoalChart, LessonList, ReviewTerms, StreakMark, TodayGoal, UnitGroup, WeekRow, type LessonItem } from '@skills/screen-kit/assets/ScreenKitLearn'
 import { Avatar, Composer, LeadPost, LikeToggle, PhotoStrip, PopularList, PostRow } from '@skills/screen-kit/assets/ScreenKitCommunity'
 import { contrastExact } from '@skills/layout-principles/assets/palette'
 
@@ -61,24 +61,52 @@ describe('ContinueCard — 이어서 하기(강조색 채움 덩어리)', () => 
   })
 })
 
-describe('ContinueCard photo — 지금 레슨의 사진이 덩어리의 위를 채운다', () => {
-  it('사진이 앞에 오고, 칸 막대를 주지 않으면 진행 그림이 없다(메타 줄이 "레슨 3/5"를 말한다)', () => {
+describe('ContinueCard photo — 글 왼쪽, 지금 레슨의 사진 112 오른쪽', () => {
+  it('사진은 글 뒤에 오고, 칸 막대를 주지 않으면 진행 그림이 없다(제목 아래 메타 줄이 "레슨 3/5"를 말한다)', () => {
     const { container } = render(
-      <ContinueCard kicker="기초 코스 2단원" title="멸치 손질" meta="레슨 3/5, 8분" action="이어서 하기" label="이어서 하기" photo={{ src: '/broth.webp', alt: '마른 멸치와 다시마', position: '50% 42%' }} cover={{ src: '/x.webp' }} />,
+      <ContinueCard kicker="기초 코스 2단원" title="멸치 손질" meta="레슨 3/5, 8분" action="이어서 하기" label="이어서 하기" photo={{ src: '/broth.webp', alt: '마른 멸치와 다시마', position: '50% 42%', zoom: 1.6 }} cover={{ src: '/x.webp' }} />,
     )
     const card = container.querySelector('.kit-learn-continue')!
     expect(card).toHaveAttribute('data-photo')
-    expect(card.firstElementChild).toHaveClass('kit-learn-photo')
+    const [text, photo] = [...card.querySelector('.kit-learn-continue-top')!.children]
+    expect(text).toHaveTextContent('기초 코스 2단원멸치 손질레슨 3/5, 8분')
+    expect(photo).toHaveClass('kit-learn-photo')
+    // 오려 당긴 자리 — 사진에서 이 레슨이 다루는 것만 남긴다
+    const img = screen.getByRole('img', { name: '마른 멸치와 다시마' })
+    expect(img.style.objectPosition).toBe('50% 42%')
+    expect(img.closest<HTMLElement>('.kit-learn-scene')!.style.getPropertyValue('--kit-learn-zoom') || img.style.getPropertyValue('--kit-learn-zoom')).toBe('1.6')
     expect(screen.getAllByRole('img')).toHaveLength(1)
     expect(container.querySelector('.kit-learn-segments')).toBeNull()
     expect(container.querySelector('.kit-learn-cover')).toBeNull()
   })
 
-  it('강조색 채움은 그대로이고, 좁은 화면에서는 상자가 아니라 화면 양 끝까지 이어진다. 띠는 그 뒤 한 번뿐이다', () => {
-    expect(learnCss).toMatch(/\.kit-learn-continue\[data-photo\] \{[^}]*margin-inline: 0;[^}]*border-radius: 0;/)
+  it('레슨 이름은 앱 머리가 넘겨받을 줄이다(내려 보면 머리에 남는다)', () => {
+    render(<ContinueCard kicker="코스" title="멸치 손질" meta="레슨 3/5" action="이어서" label="이어서 하기" />)
+    expect(screen.getByRole('heading', { name: '멸치 손질' })).toHaveAttribute('data-head-mark')
+  })
+
+  it('강조색 채움은 그대로이고 사진은 112, 이 단원의 레슨이 이어지면 띠는 그 뒤 한 번뿐이다', () => {
     expect(learnCss).not.toMatch(/\.kit-learn-continue\[data-photo\] \{[^}]*background/)
-    expect(learnCss).toMatch(/\.kit-learn-board:has\(\.kit-learn-continue\[data-photo\]\) \{\s*--kit-card-gap: 0px;/)
-    expect(learnCss).toMatch(/\.kit-learn-lead:has\(> \.kit-learn-continue\[data-photo\]\) \{[^}]*border-block-end: var\(--band, 8px\) solid/)
+    expect(learnCss).toMatch(/\.kit-learn-photo \{[^}]*inline-size: var\(--kit-learn-photo, 112px\);/)
+    expect(learnCss).toMatch(/\.kit-learn-next \{[^}]*border-block-end: var\(--band, 8px\) solid/)
+  })
+})
+
+describe('LessonList — 학습 홈의 "이 단원"', () => {
+  it('행마다 상태가 낭독되고 지금 레슨만 aria-current다', () => {
+    render(
+      <LessonList
+        icons={{ done: <svg data-testid="done" /> }}
+        lessons={[
+          { name: '찬물에서 시작하기', time: '7분', state: 'done', stateText: '완료', href: '#a' },
+          { name: '멸치 손질하기', time: '8분', state: 'now', stateText: '지금 레슨', href: '#b' },
+          { name: '불 세기', time: '9분', state: 'todo', stateText: '남음', href: '#c' },
+        ]}
+      />,
+    )
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getAllByTestId('done')).toHaveLength(1)
+    expect(screen.getByRole('link', { current: 'step' })).toHaveTextContent('02멸치 손질하기, 지금 레슨8분')
   })
 })
 
@@ -162,10 +190,12 @@ describe('UnitGroup photo — 지금 레슨 하나만 펼친다', () => {
       { name: '찬물에서 시작하기', time: '7분', state: 'done', stateText: '완료', href: '#a' },
       { name: '멸치 손질하기', time: '8분', state: 'now', stateText: '지금 레슨', href: '#b', photo: { src: '/broth.webp', alt: '마른 멸치' } },
     ]
-    const { container } = render(<UnitGroup number={2} name="육수 내기" meta="레슨 2개" open onToggle={() => {}} lessons={lessons} icons={{ done: null, locked: null }} />)
+    const { container } = render(<UnitGroup number={2} name="육수 내기" meta="레슨 2개" open onToggle={() => {}} lessons={lessons} icons={{ done: null, locked: null, play: <svg data-testid="play" /> }} />)
     expect(container.querySelectorAll('.kit-learn-lesson[data-photo]')).toHaveLength(1)
     expect(screen.getByRole('link', { name: /멸치 손질하기/ })).toHaveAttribute('aria-current', 'step')
-    expect(screen.getByRole('img', { name: '마른 멸치' })).toHaveClass('kit-learn-lesson-photo')
+    expect(screen.getByRole('img', { name: '마른 멸치' }).closest('.kit-learn-lesson-photo')).not.toBeNull()
+    // 재생 표시는 사진 위의 그림이다 — 행 전체가 링크라 이름을 따로 말하지 않는다
+    expect(screen.getByTestId('play').closest('.kit-learn-play')).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('사진은 이름·시간 뒤에 온다 — 앞에 오면 상태 원의 줄이 끊기고 윗 레슨의 사진으로 읽힌다', () => {
@@ -217,6 +247,14 @@ describe('LeadPost — 목록에서 가장 큰 글 하나', () => {
 
   it('반응 수는 메타 바로 뒤에 선다 — 오른쪽 끝이면 떠 있는 글쓰기 버튼이 덮는다', () => {
     expect(communityCss.match(/\.kit-comm-post-foot \{[^}]*\}/)![0]).not.toContain('space-between')
+  })
+})
+
+describe('첫 글과 인기 글의 크기 — 첫 화면에 글이 다섯 개 이상', () => {
+  it('사진은 좌우 여백 안의 350×168(모서리 카드), 제목 20, 본문 한 줄. 인기 글 행은 44', () => {
+    expect(communityCss).toMatch(/--kit-comm-lead-ratio, 350 \/ 168/)
+    expect(communityCss).toMatch(/--kit-comm-lead-size, var\(--text-heading, 20px\)/)
+    expect(communityCss).toMatch(/\.kit-comm-popular-row \{[^}]*min-block-size: 44px/)
   })
 })
 

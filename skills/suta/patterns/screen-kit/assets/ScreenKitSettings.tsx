@@ -28,7 +28,7 @@ type ProfileRowProps = {
   sub?: ReactNode
   /** 사진이 있으면 원 안 img(alt="" — 이름이 옆 글자로 있다). 없으면 사람 선 아이콘이다 — 이름 첫 글자는 넣지 않는다 */
   photo?: string
-  /** square — 사람이 아니라 가게·물건의 사진(네모 64). 기본은 사람의 원 56 */
+  /** square — 사람이 아니라 가게·물건의 사진(네모 48). 기본은 사람의 원 56 */
   shape?: 'square'
   /** 기본 사람 아이콘 대신 프로젝트의 아이콘을 쓸 때 */
   avatar?: ReactNode
@@ -85,6 +85,8 @@ export const ProfileRow = ({ name, sub, photo, shape, avatar, action, href, onCl
 type SettingsGroupProps = {
   /** 묶음 이름(14/500 회색) — 흰 구역 안 맨 위, 구역의 이름이 된다 */
   label: ReactNode
+  /** 이름 옆 13/400 한마디 — 묶음 전체가 지금 멈춰 있는 까닭("주문을 받지 않는 동안 멈춤"). 행은 스위치에 disabled를 주고 값은 그대로 둔다 */
+  aside?: ReactNode
   /** 묶음 아래 안내 한 줄(조건·예외) */
   note?: ReactNode
   /** SettingsRow 또는 <li className="kit-row"> */
@@ -92,13 +94,19 @@ type SettingsGroupProps = {
   className?: string
 }
 
-export const SettingsGroup = ({ label, note, children, className }: SettingsGroupProps) => {
+export const SettingsGroup = ({ label, aside, note, children, className }: SettingsGroupProps) => {
   const id = useId()
+  const asideId = useId()
   return (
-    <section className={className ? `kit-group ${className}` : 'kit-group'} aria-labelledby={id}>
+    <section className={className ? `kit-group ${className}` : 'kit-group'} aria-labelledby={id} aria-describedby={aside ? asideId : undefined}>
       <h2 id={id} className="kit-group-label">
         {label}
       </h2>
+      {aside && (
+        <p id={asideId} className="kit-group-aside">
+          {aside}
+        </p>
+      )}
       <ul className="kit-rows">{children}</ul>
       {note && <p className="kit-group-note">{note}</p>}
     </section>

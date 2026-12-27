@@ -1,24 +1,24 @@
-/* screen-kit — 업무 화면의 판(kit-board) 가운데 실물을 닮은 세 꼴: seats(자리 판) · span(날짜 막대) · route(경로와 지도).
- * 나머지 다섯 꼴과 공통 규칙은 screen-kit-desk-board.css, 바깥 틀·옆 칸·처리 버튼·견본은 screen-kit-desk-frame.css — 셋을 함께 부른다.
+/* screen-kit — 업무 화면의 판(kit-desk-board) 가운데 실물을 닮은 세 꼴: seats(자리 판) · span(날짜 막대) · route(경로와 지도).
+ * 부르는 차례: screen-kit-desk.css → -desk-frame.css(바깥 틀) → -desk-work.css(옆 칸·처리 버튼·견본) → -desk-board.css(공통과 세 꼴) → 이 파일.
  *
  *   seats  어디에 앉히나(극장·식당·주차·병상) — 실물의 배치가 곧 화면. 팔린 자리는 물러나고 빈자리가 뜬다
  *   span   언제 떨어지나·언제 비나(재고·대여·숙소) — 표의 줄마다 같은 날짜 축의 막대. 사이가 비면 그만큼 모자란다
  *   route  어떤 차례로 도나(배달·방문·점검) — 경로 목록 | 지도, 그 아래 시간 띠
  *
  * 최소 마크업 — seats(자리는 격자의 줄·칸, 예매 한 건은 한 덩어리. 셈은 deskBoard.ts의 seatRuns·seatRange·suggestSeats):
- *   <section class="kit-board" data-layout="seats" aria-label="1층 자리" style="--kit-seat-cols: 14; --kit-seat-rows: 9"><p class="kit-seats-stage">무대</p>
+ *   <section class="kit-desk-board" data-layout="seats" aria-label="1층 자리" style="--kit-seat-cols: 14; --kit-seat-rows: 9"><p class="kit-seats-stage">무대</p>
  *     <div class="kit-seats" role="group"><span class="kit-seat-row" style="--kit-row: 1; --kit-col: 1">가</span>
  *       <button class="kit-seat" data-state="free" aria-pressed="false" aria-label="가 1, 빈자리" style="--kit-row: 1; --kit-col: 2">1</button>
- *       <button class="kit-seat-run" style="--kit-row: 1; --kit-col: 3; --kit-span: 3"><b>한지우</b> 3</button></div></section>
- *   상태: free 빈자리(파랑 테두리) · want 앉힐 자리(점선) · held 잡아 둔 자리(흰 칸 회색 테두리) · shut 못 쓰는 자리(빗금) · 덩어리의 data-mine 지금 옮기는 예매
+ *       <button class="kit-seat-run" style="--kit-row: 1; --kit-col: 3; --kit-span: 3"><span class="kit-seat-no" aria-hidden="true" data-no="2" style="--kit-col: 1"></span>… <span class="kit-seat-who"><b>한지우</b> 3</span></button></div></section>
+ *   상태: free 빈자리(흰 면 회색 테두리) · want 앉힐 자리(강조색 채움) · shut 못 쓰는 자리(빗금) · 덩어리의 data-mine 지금 앉은 자리(2px 강조색) · data-in 들어온 사람 · data-fixed 초대석
  *
  * span: <table class="kit-span-table" style="--kit-span-days: 14; --kit-span-arrive: 0.36"> — 머리 칸 th.kit-span-axis > span.kit-span-days > span(날짜마다, 쉬는 날 data-closed)
- *       줄 칸 td.kit-span-cell > span.kit-span-bar[role=img][aria-label] > i.kit-span-part[data-kind="have|gap|rest|want|added"](--kit-at · --kit-size)
+ *       묶음 머리 tbody > tr > th.kit-span-group[colspan] > span > b + span · 줄 칸 td.kit-span-cell > span.kit-span-bar[role=img][aria-label] > i.kit-span-part[data-kind="have|gap|rest|want|added"](--kit-at · --kit-size)
  * route: section[data-layout=route] > div.kit-route-list(.kit-route > button.kit-route-head + ol.kit-route-stops > li > button.kit-route-stop)
  *        + div.kit-route-map > div.kit-route-canvas(지도 그림 + button.kit-route-pin(--kit-x · --kit-y 0~1)) + div.kit-route-times */
 
 /* ---------------- seats ---------------- */
-.kit-board[data-layout='seats'] {
+.kit-desk-board[data-layout='seats'] {
   --_seat: var(--kit-seat, 36px);
   align-content: safe center;
   justify-items: safe center;
@@ -82,69 +82,116 @@ button.kit-seat-run {
   cursor: pointer;
 }
 
-/* 빈자리가 뜬다 — 지금 팔 수 있는 것이 먼저 보여야 한다 */
+/* 빈자리 — 흰 면과 회색 테두리. 바닥보다 밝아 떠 보이고, 강조색은 옮길 자리에만 남긴다(빈자리 쉰 칸이 모두 파라면 어디로 옮기는지가 안 보인다) */
 .kit-seat[data-state='free'] {
-  border: 1.5px solid var(--color-accent, #181818);
-  color: var(--color-accent-text, var(--color-accent, #181818));
+  border-color: var(--_edge);
   font-weight: var(--weight-medium, 500);
 }
 
 .kit-seat[data-state='want'] {
-  border: 2px dashed var(--color-accent, #181818);
-  background: var(--color-accent-soft, #ebebeb);
-  color: var(--color-accent-text, var(--color-accent, #181818));
+  border-color: var(--color-accent, #181818);
+  background: var(--color-accent, #181818);
+  color: var(--color-on-accent, #fff);
   font-weight: var(--weight-semibold, 600);
-}
-
-.kit-seat[data-state='held'] {
-  border-color: var(--_edge);
-  color: var(--color-text-secondary, #575757);
 }
 
 .kit-seat[data-state='shut'] {
   border-color: var(--_edge);
   background: var(--_hatch);
-  color: transparent;
 }
 
-/* 옮기면 비게 될 자리 */
-.kit-seat[data-state='from'] {
-  border: 1.5px dashed var(--color-text-tertiary, #6a6a6a);
-  color: var(--color-text-secondary, #575757);
+.kit-seat {
+  position: relative;
 }
 
-/* 예매 한 건 = 한 덩어리 — 이름이 그 위에 */
+.kit-seat-access {
+  position: absolute;
+  inset-block-end: 2px;
+  inset-inline-end: 2px;
+}
+
+/* 그림이 있는 자리는 번호가 왼쪽 위로 — 36 칸에서 그림이 번호를 덮지 않게 */
+.kit-seat:has(> .kit-seat-access) {
+  display: grid;
+  place-items: start;
+  padding: 2px 4px;
+}
+
+.kit-seat-no > .kit-seat-access {
+  inset-block: 2px auto;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+/* 예매 한 건 = 한 덩어리 — 자리마다 번호, 첫 줄의 번호 밑에 이름 */
 .kit-seat-run {
-  overflow: hidden;
-  padding-inline: var(--space-1, 4px);
+  position: relative;
+  display: grid;
+  grid-template-rows: repeat(var(--kit-tall, 1), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--kit-span, 1), minmax(0, 1fr));
+  gap: 4px;
+  border: 0;
   background: var(--kit-seat-sold, var(--_busy));
   color: var(--color-text-secondary, #575757);
+  text-align: start;
+}
+
+.kit-seat-no {
+  position: relative;
+  grid-row: var(--kit-row, 1);
+  grid-column: var(--kit-col, 1);
+  padding-block-start: var(--space-1, 4px);
+  padding-inline-start: var(--space-1, 4px);
+  font-size: var(--text-caption, 12px);
+  line-height: 14px;
+}
+
+.kit-seat-no::before {
+  content: attr(data-no);
+}
+
+.kit-seat-who {
+  position: absolute;
+  inset-block-start: 18px;
+  inset-inline: 4px 2px;
+  overflow: hidden;
+  line-height: 17px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.kit-seat-run b {
+.kit-seat-who b {
   color: var(--color-text, #181818);
   font-weight: var(--weight-medium, 500);
 }
 
 /* 한 자리뿐인 예매 — 세 글자 이름이 36 칸에도 들어가게 */
-.kit-seat-run[data-one] {
-  padding-inline: 0;
+.kit-seat-run[data-one] .kit-seat-who {
+  inset-inline: 2px 0;
   letter-spacing: -0.05em;
 }
 
-.kit-seat-run[data-mine] {
-  outline: 2px solid var(--color-accent, #181818);
-  outline-offset: -1px;
+/* 앞줄에서 이어지는 예매 — 줄 사이를 같은 색으로 채워 한 덩어리로 */
+.kit-seat-join {
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-start: calc(var(--kit-join, 0) * (var(--_seat) + 4px));
+  inline-size: calc(var(--kit-join-span, 1) * (var(--_seat) + 4px) - 4px);
+  block-size: 6px;
+  background: inherit;
 }
 
-/* 이미 들어온 사람 — 한 번 더 물러난다 */
-.kit-seat-run[data-in] {
+/* 옮기는 예매가 지금 앉은 자리 */
+.kit-seat-run[data-mine] {
+  box-shadow: inset 0 0 0 2px var(--color-accent, #181818);
+}
+
+/* 이미 들어온 사람·이름만 있는 묶음 — 한 번 더 물러난다 */
+.kit-seat-run:is([data-in], [data-fixed]) {
   background: color-mix(in srgb, var(--_busy) 55%, var(--color-surface, #fff));
 }
 
-.kit-seat-run[data-in] b {
+.kit-seat-run:is([data-in], [data-fixed]) b {
   color: var(--color-text-secondary, #575757);
   font-weight: var(--weight-regular, 400);
 }
@@ -166,7 +213,7 @@ button.kit-seat-run {
 }
 
 /* ---------------- span — 줄마다 같은 날짜 축 ---------------- */
-.kit-board[data-layout='span'] {
+.kit-desk-board[data-layout='span'] {
   align-content: start;
   overflow: auto;
 }
@@ -196,6 +243,31 @@ button.kit-seat-run {
   text-align: start;
   vertical-align: middle;
   white-space: nowrap;
+}
+
+/* 묶음 머리 — 이름과 그 묶음의 답(담은 수·금액). 줄보다 낮고 면이 없어 표가 토막 나지 않는다 */
+.kit-span-table th.kit-span-group {
+  position: static;
+  block-size: 32px;
+  border-block-end-color: var(--color-line, #ededed);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-span-group > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4, 16px);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-span-group b {
+  color: var(--color-text, #181818);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-span-table tbody:not(:first-of-type) .kit-span-group {
+  padding-block-start: var(--space-2, 8px);
 }
 
 .kit-span-table td {
@@ -375,9 +447,9 @@ button.kit-seat-run {
   background: color-mix(in srgb, var(--color-accent, #181818) 32%, var(--color-surface, #fff));
 }
 
+/* 이미 정해진 것(시켜 둔 물건·잡힌 예약) — 옅은 회색. 흰 칸은 "하루 안 되게 빔"의 것이다 */
 .kit-span-part[data-kind='booked'] {
-  border: 1px solid var(--_edge);
-  background: var(--color-surface, #fff);
+  background: var(--_busy);
 }
 
 /* 줄 끝의 처리 — 글자 버튼. 담은 줄은 담은 수가 그 자리에.
@@ -539,6 +611,97 @@ button.kit-seat-run {
   font-size: var(--text-meta, 13px);
 }
 
+/* 다녀온 곳을 접은 줄 */
+.kit-route-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0 var(--space-4, 16px);
+  padding-inline-start: calc(var(--space-4, 16px) + 36px);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text-tertiary, #6a6a6a);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* 넣을 자리 — 갈 곳의 줄과 같은 열에 서되 점선 칸이다. 누르면 이 줄이 그대로 갈 곳이 된다 */
+.kit-route-draft {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 0 var(--space-3, 12px);
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding: var(--space-1, 4px) var(--space-4, 16px);
+  color: var(--color-accent-text, var(--color-accent, #181818));
+  font-weight: var(--weight-medium, 500);
+}
+
+.kit-route-draft::before {
+  position: absolute;
+  inset-block: 2px;
+  inset-inline: var(--space-2, 8px);
+  border: 1px dashed var(--color-accent, #181818);
+  border-radius: var(--radius-tag, 6px);
+  content: '';
+  pointer-events: none;
+}
+
+.kit-route-no[data-draft] {
+  border-style: dashed;
+}
+
+/* 약속을 넘길 곳 — 이름 옆에 바로 할 일 */
+.kit-route-late {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  box-sizing: border-box;
+  min-block-size: 56px;
+  padding-inline-end: var(--space-4, 16px);
+  border-block-end: 1px solid var(--color-line-control, #e0e0e0);
+}
+
+.kit-route-late[data-current] {
+  background: var(--color-accent-soft, #ebebeb);
+}
+
+.kit-route-late > button:first-child {
+  flex: 1;
+  align-self: stretch;
+  min-inline-size: 0;
+  padding: 0;
+  padding-inline-start: var(--space-4, 16px);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text, #181818);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kit-route-late > button:first-child > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-route-late small {
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  font-variant-numeric: tabular-nums;
+}
+
 .kit-route-eta {
   font-variant-numeric: tabular-nums;
   text-align: end;
@@ -549,7 +712,7 @@ button.kit-seat-run {
   background: var(--color-accent-soft, #ebebeb);
 }
 
-:is(.kit-route-head, .kit-route-stop):focus-visible {
+:is(.kit-route-head, .kit-route-stop, .kit-route-fold, .kit-route-late > button:first-child):focus-visible {
   outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
   outline-offset: var(--focus-ring-offset-inset, -2px);
 }
@@ -622,11 +785,24 @@ button.kit-seat-run {
   border: 2px solid var(--color-text-tertiary, #6a6a6a);
 }
 
+.kit-route-pin[data-quiet][data-late] {
+  border-color: var(--color-danger, #cf2626);
+}
+
 /* 보이는 원은 12, 누르는 칸은 24 */
 .kit-route-pin[data-quiet]::after {
   position: absolute;
   inset: -8px;
   content: '';
+}
+
+/* 넣을 자리 — 번호까지 넣은 뒤의 것이라 누르면 테두리만 실선이 된다 */
+.kit-route-pin[data-draft] {
+  z-index: 2;
+  inline-size: 28px;
+  block-size: 28px;
+  border: 2px dashed var(--color-accent, #181818);
+  cursor: default;
 }
 
 /* 아직 경로가 없는 곳 */
@@ -718,7 +894,7 @@ button.kit-seat-run {
 .kit-route-track::before {
   position: absolute;
   inset-block: 0;
-  inset-inline-start: calc(var(--kit-board-now, 0) * 100%);
+  inset-inline-start: calc(var(--kit-desk-board-now, 0) * 100%);
   border-inline-start: 2px solid var(--color-text, #181818);
   content: '';
 }
@@ -745,10 +921,19 @@ button.kit-seat-run {
   border-width: 2px;
 }
 
-/* 늦는 곳 — 고른 경로는 목록의 시각과 지도의 번호가 이미 빨갛다. 같은 뜻을 세 번 칠하지 않는다 */
-.kit-route-track:not([data-picked]) .kit-route-tick[data-late] {
+/* 늦는 곳 — 어느 경로를 골라 보고 있든 빨강. 경로를 바꿀 때마다 빨강이 생겼다 없어지면 표시를 믿지 못한다 */
+.kit-route-track .kit-route-tick[data-late]:not([data-state='done']) {
   border-color: var(--color-danger, #cf2626);
   border-width: 2px;
+}
+
+.kit-route-track .kit-route-tick[data-draft] {
+  inset-block-start: calc(50% - 7px);
+  inset-inline-start: calc(var(--kit-at, 0) * 100% - 7px);
+  inline-size: 14px;
+  block-size: 14px;
+  border-width: 1.5px;
+  border-style: dashed;
 }
 
 /* 비는 때·쉬는 때 — 곳이 아니라 구간 */
@@ -776,7 +961,14 @@ button.kit-seat-run {
     display: block;
   }
 
-  .kit-span-table th:not(.kit-span-axis) {
+  .kit-span-table th.kit-span-group {
+    display: block;
+    grid-column: 1 / -1;
+    padding: var(--space-3, 12px) 0 var(--space-1, 4px);
+    border: 0;
+  }
+
+  .kit-span-table th:not(.kit-span-axis, .kit-span-group) {
     position: absolute;
     overflow: hidden;
     inline-size: 1px;
@@ -840,24 +1032,24 @@ button.kit-seat-run {
     max-inline-size: none;
   }
 
-  .kit-board[data-layout='seats'] {
+  .kit-desk-board[data-layout='seats'] {
     justify-items: start;
   }
 }
 
 @container kit (min-width: 1024px) {
   /* 판이 넓으면 자리가 커진다 — 폭과 높이 가운데 모자란 쪽에 맞춘다(--kit-seat-wide 36에서 --kit-seat-max 64까지) */
-  .kit-board[data-layout='seats'] {
+  .kit-desk-board[data-layout='seats'] {
     container: kit-seats / size;
   }
 
   .kit-seats,
   .kit-seats-stage {
     --_seat: clamp(var(--kit-seat-wide, 36px), min(calc((100cqi - 64px) / var(--kit-seat-cols, 12) - 4px), calc((100cqb - 96px) / var(--kit-seat-rows, 1) - 4px)), var(--kit-seat-max, 64px));
-    --kit-seat-high: var(--kit-seat-tall, calc(var(--_seat) * 0.9));
+    --kit-seat-high: var(--kit-seat-tall, max(36px, calc(var(--_seat) * 0.9))); /* 번호와 이름 두 줄이 들어가는 높이 밑으로는 줄지 않는다 */
   }
 
-  .kit-board[data-layout='route'] {
+  .kit-desk-board[data-layout='route'] {
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-columns: var(--kit-route-list, 384px) minmax(0, 1fr);
   }
@@ -876,10 +1068,30 @@ button.kit-seat-run {
   .kit-route-stop {
     min-block-size: 40px;
   }
+
+  .kit-route-fold {
+    min-block-size: 36px;
+  }
+
+  /* 낮은 창에서 넣을 자리까지 넘겨도 늦는 곳은 위에 남는다 */
+  .kit-route-late:first-child {
+    position: sticky;
+    z-index: 1;
+    inset-block-start: 0;
+  }
+
+  .kit-route-late:first-child:not([data-current]) {
+    background: var(--color-surface, #fff);
+  }
+
+  .kit-route-list:has(> .kit-route-late) {
+    scroll-padding-block-start: 56px;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .kit-seat[data-state='free']:hover {
+    border-color: var(--color-accent, #181818);
     background: var(--color-accent-soft, #ebebeb);
   }
 
@@ -899,7 +1111,7 @@ button.kit-seat-run {
     color: var(--color-text, #181818);
   }
 
-  :is(.kit-route-head, .kit-route-stop):hover:not([aria-current='true']) {
+  :is(.kit-route-head, .kit-route-stop, .kit-route-fold, .kit-route-late > button:first-child):hover:not([aria-current='true']) {
     background: color-mix(in srgb, transparent, var(--color-text, #181818) var(--hover-mix, 5%));
   }
 }
@@ -913,7 +1125,6 @@ button.kit-seat-run {
     border: 1px solid CanvasText;
   }
 
-  .kit-seat[data-state='free'],
   .kit-seat[data-state='want'] {
     border: 2px solid Highlight;
   }

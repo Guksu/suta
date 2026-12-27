@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { useState } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { FirstShelf, FirstStatus } from '@skills/screen-kit/assets/ScreenKitAppFirst'
+import { BookingNext } from '@skills/screen-kit/assets/ScreenKitBooking'
 import { NextRows } from '@skills/screen-kit/assets/ScreenKitAppNext'
 import { CartLine } from '@skills/screen-kit/assets/ScreenKitCart'
 import { PickGroup } from '@skills/screen-kit/assets/ScreenKitDetail'
@@ -92,14 +93,50 @@ describe('NextRows — 행 끝의 버튼', () => {
   })
 })
 
+describe('NextRows lead="photo" — 사진으로 알아보는 지난 일', () => {
+  it('앞자리에 사진이 서고 날짜는 보조 줄로 간다. 이름이 곁에 있어 사진은 읽히지 않는다', () => {
+    const { container } = render(<NextRows lead="photo" rows={[{ id: 'a', photo: '/janchi.webp', name: '잔치국수 2', sub: '12월 19일, 14,000원', href: '/o/1' }]} />)
+    expect(container.querySelector('.kit-next-rows')).toHaveAttribute('data-lead', 'photo')
+    expect(container.querySelector('.kit-next-lead > img')).toHaveAttribute('alt', '')
+    expect(read('screen-kit-app-next')).toMatch(/\[data-lead='photo'\] \{[^}]*--kit-next-row: 72px/)
+  })
+})
+
+describe('BookingNext — 가장 가까운 예약', () => {
+  it('날짜와 시각이 제목이자 상세로 가는 링크이고, 취소는 버튼 줄 밖의 글자 버튼이다', () => {
+    const onCancel = vi.fn()
+    const { container } = render(
+      <BookingNext
+        left="모레"
+        day="12월 26일 토요일"
+        time="오후 2:30"
+        name="손칼국수 면 뽑기 수업"
+        href="/b/1"
+        facts={[{ label: '장소', value: '주방 교실' }]}
+        actions={<a href="/map">길 안내</a>}
+        cancel={{ label: '예약 취소', onClick: onCancel }}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: '12월 26일 토요일 오후 2:30' }).querySelector('a')).toHaveAttribute('href', '/b/1')
+    const cancel = screen.getByRole('button', { name: '예약 취소' })
+    expect(cancel).toHaveAccessibleDescription('12월 26일 토요일 오후 2:30')
+    expect(container.querySelector('.kit-visit-actions')?.contains(cancel)).toBe(false)
+    fireEvent.click(cancel)
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('장소').nextElementSibling).toHaveTextContent('주방 교실')
+  })
+})
+
 describe('FirstShelf — 내세운 하나의 담기', () => {
   const lead = [{ id: 'kal', name: '닭칼국수', price: '9,000원', scene: '/kal.webp' }]
 
-  it('아직 아무것도 담지 않았으면 채운 주 버튼이고, 담은 것이 생기면 하단 주문 바에 자리를 내준다', () => {
+  it('큰 칸의 담기도 작은 칸과 같은 원이다 — 안 담은 것은 +, 담은 것은 숫자', () => {
     const { rerender } = render(<FirstShelf label="오늘의 칼국수" items={lead} counts={{}} onAdd={() => {}} />)
-    expect(screen.getByRole('button', { name: /담기/ })).not.toHaveClass('kit-button-outline')
-    rerender(<FirstShelf label="오늘의 칼국수" items={lead} counts={{ mandu: 1 }} onAdd={() => {}} />)
-    expect(screen.getByRole('button', { name: /담기/ })).toHaveClass('kit-button-outline')
+    expect(screen.getByRole('button', { name: '닭칼국수 담기' })).toHaveClass('kit-first-add')
+    rerender(<FirstShelf label="오늘의 칼국수" items={lead} counts={{ kal: 1 }} onAdd={() => {}} />)
+    const picked = screen.getByRole('button', { name: '닭칼국수 1개 담음, 수량 바꾸기' })
+    expect(picked).toHaveAttribute('data-count')
+    expect(read('screen-kit-app-first')).toMatch(/\.kit-first-tag :is\(\.kit-first-add, [^{]*\{[^}]*inline-size: 44px/)
   })
 
   it('넓은 창에서 나머지 벽이 없으면 사진과 이름·값이 두 칸으로 선다', () => {
@@ -161,6 +198,34 @@ describe('손님 앱 다섯 화면', () => {
     const lead = screen.getByRole('button', { name: /닭칼국수 담기/ })
     fireEvent.click(lead)
     expect(screen.getByText('45,500원 주문하기')).toBeInTheDocument()
+  })
+
+  it('상세의 처음 값은 보통·하나·추가 없음이고, 바의 금액이 이름 아래 값과 같다', () => {
+    const { container } = show(screens.상세)
+    expect(container.querySelector('.kit-info-price')).toHaveTextContent('9,500원')
+    expect(screen.getByRole('button', { name: '9,500원 담기' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: /김가루/ }))
+    expect(screen.getByRole('button', { name: '10,000원 담기' })).toBeInTheDocument()
+  })
+
+  it('홈 머리가 지금 주문하면 언제인지와 거리를 한 줄로 답한다', () => {
+    expect(show(screens['홈(주문 전)']).container.querySelector('.kit-appbar-sub')).toHaveTextContent('지금 주문하면 18:57, 성수역 3번 출구에서 8분')
+  })
+
+  it('펼친 수량 조절은 그대로 두면 3초 뒤 숫자 원으로 접힌다', () => {
+    vi.useFakeTimers()
+    try {
+      show(screens['홈(주문 전)'])
+      fireEvent.click(screen.getByRole('button', { name: '비빔국수 담기' }))
+      expect(screen.getByRole('group', { name: '비빔국수 담은 수' })).toBeInTheDocument()
+      // jsdom은 옮겨 준 초점을 늘 키보드 초점(:focus-visible)으로 본다. 키보드로 고치는 중에는 접히지 않으므로 초점을 뺀다
+      act(() => (document.activeElement as HTMLElement).blur())
+      act(() => void vi.advanceTimersByTime(3100))
+      expect(screen.queryByRole('group', { name: '비빔국수 담은 수' })).toBeNull()
+      expect(screen.getByRole('button', { name: /^비빔국수 담기, 담은 수 1/ })).toHaveAttribute('data-count')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('장바구니를 다 비우면 빈 장바구니와 메뉴로 가는 버튼이 남는다', () => {

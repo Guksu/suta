@@ -37,6 +37,9 @@ describe('ignoresHotkey — 입력칸과 버튼', () => {
   it('체크 상자는 글자 칸이 아니다 — 되돌리기와 숫자가 듣고, 스페이스는 그 칸의 것이다', () => {
     expect(ignoresHotkey({ name: 'Ctrl+Z', tag: 'INPUT', type: 'checkbox' })).toBe(false)
     expect(ignoresHotkey({ name: ' ', tag: 'INPUT', type: 'checkbox' })).toBe(true)
+    // 체크 상자에서 Enter는 하는 일이 없다 — "읽었어요"를 켜고 바로 Enter로 처리한다
+    expect(ignoresHotkey({ name: 'Enter', tag: 'INPUT', type: 'checkbox' })).toBe(false)
+    expect(ignoresHotkey({ name: 'Enter', tag: 'INPUT', type: 'submit' })).toBe(true)
   })
 
   it('다른 버튼에 초점이 있으면 Enter는 그 버튼의 것이다. 고른 줄(through)은 판의 Enter가 듣는다', () => {

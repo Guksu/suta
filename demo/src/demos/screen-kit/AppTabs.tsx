@@ -4,7 +4,8 @@ import { defineCopy, useDemoLang } from '../../demoLang'
 
 /* 앱 화면 데모의 하단 탭 바 — bottom-nav 패턴을 그대로 쓴다(높이 52·라벨 500·현재 탭 600, 주 글자색).
  * 손님 앱은 네 칸이다 — 메뉴가 아홉 개뿐인 가게라 검색과 찜은 두지 않는다. 넓은 창에서는 같은 네 곳이 머리 오른쪽의 글자 메뉴(ShopMenu)로 간다.
- * 현재 탭도 선 아이콘 그대로다 — 영수증·막대·메뉴는 채운 꼴이 없어, 집만 채우면 탭을 오갈 때 현재 표시의 규칙이 바뀐다.
+ * 고른 탭만 채운 아이콘이다(바깥 틀의 data-suta-nav="fill"). 고른 색은 손님 앱이 거의 검정, 수업 앱과 커뮤니티가 강조색이다 —
+ * 탭 바 여섯이 모두 같은 모습이면 앱 넷이 한 회사로 보인다. 서비스 이름을 고르면 그 이름이 정한 꼴이 이긴다(screen-kit-demo.css).
  * 데모 안에서는 이동하지 않는다(누르면 기본 이동만 막는다).
  * 데모 한 페이지에 화면이 여럿이라 탭 바의 이름에 화면 이름을 넣는다 — 이름이 같으면 낭독기의 목록에서 가려낼 수 없다. 앱 하나라면 "주요 메뉴"면 된다 */
 
@@ -14,34 +15,34 @@ type ClassTab = 'today' | 'courses' | 'review' | 'my'
 type TownTab = 'posts' | 'groups' | 'notes' | 'my'
 
 const SHOP = [
-  { id: 'home', icon: <Icon name="bowl" /> },
-  { id: 'orders', icon: <Icon name="receipt" /> },
-  { id: 'bookings', icon: <Icon name="calendar-check" /> },
-  { id: 'my', icon: <Icon name="user" /> },
+  { id: 'home', icon: <Icon name="bowl" withSolid /> },
+  { id: 'orders', icon: <Icon name="receipt" withSolid /> },
+  { id: 'bookings', icon: <Icon name="calendar-check" withSolid /> },
+  { id: 'my', icon: <Icon name="user" withSolid /> },
 ] as const
 
 const OWNER = [
-  { id: 'home', icon: <Icon name="home" /> },
-  { id: 'orders', icon: <Icon name="receipt" /> },
-  { id: 'menu', icon: <Icon name="bowl" /> },
-  { id: 'sales', icon: <Icon name="chart" /> },
-  { id: 'more', icon: <Icon name="menu" /> },
+  { id: 'home', icon: <Icon name="home" withSolid /> },
+  { id: 'orders', icon: <Icon name="receipt" withSolid /> },
+  { id: 'menu', icon: <Icon name="bowl" withSolid /> },
+  { id: 'sales', icon: <Icon name="chart" withSolid /> },
+  { id: 'more', icon: <Icon name="menu" withSolid /> },
 ] as const
 
 /** 수업 앱 — 넓은 창에서는 같은 네 곳이 머리의 글자 메뉴(ClassMenu)로 간다 */
 const CLASS = [
-  { id: 'today', icon: <Icon name="calendar-check" /> },
-  { id: 'courses', icon: <Icon name="search" /> },
-  { id: 'review', icon: <Icon name="refresh" /> },
-  { id: 'my', icon: <Icon name="user" /> },
+  { id: 'today', icon: <Icon name="calendar-check" withSolid /> },
+  { id: 'courses', icon: <Icon name="book" withSolid /> },
+  { id: 'review', icon: <Icon name="refresh" withSolid /> },
+  { id: 'my', icon: <Icon name="user" withSolid /> },
 ] as const
 
 /** 동네 커뮤니티 */
 const TOWN = [
-  { id: 'posts', icon: <Icon name="home" /> },
-  { id: 'groups', icon: <Icon name="users" /> },
-  { id: 'notes', icon: <Icon name="message" /> },
-  { id: 'my', icon: <Icon name="user" /> },
+  { id: 'posts', icon: <Icon name="home" withSolid /> },
+  { id: 'groups', icon: <Icon name="users" withSolid /> },
+  { id: 'notes', icon: <Icon name="message" withSolid /> },
+  { id: 'my', icon: <Icon name="user" withSolid /> },
 ] as const
 
 const COPY = defineCopy({

@@ -3,6 +3,7 @@ import './screen-kit.css'
 import './screen-kit-app.css'
 
 import { fitCategoryRow } from './categoryRow'
+import { watchHead } from './stickyHead'
 
 export { categoryLabelEm, categoryRowGap, categoryRowKind, fitCategoryRow, CATEGORY_LABEL_MAX_EM, CATEGORY_MAX_COUNT, type CategoryRowKind } from './categoryRow'
 
@@ -66,19 +67,36 @@ type AppBarProps = {
   actions?: ReactNode
   /** page(24/600) — 탭의 첫 화면 이름, sub(20/600) — "11월"처럼 바뀌는 제목 */
   size?: 'page' | 'sub'
+  /** 내려도 머리에 남길 답 한 줄(17/600) — "18:57에 가져가세요"·"오늘 1,284,000원". 주면 머리가 위에 붙고(52), 첫 덩어리의 큰 글자가 지나간 뒤 제목 자리를 넘겨받는다.
+   * 화면에 이미 있는 말을 다시 보이는 것이라 낭독기는 읽지 않는다. 답 하나가 없는 화면(글 목록)은 주지 않는다 */
+  answer?: ReactNode
   /** 화면의 첫 제목이면 1(기본) */
   level?: 1 | 2
   className?: string
 }
 
-export const AppBar = ({ title, leading, actions, size = 'page', level = 1, className }: AppBarProps) => {
+/** 답이 적힌 줄은 stickyHead.ts의 HEAD_MARKS가 찾는다 — 다른 줄이면 그 줄에 data-head-mark를 단다 */
+export const AppBar = ({ title, leading, actions, size = 'page', answer, level = 1, className }: AppBarProps) => {
   const Heading = level === 1 ? 'h1' : 'h2'
+  const headRef = useRef<HTMLElement>(null)
+  const sticky = answer !== undefined
+  useEffect(
+    function keepAnswer() {
+      if (sticky && headRef.current) return watchHead({ head: headRef.current })
+    },
+    [sticky],
+  )
   return (
-    <header className={className ? `kit-appbar ${className}` : 'kit-appbar'}>
+    <header ref={headRef} className={className ? `kit-appbar ${className}` : 'kit-appbar'}>
       {leading}
       <Heading className="kit-appbar-title" data-size={size === 'sub' ? 'sub' : undefined}>
         {title}
       </Heading>
+      {sticky && (
+        <p className="kit-appbar-answer" aria-hidden="true">
+          {answer}
+        </p>
+      )}
       {actions}
     </header>
   )

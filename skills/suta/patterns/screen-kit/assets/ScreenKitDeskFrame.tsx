@@ -1,7 +1,7 @@
-/* 업무 화면의 바깥 틀 넷과 일하는 자리 — screen-kit-desk-frame.css의 React 래퍼와, 되돌리기·단축키·두 번 누름 막기 훅.
+/* 업무 화면의 바깥 틀 넷과 일하는 자리 — screen-kit-desk-frame.css·screen-kit-desk-work.css의 React 래퍼와, 되돌리기·단축키·두 번 누름 막기 훅.
  * 마크업과 접근성만 갖는다. 셈은 deskBoard.ts, 쇠 이름과 되돌리기 쌓기는 deskKeys.ts.
- * 가운데 판은 ScreenKitDeskBoard.tsx(lanes·stages·tickets·queue·case)와 ScreenKitDeskBoardMap.tsx(seats·span·route). */
-import { Fragment, useEffect, useRef, useState } from 'react'
+ * 가운데 판은 ScreenKitDeskBoard.tsx(lanes·stages·tickets) · ScreenKitDeskBoardList.tsx(queue·case) · ScreenKitDeskBoardMap.tsx(seats·span·route). */
+import { createContext, Fragment, useContext, useEffect, useId, useRef, useState } from 'react'
 import type { ComponentPropsWithoutRef, CSSProperties, ReactNode, RefObject } from 'react'
 import { ignoresHotkey, keyName, pressAllowed, undoPop, undoPush } from './deskKeys'
 import type { UndoEntry } from './deskKeys'
@@ -118,6 +118,21 @@ export const useFollow = ({ ref, current }: { ref: RefObject<HTMLElement | null>
   )
 }
 
+/** 결과 한 줄을 잠깐만 — hold(5초)가 지나면 null. 글자일 때만 센다(노드는 쓰는 쪽이 지운다). 되돌리기는 도구 줄에 늘 있으므로 결과가 사라져도 길은 남는다 */
+export const useBrief = (text: ReactNode, hold = 5000) => {
+  const [gone, setGone] = useState<ReactNode>(null)
+  if (gone !== null && gone !== text) setGone(null)
+  useEffect(
+    function 잠시뒤지우기() {
+      if (typeof text !== 'string' || !text) return
+      const timer = setTimeout(() => setGone(text), hold)
+      return () => clearTimeout(timer)
+    },
+    [text, hold],
+  )
+  return gone !== null && gone === text ? null : text
+}
+
 /* ---------------- 작은 부품 ---------------- */
 
 /** 이 부품 파일들에서 인라인 변수를 넘길 때 — style={vars({ '--kit-at': 0.2 })} */
@@ -130,10 +145,27 @@ export const Kbd = ({ children }: { children: ReactNode }) => (
   </kbd>
 )
 
+const LINE = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
+
 const UndoArrow = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg {...LINE} width="16" height="16">
     <path d="M9 14 4 9l5-5" />
     <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+  </svg>
+)
+
+const PersonIcon = () => (
+  <svg {...LINE}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+  </svg>
+)
+
+const HelpIcon = () => (
+  <svg {...LINE}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9.4 9.3a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.2-2.6 3.8" />
+    <path d="M12 17h.01" />
   </svg>
 )
 
@@ -156,7 +188,7 @@ export const UndoButton = ({ onUndo, count, last, label = '되돌리기' }: Undo
     onClick={() => count > 0 && onUndo()}
   >
     <UndoArrow />
-    {label}
+    <span className="kit-undo-label">{label}</span>
     {last && <span className="kit-sr"> {last}</span>}
   </button>
 )
@@ -170,13 +202,15 @@ type LineProps = {
   end?: ReactNode
   done?: boolean
   current?: boolean
+  /** 다른 자리의 말이 가리키는 줄 — "이번 달 네 번째"의 앞선 세 건 */
+  lit?: boolean
   onSelect?: () => void
   /** 고른 뒤 Enter가 판의 처리로 가게 */
   through?: boolean
 }
 
 /** 줄 목록의 한 줄 — <ul className="kit-lines"> 안에. onSelect가 있으면 버튼 */
-export const DeskLine = ({ id, anchor, name, sub, end, done, current, onSelect, through }: LineProps) => {
+export const DeskLine = ({ id, anchor, name, sub, end, done, current, lit, onSelect, through }: LineProps) => {
   const body = (
     <>
       <span className="kit-line-key">{anchor}</span>
@@ -187,7 +221,7 @@ export const DeskLine = ({ id, anchor, name, sub, end, done, current, onSelect, 
       <span className="kit-line-end">{end}</span>
     </>
   )
-  const shared = { className: 'kit-line', 'data-id': id, 'data-done': done || undefined }
+  const shared = { className: 'kit-line', 'data-id': id, 'data-done': done || undefined, 'data-lit': lit || undefined }
   return (
     <li>
       {onSelect ? (
@@ -203,15 +237,15 @@ export const DeskLine = ({ id, anchor, name, sub, end, done, current, onSelect, 
 
 /* ---------------- 바닥 ---------------- */
 
-export type DeskMark = 'past' | 'busy' | 'have' | 'gap' | 'open' | 'free' | 'shut' | 'rest' | 'want' | 'added' | 'picked' | 'unset' | 'now' | 'arrive'
-/** 견본 하나 — round는 판에서 원으로 그린 것(경로의 곳) */
-export type LegendItem = { mark: DeskMark; label: ReactNode; round?: boolean }
+export type DeskMark = 'past' | 'busy' | 'have' | 'gap' | 'open' | 'free' | 'shut' | 'rest' | 'want' | 'added' | 'picked' | 'mine' | 'in' | 'unset' | 'now' | 'arrive'
+/** 견본 하나 — round는 판에서 원으로 그린 것(경로의 곳), icon은 판에 그림으로 선 것(휠체어 자리) */
+export type LegendItem = { mark?: DeskMark; label: string; round?: boolean; icon?: ReactNode }
 
 export const DeskLegend = ({ items, label = '표시' }: { items: LegendItem[]; label?: string }) => (
   <ul className="kit-desk-legend" aria-label={label}>
     {items.map((item) => (
-      <li key={`${item.mark}-${item.round ? 'round' : ''}`}>
-        <i className="kit-desk-mark" data-mark={item.mark} data-round={item.round || undefined} aria-hidden="true" />
+      <li key={item.label}>
+        {item.icon ?? <i className="kit-desk-mark" data-mark={item.mark} data-round={item.round || undefined} aria-hidden="true" />}
         {item.label}
       </li>
     ))}
@@ -261,25 +295,36 @@ type DeskActionsProps = {
   why?: ReactNode
   /** 채운 버튼 하나(<button className="kit-button">). 화면에 채운 버튼은 이것 하나다 */
   main: ReactNode
+  /** 누르기 전에 확인할 것(체크 + 글) — 깎은 까닭을 읽었는지. 켜기 전에는 main을 disabled로 둔다. 확인할 것이 없는 건에는 글만("깎은 항목이 없어요") 넘겨 버튼 자리를 지킨다 */
+  confirm?: ReactNode
   /** 다른 길 — 윤곽선 버튼 둘까지 */
   more?: ReactNode
-  /** 방금 한 일 — 버튼 아래 정해진 한 줄에 남는다 */
+  /** 방금 한 일 — 버튼 아래 정해진 한 줄에 5초 남는다 */
   result?: ReactNode
-  /** 결과가 없을 때 그 줄에 둘 말(쇠 안내) */
+  /** 결과가 없을 때 그 줄에 둘 말(언제 나가는가, 다른 길) */
   hint?: ReactNode
 }
 
+/** 처리한 결과 한 줄 — 누른 버튼 곁에 5초 */
+export const ActAfter = ({ result, hint }: { result?: ReactNode; hint?: ReactNode }) => {
+  const shown = useBrief(result)
+  return (
+    <div className="kit-act-after" data-fresh={shown ? true : undefined} role="status">
+      <p key={typeof shown === 'string' ? shown : undefined}>{shown || hint}</p>
+    </div>
+  )
+}
+
 /** 처리 버튼 묶음 — 까닭·결과의 길이가 바뀌어도 버튼은 같은 자리다 */
-export const DeskActions = ({ why, main, more, result, hint }: DeskActionsProps) => (
+export const DeskActions = ({ why, main, confirm, more, result, hint }: DeskActionsProps) => (
   <div className="kit-act">
     {why !== undefined && <p className="kit-act-why">{why}</p>}
+    {typeof confirm === 'string' ? <p className="kit-act-confirm">{confirm}</p> : confirm && <label className="kit-act-confirm">{confirm}</label>}
     <div className="kit-act-main">
       {main}
       {more && <div className="kit-act-more">{more}</div>}
     </div>
-    <div className="kit-act-after" data-fresh={result ? true : undefined} role="status">
-      <p key={typeof result === 'string' ? result : undefined}>{result ?? hint}</p>
-    </div>
+    <ActAfter result={result} hint={hint} />
   </div>
 )
 
@@ -314,6 +359,38 @@ export const SideBlock = ({ title, end, children, flush }: SideBlockProps) => (
 
 export type DeskNavItem = { label: string; icon?: ReactNode; href?: string; count?: ReactNode; current?: boolean; onSelect?: () => void }
 
+/** 지금 메뉴의 이름과 수 — 일하는 자리(DeskWork)가 같은 말을 되풀이하지 않게 */
+const FrameNow = createContext<{ label: string; counted: boolean } | null>(null)
+
+/** 뜬 것을 바깥 누름과 Esc로 닫는다 — Esc면 연 버튼으로 초점을 돌린다 */
+const useDismiss = ({ open, boxes, back, onClose }: { open: boolean; boxes: RefObject<HTMLElement | null>[]; back: RefObject<HTMLElement | null>; onClose: () => void }) => {
+  const latest = useRef({ boxes, onClose })
+  useEffect(function 최신닫기() {
+    latest.current = { boxes, onClose }
+  })
+  useEffect(
+    function 바깥누름닫기() {
+      if (!open) return
+      const onDown = (event: PointerEvent) => {
+        if (!latest.current.boxes.some((box) => box.current?.contains(event.target as Node))) latest.current.onClose()
+      }
+      const onKey = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        latest.current.onClose()
+        back.current?.focus()
+      }
+      document.addEventListener('pointerdown', onDown)
+      document.addEventListener('keydown', onKey)
+      return () => {
+        document.removeEventListener('pointerdown', onDown)
+        document.removeEventListener('keydown', onKey)
+      }
+    },
+    [open, back],
+  )
+}
+
 type DeskFrameProps = {
   /** side 메뉴 일곱 이상 · top 여섯 이하 · rail 판이 넓어야 하는 일 · dark-top 어두운 곳이나 오늘의 회차·지점 */
   kind: 'side' | 'top' | 'rail' | 'dark-top'
@@ -324,15 +401,18 @@ type DeskFrameProps = {
   navLabel?: string
   /** 옆 메뉴(side) 아래의 자리 — 오늘 마감, 지금 자리에 있는 사람 */
   navUnder?: ReactNode
-  /** 위 줄 가운데 — 찾기(SearchField)와 날짜 옮기기 */
+  /** 찾기(SearchField)와 날짜 옮기기 — 자리는 틀이 정한다(side는 메뉴의 이름 아래, 나머지는 위 줄) */
   lead?: ReactNode
   /** 어두운 띠의 회차·지점(dark-top) — 있으면 메뉴 대신 그 자리에 서고 메뉴는 버튼 안으로 */
   passes?: ReactNode
-  /** 시각이 답인 일이면 — [날짜, 시각] */
+  /** 시각이 답인 일이면 — side는 메뉴 바닥, 나머지는 위 줄 오른쪽 끝(rail·dark-top은 18) */
   clock?: { date?: ReactNode; time: ReactNode }
-  /** 쓰는 사람과 자리 — { seat: '접수대', name: '한지우' } */
-  user: { seat: ReactNode; name: ReactNode; onSelect?: () => void }
+  /** 쓰는 사람과 자리 — { seat: '접수대', name: '한지우' }. top·dark-top은 위 줄 끝, side·rail은 메뉴 바닥 */
+  user: { seat: string; name: string; icon?: ReactNode; onSelect?: () => void }
   settings: { label: string; icon: ReactNode; onSelect?: () => void }
+  /** 단축키 목록 — [['Enter', '보내고 닫기'], …]. "?" 버튼과 ? 쇠가 연다. 바닥 줄(BoardFoot)에 쇠 안내가 없는 판에 */
+  keys?: [string, string][]
+  keysLabel?: string
   /** 좁은 화면의 메뉴 버튼 — 아이콘과 이름 */
   menu: { label: string; icon: ReactNode }
   mainAs?: 'main' | 'div'
@@ -340,11 +420,18 @@ type DeskFrameProps = {
 }
 
 /** 바깥 틀 — .kit-screen.kit-desk 안에 하나. 1024 이상은 창 높이에 맞추고(안쪽만 넘긴다), 그 아래는 흐르며 메뉴는 버튼이 연다 */
-export const DeskFrame = ({ kind, brand, place, nav, navLabel = '메뉴', navUnder, lead, passes, clock, user, settings, menu, mainAs: Main = 'main', children }: DeskFrameProps) => {
+export const DeskFrame = ({ kind, brand, place, nav, navLabel = '메뉴', navUnder, lead, passes, clock, user, settings, keys, keysLabel = '단축키', menu, mainAs: Main = 'main', children }: DeskFrameProps) => {
   const [open, setOpen] = useState(false)
+  const [help, setHelp] = useState(false)
+  const helpId = useId()
   const navRef = useRef<HTMLElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const passesRef = useRef<HTMLDivElement>(null)
+  const keysRef = useRef<HTMLDivElement>(null)
+  const helpRef = useRef<HTMLButtonElement>(null)
+  const now = nav.find((item) => item.current)
+  const atEnd = kind === 'top' || kind === 'dark-top' // 사람과 설정이 위 줄 끝에 서는 틀 — side와 rail은 메뉴 바닥
+  const inBar = kind === 'top' || (kind === 'dark-top' && !passes)
 
   // 좁은 띠에서 지금 회차가 오른쪽에 잘려 있지 않게
   useEffect(function 지금회차보이기() {
@@ -353,28 +440,9 @@ export const DeskFrame = ({ kind, brand, place, nav, navLabel = '메뉴', navUnd
     if (box && now) box.scrollLeft = now.offsetLeft - box.offsetLeft - 16
   }, [])
 
-  useEffect(
-    function 메뉴닫기() {
-      if (!open) return
-      const onDown = (event: PointerEvent) => {
-        const target = event.target as Node
-        if (!navRef.current?.contains(target) && !buttonRef.current?.contains(target)) setOpen(false)
-      }
-      const onKey = (event: KeyboardEvent) => {
-        if (event.key !== 'Escape') return
-        event.preventDefault()
-        setOpen(false)
-        buttonRef.current?.focus()
-      }
-      document.addEventListener('pointerdown', onDown)
-      document.addEventListener('keydown', onKey)
-      return () => {
-        document.removeEventListener('pointerdown', onDown)
-        document.removeEventListener('keydown', onKey)
-      }
-    },
-    [open],
-  )
+  useDismiss({ open, boxes: [navRef, buttonRef], back: buttonRef, onClose: () => setOpen(false) })
+  useDismiss({ open: help, boxes: [keysRef, helpRef], back: helpRef, onClose: () => setHelp(false) })
+  useHotkeys({ 'Shift+?': keys ? () => setHelp(!help) : undefined, '?': keys ? () => setHelp(!help) : undefined })
 
   const name = (
     <p className="kit-desk-frame-brand">
@@ -383,14 +451,14 @@ export const DeskFrame = ({ kind, brand, place, nav, navLabel = '메뉴', navUnd
     </p>
   )
   const person = (
-    <button type="button" className="kit-desk-frame-user" onClick={user.onSelect}>
+    <button type="button" className="kit-desk-frame-user" title={`${user.seat} ${user.name}`} onClick={user.onSelect}>
+      {user.icon ?? <PersonIcon />}
       <span>{user.seat}</span> {user.name}
     </button>
   )
-  const inBar = kind === 'top' || (kind === 'dark-top' && !passes)
+  const helpState = { 'aria-expanded': help, 'aria-controls': help ? helpId : undefined, onClick: () => setHelp(!help) }
   const menuBox = (
     <nav ref={navRef} className="kit-desk-frame-nav" aria-label={navLabel} data-tucked={kind === 'dark-top' && passes ? true : undefined}>
-      {kind === 'side' && name}
       <ul className="kit-desk-frame-list">
         {nav.map((item) => (
           <li key={item.label}>
@@ -413,9 +481,21 @@ export const DeskFrame = ({ kind, brand, place, nav, navLabel = '메뉴', navUnd
       </ul>
       {navUnder && <div className="kit-desk-frame-under">{navUnder}</div>}
       <div className="kit-desk-frame-self">
+        {kind === 'side' && clock && (
+          <p className="kit-desk-frame-when">
+            {clock.date} <time>{clock.time}</time>
+          </p>
+        )}
         {person}
-        <button type="button" className="kit-desk-frame-user" onClick={settings.onSelect}>
-          {settings.label}
+        {keys && !atEnd && (
+          <button ref={helpRef} type="button" className="kit-desk-frame-tool" data-keys="" title={keysLabel} {...helpState}>
+            <HelpIcon />
+            <span>{keysLabel}</span>
+          </button>
+        )}
+        <button type="button" className="kit-desk-frame-tool" title={settings.label} onClick={settings.onSelect}>
+          {settings.icon}
+          <span>{settings.label}</span>
         </button>
       </div>
     </nav>
@@ -433,16 +513,40 @@ export const DeskFrame = ({ kind, brand, place, nav, navLabel = '메뉴', navUnd
             {clock.date && <span>{clock.date}</span>} <time>{clock.time}</time>
           </p>
         )}
-        {person}
-        <button type="button" className="kit-desk-icon kit-desk-frame-settings" aria-label={settings.label} onClick={settings.onSelect}>
-          {settings.icon}
-        </button>
+        {atEnd && (
+          <>
+            {person}
+            {keys && (
+              <button ref={helpRef} type="button" className="kit-desk-icon kit-desk-frame-help" aria-label={keysLabel} {...helpState}>
+                <HelpIcon />
+              </button>
+            )}
+            <button type="button" className="kit-desk-icon kit-desk-frame-settings" aria-label={settings.label} onClick={settings.onSelect}>
+              {settings.icon}
+            </button>
+          </>
+        )}
         <button ref={buttonRef} type="button" className="kit-desk-icon kit-desk-frame-open" aria-label={menu.label} aria-expanded={open} onClick={() => setOpen(!open)}>
           {menu.icon}
         </button>
       </header>
       {!inBar && menuBox}
-      <Main className="kit-desk-frame-main">{children}</Main>
+      {help && keys && (
+        <div ref={keysRef} id={helpId} className="kit-desk-frame-keys" role="group" aria-label={keysLabel}>
+          <p>{keysLabel}</p>
+          <dl>
+            {keys.map(([key, does]) => (
+              <Fragment key={key}>
+                <dt>{key}</dt>
+                <dd>{does}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        </div>
+      )}
+      <FrameNow.Provider value={now && !passes ? { label: now.label, counted: now.count !== undefined } : null}>
+        <Main className="kit-desk-frame-main">{children}</Main>
+      </FrameNow.Provider>
     </div>
   )
 }
@@ -462,7 +566,7 @@ type DeskWorkProps = {
   /** 좁은 화면의 지금 할 일(DeskNow) */
   now?: ReactNode
   title: ReactNode
-  /** 제목 옆 건수 — "14대" */
+  /** 제목 옆 건수 — "14대". 메뉴에 지금 화면의 이름(과 수)이 같은 말로 서 있으면 넓은 화면에서는 제목이 낭독으로만 남는다 */
   count?: ReactNode
   /** 도구 줄 없이 판만 — 제목은 낭독으로만 남는다. 되돌리기는 판 안(전표의 옆 띠)에 두어야 한다 */
   bare?: boolean
@@ -478,36 +582,46 @@ type DeskWorkProps = {
   children: ReactNode
 }
 
-export const DeskWork = ({ now, title, count, bare, tools, side, sideLabel, sideAt = 'end', deck, foot, style, children }: DeskWorkProps) => (
-  <div className="kit-work" data-side={side && sideAt === 'start' ? 'start' : undefined} style={style}>
-    {now}
-    {bare ? (
-      <h1 className="kit-sr">{title}</h1>
-    ) : (
-      <div className="kit-work-tools">
-        <h1 className="kit-work-title">
-          {title}
-          {count !== undefined && <span> {count}</span>}
-        </h1>
-        {tools}
-      </div>
-    )}
-    <div className="kit-work-board">{children}</div>
-    {side && (
-      <aside className="kit-work-side" aria-label={sideLabel}>
-        {side}
-      </aside>
-    )}
-    {deck && <div className="kit-work-deck">{deck}</div>}
-    {foot}
-  </div>
-)
+export const DeskWork = ({ now, title, count, bare, tools, side, sideLabel, sideAt = 'end', deck, foot, style, children }: DeskWorkProps) => {
+  const menu = useContext(FrameNow)
+  const told = menu !== null && menu.label === title && (count === undefined || menu.counted)
+  return (
+    <div className="kit-work" data-side={side && sideAt === 'start' ? 'start' : undefined} style={style}>
+      {now}
+      {bare ? (
+        <h1 className="kit-sr">{title}</h1>
+      ) : (
+        <div className="kit-work-tools">
+          <h1 className="kit-work-title" data-told={told || undefined}>
+            {title}
+            {count !== undefined && <span> {count}</span>}
+          </h1>
+          {tools}
+        </div>
+      )}
+      <div className="kit-work-board">{children}</div>
+      {side && (
+        <aside className="kit-work-side" aria-label={sideLabel}>
+          {side}
+        </aside>
+      )}
+      {deck}
+      {foot}
+    </div>
+  )
+}
+
+/** 띠의 칸 하나 — width는 넓은 화면의 폭(px, 없으면 남는 폭을 나눈다). 값이 비면 이름까지 비우고 자리는 남긴다. strong은 누르면 생기는 나쁜 일 */
+export type DeckFact = { label: string; value: ReactNode; width?: number; strong?: boolean }
 
 type DeckProps = {
   name: ReactNode
   sub?: ReactNode
-  facts: { label: string; value: ReactNode }[]
-  /** 방금 한 일 — 버튼 아래 정해진 한 줄에 남는다 */
+  /** 이름 칸의 폭(292) */
+  nameWidth?: number
+  /** 어느 건을 골라도 같은 칸을 같은 차례로 넘긴다 — 칸의 폭이 값이 아니라 화면을 따른다 */
+  facts: DeckFact[]
+  /** 방금 한 일 — 버튼 아래 정해진 한 줄에 5초 남는다 */
   result?: ReactNode
   /** 결과가 없을 때 그 줄에 둘 말(다른 길·쇠 안내) */
   hint?: ReactNode
@@ -516,36 +630,40 @@ type DeckProps = {
 }
 
 /** 아래 띠 — 고른 것의 이름 | 사실 | 처리 버튼. 버튼은 늘 오른쪽 끝 같은 자리 */
-export const DeskDeck = ({ name, sub, facts, result, hint, children }: DeckProps) => (
-  <>
+export const DeskDeck = ({ name, sub, nameWidth, facts, result, hint, children }: DeckProps) => (
+  <div
+    className="kit-work-deck"
+    style={vars({ '--kit-deck-name': nameWidth && `${nameWidth}px`, '--kit-deck-cols': facts.map((fact) => (fact.width ? `minmax(0, ${fact.width}px)` : 'minmax(9em, 1fr)')).join(' ') || undefined })}
+  >
     <div style={{ minInlineSize: 0 }}>
       <p className="kit-pick-name">{name}</p>
       {sub && <p className="kit-line-sub">{sub}</p>}
     </div>
     <dl className="kit-deck-facts">
       {facts.map((fact) => (
-        <div key={fact.label}>
+        <div key={fact.label} data-none={fact.value === undefined || fact.value === null || fact.value === '' ? true : undefined}>
           <dt>{fact.label}</dt>
-          <dd>{fact.value}</dd>
+          <dd data-strong={fact.strong || undefined}>{fact.value}</dd>
         </div>
       ))}
     </dl>
     <div className="kit-deck-end">
       <div className="kit-deck-acts">{children}</div>
-      <div className="kit-act-after" data-fresh={result ? true : undefined} role="status">
-        <p key={typeof result === 'string' ? result : undefined}>{result ?? hint}</p>
-      </div>
+      <ActAfter result={result} hint={hint} />
     </div>
-  </>
+  </div>
 )
 
-/** 이름과 값 — 옆 칸의 사실들(screen-kit-desk.css의 .kit-desk-facts) */
-export const DeskFacts = ({ items, ...rest }: { items: [ReactNode, ReactNode][] } & ComponentPropsWithoutRef<'dl'>) => (
+/** 이름과 값 — 옆 칸의 사실들(screen-kit-desk.css의 .kit-desk-facts).
+ * 처리 버튼 위에 두는 값 가운데 건마다 한 줄이었다 두 줄이었다 하는 것은 셋째 자리에 줄 수를 적는다 — 버튼이 오르내리지 않는다 */
+export const DeskFacts = ({ items, ...rest }: { items: [label: ReactNode, value: ReactNode, lines?: number][] } & ComponentPropsWithoutRef<'dl'>) => (
   <dl className="kit-desk-facts" {...rest}>
-    {items.map(([label, value], index) => (
+    {items.map(([label, value, lines], index) => (
       <Fragment key={index}>
         <dt>{label}</dt>
-        <dd>{value}</dd>
+        <dd data-lines={lines} style={lines ? vars({ '--kit-lines': lines }) : undefined}>
+          {value}
+        </dd>
       </Fragment>
     ))}
   </dl>

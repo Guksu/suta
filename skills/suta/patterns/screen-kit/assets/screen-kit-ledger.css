@@ -8,8 +8,11 @@
  *   - 빨강은 예산을 넘은 곳에만, 강조색은 예산 막대·남은 돈·들어온 돈에만 쓴다. 쓴 돈에는 −도 빨강도 붙이지 않는다.
  *   - 분류 색(--chart-1..7)은 누적 막대의 칸과 그 분류의 원에만 쓴다. 색은 순위가 아니라 분류에 붙는다 — data-slot을 분류마다 정해 두고
  *     달이 바뀌어도 그대로 쓴다. 글자·버튼에는 쓰지 않는다.
- * 물음이 "어디서 샜나"인 장부(가게·업무)는 색을 더 줄인다 — 답이 되는 문장을 첫 덩어리(screen-kit-app-first.css .kit-first)로 가장 크게 세우고,
- * 예산 막대와 분류 막대를 하나로 합친다: <div class="kit-ledger-stack" data-tone="budget">에 넘은 분류(data-over, --kit-ledger-over: 넘은 돈 ÷ 쓴 돈)가 앞, 나머지, 남은 예산(data-slot="rest").
+ * 물음이 "어디서 샜나"인 장부(가게·업무)는 색을 더 줄인다 — 첫 덩어리(screen-kit-app-first.css .kit-first)가 답 문장 22 → 쓴 돈 34 → 막대 12 한 줄이다:
+ *   <section class="kit-first" data-layout="answer"><h2 class="kit-first-line">재료비와 배달 수수료가 예산을 넘었어요</h2>
+ *     <p class="kit-ledger-spend"><span class="kit-ledger-amount">9,868,900원</span> 썼어요</p><p class="kit-ledger-compare">…</p>
+ *     <div class="kit-ledger-budget" data-look="ink">(막대·아래 줄은 위와 같다)</div></section>
+ * 막대를 분류로 나누지 않는다 — 어디서 넘었는지는 넘은 행 안의 막대 4가 말한다: <span class="kit-ledger-bar" data-state="over" aria-hidden="true" style="--kit-ledger-value: 0.954"></span>.
  * 분류 목록은 <ul class="kit-ledger-rows" data-marks="plain">으로 색 원 없이 선 아이콘 24만 두고, 번 돈은 상자 대신 줄(data-look="row")이다.
  *
  * 화면 하나 — 이 순서로 조립한다:
@@ -153,6 +156,20 @@ html:has(.kit-ledger-month) {
 .kit-ledger-bar[data-state='over']::before {
   border-radius: 0;
   background: color-mix(in srgb, var(--color-danger, #cf2626) 40%, var(--color-surface, #fff));
+}
+
+/* 진한 회색 — 첫 덩어리의 막대(12)와 넘은 행의 막대(4). 넘은 몫만 빨강이다 */
+.kit-ledger-budget[data-look='ink'] {
+  --kit-ledger-bar-height: 12px;
+  margin-block-start: var(--space-4, 16px);
+}
+
+:is(.kit-ledger-budget[data-look='ink'], .kit-ledger-row) > .kit-ledger-bar::before {
+  background: var(--kit-ledger-fill, color-mix(in srgb, var(--color-text, #181818) 72%, var(--color-surface, #fff)));
+}
+
+.kit-ledger-budget[data-look='ink'] .kit-ledger-rest[data-state='under'] {
+  color: var(--color-text, #181818);
 }
 
 .kit-ledger-bar[data-state='over']::after {
@@ -324,59 +341,27 @@ html:has(.kit-ledger-month) {
   background: var(--_tone);
 }
 
-/* 막대 전체가 예산일 때 — 분류를 색으로 가르지 않는다. 넘은 분류는 짙은 회색이고 그 끝의 빨강만 넘은 몫(--kit-ledger-over)이다 —
- * 칸을 통째로(옅은 빨강이라도) 물들이면 그 분류에 쓴 돈이 모두 샌 것처럼 보이고, 화면에 분홍 면이 하나 생긴다. 빈 칸이 남은 예산이다 */
-.kit-ledger-stack[data-tone='budget'] {
-  --kit-ledger-stack-height: 24px;
+/* ---------------- 첫 덩어리 — 답 문장 22/600 → 쓴 돈 34/600(뒷말 17/400) → 비교 14 → 막대 12 ----------------
+ * 가장 큰 글자는 금액 하나다. 문장이 금액보다 크면 얼마인지를 찾아 읽어야 한다 */
+.kit-first:has(> .kit-ledger-spend) > .kit-first-line {
+  font-size: var(--kit-ledger-line-size, 22px);
 }
 
-.kit-ledger-stack[data-tone='budget'] > .kit-ledger-part {
-  --_tone: color-mix(in srgb, var(--color-icon-muted, #767676) 45%, var(--color-surface, #fff));
-}
-
-.kit-ledger-stack[data-tone='budget'] > .kit-ledger-part[data-over] {
-  --_tone: color-mix(in srgb, var(--color-text, #181818) 62%, var(--color-surface, #fff));
-  position: relative;
-}
-
-.kit-ledger-stack[data-tone='budget'] > .kit-ledger-part[data-over]::after {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  inline-size: max(6px, calc(var(--kit-ledger-over, 0) * 100%)); /* 조금 넘어도 보이게 */
-  background: var(--color-danger, #cf2626);
-  content: '';
-}
-
-.kit-ledger-stack[data-tone='budget'] > .kit-ledger-part[data-slot='rest'] {
-  --_tone: var(--kit-ledger-track, var(--color-line, #ededed));
-}
-
-/* 첫 덩어리 안의 막대 — 문장과 24, 위아래 글자 줄과 8 */
-.kit-first > .kit-ledger-stack {
-  margin-block: var(--space-2, 8px) 0;
-}
-
-.kit-first > .kit-ledger-spend {
-  margin-block-start: var(--space-6, 24px);
-}
-
-/* 막대 위의 줄 — 쓴 돈(16/600) ↔ 남은 예산. 막대 아래에는 .kit-ledger-line으로 예산과 비교를 둔다 */
 .kit-ledger-spend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 var(--space-4, 16px);
-  margin: 0;
-  font-size: var(--text-name, 15px);
+  margin: var(--space-2, 8px) 0 0;
+  font-size: var(--text-price, 17px);
   color: var(--color-text-secondary, #575757);
 }
 
-.kit-ledger-spend .kit-ledger-amount {
-  --kit-ledger-amount-size: var(--text-body, 16px);
+.kit-ledger-spend > .kit-ledger-amount {
+  --kit-ledger-amount-size: 34px;
   color: var(--color-text, #181818);
-  letter-spacing: 0;
+}
+
+.kit-ledger-spend + .kit-ledger-compare {
+  margin-block-start: 0;
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-tertiary, #6a6a6a);
 }
 
 /* ---------------- 행 — 원 40 + 이름 16/400 · 보조 13 + 오른쪽 금액 16/600. 행 사이에 선을 긋지 않는다 ---------------- */
@@ -394,6 +379,13 @@ html:has(.kit-ledger-month) {
   min-block-size: var(--kit-ledger-row-height, 60px);
   margin: 0;
   padding-block: var(--space-2, 8px);
+}
+
+/* 넘은 행의 막대 — 이름부터 금액 끝까지, 글자와 6 */
+.kit-ledger-row > .kit-ledger-bar {
+  --kit-ledger-bar-height: 4px;
+  grid-column: 2 / -1;
+  margin-block: calc(var(--space-2, 8px) * -0.75) var(--space-1, 4px);
 }
 
 /* 원이 없는 행 — 날짜로 되짚는 내역 */
@@ -520,7 +512,6 @@ html:has(.kit-ledger-month) {
   }
 
   .kit-ledger-part,
-  .kit-ledger-part::after,
   .kit-ledger-mark {
     forced-color-adjust: none;
   }

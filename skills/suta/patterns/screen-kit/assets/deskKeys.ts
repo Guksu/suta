@@ -25,6 +25,8 @@ const TEXTLESS = new Set(['checkbox', 'radio', 'button', 'submit', 'range'])
 export const ignoresHotkey = ({ name, tag, type = 'text', editable = false, through = false }: Target): boolean => {
   const writing = editable || tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && !TEXTLESS.has(type))
   if (writing) return name !== 'Ctrl+K' && name !== 'Escape'
+  // 체크 상자와 라디오에서 Enter는 하는 일이 없다 — 확인을 켜고 바로 Enter로 처리할 수 있게 판에 넘긴다
+  if (tag === 'INPUT' && (type === 'checkbox' || type === 'radio')) return name === ' '
   const pressable = tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY' || tag === 'INPUT'
   return pressable && !through && (name === 'Enter' || name === ' ')
 }

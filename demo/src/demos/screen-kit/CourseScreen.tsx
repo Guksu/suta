@@ -7,7 +7,7 @@ import { sitePhotoSrc } from '../../shared/sitePhotos'
 import { COURSE_DONE, COURSE_UNITS } from './courseData'
 
 /* 코스 상세 — 배우는 사람이 여기서 가장 자주 묻는 것은 "다음 레슨이 무엇인가"다.
- * 그래서 차례 안에서 지금 레슨 하나만 사진과 함께 펼쳐진다. 상단 바(뒤로·더 보기) → 코스 이름 + "레슨 13개 중 6개 끝냄" →
+ * 그래서 차례 안에서 지금 레슨 하나만 사진과 함께 펼쳐진다(사진은 이름과 같은 선에서 시작한다). 학습 홈과 같은 사진이라 자르는 자리를 달리한다 — 여기는 멸치 쪽이다. 상단 바(뒤로·더 보기) → 코스 이름 + "레슨 13개 중 6개 끝냄" →
  * 1단원(끝냄, 접힘) → 2단원(펼침, 지금 레슨이 크다) → 3단원(잠김) → 하단 고정 "레슨 3 이어서 하기"(채운 버튼은 이것 하나).
  * %와 막대는 그리지 않는다 — 끝낸 레슨의 체크가 이미 어디까지 왔는지를 보인다.
  * 끝낸 레슨 수 하나(courseData.ts)에서 상태·버튼 글자를 모두 센다 — 2단원을 끝내야 3단원이 열린다 */
@@ -79,14 +79,14 @@ export const CourseScreen = () => {
               meta={state.state === 'locked' ? t.lockNote(unitIndex) : t.unitMeta(state.state === 'done', unit.lessons.length, t.minutes(minutes))}
               open={open[unitIndex]}
               onToggle={() => setOpen(open.map((value, index) => (index === unitIndex ? !value : value)))}
-              icons={{ done: <Icon name="check" size={12} strokeWidth={3} />, locked: <Icon name="lock" size={16} /> }}
+              icons={{ done: <Icon name="check" size={12} strokeWidth={3} />, locked: <Icon name="lock" size={16} />, play: <Icon name="play" size={20} /> }}
               lessons={unit.lessons.map((item, index) => ({
                 name: lang === 'en' ? item.nameEn : item.name,
                 time: t.minutes(item.minutes),
                 state: state.lessons[index],
                 stateText: t.state[state.lessons[index]],
                 href: '#/screen-kit',
-                photo: state.lessons[index] === 'now' ? { src: sitePhotoSrc('broth'), position: '50% 42%' } : undefined,
+                photo: state.lessons[index] === 'now' ? { src: sitePhotoSrc('broth'), position: '12% 100%', zoom: 1.35 } : undefined,
               }))}
             />
           )

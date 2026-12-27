@@ -1,4 +1,4 @@
-/* 업무 화면의 판(kit-board) 여덟 꼴의 셈 — 의존성 0. 축은 분이든 날이든 숫자 하나로 센다(시각이면 자정부터의 분).
+/* 업무 화면의 판(kit-desk-board) 여덟 꼴의 셈 — 의존성 0. 축은 분이든 날이든 숫자 하나로 센다(시각이면 자정부터의 분).
  * 마크업은 ScreenKitDeskBoard.tsx·ScreenKitDeskBoardMap.tsx, 단축키와 되돌리기는 deskKeys.ts. 순수 JS 프로젝트는 이 파일과 CSS만 복사한다. */
 
 /* ---------------- 시각과 축 ---------------- */
@@ -112,6 +112,32 @@ export const firstGap = ({ items, need, from, to, step = 15 }: { items: readonly
   return null
 }
 
+/** 권하는 자리 — 자원마다 처음 들어가는 때 가운데 가장 이른 것. by(나갈 시각)를 넘기면 inTime이 false다:
+ * 버튼 위에 "12시까지 들어갈 자리가 없어요. 가장 빠른 건 12:30에 끝나요"를 적는다. from에는 지금과 손님이 오는 때 가운데 늦은 것. 넣을 데가 아예 없으면 null */
+export const bestPlace = ({ lanes, need, from, to, by, step = 15 }: { lanes: readonly { id: string; items: readonly Range[] }[]; need: number; from: number; to: number; by?: number; step?: number }): { lane: string; start: number; end: number; inTime: boolean } | null => {
+  let best: { lane: string; start: number } | null = null
+  for (const lane of lanes) {
+    const start = firstGap({ items: lane.items, need, from, to, step })
+    if (start !== null && (!best || start < best.start)) best = { lane: lane.id, start }
+  }
+  return best && { ...best, end: best.start + need, inTime: by === undefined || best.start + need <= by }
+}
+
+/** 빈 때마다 말을 할지(say)와 누르면 놓일 시작(place). 고른 것(need)이 들어가고 나갈 시각(by)을 지키는 곳에만, 이른 것부터 most까지 말한다. after는 손님이 오는 때 — 그 앞에는 놓지 않는다
+ * — 빈 때 열셋이 모두 "비어요"라고 하면 무늬다. 고른 것이 없으면 긴 것부터 */
+export const sayGaps = <T extends Range>({ gaps, need, by, after = -Infinity, most = 6, step = 15 }: { gaps: readonly T[]; need?: number; by?: number; after?: number; most?: number; step?: number }): (T & { say: boolean; place: number | null })[] => {
+  const spots = gaps.map((gap) => {
+    const start = Math.ceil(Math.max(gap.start, after) / step) * step
+    return { gap, place: need !== undefined && start + need <= gap.end ? start : null }
+  })
+  const worth = need === undefined ? [...spots].sort((a, b) => b.gap.end - b.gap.start - (a.gap.end - a.gap.start)) : spots.filter((spot) => spot.place !== null && (by === undefined || spot.place + need <= by)).sort((a, b) => a.place! - b.place!)
+  const said = new Set(worth.slice(0, most))
+  return spots.map((spot) => ({ ...spot.gap, say: said.has(spot), place: spot.place }))
+}
+
+/** 아직 끝나지 않은 일(open)은 지금 선까지 자란다 — 약속 시각에서 끝난 막대는 뒤가 빈자리로 읽힌다. 원래 끝은 due로 남겨 넘긴 부분을 따로 그린다 */
+export const growOpen = <T extends Range & { open?: boolean }>({ items, now }: { items: readonly T[]; now: number }): (T & { due?: number })[] => items.map((item) => (item.open && item.end < now ? { ...item, end: now, due: item.end } : item))
+
 /** 쓴 길이의 합 — 겹친 때는 한 번만 센다(바닥 합계 "7시간 20분 / 10시간") */
 export const usedLength = ({ items, from, to }: { items: readonly Range[]; from: number; to: number }) =>
   to - from - openGaps({ items, from, to }).reduce((sum, gap) => sum + gap.end - gap.start, 0)
@@ -170,11 +196,67 @@ export const tallyLines = (tickets: readonly { done?: boolean; lines: readonly T
   return [...sums].map(([name, qty]) => ({ name, qty })).sort((a, b) => b.qty - a.qty)
 }
 
+export type TicketSize = { id: string; /** 머리(표 위의 여백까지) */ head: number; lines: readonly number[]; /** 완료 버튼 칸 */ end: number }
+/** 전표의 한 쪽 — lines의 from부터 to 앞까지. part가 0보다 크면 이어진 쪽("63 이어서"), last에만 완료 버튼 */
+export type TicketPart = { id: string; part: number; from: number; to: number; last: boolean; col: number; top: number; height: number }
+
+/** 전표를 열에 채운다 — 남은 자리에 못 들어가는 전표는 나눠 다음 열로 잇고(나눈 쪽마다 least줄 이상), 짧은 것은 통째로 넘긴다.
+ * 빈 데가 있는데 전표를 숨기지 않게. 높이는 모두 px이고 again은 이어진 머리 */
+export const packTickets = ({ tickets, height, gap = 8, again = 32, least = 2 }: { tickets: readonly TicketSize[]; height: number; gap?: number; again?: number; least?: number }): TicketPart[] => {
+  const parts: TicketPart[] = []
+  const sum = (list: readonly number[]) => list.reduce((all, one) => all + one, 0)
+  let col = 0
+  let y = 0
+  for (const ticket of tickets) {
+    const count = ticket.lines.length
+    let from = 0
+    let part = 0
+    for (;;) {
+      const top = part === 0 ? ticket.head : again
+      const whole = top + sum(ticket.lines.slice(from)) + ticket.end
+      const add = (to: number, tall: number) => parts.push({ id: ticket.id, part, from, to, last: to === count, col, top: y, height: tall })
+      if (y + whole <= height) {
+        add(count, whole)
+        y += whole + gap
+        break
+      }
+      let to = from
+      let tall = top
+      while (to < count && y + tall + ticket.lines[to] <= height) tall += ticket.lines[to++]
+      while (to > from && count - to < least) tall -= ticket.lines[--to]
+      if (to - from < least) {
+        if (y > 0) {
+          col += 1
+          y = 0
+          continue
+        }
+        // 빈 열에도 두 줄이 안 들어가는 낮은 창 — 자르지 않고 넘치게 둔다
+        add(count, whole)
+        y += whole + gap
+        break
+      }
+      add(to, tall)
+      from = to
+      part += 1
+      col += 1
+      y = 0
+    }
+  }
+  return parts
+}
+
+/** 옆으로 넘겨서 보이지 않는 전표 — 앞(before)과 뒤(after). width는 열 하나와 사이, left는 넘긴 만큼, view는 보이는 폭. 한 쪽이라도 보이면 뺀다 */
+export const ticketsOutside = ({ parts, width, left, view, slack = 24 }: { parts: readonly { id: string; col: number }[]; width: number; left: number; view: number; slack?: number }): { before: string[]; after: string[] } => {
+  const seen = new Set(parts.filter((part) => (part.col + 1) * width > left + slack && part.col * width < left + view - slack).map((part) => part.id))
+  const out = (test: (col: number) => boolean) => [...new Set(parts.filter((part) => !seen.has(part.id) && test(part.col)).map((part) => part.id))]
+  return { before: out((col) => col * width < left), after: out((col) => col * width >= left) }
+}
+
 /* ---------------- 자리 판 ---------------- */
 
 /** 한 줄의 자리 — 이름(가1)이나 통로·빈 데(null). 모든 줄의 길이가 같아야 세로로 맞는다 */
 export type SeatRow = { name: string; seats: readonly (string | null)[] }
-export type SeatRun = { holder: string; row: number; rowSpan: number; col: number; colSpan: number; seats: string[]; lead: boolean }
+export type SeatRun = { holder: string; row: number; rowSpan: number; col: number; colSpan: number; seats: string[]; lead: boolean; /** 바로 윗줄에 같은 건이 있는 칸 — 폭이 달라 합치지 못한 두 줄 사이를 채운다 */ up?: { col: number; colSpan: number } }
 
 /** 예매 한 건을 이어진 덩어리로 — 통로를 건너면 나뉘고, 같은 폭으로 바로 아래에 쌓인 줄은 하나로 합친다. 이름은 첫 덩어리(lead)에만 적는다 */
 export const seatRuns = ({ rows, holderOf }: { rows: readonly SeatRow[]; holderOf: (seat: string) => string | undefined }): SeatRun[] => {
@@ -199,7 +281,18 @@ export const seatRuns = ({ rows, holderOf }: { rows: readonly SeatRow[]; holderO
         above.rowSpan += 1
         above.seats.push(...seats)
       } else {
-        runs.push({ holder, row: rowAt, rowSpan: 1, col, colSpan: seats.length, seats, lead: !named.has(holder) })
+        const over = runs.find((run) => run.holder === holder && run.row + run.rowSpan === rowAt && run.col < col + seats.length && run.col + run.colSpan > col)
+        const left = over && Math.max(over.col, col)
+        runs.push({
+          holder,
+          row: rowAt,
+          rowSpan: 1,
+          col,
+          colSpan: seats.length,
+          seats,
+          lead: !named.has(holder),
+          ...(over && left !== undefined && { up: { col: left, colSpan: Math.min(over.col + over.colSpan, col + seats.length) - left } }),
+        })
         named.add(holder)
       }
       col += seats.length
@@ -327,4 +420,24 @@ export const routeProgress = <T extends RouteStopTime>({ stops }: { stops: reado
     endAt: stops.length > 0 ? (stops.at(-1)!.doneAt ?? stops.at(-1)!.eta) : null,
     late: left.filter((stop) => stop.due !== undefined && stop.eta > stop.due).map((stop) => stop.id),
   }
+}
+
+type RouteHurt = { id: string; eta: number; /** 이 곳을 넣어서 더 늦어지는 분 — 이미 늦은 곳은 지금보다 몇 분 더 */ by: number }
+
+/** 경로의 at번째에 한 곳을 넣으면 — 닿는 때(eta), 밀린 뒤의 시각, 약속을 (더) 넘기게 되는 곳(hurts), 이 곳의 약속을 넘기는 분(over).
+ * "뒤에 늦어지는 곳 없음"은 이 셈이 빈 배열일 때만 적는다. leg는 앞 곳에서 이 곳까지, detour는 뒤가 밀리는 분 */
+export const insertStop = <T extends RouteStopTime>({ stops, at, now, leg, detour = leg, due }: { stops: readonly T[]; at: number; now: number; leg: number; detour?: number; due?: number }) => {
+  const prev = stops[at - 1]
+  const eta = Math.max(prev?.doneAt ?? prev?.eta ?? now, now) + leg
+  const moved = stops.map((stop, index) => (index >= at && stop.doneAt === undefined ? { ...stop, eta: stop.eta + detour } : stop))
+  const hurts: RouteHurt[] = moved.flatMap((stop, index) => (index >= at && stop.doneAt === undefined && stop.due !== undefined && stop.eta > stop.due ? [{ id: stop.id, eta: stop.eta, by: stop.eta - Math.max(stop.due, stops[index].eta) }] : []))
+  return { at, eta, stops: moved, hurts, over: due === undefined ? 0 : Math.max(0, eta - due) }
+}
+
+/** 넣을 차례를 고른다 — 제 약속을 지키고, 뒤를 덜 늦게 하고, 덜 돌아가는(cost) 차례로. 이미 다녀온 곳 앞에는 넣지 않는다 */
+export const bestInsert = <T extends RouteStopTime>({ stops, now, leg, detour, due, cost }: { stops: readonly T[]; now: number; leg: number; detour?: number; due?: number; cost: (at: number) => number }) => {
+  const first = stops.filter((stop) => stop.doneAt !== undefined).length
+  const ways = Array.from({ length: stops.length - first + 1 }, (_, index) => ({ ...insertStop({ stops, at: first + index, now, leg, detour, due }), cost: cost(first + index) }))
+  const harm = (way: (typeof ways)[number]) => way.hurts.reduce((all, one) => all + one.by, 0)
+  return ways.sort((a, b) => a.over - b.over || harm(a) - harm(b) || a.cost - b.cost)[0] ?? null
 }

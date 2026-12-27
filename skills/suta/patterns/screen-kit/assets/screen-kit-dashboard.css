@@ -1,23 +1,23 @@
 /* screen-kit — 대시보드 부품. 두 화면이 쓴다.
- *   폰 대시보드(가게 앱의 첫 화면): 답 머리(라벨 + 큰 수치 + 비교 한 줄)·목표 막대·지표·구역 판·막대 줄·순위 목록·표.
+ *   폰 대시보드(가게 앱의 첫 화면): 지금 할 일·기간 글자 탭·지표·구역 판·막대 줄·순위 목록·표.
  *   웹 판매 현황(관리 화면): 제목 줄(비교 기준 한 번)·흰 칸·지표 한 줄·비교 막대(앞 기간 + 이번 기간)·범례·표.
- * screen-kit.css(바탕)·screen-kit-app.css(칩 줄·구역 머리)와, 웹이면 screen-kit-desk.css(옆 메뉴 틀)와 함께 쓴다.
+ * screen-kit.css(바탕)·screen-kit-app.css(칩 줄·구역 머리)·screen-kit-app-first.css(.kit-first)와, 웹이면 screen-kit-desk.css(옆 메뉴 틀)와 함께 쓴다.
  *
  * 폰 대시보드 — 이 순서로 조립한다:
  *   <main data-suta-tone="clean-product" class="kit-screen kit-app">
- *     <header class="kit-appbar"><h1 class="kit-appbar-title" data-size="sub">성수 국수집</h1>(아이콘 버튼)</header>
- *     <div class="kit-chips" role="group" aria-label="기간"><button class="kit-chip" aria-pressed="true">오늘</button>…</div>
- *     <header class="kit-answer"><div class="kit-answer-main">
- *       <h2 class="kit-answer-label">오늘 매출</h2>
- *       <p class="kit-answer-value">1,284,000원</p>
- *       <p class="kit-answer-compare">지난주 금요일 같은 시각보다
- *         <span class="kit-trend" data-trend="up"><span aria-hidden="true">▲</span><span class="kit-sr">늘어남</span> 96,000원</span></p></div></header>
- *     <div class="kit-goal"><p class="kit-goal-line"><span>목표까지 216,000원 남았어요</span><b>86%</b></p>
- *       <div class="kit-goal-bar" role="img" aria-label="목표 1,500,000원의 86%" style="--kit-goal-value: 0.86"></div></div>
- *     <dl class="kit-metrics"><div class="kit-metric"><dt>주문</dt><dd class="kit-metric-value">148건</dd>
+ *     <header class="kit-appbar"><h1 class="kit-appbar-title" data-size="sub">성수 국수집</h1>(답 줄·아이콘 버튼)</header>
+ *     (지금 할 일이 있으면) <ul class="kit-todo" aria-label="지금 할 일">
+ *       <li><div class="kit-todo-row"><span class="kit-todo-text"><span class="kit-todo-name">잔치국수 2, 손만두 1</span> <span class="kit-todo-sub">18:42 새 주문</span></span><button class="kit-button kit-todo-action">받기</button></div></li>
+ *       <li><a class="kit-todo-row" href="/orders/1824">(이름·보조)<span class="kit-todo-late">6분째 기다림</span>(chevron-right 20)</a></li></ul>
+ *     <section class="kit-first" data-layout="answer"><div class="kit-first-top"><h2 class="kit-first-label">매출 · 18:42 기준</h2>
+ *       <div class="kit-period-line" role="group" aria-label="기간"><button aria-pressed="true">오늘</button>…</div></div>
+ *       <p class="kit-first-value">1,284,000원</p>
+ *       <p class="kit-first-sub">지난주 목요일 이 시각보다 <span class="kit-trend" data-trend="up"><span aria-hidden="true">▲</span><span class="kit-sr">늘어남</span> 96,000원</span></p>
+ *       (아래 .kit-chart)</section> — 넓은 틀은 .kit-answer(.kit-answer-value) + 칩(.kit-periods). 목표 막대는 .kit-goal > .kit-goal-bar
+ *     <dl class="kit-metrics" data-layout="rows"><div class="kit-metric"><dt>주문</dt><dd class="kit-metric-value">148건</dd>
  *       <dd class="kit-metric-sub"><span class="kit-trend" data-trend="up">…▲ 9건</span></dd></div>…</dl>
  *     <div class="kit-board">
- *       <section><div class="kit-block-head"><h2 class="kit-block-title">시간대별 매출</h2><p class="kit-block-aside">단위 천 원</p></div>
+ *       <section><div class="kit-block-head"><h2 class="kit-block-title">시간대별 매출</h2></div>
  *         <div class="kit-chart" role="img" aria-label="시간대별 매출 막대 그래프. 17시 214, 18시 350(지금)">
  *           <div class="kit-chart-col"><span class="kit-chart-value"></span><span class="kit-chart-bar" style="--kit-chart-value: 0.61"></span><span class="kit-chart-label">17</span></div>
  *           <div class="kit-chart-col" data-emphasis><span class="kit-chart-value">350</span><span class="kit-chart-bar" style="--kit-chart-value: 1"></span><span class="kit-chart-label">18</span></div></div></section>
@@ -167,6 +167,157 @@
   gap: var(--space-2, 8px);
 }
 
+/* 작은 글자 탭 — 큰 답 숫자의 라벨 줄 오른쪽 끝(FirstAnswer의 aside). 그래프 아래에 상자로 두면 기간을 바꾸러 내려가야 하고, 그만큼 지표가 밀린다.
+ * 글자는 14지만 누르는 높이는 44다. 밑줄은 칸이 아니라 글자에 붙는다 */
+.kit-first-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-2, 8px);
+}
+
+.kit-first[data-layout='answer']:has(> .kit-first-top) {
+  padding-block-start: var(--space-2, 8px);
+}
+
+.kit-first-top + .kit-first-value {
+  margin-block-start: 0;
+}
+
+.kit-period-line {
+  display: flex;
+  gap: var(--space-4, 16px);
+}
+
+.kit-period-line > button {
+  min-inline-size: 24px;
+  min-block-size: var(--tap-min, 44px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tag, 6px); /* 바탕이 없어 보이는 것은 포커스 링이다 */
+  background: none;
+  color: var(--color-text-tertiary, #6a6a6a);
+  font: inherit;
+  font-size: var(--text-small, 14px);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kit-period-line > button[aria-pressed='true'] {
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text, #181818);
+  text-decoration: underline 2px;
+  text-underline-offset: 6px;
+}
+
+.kit-period-line > button:focus-visible,
+.kit-todo-row:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+/* ---------------- 지금 할 일 — 앱 머리 바로 아래, 금액보다 먼저 손이 갈 일 하나나 둘 ----------------
+ * 지금 누를 수 있는 것(새 주문, 버튼 64×36)이 위, 기다리는 것(빨강 "6분째 기다림" + 꺾쇠)이 아래다. 64 + 56이라 둘을 합쳐 128 안에 든다.
+ * 색 점·색 바탕을 깔지 않는다 — 넘긴 값의 글자만 빨강이다 */
+.kit-todo {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  margin: 0;
+  padding: 0;
+  border-block-end: 1px solid var(--color-line, #ededed);
+  list-style: none;
+}
+
+.kit-todo > li + li {
+  margin-inline: var(--_inline);
+  border-block-start: 1px solid var(--color-line, #ededed);
+}
+
+.kit-todo-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  min-block-size: 64px;
+  padding: var(--space-1, 4px) var(--_inline);
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-todo > li + li > .kit-todo-row {
+  min-block-size: 56px;
+  padding-inline: 0;
+}
+
+.kit-todo-text {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+/* 이름은 자르지 않는다 — 뒤에 붙은 개수가 사라지면 주문을 잘못 받는다. 길면 두 줄이 되고 행이 자란다 */
+.kit-todo-name {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.4;
+}
+
+.kit-todo > li + li .kit-todo-name {
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-regular, 400);
+}
+
+.kit-todo-sub {
+  font-size: var(--text-meta, 13px);
+  line-height: 1.4;
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-todo-late {
+  flex: none;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-danger, #cf2626);
+}
+
+.kit-todo-row > svg {
+  flex: none;
+  margin-inline: calc(var(--space-2, 8px) * -1) calc(var(--space-1, 4px) * -1);
+  color: var(--color-icon-muted, #767676);
+}
+
+[dir='rtl'] .kit-todo-row > svg {
+  transform: scaleX(-1);
+}
+
+/* 보이는 높이는 36, 누르는 자리는 위아래 4씩 넓혀 44 */
+.kit-button.kit-todo-action {
+  --_height: 36px;
+  position: relative;
+  flex: none;
+  align-self: center; /* 프로젝트의 button 기본 정렬이 행 위쪽으로 끌어올리지 않게 */
+  min-inline-size: 64px;
+  padding: 0 var(--space-3, 12px);
+  border-radius: var(--radius-button-small, var(--radius-tag, 6px));
+  font-size: var(--text-name, 15px);
+}
+
+.kit-todo-action::after {
+  position: absolute;
+  inset: -4px 0;
+  content: '';
+}
+
+/* 방금 한 일 — 버튼이 사라지면 초점이 갈 곳을 잃고 아래가 밀려 올라온다. 자리는 그대로 두고 글자만 바뀐다 */
+.kit-button.kit-todo-action[aria-disabled='true'] {
+  background: none;
+  color: var(--color-text-tertiary, #6a6a6a);
+  cursor: default;
+  transform: none;
+}
+
 /* ---------------- 지표 — 회색 상자 하나(모서리 기본 12) 안의 2열, 화면 틀 600px 이상 한 줄 ----------------
  * 칸마다 상자를 띄우지 않는다. 라벨 13/400 보조 → 값 22/600 → 보조 13/400. 손봐야 할 보조 줄만 빨강(data-tone="danger").
  * 흰 칸(.kit-panel) 안에 두면 상자가 사라지고 1px 선으로 나뉜 한 줄이 된다(아래 웹 판매 현황) */
@@ -260,8 +411,8 @@
 /* ---------------- 구역 판 — 폰은 첫 구역 위에만 8px 회색 띠, 나머지는 간격 32. 넓으면 간격, 960 이상 본문 | 320 두 열 ----------------
  * 두 열의 길이가 크게 다르면 짧은 쪽 아래가 빈다. 짧은 쪽에 요청에 없는 구역을 더하지 않는다 —
  * 짧은 목록을 비슷한 길이의 구역(그래프) 옆에 두고, 긴 구역(표)은 .kit-board-full로 두 열에 걸친다.
- * data-layout이 있는 .kit-board는 업무 화면의 판(screen-kit-desk-board.css)이라 이 규칙을 받지 않는다(:where라 명시도는 그대로) */
-.kit-board:where(:not([data-layout])) {
+ * 업무 화면의 가장 큰 면은 이것이 아니라 .kit-desk-board(screen-kit-desk-board.css)다 */
+.kit-board {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -269,13 +420,13 @@
   margin-block-start: var(--space-6, 24px);
 }
 
-.kit-board:where(:not([data-layout])) > * {
+.kit-board > * {
   padding: var(--space-2, 8px) var(--_inline) var(--space-6, 24px);
 }
 
 /* 띠는 판의 첫 구역에 한 번만 — 답과 그 아래 목록을 가른다. 구역마다 그으면 화면이 회색 줄무늬가 된다.
  * 띠 요소(.kit-band)를 따로 끼우지 않고 위 테두리로 그려 넓은 화면의 두 열 배치가 깨지지 않는다 */
-.kit-board:where(:not([data-layout])) > :first-child {
+.kit-board > :first-child {
   padding-block-start: var(--space-6, 24px);
   border-block-start: var(--kit-band, var(--band, 8px)) solid var(--color-canvas, #f4f4f4);
 }
@@ -1062,13 +1213,13 @@
     margin-block-start: var(--space-8, 32px);
   }
 
-  .kit-board:where(:not([data-layout])) {
+  .kit-board {
     row-gap: var(--space-12, 48px);
     margin: 0;
     padding: var(--space-12, 48px) var(--_inline) var(--space-16, 64px);
   }
 
-  .kit-board:where(:not([data-layout])) > :is(*, :first-child) {
+  .kit-board > :is(*, :first-child) {
     padding: 0;
     border: 0;
   }
@@ -1094,7 +1245,7 @@
 }
 
 @container kit (min-width: 960px) {
-  .kit-board:where(:not([data-layout])) {
+  .kit-board {
     grid-template-columns: minmax(0, 1fr) var(--kit-board-aside, 320px);
     column-gap: var(--kit-board-gap, 72px);
   }

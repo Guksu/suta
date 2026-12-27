@@ -48,3 +48,24 @@ export const rankBy = <T>({ items, value, limit }: { items: T[]; value: (item: T
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .slice(0, Math.max(0, limit))
     .map(({ item }) => item)
+
+export type FoldState = {
+  folded: boolean
+  /** 방향을 바꾼 자리 — 펼친 동안은 가장 위, 접힌 동안은 가장 아래 */
+  turn: number
+}
+
+export const FOLD_START: FoldState = { folded: false, turn: 0 }
+
+/** 떠 있는 글쓰기 버튼을 접을까 — 24px 이상 내려가면 아이콘 원으로 접고, 8px 이상 올리면 다시 펼친다.
+ * 끝에서 튕기는 스크롤(음수·max 너머)은 움직임으로 세지 않는다 — 바닥에서 튕겨 올라온 것을 위로 올린 것으로 읽으면 버튼이 저절로 커진다 */
+export const foldNext = ({ state, top, max }: { state: FoldState; top: number; max: number }): FoldState => {
+  const at = Math.min(Math.max(top, 0), Math.max(max, 0))
+  if (at === 0) return FOLD_START
+  if (!state.folded) {
+    const turn = Math.min(state.turn, at)
+    return at - turn >= 24 ? { folded: true, turn: at } : { folded: false, turn }
+  }
+  const turn = Math.max(state.turn, at)
+  return turn - at >= 8 ? { folded: false, turn: at } : { folded: true, turn }
+}

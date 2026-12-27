@@ -6,8 +6,9 @@ import { defineCopy, useDemoLang } from '../../demoLang'
 import { sitePhotoSrc } from '../../shared/sitePhotos'
 
 /* 사장님 앱의 설정 — 사장님이 여기서 가장 자주 하는 일은 "지금 주문을 받을지 말지" 하나다. 그 스위치가 가장 크다.
- * 상단 바 → 가게(사진 64 + 이름) + "주문 받기" 큰 스위치 → 띠 한 번 → 묶음 넷(이름 14/500 회색 + 행 56, 묶음 사이는 간격) → 글자 링크.
+ * 상단 바 → 가게(사진 48 + 이름) → 선 → "주문 받기" 큰 스위치 → 띠 한 번 → 묶음 넷(이름 14/500 회색 + 행 56, 묶음 사이는 간격) → 글자 링크.
  * 하위 화면이라 하단 탭 바는 두지 않는다. 스위치는 switch 패턴을 행 안에 넣는다. 켜진 스위치는 강조색 토큰(--color-accent)이다.
+ * 주문 받기를 끄면 배달·포장·예약 주문도 함께 멈춘다(잠김 색 + 묶음 이름 옆 한마디). 저마다의 값은 그대로 두어, 다시 켜면 살아난다.
  * 영업 시간·쉬는 날·진행 중인 주문 수는 매출 대시보드(DashboardScreen)와 같은 가게다 */
 
 type SwitchId = 'open' | 'delivery' | 'pickup' | 'preorder' | 'newOrder' | 'review'
@@ -24,6 +25,7 @@ const COPY = defineCopy({
     desc: { delivery: '3km까지, 15,000원부터', preorder: '하루 전까지 받는 주문', newOrder: '확인할 때까지 소리 반복' } as Partial<Record<SwitchId, string>>,
     turned: (name: string, on: boolean) => `${name} ${on ? '켜짐' : '꺼짐'}`,
     wayGroup: '주문 방식',
+    wayPaused: '주문을 받지 않는 동안 멈춤',
     alertGroup: '알림',
     shopGroup: '가게',
     hours: '영업 시간',
@@ -56,6 +58,7 @@ const COPY = defineCopy({
     desc: { delivery: 'Up to 3 km, from ₩15,000', preorder: 'Up to a day ahead', newOrder: 'Repeats until you confirm' } as Partial<Record<SwitchId, string>>,
     turned: (name: string, on: boolean) => `${name} ${on ? 'on' : 'off'}`,
     wayGroup: 'Order types',
+    wayPaused: 'Paused while orders are off',
     alertGroup: 'Notifications',
     shopGroup: 'Shop',
     hours: 'Opening hours',
@@ -87,9 +90,9 @@ export const SettingsScreen = () => {
 
   const toggle = ({ id, next }: { id: SwitchId; next: boolean }) => {
     setOn((previous) => ({ ...previous, [id]: next }))
-    setStatus(t.turned(t.names[id], next))
+    setStatus(id === 'open' && !next ? `${t.turned(t.names[id], next)}. ${t.wayGroup}: ${t.wayPaused}` : t.turned(t.names[id], next))
   }
-  const row = (id: SwitchId) => (
+  const row = ({ id, disabled }: { id: SwitchId; disabled?: boolean }) => (
     <li key={id} className="kit-row">
       <Switch
         className="kit-row-switch"
@@ -100,6 +103,7 @@ export const SettingsScreen = () => {
           </>
         }
         checked={on[id]}
+        disabled={disabled}
         onChange={(next) => toggle({ id, next })}
       />
     </li>
@@ -123,8 +127,10 @@ export const SettingsScreen = () => {
         />
         <div className="kit-band" />
 
-        <SettingsGroup label={t.wayGroup}>{(['delivery', 'pickup', 'preorder'] as const).map(row)}</SettingsGroup>
-        <SettingsGroup label={t.alertGroup}>{(['newOrder', 'review'] as const).map(row)}</SettingsGroup>
+        <SettingsGroup label={t.wayGroup} aside={on.open ? undefined : t.wayPaused}>
+          {(['delivery', 'pickup', 'preorder'] as const).map((id) => row({ id, disabled: !on.open }))}
+        </SettingsGroup>
+        <SettingsGroup label={t.alertGroup}>{(['newOrder', 'review'] as const).map((id) => row({ id }))}</SettingsGroup>
         <SettingsGroup label={t.shopGroup}>
           <SettingsRow label={t.hours} value={t.hoursValue} href="#/screen-kit" />
           <SettingsRow label={t.dayOff} value={t.dayOffValue} href="#/screen-kit" />

@@ -241,31 +241,47 @@
   text-wrap: balance;
 }
 
-/* 지금 레슨의 사진이 있는 꼴 — 이 화면에서 가장 큰 덩어리. 좁은 화면에서는 상자가 아니라 화면 양 끝까지 이어지는 사진 + 색 면이다
- * (모서리·좌우 여백 없음). 진행은 메타 줄의 글자("레슨 3/5")가 말하므로 칸 막대를 함께 두지 않는다 */
+/* 지금 레슨의 사진이 있는 꼴 — 왼쪽에 제목 22/600과 "레슨 3/5, 8분", 오른쪽에 사진 112, 아래에 버튼. 카드 하나가 208이라 이 단원의 레슨 행이
+ * 첫 화면에 이어진다. 화면 폭 사진 + 색 면(422)이던 꼴은 앱 마켓의 홍보 배너로 읽혔고, "다음에 무엇을 하나"가 첫 화면 밖으로 밀렸다.
+ * 진행은 메타 줄의 글자가 말하므로 칸 막대를 함께 두지 않는다. 사진은 레슨이 다루는 것만 남게 당겨 자른다(zoom) */
 .kit-learn-continue[data-photo] {
-  --kit-learn-title-size: var(--text-title, 24px);
-  margin-inline: 0;
-  padding: 0 var(--kit-inline, var(--page-inline, 16px)) var(--space-6, 24px);
-  border-radius: 0;
+  --kit-learn-title-size: 22px;
+  padding: var(--space-4, 16px);
 }
 
-.kit-learn-photo {
-  display: block;
-  inline-size: calc(100% + var(--kit-inline, var(--page-inline, 16px)) * 2);
-  max-inline-size: none;
-  margin-inline: calc(var(--kit-inline, var(--page-inline, 16px)) * -1);
-  aspect-ratio: var(--kit-learn-photo-ratio, 390 / 230);
-  object-fit: cover;
-  background-color: color-mix(in srgb, var(--color-on-accent, #fff) 12%, transparent);
-}
-
-.kit-learn-continue[data-photo] .kit-learn-continue-top {
-  padding-block-start: var(--space-5, 20px);
+.kit-learn-continue[data-photo] .kit-learn-continue-text {
+  flex: 1;
 }
 
 .kit-learn-continue[data-photo] .kit-learn-continue-meta {
   margin-block-start: var(--space-2, 8px);
+}
+
+.kit-learn-continue[data-photo] .kit-learn-go {
+  margin-block-start: var(--space-4, 16px);
+}
+
+/* 당겨 자른 사진 — 칸이 모서리를 맡고 그림은 그 안에서만 커진다 */
+.kit-learn-scene {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background-color: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
+}
+
+.kit-learn-scene > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  transform: scale(var(--kit-learn-zoom, 1));
+}
+
+.kit-learn-photo {
+  flex: none;
+  inline-size: var(--kit-learn-photo, 112px);
+  block-size: var(--kit-learn-photo, 112px);
+  border-radius: min(var(--radius-card, 12px), 16px);
 }
 
 /* 오늘 목표를 글자 한 줄로 — 링을 그리지 않는 화면에서 이어서 하기 바로 아래. 왼쪽은 한 것, 오른쪽은 남은 것 */
@@ -642,7 +658,7 @@
 
 /* ---------------- L6 코스 상세 — 진도 머리·단원 묶음·레슨 행 ----------------
  * 진도 머리와 단원 목록 사이는 구역 띠(.kit-band), 단원과 단원 사이는 1px 선이다.
- * 단원 머리 68: 번호 칸 24(모서리 6, 회색 채움, 13/500) + 이름 16/600 + 아래 "레슨 5개 · 38분" 13 + 꺾쇠 44(접고 편다).
+ * 단원 머리 60: 번호 칸 24(모서리 6, 회색 채움, 13/500) + 이름 16/600 + 아래 "레슨 5개 · 38분" 13 + 꺾쇠 44(접고 편다).
  * 레슨 행 48: 상태 원 20(완료 강조색 채움 + 체크 / 지금 고리 + 점 / 남음 회색 테두리 / 잠김 자물쇠) + "01 이름" 15/400(지금 레슨만 600) + 시간 13.
  * 상태 원은 24 칸 가운데라 단원 번호 칸과 같은 세로선에 서고, 레슨 이름은 단원 이름과 같은 선(왼쪽 56)에서 시작한다 */
 .kit-learn-head-progress {
@@ -679,9 +695,9 @@
   align-items: center;
   gap: var(--space-3, 12px);
   inline-size: 100%;
-  min-block-size: 68px;
+  min-block-size: 60px;
   margin: 0;
-  padding-block: 0;
+  padding-block: var(--space-2, 8px);
   padding-inline: var(--_inline) max(0px, calc(var(--_inline) - 10px));
   border: 0;
   border-radius: 0;
@@ -754,9 +770,14 @@
   color: var(--color-text-secondary, #575757);
 }
 
+/* 코스 이름 바로 아래가 단원이면 단원 머리의 위 여백(16)이 이미 자리를 벌린다 — 두 번 띄우면 다음 단원이 첫 화면 밖으로 밀린다 */
+.kit-head:has(+ .kit-learn-unit) {
+  padding-block-end: var(--space-2, 8px);
+}
+
 .kit-learn-lessons {
   margin: 0;
-  padding: 0 0 var(--space-3, 12px);
+  padding: 0 0 var(--space-1, 4px);
   list-style: none;
 }
 
@@ -765,7 +786,7 @@
   align-items: center;
   gap: var(--space-3, 12px);
   min-block-size: 48px;
-  padding-inline: var(--_inline);
+  padding: var(--space-1, 4px) var(--_inline); /* 이름이 두 줄이어도 이웃 행과 붙지 않게 */
   color: inherit;
   text-decoration: none;
 }
@@ -811,35 +832,54 @@ a.kit-learn-lesson:focus-visible {
 
 /* 지금 레슨 — 2px 고리 + 가운데 점 8 */
 .kit-learn-lesson[data-state='now'] .kit-learn-state::before {
-  background: radial-gradient(circle, var(--color-accent, #181818) 4px, transparent 4.5px);
+  box-sizing: border-box;
+  padding: calc((100% - var(--space-3, 12px)) / 2); /* 칸 24의 비율로 6 — 20 원 안에 점 8이 남는다 */
+  background: var(--color-accent, #181818);
+  background-clip: content-box;
   box-shadow: inset 0 0 0 2px var(--color-accent, #181818);
 }
 
-/* 지금 레슨을 펼친 꼴 — 상태 원·이름 20/600·시간이 먼저, 사진은 그 아래 한 줄을 다 쓴다. 사진이 위에 오면 원과 번호의 줄이 끊기고
- * 바로 위 레슨의 사진으로 읽힌다. 목록 안에서 다음에 할 것 하나만 크다 */
+/* 지금 레슨을 펼친 꼴 — 상태 원·이름 17/600·시간이 먼저, 사진은 그 아래 이름과 같은 선(원 24 + 12 + 번호 28)에서 오른쪽 끝까지. 사진이 위에 오면
+ * 원과 번호의 줄이 끊기고 바로 위 레슨의 사진으로 읽힌다. 폭을 다 쓰면 목록에서 튀어나와 배너로 읽힌다. 가운데 재생 원은 "여기서 시작한다"다 */
 .kit-learn-lesson[data-photo] {
   flex-wrap: wrap;
   row-gap: var(--space-3, 12px);
-  padding-block: var(--space-2, 8px) var(--space-4, 16px);
+  padding-block: 0 var(--space-2, 8px);
+}
+
+/* 줄이 둘이 되어도 이름 줄은 다른 레슨과 같은 48이다 */
+.kit-learn-lesson[data-photo] > :not(.kit-learn-lesson-photo) {
+  margin-block-start: var(--space-3, 12px);
 }
 
 .kit-learn-lesson-photo {
-  display: block;
-  flex: 1 0 100%;
-  inline-size: 100%;
-  aspect-ratio: var(--kit-learn-lesson-photo-ratio, 358 / 180);
-  border-radius: var(--radius-media, var(--radius-tag, 6px));
-  object-fit: cover;
-  background-color: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
+  flex: 1 0 calc(100% - 64px);
+  margin-inline-start: 64px;
+  aspect-ratio: var(--kit-learn-lesson-photo-ratio, 2);
+  border-radius: min(var(--radius-card, 12px), 16px);
 }
 
-.kit-learn-lesson[data-photo] .kit-learn-lesson-no {
-  font-size: var(--text-name, 15px);
-  letter-spacing: 0;
+.kit-learn-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  margin: auto;
+  border-radius: var(--radius-full, 999px);
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+}
+
+.kit-learn-play svg {
+  display: block;
+  margin-inline-start: 2px; /* 세모의 무게가 왼쪽에 있어 눈으로 가운데가 되게 */
+  fill: currentColor;
 }
 
 .kit-learn-lesson[data-photo] .kit-learn-lesson-name {
-  font-size: var(--text-heading, 20px);
+  font-size: var(--text-price, 17px);
   line-height: var(--leading-tight, 1.3);
   letter-spacing: -0.01em;
 }
@@ -931,18 +971,28 @@ a.kit-learn-lesson:focus-visible {
   order: 0;
 }
 
-/* 첫 덩어리가 사진 + 색 면이면 띠는 그 뒤 한 번뿐이다 — 나머지 구역은 흰 바탕 위에 간격으로 가른다 */
-.kit-learn:has(.kit-learn-continue[data-photo]) {
+/* 이어서 하기 아래에 이 단원의 레슨이 붙은 꼴(.kit-learn-next) — 카드와 레슨은 한 흰 구역이고 띠는 그 뒤 한 번뿐이다. 나머지 구역은 간격으로 가른다 */
+.kit-learn:has(.kit-learn-next) {
   background: var(--color-surface, #fff);
 }
 
-.kit-learn-board:has(.kit-learn-continue[data-photo]) {
+.kit-learn-board:has(.kit-learn-next) {
   --kit-card-gap: 0px;
 }
 
-.kit-learn-lead:has(> .kit-learn-continue[data-photo]) {
+.kit-learn-lead:has(+ .kit-learn-next) {
   margin-block-end: 0;
+  padding-block-start: var(--space-2, 8px);
+}
+
+.kit-learn-next {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
   border-block-end: var(--band, 8px) solid var(--color-canvas, #f4f4f4);
+  background: var(--color-surface, #fff);
+}
+
+.kit-learn-next > .kit-block-head {
+  margin: 0 var(--_inline) var(--space-1, 4px);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1050,32 +1100,45 @@ a.kit-learn-lesson:focus-visible {
     --kit-learn-title-size: var(--text-title, 24px);
   }
 
-  /* 넓은 판에서는 사진 + 색 면이 둥근 카드 하나로 묶인다. 사진은 카드의 위를 폭 가득 채운다 */
+  /* 넓은 판 — 사진은 오른쪽에 크게(두 줄에 걸쳐), 버튼은 글 아래 왼쪽 */
   .kit-learn-board .kit-learn-continue[data-photo] {
-    --kit-learn-photo-ratio: 2.6;
-    --kit-inline: var(--space-8, 32px);
-    --_corner: var(--kit-card-radius, var(--_card-wide, var(--radius-surface, 16px)));
-    padding-block-start: 0;
-    border-radius: var(--_corner);
+    --kit-learn-photo: 200px;
+    --kit-learn-title-size: var(--text-display, 30px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--space-8, 32px);
   }
 
-  /* 사진의 위 모서리를 카드보다 3px 덜 둥글게 — overflow: hidden으로 같은 곡선에서 자르면 모서리에 뒤의 강조색이 1px 테로 비친다 */
-  .kit-learn-board .kit-learn-continue[data-photo] > .kit-learn-photo {
-    border-start-start-radius: calc(var(--_corner) - 3px); /* 토큰 밖: 카드 모서리(토큰)에서 3을 뺀 값 */
-    border-start-end-radius: calc(var(--_corner) - 3px); /* 토큰 밖: 카드 모서리(토큰)에서 3을 뺀 값 */
+  .kit-learn-continue[data-photo] > .kit-learn-continue-top {
+    display: contents;
+  }
+
+  .kit-learn-continue[data-photo] .kit-learn-photo {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .kit-learn-continue[data-photo] > .kit-learn-continue-row {
+    align-items: flex-end;
+    justify-content: flex-start;
   }
 
   .kit-learn-goal-line-text {
     padding: var(--space-4, 16px) 0 0;
   }
 
-  .kit-learn:has(.kit-learn-continue[data-photo]) {
+  .kit-learn:has(.kit-learn-next) {
     background: none;
   }
 
-  .kit-learn-lead:has(> .kit-learn-continue[data-photo]) {
+  .kit-learn-lead:has(+ .kit-learn-next) {
+    padding: 0;
+  }
+
+  .kit-learn-next {
+    --kit-inline: var(--space-8, 32px);
+    padding: var(--space-8, 32px) 0 var(--space-4, 16px);
     border-block-end: 0;
-    padding-block-end: 0;
+    border-radius: var(--_card-wide);
   }
 
   /* 넓으면 칸 막대·메타는 왼쪽, 버튼은 오른쪽 끝 */
@@ -1086,7 +1149,7 @@ a.kit-learn-lesson:focus-visible {
     gap: var(--space-6, 24px);
   }
 
-  .kit-learn-continue-row > :first-child {
+  .kit-learn-continue-row > div:first-child {
     flex: 1;
     max-inline-size: 420px;
   }

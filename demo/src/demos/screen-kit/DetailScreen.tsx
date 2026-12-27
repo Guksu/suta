@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { ActionBar, PhotoFrame } from '@skills/screen-kit/assets/ScreenKit'
-import { CheckList, OptionSection, PickGroup } from '@skills/screen-kit/assets/ScreenKitDetail'
+import { CheckList, HeroHead, OptionSection, PickGroup } from '@skills/screen-kit/assets/ScreenKitDetail'
 import { QuantityStepper } from '@skills/quantity-stepper/assets/QuantityStepper'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { sitePhotoAlt, sitePhotoSrc } from '../../shared/sitePhotos'
@@ -9,7 +9,9 @@ import { cookNote, HERE, LAVER, MAIN } from './shopApp'
 import { addedPrice, dishOf, payFor, price } from './siteData'
 
 /* 메뉴 상세 — 손님이 묻는 것은 "어떻게 해서 얼마지"다. 가장 큰 것은 한 그릇의 사진이고, 그 바로 아래에 이름과 값이 선다.
- * 사진은 390×300이다 — 정사각이면 면 양을 고르는 칸이 첫 화면 밖으로 밀린다. 면 양은 말(곱빼기)만으로는 얼마나인지 몰라 g을 함께 적는다.
+ * 사진은 390×256이다 — 더 크면 더 넣을 것이 첫 화면 밖으로 밀린다. 면 양은 말(곱빼기)만으로는 얼마나인지 몰라 g을 함께 적는다.
+ * 처음에는 아무것도 더하지 않은 한 그릇이다 — 이름 아래 값과 담기 버튼의 값이 같아야 믿고 누른다. 고르는 대로 버튼의 값만 바뀐다.
+ * 뒤로와 공유는 위에 붙어 있고, 이름이 지나가면 머리에 이름이 선다(HeroHead).
  * 값(가격·추가 금액)은 shopApp·siteData 한곳에 두고, 합계는 늘 (기본가 + 면 양 + 추가) × 수량으로 계산한다 */
 
 const DISH = dishOf(MAIN)
@@ -79,24 +81,29 @@ export const DetailScreen = () => {
   const lang = useDemoLang()
   const t = COPY[lang]
   const [size, setSize] = useState<SizeId>('regular')
-  const [addons, setAddons] = useState<string[]>(['laver'])
-  const [count, setCount] = useState(2)
+  const [addons, setAddons] = useState<string[]>([])
+  const [count, setCount] = useState(1)
   const [status, setStatus] = useState('')
   const total = price({ amount: sumOf({ size, addons, count }), lang })
 
   return (
-    <div className="kit-screen kit-app skd-dish" style={{ '--kit-hero-ratio': '390 / 300' } as CSSProperties}>
+    <div className="kit-screen kit-app skd-dish" style={{ '--kit-hero-ratio': '390 / 256' } as CSSProperties}>
       <div className="kit-column">
-        <div className="kit-hero">
-          <PhotoFrame src={sitePhotoSrc(MAIN)} alt={sitePhotoAlt({ id: MAIN, lang })} loading="eager" />
-          <div className="kit-hero-bar">
+        <HeroHead
+          title={DISH.name[lang]}
+          back={
             <a className="kit-hero-button" href={HERE} aria-label={t.back}>
               <Icon name="chevron-left" />
             </a>
+          }
+          action={
             <button type="button" className="kit-hero-button" aria-label={t.share}>
               <Icon name="share" size={22} />
             </button>
-          </div>
+          }
+        />
+        <div className="kit-hero">
+          <PhotoFrame src={sitePhotoSrc(MAIN)} alt={sitePhotoAlt({ id: MAIN, lang })} loading="eager" />
         </div>
 
         <div className="kit-info">
@@ -137,7 +144,8 @@ export const DetailScreen = () => {
           <QuantityStepper value={count} onChange={setCount} min={1} max={20} label={t.qtyLabel} buttonLabels={t.qtyButtons} />
         </section>
 
-        <ActionBar count={count} countLabel={t.addCount} label={t.add(total)} align="center" onClick={() => setStatus(t.added(count, total))} />
+        {/* 하나일 때는 개수를 적지 않는다 — 값만 읽으면 된다 */}
+        <ActionBar count={count > 1 ? count : undefined} countLabel={t.addCount} label={t.add(total)} align="center" onClick={() => setStatus(t.added(count, total))} />
         <p className="kit-sr" role="status">
           {status}
         </p>

@@ -2,7 +2,7 @@ import { useId, type CSSProperties, type ReactNode } from 'react'
 import './screen-kit.css'
 import './screen-kit-app-next.css'
 
-/* 앱의 첫 덩어리 아래, 둘째 구역 — 그 목록을 사람이 무엇으로 찾는지가 꼴을 정한다(시각·날짜·사진). 모양은 screen-kit-app-next.css */
+/* 앱의 첫 덩어리 아래, 둘째 구역 — 그 목록을 사람이 무엇으로 찾는지가 꼴을 정한다(시각·날짜·사진·눈으로 고르기). 모양은 screen-kit-app-next.css */
 
 type NextSectionProps = {
   title: string
@@ -46,6 +46,8 @@ export type NextRow = {
   id: string
   /** 앞자리 — lead가 time이면 "11:00", date면 "12월 14일" */
   when?: string
+  /** 앞자리 사진 — lead가 photo일 때. 이름이 곁에 글자로 있어 낭독기에는 읽히지 않는다 */
+  photo?: string
   name: string
   /** 보조 줄 — 이름씨와 숫자로 12자 안쪽("6개 남음", "12월 21일 반납") */
   sub?: ReactNode
@@ -59,18 +61,18 @@ export type NextRow = {
 
 type NextRowsProps = {
   rows: NextRow[]
-  /** 무엇으로 찾는가 — time은 시각이 16/600으로 맨 앞(높이 56), date는 날짜가 14/400으로 앞(64). 없으면 이름부터 */
-  lead?: 'time' | 'date'
+  /** 무엇으로 찾는가 — time은 시각이 16/600으로 맨 앞(높이 56), date는 날짜가 14/400으로 앞(64), photo는 사진 48이 앞(72 — 날짜는 보조 줄 맨 앞에). 없으면 이름부터 */
+  lead?: 'time' | 'date' | 'photo'
   /** 행 높이·앞자리 폭 — --kit-next-row·--kit-next-lead */
   style?: CSSProperties
 }
 
-/** 시각이나 날짜로 찾는 목록 — 사진이 없다 */
+/** 시각·날짜·사진 하나로 찾는 목록 */
 export const NextRows = ({ rows, lead, style }: NextRowsProps) => (
   <ul className="kit-next-rows" data-lead={lead} style={style} role="list">
-    {rows.map(({ id, when, name, sub, value, href, onOpen, past }) => (
+    {rows.map(({ id, when, photo, name, sub, value, href, onOpen, past }) => (
       <li key={id} className="kit-next-row" data-past={past ? '' : undefined}>
-        {lead && <span className="kit-next-lead">{when}</span>}
+        {lead && <span className="kit-next-lead">{lead === 'photo' ? photo && <img src={photo} alt="" /> : when}</span>}
         <span className="kit-next-text">
           <Name name={name} href={href} onOpen={onOpen} /> {sub && <small>{sub}</small>}
         </span>
