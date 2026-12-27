@@ -30,6 +30,8 @@ node <스킬 폴더>/scripts/identity.mjs '성수 국수집' --json           # 
 - **이름은 서비스 이름이다.** 요청에 없으면 `package.json`의 `name`이나 화면 머리에 쓸 이름을 쓴다. 화면 이름("장바구니")을 넣지 않는다 — 화면마다 다른 벌이 나온다. 띄어쓰기와 대소문자는 달라도 같은 벌이다.
 - **CSS는 `layout-tokens.css`·`tone-presets.css` 뒤에 불러온다.** 한 파일로 만드는 화면이면 토큰 선언 뒤에 그대로 붙인다.
 - **탭의 꼴은 속성이다.** 출력 주석에 적힌 `data-suta-tabs`를 `data-suta-tone`과 같은 요소에 붙인다. 탭이 없는 화면에는 붙이지 않아도 된다.
+- **`palette.mjs`로 만든 색을 쓰면 `data-suta-tone`은 없어도 된다.** 그 한 벌에 무채색까지 들어 있다. 붙인다면 `<html>`에 무채색이 같은 `crisp-commerce`를 붙이고, 만든 값을 `tone-presets.css` 뒤에 불러온다. 화면 틀(`<main>`)에 붙이면 프리셋이 만든 색을 가린다.
+- **HTML 한 장이면** `node <스킬 폴더>/scripts/kit-css.mjs index.html --tokens --identity '<서비스 이름>'`이 부품·토큰·첫 벌을 한 파일로 낸다. `data-suta-tabs`는 출력 주석대로 직접 붙인다. 고정하거나 다음 후보를 쓸 때만 위 명령을 따로 쓴다.
 - **글꼴은 파일을 함께 넣는다.** 이름만 적으면 그 글꼴이 설치된 기기에서만 보인다. 출력 주석에 설치 명령과 `import` 줄이 있다. 빌드 도구가 없는 정적 사이트면 `import` 경로의 CSS와 그 옆의 글꼴 폴더를 정적 폴더에 복사하고 `<link rel="stylesheet">`로 건다. 외부 파일을 넣을 수 없는 산출물이면 글꼴 목록만 두고, 파일이 빠졌다고 보고한다.
 - **정한 벌을 남긴다.** 프로젝트에 `DESIGN.md`를 두면 `--design`의 줄을 적는다(`references/brownfield.md` 5절). 파일을 더 만들지 않는 작업이면 CSS의 첫 주석이 그 기록이다. 지우지 않는다.
 

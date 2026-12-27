@@ -26,6 +26,7 @@ CSS를 부르는 순서: 토큰 둘 → `screen-kit.css` → `screen-kit-app.css
 
 - 꼴 고르기(사람이 이 앱을 여는 까닭): `answer` 묻는 값 하나 / `status` 남이 하는 일을 기다린다 / `shelf` 고를 것이 여섯 안팎 / `now` 정해진 때에 할 일이 하루 여러 번 / `thing` 내 것 하나를 돌본다 / `bands` 지금 값으로 견준다 / `slots` 정해진 개수를 없애거나 채운다 / `resume` 하던 것 하나를 잇는다 / `map` 위치가 답이다.
 - 덩어리를 카드에 담지 않는다. 사진은 화면 양 끝까지, 모서리 없음. 색 면은 `bands`의 맨 앞 띠 하나뿐.
+- `status`·`now`·`thing`은 흰 바탕의 글자 + 그 아래 사진이 기본이다. 사진 위에 얹는 조건은 `app-first-block.md` 4절에 있다.
 - 버튼은 `.kit-button`·`.kit-button-outline`·`.kit-button-small`을 그대로 넘긴다. 첫 덩어리 안에서 높이 52.
 
 ### 여러 꼴이 함께 쓰는 클래스
@@ -47,7 +48,7 @@ CSS를 부르는 순서: 토큰 둘 → `screen-kit.css` → `screen-kit-app.css
 
 | 변수 | 기본 | 뜻 |
 |---|---|---|
-| `--kit-inline` | `--page-inline`(16) | 좌우 여백. 앱 머리와 같은 선 |
+| `--kit-inline` | `.kit-app`이면 20 | 좌우 여백. 앱 머리와 같은 선. 사진 격자가 주인공인 홈·목록만 16(`--kit-app-inline`) |
 | `--kit-first-em` | `bigEm(글자)` | 큰 글자 한 줄의 폭(em). answer 값·bands 이름에 꼭 준다 |
 | `--kit-first-value-size` | 56px | answer 값의 가장 큰 크기 |
 | `--kit-first-button` | 52px | 첫 덩어리 안 버튼 높이 |

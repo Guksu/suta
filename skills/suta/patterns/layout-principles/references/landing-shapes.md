@@ -134,7 +134,7 @@
 
 ## 아래 구역
 
-부품은 `screen-kit-landing-sections.css`(React는 `ScreenKitLandingSections.tsx`)다. 구역 여덟 가지, 닫는 장면, 얇은 바닥글이 있다.
+부품은 `screen-kit-landing-sections.css`(React는 `ScreenKitLandingSections.tsx`)다. 구역 여덟 가지(아래 표에서 결과물 벽과 큰 숫자 기록은 한 줄이다), 닫는 장면, 얇은 바닥글이 있다.
 
 **기능을 아이콘 + 제목 + 두 줄로 세 칸 늘어놓지 않는다.** 큰 화면 바로 아래의 보조 정보로는 괜찮지만, 구역의 주인공이 되면 어김없이 평범해졌다. 대신 고른다.
 
