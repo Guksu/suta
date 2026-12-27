@@ -1009,7 +1009,8 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   color: var(--color-text-tertiary, #6a6a6a);
 }
 
-.kit-desk-group-head > :last-child {
+/* 더하기 버튼만 오른쪽 끝으로 — 버튼이 없는 묶음에서 제목이 끝으로 밀려나지 않게 */
+.kit-desk-group-head > .kit-desk-icon:last-child {
   margin-inline-start: auto;
 }
 

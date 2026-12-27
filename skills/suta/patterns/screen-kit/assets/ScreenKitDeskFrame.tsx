@@ -3,8 +3,14 @@
  * 가운데 판은 ScreenKitDeskBoard.tsx(lanes·stages·tickets) · ScreenKitDeskBoardList.tsx(queue·case) · ScreenKitDeskBoardMap.tsx(seats·span·route). */
 import { createContext, Fragment, useContext, useEffect, useId, useRef, useState } from 'react'
 import type { ComponentPropsWithoutRef, CSSProperties, ReactNode, RefObject } from 'react'
-import { ignoresHotkey, keyName, pressAllowed, undoPop, undoPush } from './deskKeys'
+import { hearsHotkey, ignoresHotkey, keyName, pressAllowed, undoPop, undoPush } from './deskKeys'
 import type { UndoEntry } from './deskKeys'
+// 부르는 차례가 곧 쌓이는 차례다 — 바뀌면 버튼 높이와 찾기 칸 폭이 틀어진다
+import './screen-kit.css'
+import './screen-kit-app.css'
+import './screen-kit-desk.css'
+import './screen-kit-desk-frame.css'
+import './screen-kit-desk-work.css'
 
 /* ---------------- 훅 ---------------- */
 
@@ -42,18 +48,23 @@ export const usePressGate = (hold = 400) => {
 }
 
 /** 화면의 단축키 — { Enter: 처리, 'Ctrl+Z': 되돌리기, ArrowDown: 다음 }. 화면을 열자마자 듣고, 글자 칸·다른 버튼·열린 메뉴의 쇠는 가져가지 않는다.
- * 누르고 있어 되풀이되는 쇠는 화살표와 되돌리기만 듣는다(Enter를 누르고 있으면 줄이 통째로 처리된다) */
-export const useHotkeys = (keys: Record<string, (() => void) | undefined>) => {
-  const latest = useRef(keys)
+ * 누르고 있어 되풀이되는 쇠는 화살표와 되돌리기만 듣는다(Enter를 누르고 있으면 줄이 통째로 처리된다).
+ * within — 화면의 바깥 요소. 한 페이지에 업무 화면이 여럿이면(소개 페이지·나란히 연 창) 꼭 넘긴다. 없으면 모두가 같은 Enter를 듣는다 */
+export const useHotkeys = (keys: Record<string, (() => void) | undefined>, { within }: { within?: RefObject<HTMLElement | null> } = {}) => {
+  const latest = useRef({ keys, within })
   useEffect(function 최신쇠() {
-    latest.current = keys
+    latest.current = { keys, within }
   })
   useEffect(function 단축키듣기() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return
       const name = keyName(event)
-      const run = latest.current[name]
+      const run = latest.current.keys[name]
       if (!run) return
+      const box = latest.current.within?.current
+      const held = document.activeElement
+      const focus = !held || held === document.body ? 'none' : box?.contains(held) ? 'inside' : 'outside'
+      if (box && !hearsHotkey({ focus, box: box.getBoundingClientRect(), viewHeight: window.innerHeight })) return
       if (event.repeat && !name.includes('Arrow') && name !== 'Ctrl+Z') return
       const target = event.target instanceof HTMLElement ? event.target : document.body
       if (target.closest('[role="menu"], [role="listbox"], dialog')) return
@@ -154,6 +165,12 @@ const UndoArrow = () => (
   </svg>
 )
 
+const BackArrow = () => (
+  <svg {...LINE} width="18" height="18">
+    <path d="m15 18-6-6 6-6" />
+  </svg>
+)
+
 const PersonIcon = () => (
   <svg {...LINE}>
     <circle cx="12" cy="8" r="4" />
@@ -207,10 +224,12 @@ type LineProps = {
   onSelect?: () => void
   /** 고른 뒤 Enter가 판의 처리로 가게 */
   through?: boolean
+  /** 그 줄에서 바로 하는 처리 — 버튼 하나둘(kit-button-small). 줄을 고르는 버튼 옆에 따로 선다 */
+  acts?: ReactNode
 }
 
 /** 줄 목록의 한 줄 — <ul className="kit-lines"> 안에. onSelect가 있으면 버튼 */
-export const DeskLine = ({ id, anchor, name, sub, end, done, current, lit, onSelect, through }: LineProps) => {
+export const DeskLine = ({ id, anchor, name, sub, end, done, current, lit, onSelect, through, acts }: LineProps) => {
   const body = (
     <>
       <span className="kit-line-key">{anchor}</span>
@@ -223,7 +242,7 @@ export const DeskLine = ({ id, anchor, name, sub, end, done, current, lit, onSel
   )
   const shared = { className: 'kit-line', 'data-id': id, 'data-done': done || undefined, 'data-lit': lit || undefined }
   return (
-    <li>
+    <li data-acts={acts !== undefined || undefined}>
       {onSelect ? (
         <button type="button" {...shared} aria-current={current ? 'true' : undefined} data-hotkey-through={through || undefined} onClick={onSelect}>
           {body}
@@ -231,9 +250,26 @@ export const DeskLine = ({ id, anchor, name, sub, end, done, current, lit, onSel
       ) : (
         <div {...shared}>{body}</div>
       )}
+      {acts !== undefined && <div className="kit-line-acts">{acts}</div>}
     </li>
   )
 }
+
+/** 판 위에 먼저 볼 것을 쌓는 자리 — DeskWork 안에 <DeskStack>(손댈 줄)(DeskSums)(판)</DeskStack>. 넓은 화면에서 남는 높이는 판이 갖는다 */
+export const DeskStack = ({ children }: { children: ReactNode }) => <div className="kit-work-stack">{children}</div>
+
+/** 하루 셈 한 줄 — 높이 56, 값 20/600. 지표를 상자 넷으로 세우면 판보다 먼저 읽힌다 */
+export const DeskSums = ({ items }: { items: { label: string; value: ReactNode; sub?: ReactNode }[] }) => (
+  <dl className="kit-work-sums">
+    {items.map((item) => (
+      <div key={item.label}>
+        <dt>{item.label}</dt>
+        <dd>{item.value}</dd>
+        {item.sub && <dd className="kit-work-sums-sub">{item.sub}</dd>}
+      </div>
+    ))}
+  </dl>
+)
 
 /* ---------------- 바닥 ---------------- */
 
@@ -256,12 +292,13 @@ type BoardFootProps = {
   /** 하루를 닫는 합계 — 한도가 있으면 of로 함께(14 / 16대) */
   totals?: { label: string; value: ReactNode; of?: ReactNode }[]
   legend?: LegendItem[]
+  legendLabel?: string
   /** 이 화면이 듣는 쇠 — [['Enter', '올리기'], ['Ctrl+Z', '되돌리기']]. 1360 이상에서만 보인다 */
   keys?: [string, string][]
   children?: ReactNode
 }
 
-export const BoardFoot = ({ totals, legend, keys, children }: BoardFootProps) => (
+export const BoardFoot = ({ totals, legend, legendLabel, keys, children }: BoardFootProps) => (
   <footer className="kit-work-foot">
     {totals && (
       <p className="kit-totals">
@@ -273,7 +310,7 @@ export const BoardFoot = ({ totals, legend, keys, children }: BoardFootProps) =>
         ))}
       </p>
     )}
-    {legend && legend.length > 0 && <DeskLegend items={legend} />}
+    {legend && legend.length > 0 && <DeskLegend items={legend} label={legendLabel} />}
     {children}
     {keys && (
       <p className="kit-keys">
@@ -429,6 +466,7 @@ export const DeskFrame = ({ kind, brand, place, nav, navLabel = '메뉴', navUnd
   const passesRef = useRef<HTMLDivElement>(null)
   const keysRef = useRef<HTMLDivElement>(null)
   const helpRef = useRef<HTMLButtonElement>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
   const now = nav.find((item) => item.current)
   const atEnd = kind === 'top' || kind === 'dark-top' // 사람과 설정이 위 줄 끝에 서는 틀 — side와 rail은 메뉴 바닥
   const inBar = kind === 'top' || (kind === 'dark-top' && !passes)
@@ -442,7 +480,7 @@ export const DeskFrame = ({ kind, brand, place, nav, navLabel = '메뉴', navUnd
 
   useDismiss({ open, boxes: [navRef, buttonRef], back: buttonRef, onClose: () => setOpen(false) })
   useDismiss({ open: help, boxes: [keysRef, helpRef], back: helpRef, onClose: () => setHelp(false) })
-  useHotkeys({ 'Shift+?': keys ? () => setHelp(!help) : undefined, '?': keys ? () => setHelp(!help) : undefined })
+  useHotkeys({ 'Shift+?': keys ? () => setHelp(!help) : undefined, '?': keys ? () => setHelp(!help) : undefined }, { within: frameRef })
 
   const name = (
     <p className="kit-desk-frame-brand">
@@ -502,7 +540,7 @@ export const DeskFrame = ({ kind, brand, place, nav, navLabel = '메뉴', navUnd
   )
 
   return (
-    <div className="kit-desk-frame" data-frame={kind} data-nav-open={open || undefined}>
+    <div ref={frameRef} className="kit-desk-frame" data-frame={kind} data-nav-open={open || undefined}>
       <header className="kit-desk-frame-bar">
         {name}
         {inBar && menuBox}
@@ -575,6 +613,11 @@ type DeskWorkProps = {
   side?: ReactNode
   sideLabel?: string
   sideAt?: 'end' | 'start'
+  /** 판이 관리 표면 'table' — 표가 --kit-work-fit(840)에서 멈추고 남는 폭은 옆 칸이 받는다(1680 이상이면 옆 칸이 두 열) */
+  fit?: 'table'
+  /** 줄이 많은 판(표·목록) — 좁은 화면에서 옆 칸이 판 아래로 흐르면 닿지 못한다. 줄을 누르면 옆 칸이 한 화면이 되고 이 버튼으로 돌아온다.
+   * 넓은 화면에서는 늘 나란하고 open은 쓰이지 않는다 */
+  narrow?: { open: boolean; onBack: () => void; backLabel: string }
   /** 옆 칸 대신 아래에 가로로 펼친 띠 */
   deck?: ReactNode
   foot?: ReactNode
@@ -582,11 +625,32 @@ type DeskWorkProps = {
   children: ReactNode
 }
 
-export const DeskWork = ({ now, title, count, bare, tools, side, sideLabel, sideAt = 'end', deck, foot, style, children }: DeskWorkProps) => {
+export const DeskWork = ({ now, title, count, bare, tools, side, sideLabel, sideAt = 'end', fit, narrow, deck, foot, style, children }: DeskWorkProps) => {
   const menu = useContext(FrameNow)
+  const backRef = useRef<HTMLButtonElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
+  const opened = narrow?.open ?? false
+
+  // 좁은 화면에서 옆 칸이 한 화면으로 열리면 초점은 돌아가는 버튼으로, 닫으면 누른 줄로. 넓은 화면은 버튼이 없어 아무 일도 하지 않는다
+  useEffect(
+    function 옆칸을오갈때초점() {
+      const back = backRef.current
+      if (!opened || !back || back.offsetParent === null) return
+      openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      back.scrollIntoView?.({ block: 'nearest' })
+      back.focus({ preventScroll: true })
+      return () => {
+        const opener = openerRef.current
+        if (!opener?.isConnected) return
+        opener.scrollIntoView?.({ block: 'center' })
+        opener.focus({ preventScroll: true })
+      }
+    },
+    [opened],
+  )
   const told = menu !== null && menu.label === title && (count === undefined || menu.counted)
   return (
-    <div className="kit-work" data-side={side && sideAt === 'start' ? 'start' : undefined} style={style}>
+    <div className="kit-work" data-side={side && sideAt === 'start' ? 'start' : undefined} data-fit={fit} data-narrow={narrow ? (opened ? 'side' : 'board') : undefined} style={style}>
       {now}
       {bare ? (
         <h1 className="kit-sr">{title}</h1>
@@ -602,6 +666,12 @@ export const DeskWork = ({ now, title, count, bare, tools, side, sideLabel, side
       <div className="kit-work-board">{children}</div>
       {side && (
         <aside className="kit-work-side" aria-label={sideLabel}>
+          {narrow && (
+            <button ref={backRef} type="button" className="kit-desk-text-button kit-work-back" onClick={narrow.onBack}>
+              <BackArrow />
+              {narrow.backLabel}
+            </button>
+          )}
           {side}
         </aside>
       )}

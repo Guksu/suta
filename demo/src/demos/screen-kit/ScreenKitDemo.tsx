@@ -14,6 +14,8 @@ import { DetailScreen } from './DetailScreen'
 import { SettingsScreen } from './SettingsScreen'
 import { DashboardScreen } from './DashboardScreen'
 import { SalesScreen } from './SalesScreen'
+import { KitchenScreen } from './KitchenScreen'
+import { RoomsScreen } from './RoomsScreen'
 import { MembersScreen } from './MembersScreen'
 import { CustomersScreen } from './CustomersScreen'
 import { TasksScreen } from './TasksScreen'
@@ -90,7 +92,9 @@ const COPY = defineCopy({
     detailWidth: '메뉴 상세 틀',
     settingsWidth: '설정 틀',
     dashboardWidth: '매출 대시보드 틀',
-    salesWidth: '판매 현황(웹) 틀',
+    salesWidth: '오늘 주문(업무) 틀',
+    kitchenWidth: '주방 전표(업무) 틀',
+    roomsWidth: '별실 예약판(업무) 틀',
     membersWidth: '직원 계정 틀',
     customersWidth: '고객 관리 틀',
     tasksWidth: '내 작업 틀',
@@ -101,7 +105,7 @@ const COPY = defineCopy({
     postWidth: '글 상세 틀',
     landingWidth: '랜딩(서비스 소개) 틀',
     widths: { phone: '휴대폰 390', wide: '넓게' },
-    note: '스물네 화면 모두 이 패턴의 CSS만으로 그렸습니다(스위치는 switch, 수량은 quantity-stepper, 하단 탭 바는 bottom-nav 패턴). 같은 종류의 실제 앱 화면과 나란히 재서 고친 꼴입니다 — 글자는 400이 바탕이고 제목·금액·주 버튼·고른 것만 600입니다. 묶음은 띄운 카드가 아니라 폭 가득한 흰 구역을 8px 회색 띠로 가르고, 하위 화면은 뒤로 + 가운데 제목의 상단 바를 씁니다. 강조색은 맑은 파랑이고, 음식 사진이 색을 채우는 소비자용 웹 다섯과 손님 앱 다섯(홈·주문 내역·장바구니·내 예약·메뉴 상세)만 거의 검정입니다. 손님 앱은 화면마다 손님이 가장 자주 묻는 것 하나를 가장 크게 세웁니다 — 홈은 주문 전과 끓이는 중을 바꿔 볼 수 있습니다. 업무 도구 화면(판매 현황·직원 계정·고객 관리·내 작업·채용 공고)은 밀도·정렬·글자 위계로 가르고, 빨강은 손봐야 할 한 자리에만 씁니다. 틀 폭을 바꾸면 격자 열·입력칸·표가 창이 아니라 틀의 폭을 따라 바뀝니다(컨테이너 쿼리). 네 화면(학습 홈·코스 상세·커뮤니티 목록·글 상세)은 학습·커뮤니티 부품입니다 — 강조색으로 채우는 덩어리는 이어서 하기 카드 하나, 연속 기록 불꽃은 동 보상 색, 아바타는 받은 사진이 없어 회색 원 + 사람 선 아이콘, 빨강은 내가 누른 공감에만 씁니다. 마지막 화면(랜딩)은 서비스 소개 페이지 부품입니다.',
+    note: '스물여섯 화면 모두 이 패턴의 CSS만으로 그렸습니다(스위치는 switch, 수량은 quantity-stepper, 하단 탭 바는 bottom-nav 패턴). 같은 종류의 실제 앱 화면과 나란히 재서 고친 꼴입니다 — 글자는 400이 바탕이고 제목·금액·주 버튼·고른 것만 600입니다. 묶음은 띄운 카드가 아니라 폭 가득한 흰 구역을 8px 회색 띠로 가르고, 하위 화면은 뒤로 + 가운데 제목의 상단 바를 씁니다. 강조색은 맑은 파랑이고, 음식 사진이 색을 채우는 소비자용 웹 다섯과 손님 앱 다섯(홈·주문 내역·장바구니·내 예약·메뉴 상세)만 거의 검정입니다. 손님 앱은 화면마다 손님이 가장 자주 묻는 것 하나를 가장 크게 세웁니다 — 홈은 주문 전과 끓이는 중을 바꿔 볼 수 있습니다. 업무 도구 화면(오늘 주문·주방 전표·별실 예약판·직원 계정·고객 관리·내 작업·채용 공고)은 밀도·정렬·글자 위계로 가르고, 빨강은 손봐야 할 한 자리에만 씁니다. 틀 폭을 바꾸면 격자 열·입력칸·표가 창이 아니라 틀의 폭을 따라 바뀝니다(컨테이너 쿼리). 네 화면(학습 홈·코스 상세·커뮤니티 목록·글 상세)은 학습·커뮤니티 부품입니다 — 강조색으로 채우는 덩어리는 이어서 하기 카드 하나, 연속 기록 불꽃은 동 보상 색, 아바타는 받은 사진이 없어 회색 원 + 사람 선 아이콘, 빨강은 내가 누른 공감에만 씁니다. 마지막 화면(랜딩)은 서비스 소개 페이지 부품입니다.',
     homeState: '홈의 때',
     homeStates: { menu: '주문 전', cooking: '끓이는 중' },
     homeCaption: '홈 — 가게 이름 아래 "지금 주문하면 18:57", 칼국수 사진 한 장과 두 열 메뉴. 담기는 모두 같은 원이고 누른 칸 하나만 잠깐 펼쳐진다. 끓이는 중에는 그 한 줄이 "18:57에 가져가세요"로 바뀐다',
@@ -113,7 +117,9 @@ const COPY = defineCopy({
     detailCaption: '메뉴 상세 — 화면 폭 사진 · 이름과 값 · 면 양(g) · 더 넣기 · 수량 · 하단 담기 바. 뒤로와 공유는 위에 붙어 있고, 내리면 머리에 메뉴 이름이 선다',
     settingsCaption: '사장님 앱 설정 — 가게 줄 · 가장 큰 스위치 "주문 받기"(끄면 배달·포장·예약 주문이 함께 잠기고, 다시 켜면 앞의 값이 살아난다) · 띠 한 번 · 주문 방식·알림·가게·앱 묶음',
     dashboardCaption: '오늘 매출 — 바로 받는 새 주문과 가장 오래 기다린 주문 두 줄 · 56px 금액과 시간대 막대, 기간은 라벨 줄 오른쪽의 글자 탭 · 상자 없는 지표 행 · 많이 팔린 메뉴 · 최근 주문. 넓게 두면 두 열 판',
-    salesCaption: '판매 현황(웹) — 옆 메뉴 · 비교 기준은 제목 줄에 한 번 · 지표 네 칸 한 줄 · 지난주와 견주는 막대 그래프(끝나지 않은 오늘은 옅게) · 최근 주문 표',
+    salesCaption: '오늘 주문(계산대) — 지금 손댈 것 셋을 그 줄에서 처리하고, 가장 큰 면은 주문마다 약속까지 남은 시간입니다. 매출은 한 줄, 그래프는 옆 칸. 승인·환불처럼 돈이 나가는 일은 두 번에 나눠 묻습니다',
+    kitchenCaption: '주방 전표 — 위의 어두운 띠가 솥(3분·6분·8분·팬)마다 함께 넣을 그릇을 세고, 누르면 그 솥의 전표만 남습니다. 위의 주문 화면과 같은 번호입니다. Enter로 맨 앞 전표를 끝내고 Ctrl+Z로 되부릅니다',
+    roomsCaption: '별실 예약판 — 신청을 고르면 판이 그 날로 가고 들어갈 자리가 점선으로 먼저 보입니다. 20분이 지나도 안 온 예약만 빨간 빗금입니다. 예약 막대는 끌거나 Shift+화살표로 옮깁니다',
     membersCaption: '직원 계정 — 옆 메뉴 · 제목 + 인원수 · 초대 버튼 하나 · 폭을 정한 표(이름만 500, 초대된 사람만 칩). 휴대폰 틀이면 두 줄 행',
     customersCaption: '고객 관리 — 옆 메뉴 · 상태 탭(개수) · 도구 줄 · 데이터 표(체크·두 줄 이름·정렬 머리·예외만 표시하는 상태·행 메뉴) · 일괄 처리 줄 · 옆 패널 · 쪽 넘김. 이름을 누르면 옆 패널, 체크하면 머리 줄이 일괄 처리 줄로',
     tasksCaption: '내 작업 — 프로젝트 탭 · 묶음 머리(접기·개수·더하기) · 작업 행(완료 원 · 이름 글자 · 우선순위 글자 · N일 지남 · 윤곽선 상태 선택, 숫자 키 1~4)',
@@ -188,7 +194,9 @@ const COPY = defineCopy({
     detailWidth: 'Dish detail frame',
     settingsWidth: 'Settings frame',
     dashboardWidth: 'Sales dashboard frame',
-    salesWidth: 'Sales overview (web) frame',
+    salesWidth: 'Open orders (work tool) frame',
+    kitchenWidth: 'Kitchen tickets (work tool) frame',
+    roomsWidth: 'Room bookings (work tool) frame',
     membersWidth: 'Staff accounts frame',
     customersWidth: 'Customers frame',
     tasksWidth: 'My tasks frame',
@@ -199,7 +207,7 @@ const COPY = defineCopy({
     postWidth: 'Post detail frame',
     landingWidth: 'Landing page frame',
     widths: { phone: 'Phone 390', wide: 'Wide' },
-    note: 'All twenty-four screens are drawn with this pattern’s CSS alone (the switch, the stepper and the tab bar come from the switch, quantity-stepper and bottom-nav patterns). The shape was corrected by measuring it side by side with real app screens of the same kind: text is 400 by default, and only titles, amounts, the main button and the selected item are 600. Groups are full-width white sections separated by 8px gray bands instead of floating cards, and sub-screens use a top bar with a back button and a centered title. The accent is a clear blue; only the screens where food photos carry the color (the five website screens and the five customer app screens: home, orders, cart, bookings and dish detail) stay near-black. Each customer app screen makes the one thing people ask there the largest; on the home screen you can switch between before ordering and while the food cooks. The work-tool screens (sales overview, staff accounts, customers, my tasks, jobs) separate things by density, alignment and type, and red appears only where something needs attention. Change the frame width and the grid columns, fields and table follow the frame, not the window (container queries). Four screens (learning home, course detail, community list, post detail) use the learning and community parts: the continue card is the only block filled with the accent, the streak flame uses the bronze reward color, avatars without a photo are a gray circle with a person icon, and red is only for your own like. The final screen is a landing page.',
+    note: 'All twenty-six screens are drawn with this pattern’s CSS alone (the switch, the stepper and the tab bar come from the switch, quantity-stepper and bottom-nav patterns). The shape was corrected by measuring it side by side with real app screens of the same kind: text is 400 by default, and only titles, amounts, the main button and the selected item are 600. Groups are full-width white sections separated by 8px gray bands instead of floating cards, and sub-screens use a top bar with a back button and a centered title. The accent is a clear blue; only the screens where food photos carry the color (the five website screens and the five customer app screens: home, orders, cart, bookings and dish detail) stay near-black. Each customer app screen makes the one thing people ask there the largest; on the home screen you can switch between before ordering and while the food cooks. The work-tool screens (open orders, kitchen tickets, room bookings, staff accounts, customers, my tasks, jobs) separate things by density, alignment and type, and red appears only where something needs attention. Change the frame width and the grid columns, fields and table follow the frame, not the window (container queries). Four screens (learning home, course detail, community list, post detail) use the learning and community parts: the continue card is the only block filled with the accent, the streak flame uses the bronze reward color, avatars without a photo are a gray circle with a person icon, and red is only for your own like. The final screen is a landing page.',
     homeState: 'Moment on the home screen',
     homeStates: { menu: 'Before ordering', cooking: 'While it cooks' },
     homeCaption: 'Home: “Order now for 18:57” under the shop name, one photo of knife-cut noodles, a two-column menu. Every add button is the same circle, and only the one you press opens for a moment. While the food cooks, that line becomes “Pick up at 18:57”',
@@ -211,7 +219,9 @@ const COPY = defineCopy({
     detailCaption: 'Dish detail: full-width photo, name and price, noodle size in grams, extras, quantity, bottom add bar. Back and share stay at the top, and the dish name moves into the header as you scroll',
     settingsCaption: 'Shop owner settings: shop row, the largest switch is “Taking orders” (turning it off locks delivery, pickup and pre-orders, turning it on brings their values back), one gray band, then order types, notifications, shop and app groups',
     dashboardCaption: 'Today’s sales: a new order you can accept on the spot and the order that has waited longest, a 56px amount with hourly bars and the period as text tabs beside its label, boxless metric rows, best sellers, recent orders. Wide frame: two-column board',
-    salesCaption: 'Sales overview (web): side nav, comparison basis stated once by the title, four metrics in one row, bar chart against last week (today is lighter because it is not over), recent orders table',
+    salesCaption: 'Open orders at the register: three things to handle are settled right in their rows, and the largest area shows the time each order has left. Sales take one line and the chart sits in the side column. Anything that pays money out asks twice',
+    kitchenCaption: 'Kitchen tickets: the dark band counts how many bowls go into each pot together (3, 6 and 8 minutes, and the pan), and picking one leaves only its tickets. The numbers match the orders screen above. Enter finishes the first ticket and Ctrl+Z brings it back',
+    roomsCaption: 'Room bookings: pick a request and the board goes to that day with a dashed bar where it fits. Only a party more than 20 minutes late gets red hatching. Drag a booking, or press Shift and an arrow key, to move it',
     membersCaption: 'Staff accounts: side nav, title with head count, one invite button, a table with a set width (only names at 500, only invited people get a chip). Two-line rows in the phone frame',
     customersCaption: 'Customers: side nav, status tabs with counts, toolbar, data table (checkboxes, two-line names, sortable headers, status shown only for exceptions, row menu), bulk bar, side panel, pagination. Click a name for the side panel; tick rows and the header turns into the bulk bar',
     tasksCaption: 'My tasks: project tabs, group heads (collapse, count, add), task rows (done circle, names as text, priority as text, days overdue, outlined status select with number keys 1–4)',
@@ -479,6 +489,8 @@ const RECOMMENDED_TONE = {
   settings: 'clean-product',
   dashboard: 'clean-product',
   sales: 'clean-product',
+  kitchen: 'clean-product',
+  rooms: 'clean-product',
   members: 'clean-product',
   customers: 'clean-product',
   tasks: 'clean-product',
@@ -518,6 +530,8 @@ export const ScreenKitDemo = () => {
   const [settingsWidth, setSettingsWidth] = useState<FrameWidth>('phone')
   const [dashboardWidth, setDashboardWidth] = useState<FrameWidth>('phone')
   const [salesWidth, setSalesWidth] = useState<FrameWidth>('wide')
+  const [kitchenWidth, setKitchenWidth] = useState<FrameWidth>('wide')
+  const [roomsWidth, setRoomsWidth] = useState<FrameWidth>('wide')
   const [membersWidth, setMembersWidth] = useState<FrameWidth>('wide')
   const [customersWidth, setCustomersWidth] = useState<FrameWidth>('wide')
   const [tasksWidth, setTasksWidth] = useState<FrameWidth>('wide')
@@ -602,6 +616,8 @@ export const ScreenKitDemo = () => {
         {widthControl({ legend: t.settingsWidth, name: 'skd-settings-width', value: settingsWidth, onChange: setSettingsWidth })}
         {widthControl({ legend: t.dashboardWidth, name: 'skd-dashboard-width', value: dashboardWidth, onChange: setDashboardWidth })}
         {widthControl({ legend: t.salesWidth, name: 'skd-sales-width', value: salesWidth, onChange: setSalesWidth })}
+        {widthControl({ legend: t.kitchenWidth, name: 'skd-kitchen-width', value: kitchenWidth, onChange: setKitchenWidth })}
+        {widthControl({ legend: t.roomsWidth, name: 'skd-rooms-width', value: roomsWidth, onChange: setRoomsWidth })}
         {widthControl({ legend: t.membersWidth, name: 'skd-members-width', value: membersWidth, onChange: setMembersWidth })}
         {widthControl({ legend: t.customersWidth, name: 'skd-customers-width', value: customersWidth, onChange: setCustomersWidth })}
         {widthControl({ legend: t.tasksWidth, name: 'skd-tasks-width', value: tasksWidth, onChange: setTasksWidth })}
@@ -744,6 +760,26 @@ export const ScreenKitDemo = () => {
         </figcaption>
         <div className="skd-frame" data-width={salesWidth} data-desk="" data-screen="sales" data-suta-tone={toneFor('sales')}>
           <SalesScreen />
+        </div>
+      </figure>
+
+      <figure className="skd-figure">
+        <figcaption>
+          {t.kitchenCaption}
+          {toneTag('kitchen')}
+        </figcaption>
+        <div className="skd-frame" data-width={kitchenWidth} data-desk="" data-screen="kitchen" data-suta-tone={toneFor('kitchen')}>
+          <KitchenScreen />
+        </div>
+      </figure>
+
+      <figure className="skd-figure">
+        <figcaption>
+          {t.roomsCaption}
+          {toneTag('rooms')}
+        </figcaption>
+        <div className="skd-frame" data-width={roomsWidth} data-desk="" data-screen="rooms" data-suta-tone={toneFor('rooms')}>
+          <RoomsScreen />
         </div>
       </figure>
 

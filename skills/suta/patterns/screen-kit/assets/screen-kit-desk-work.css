@@ -96,9 +96,57 @@
   min-block-size: 0;
 }
 
+/* 판 위에 먼저 볼 것을 쌓을 때 — 손댈 줄 몇, 하루 셈 한 줄, 그 아래 판 */
+.kit-work-stack {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* 하루 셈 한 줄 — 이름 13 · 값 20/600 · 보조 13. 상자도 칸 사이 선도 없다 */
+.kit-work-sums {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-8, 32px);
+  min-block-size: 56px;
+  margin: 0;
+  padding: var(--space-2, 8px) var(--space-4, 16px);
+  border-block-end: 1px solid var(--color-line-control, #e0e0e0);
+}
+
+.kit-work-sums > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2, 8px);
+  white-space: nowrap;
+}
+
+.kit-work-sums dt,
+.kit-work-sums-sub {
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+.kit-work-sums dd {
+  margin: 0;
+}
+
+.kit-work-sums dt + dd {
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
 .kit-work-side {
   min-inline-size: 0;
   border-block-start: 8px solid var(--color-canvas, #f4f4f4);
+}
+
+/* 옆 칸에서 목록으로 돌아가는 버튼 — 좁은 화면에서 옆 칸이 한 화면일 때만(아래 data-narrow) */
+.kit-work-back {
+  display: none;
 }
 
 /* 옆 칸의 묶음 — 고른 것, 자리 없는 것. 사이는 1px 선 */
@@ -238,7 +286,7 @@ p.kit-act-confirm {
   gap: var(--space-2, 8px);
 }
 
-.kit-act-more > .kit-button {
+:is(.kit-act-more > .kit-button, .kit-act-more > .kit-desk-menu-wrap > .kit-button) {
   --kit-button-padding: var(--space-2, 8px);
   inline-size: 100%;
 }
@@ -359,6 +407,12 @@ a.kit-line {
   white-space: nowrap;
 }
 
+/* 앞 칸이 지난 시간인 줄("19분째") — 줄을 고르는 값이라 한 단계 크게 */
+.kit-line-key > b {
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-semibold, 600);
+}
+
 .kit-line-name,
 .kit-line-sub {
   display: block;
@@ -396,6 +450,30 @@ a.kit-line {
 
 .kit-line:is([aria-current='true'], [aria-pressed='true'], [aria-selected='true']) {
   background: var(--color-accent-soft, #ebebeb);
+}
+
+/* 줄 안의 처리 — 고르는 버튼과 처리 버튼이 나란히. 줄의 면과 아래 선은 묶음이 갖는다 */
+.kit-lines > li[data-acts] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-block-end: 1px solid var(--color-line, #ededed);
+}
+
+.kit-lines > li[data-acts] > .kit-line {
+  border-block-end: 0;
+}
+
+.kit-lines > li[data-acts]:has(> .kit-line[aria-current='true']) {
+  background: var(--color-accent-soft, #ebebeb);
+}
+
+.kit-line-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2, 8px);
+  padding-inline-end: var(--kit-line-inline, var(--space-4, 16px));
+  --kit-button-small-height: 32px;
 }
 
 /* 다른 자리의 말이 가리키는 줄 — "이번 달 네 번째"를 누르면 앞선 세 건이 함께 켜진다 */
@@ -702,6 +780,30 @@ a.kit-line {
     --kit-button-small-height: 40px;
   }
 
+  /* 줄이 많은 판 — 목록과 옆 칸이 한 화면씩 번갈아 선다 */
+  .kit-work[data-narrow='board'] > .kit-work-side,
+  .kit-work[data-narrow='side'] > :not(.kit-work-side) {
+    display: none;
+  }
+
+  .kit-work[data-narrow='side'] > .kit-work-side {
+    border-block-start: 0;
+  }
+
+  .kit-work-back {
+    position: sticky;
+    z-index: 5;
+    inset-block-start: 0;
+    display: flex;
+    inline-size: 100%;
+    min-block-size: 48px;
+    padding-inline: var(--space-3, 12px);
+    border-block-end: 1px solid var(--color-line, #ededed);
+    border-radius: 0;
+    background: var(--color-surface, #fff);
+    color: var(--color-text, #181818);
+  }
+
   .kit-work-tools > .kit-chips {
     --kit-chip-height: 40px;
     flex: 1 0 100%;
@@ -715,8 +817,12 @@ a.kit-line {
     display: none;
   }
 
+  .kit-line-acts {
+    --kit-button-small-height: 40px;
+  }
+
   /* 위의 지금 할 일이 채운 버튼을 갖는다 — 같은 일을 하는 아래쪽 버튼은 테두리만 */
-  .kit-work:has(> .kit-now) :is(.kit-act-main, .kit-deck-acts, .kit-lane-head) > .kit-button:not(.kit-button-outline, :disabled) {
+  .kit-work:not([data-narrow='side']):has(> .kit-now) :is(.kit-act-main, .kit-deck-acts, .kit-lane-head, .kit-line-acts) > .kit-button:not(.kit-button-outline, :disabled) {
     background: var(--color-surface, #fff);
     box-shadow: inset 0 0 0 1px var(--color-accent, #181818);
     color: var(--color-accent-text, var(--color-accent, #181818));
@@ -726,6 +832,23 @@ a.kit-line {
 @container kit (width < 600px) {
   .kit-deck-acts > .kit-button {
     flex: 1 1 auto;
+  }
+
+  /* 폰 — 처리 버튼은 줄 아래로. 옆에 두면 이름이 네 글자에서 잘린다 */
+  .kit-lines > li[data-acts] {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block-end: var(--space-3, 12px);
+  }
+
+  .kit-work-sums {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2, 8px) var(--space-4, 16px);
+    padding-block: var(--space-3, 12px);
+  }
+
+  .kit-work-sums > div {
+    flex-wrap: wrap;
   }
 }
 
@@ -765,6 +888,21 @@ a.kit-line {
   .kit-work > .kit-work-board {
     grid-row: 2;
     overflow: hidden;
+  }
+
+  .kit-work-stack {
+    block-size: 100%;
+    overflow-y: auto;
+  }
+
+  .kit-work-stack > * {
+    flex: none;
+  }
+
+  .kit-work-stack > .kit-desk-board[data-layout] {
+    flex: 1 1 auto;
+    min-block-size: 200px;
+    block-size: auto;
   }
 
   .kit-work > .kit-work-deck {
@@ -877,6 +1015,31 @@ a.kit-line {
 
   .kit-work > .kit-work-deck {
     grid-template-columns: minmax(140px, 200px) minmax(0, 1fr) auto;
+  }
+}
+
+/* 판이 관리 표인 화면 — 표는 840에서 멈춘다(넓은 창에서 열 사이가 끝없이 벌어지지 않게). 남는 폭은 옆 칸이 받는다 */
+@container kit (min-width: 1024px) {
+  .kit-work[data-fit='table']:has(> .kit-work-side) {
+    grid-template-columns: minmax(0, var(--kit-work-fit, 840px)) minmax(var(--_side, var(--kit-work-side, 320px)), 1fr);
+  }
+}
+
+/* 큰 창 — 옆 칸이 남는 폭을 받으면 처리하는 묶음과 지난 기록이 나란히 선다 */
+@container kit (min-width: 1680px) {
+  .kit-work[data-fit='table'] > .kit-work-side:has(> .kit-side + .kit-side) {
+    display: grid;
+    grid-template-columns: minmax(0, var(--kit-work-side-first, 376px)) minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .kit-work[data-fit='table'] > .kit-work-side > .kit-side:first-of-type {
+    grid-row: 1 / span 8;
+    border-inline-end: 1px solid var(--color-line, #ededed);
+  }
+
+  .kit-work[data-fit='table'] > .kit-work-side > .kit-side:nth-of-type(2) {
+    border-block-start: 0;
   }
 }
 

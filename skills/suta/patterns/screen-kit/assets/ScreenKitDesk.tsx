@@ -898,11 +898,13 @@ type TaskGroupProps = {
   foldLabel: string
   addLabel?: string
   onAdd?: () => void
+  /** 첫 열이 마감 칸 — 날이 답인 목록(screen-kit-desk-table.css). 함께 쓰는 열 폭은 --kit-desk-task-columns */
+  lead?: 'due'
   children: ReactNode
 }
 
 /** 묶음 머리 40(접기 · 제목 15/600 · 개수 · 오른쪽 더하기) + 작업 행 목록. 접으면 목록을 숨긴다(hidden) */
-export const TaskGroup = ({ title, count, foldLabel, addLabel, onAdd, children }: TaskGroupProps) => {
+export const TaskGroup = ({ title, count, foldLabel, addLabel, onAdd, lead, children }: TaskGroupProps) => {
   const [open, setOpen] = useState(true)
   const titleId = useId()
   const listId = useId()
@@ -921,7 +923,7 @@ export const TaskGroup = ({ title, count, foldLabel, addLabel, onAdd, children }
           </button>
         )}
       </div>
-      <ul id={listId} className="kit-desk-tasks" hidden={!open}>
+      <ul id={listId} className="kit-desk-tasks" data-lead={lead} hidden={!open}>
         {children}
       </ul>
     </section>

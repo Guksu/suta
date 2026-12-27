@@ -31,6 +31,11 @@ export const ignoresHotkey = ({ name, tag, type = 'text', editable = false, thro
   return pressable && !through && (name === 'Enter' || name === ' ')
 }
 
+/** 이 화면이 지금 쇠를 들을 차례인가 — 한 페이지에 업무 화면이 여럿이면 Enter 한 번에 모두가 처리한다.
+ * 초점이 든 화면이 듣고, 초점이 아무 데도 없으면 창의 가운데를 덮은 화면이 듣는다. 크기가 0이면(아직 그리기 전) 듣는 것으로 본다 */
+export const hearsHotkey = ({ focus, box, viewHeight }: { focus: 'inside' | 'outside' | 'none'; box: { top: number; bottom: number }; viewHeight: number }) =>
+  focus === 'inside' || (focus === 'none' && (box.bottom <= box.top || (box.top <= viewHeight / 2 && box.bottom > viewHeight / 2)))
+
 /** 처리한 뒤 hold(400ms) 안의 누름은 받지 않는다 — 다음 것이 같은 자리에 와서 두 번째 누름이 다른 일을 한다 */
 export const pressAllowed = ({ last, now, hold = 400 }: { last: number | null; now: number; hold?: number }) => last === null || now - last >= hold
 

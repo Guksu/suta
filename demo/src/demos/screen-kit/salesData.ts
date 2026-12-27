@@ -1,60 +1,43 @@
-/* 국수집 본점 판매 현황(웹)의 견본 숫자 — 이 한곳에만 둔다. 지표·그래프·표가 모두 여기서 계산하므로 서로 어긋나지 않는다.
- * 지표와 비교는 끝난 요일(월~목)끼리다. 오늘(금)은 아직 끝나지 않아 합계와 비교에 넣지 않고 그래프에서 옅게 보인다 —
- * 하루가 안 끝난 값을 지난주의 온 하루와 견주면 늘 줄어든 것처럼 보인다 */
+import { amountOf, dueOf, NOW, openOrders, ORDERS, salesByHour, stuckOf, type Order, type Stuck } from './serviceDay'
 
-/** 요일별 매출(원) — now 이번 주, base 지난주. null은 아직 오지 않은 요일 */
-export const DAYS: { now: number | null; base: number }[] = [
-  { now: 1872000, base: 1745000 },
-  { now: 2146000, base: 1983000 },
-  { now: 1964000, base: 2052000 },
-  { now: 2318000, base: 2104000 },
-  { now: 1504000, base: 2437000 },
-  { now: null, base: 2861000 },
-  { now: null, base: 2690000 },
-]
+/* 주문 화면(SalesScreen)의 상태 — 주문은 serviceDay.ts의 한 순간에서 시작하고, 이 화면에서 한 일(환불·부탁·건넴)이 셈에 바로 이어진다 */
 
-/** 오늘(금요일)의 자리와 집계 시각 */
-export const TODAY = 4
-export const TODAY_UNTIL = '14:30'
-/** 오늘 들어온 주문 수 — 최근 주문의 첫 번호와 같다 */
-export const TODAY_ORDERS = 94
+/** 밖으로 나가는 것(환불·알림)은 이만큼 뒤에 한꺼번에 보낸다(분) — 그 사이에는 되돌리기가 진짜로 되돌린다 */
+export const SEND_AFTER = 5
+/** 주방에 부탁하면 새로 정하는 약속(분) */
+export const PROMISE = 5
 
-/** 월~목 주문 수와 그중 포장 */
-const ORDER_COUNT = { now: 512, base: 492 }
-const PICKUP_COUNT = { now: 171, base: 181 }
+export type RejectWhy = 'started' | 'late'
+/** 손댈 줄 하나 — 끝내도 줄은 제자리에 흐리게 남는다. 줄이 빠지면 아래의 시간표가 통째로 올라와 다음 누름이 다른 것에 닿는다 */
+export type TodoRow = { no: number; why: Stuck['why']; did?: 'refunded' | RejectWhy | 'asked' | 'handed' }
+export type SalesDesk = { orders: Order[]; closed: Record<number, 'canceled' | 'handed'>; rows: TodoRow[] }
 
-export type Metric = { now: number; base: number; percent: number }
-const metric = ({ now, base }: { now: number; base: number }): Metric => ({ now, base, percent: (now / base - 1) * 100 })
+/** 손댈 줄의 시계는 까닭마다 다르게 간다 — 물어본 때, 다 된 때, 시킨 때부터 */
+export const sinceOf = ({ order, why }: Stuck) => (why === 'cancel' ? order.ask!.at : why === 'ready' ? order.out! : order.at)
 
-/** 지표 넷 — 매출은 끝난 요일의 합, 주문당 금액은 매출 ÷ 주문 수 */
-export const salesSummary = () => {
-  const done = DAYS.slice(0, TODAY)
-  const sales = { now: done.reduce((sum, day) => sum + (day.now ?? 0), 0), base: done.reduce((sum, day) => sum + day.base, 0) }
-  return {
-    sales: metric(sales),
-    orders: metric(ORDER_COUNT),
-    average: metric({ now: Math.round(sales.now / ORDER_COUNT.now), base: Math.round(sales.base / ORDER_COUNT.base) }),
-    pickup: metric(PICKUP_COUNT),
-  }
+/** 오래 멈춘 것이 위에 — 앞 칸의 숫자가 곧 차례라 왜 이 순서인지 묻지 않는다 */
+export const salesStart = (): SalesDesk => ({
+  orders: ORDERS,
+  closed: {},
+  rows: stuckOf({ orders: ORDERS, now: NOW }).sort((a, b) => sinceOf(a) - sinceOf(b)).map(({ order, why }) => ({ no: order.no, why })),
+})
+
+export const settle = ({ desk, no, did }: { desk: SalesDesk; no: number; did: NonNullable<TodoRow['did']> }): SalesDesk => ({
+  orders: did === 'asked' ? desk.orders.map((order) => (order.no === no ? { ...order, promised: NOW + PROMISE } : order)) : desk.orders,
+  closed: did === 'refunded' ? { ...desk.closed, [no]: 'canceled' } : did === 'handed' ? { ...desk.closed, [no]: 'handed' } : desk.closed,
+  rows: desk.rows.map((row) => (row.no === no ? { ...row, did } : row)),
+})
+
+/** 시간표의 줄 — 처음 열었을 때의 약속 차례 그대로다. 부탁해서 약속이 바뀌어도 줄은 움직이지 않는다 */
+export const TIMELINE = [...openOrders(ORDERS)].sort((a, b) => dueOf(a) - dueOf(b)).map((order) => order.no)
+
+export type Kind = 'all' | 'hall' | 'togo' | 'room'
+export const kindOf = ({ place }: Pick<Order, 'place'>): Exclude<Kind, 'all'> => (place === 'togo' ? 'togo' : place.startsWith('h') ? 'hall' : 'room')
+
+/** 하루 셈 — 환불한 주문은 매출에서도 건수에서도 뺀다 */
+export const daySums = ({ orders, closed }: Pick<SalesDesk, 'orders' | 'closed'>) => {
+  const sold = orders.filter((order) => closed[order.no] !== 'canceled')
+  const out = sold.filter((order) => order.out !== undefined)
+  const total = sold.reduce((sum, order) => sum + amountOf(order), 0)
+  return { total, count: sold.length, average: Math.round(total / Math.max(sold.length, 1) / 10) * 10, took: Math.round(out.reduce((sum, order) => sum + order.out! - order.at, 0) / Math.max(out.length, 1)), hours: salesByHour({ orders: sold, now: NOW }) }
 }
-
-export type MenuId = 'janchi' | 'bibim' | 'kalguksu' | 'deulkkae' | 'naengmyeon' | 'mandu'
-export const PRICE: Record<MenuId, number> = { janchi: 7000, bibim: 8000, kalguksu: 8500, deulkkae: 9500, naengmyeon: 9000, mandu: 7500 }
-
-export type OrderStatus = 'cooking' | 'done' | 'cancel'
-/** place — 매장이면 테이블 번호, 포장이면 null */
-export type Order = { number: number; time: string; items: [MenuId, number][]; place: number | null; status: OrderStatus }
-
-/** 오늘 주문의 맨 뒤 여덟 건(최신순) */
-export const ORDERS: Order[] = [
-  { number: 94, time: '14:28', items: [['janchi', 2], ['mandu', 1]], place: 3, status: 'cooking' },
-  { number: 93, time: '14:25', items: [['bibim', 1]], place: null, status: 'cooking' },
-  { number: 92, time: '14:21', items: [['deulkkae', 2]], place: 7, status: 'cooking' },
-  { number: 91, time: '14:16', items: [['kalguksu', 1], ['mandu', 1]], place: null, status: 'cancel' },
-  { number: 90, time: '14:09', items: [['janchi', 3]], place: 1, status: 'done' },
-  { number: 89, time: '14:02', items: [['naengmyeon', 2]], place: 5, status: 'done' },
-  { number: 88, time: '13:54', items: [['bibim', 1], ['mandu', 1]], place: null, status: 'done' },
-  { number: 87, time: '13:47', items: [['janchi', 1]], place: 2, status: 'done' },
-]
-
-export const orderAmount = ({ items }: { items: [MenuId, number][] }) => items.reduce((sum, [id, count]) => sum + PRICE[id] * count, 0)

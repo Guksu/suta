@@ -6,6 +6,7 @@ import type { PointerEvent as ReactPointerEvent, ReactNode, Ref } from 'react'
 import { axisRatio, clashOf, clockOf, growOpen, hourMarks, openGaps, packTickets, placeSpans, sayGaps, snapTo, ticketsOutside } from './deskBoard'
 import type { AxisMark, TicketPart, TicketSize } from './deskBoard'
 import { useFollow, useShowNow, vars } from './ScreenKitDeskFrame'
+import './screen-kit-desk-board.css'
 
 /* ---------------- lanes — 자원이 열, 시각이 세로 ---------------- */
 
@@ -30,7 +31,8 @@ export type LaneItem = {
   lane: string
   start: number
   end: number
-  state: 'done' | 'now' | 'booked' | 'late' | 'shut' | 'want'
+  /** missing — 올 때가 지났는데 아직 안 온 약속. 시작부터 지금 선까지만 빨간 빗금이고 끝은 약속 그대로다(late는 안에 있는데 약속을 넘긴 것) */
+  state: 'done' | 'now' | 'booked' | 'late' | 'missing' | 'shut' | 'want'
   /** 부르는 번호가 먼저 */
   code?: string
   what?: string
@@ -59,6 +61,8 @@ export type LaneGaps = {
   /** 버튼의 낭독 이름 — 들어가는 첫 시각을 받는다("11:45에 넣기") */
   placeText?: (start: number) => string
   onPlace?: (to: { lane: string; start: number }) => void
+  /** 고른 것이 들어가지 않는 자원(일곱 명과 4인 방)은 false — 비어 있어도 말하지 않고 누를 수 없다 */
+  fits?: (lane: string) => boolean
 }
 
 type LanesBoardProps = {
@@ -88,6 +92,8 @@ type LanesBoardProps = {
   /** 방금 처리한 것 — 이것 하나만 움직인다 */
   fresh?: string | null
   tabsLabel?: string
+  /** 머리의 빈 값 — "없음" */
+  noneText?: string
   /** 색으로만 보이는 상태를 낭독으로 — 막대 이름의 끝에 붙는다 */
   stateText?: Partial<Record<LaneItem['state'], string>>
 }
@@ -113,7 +119,8 @@ export const LanesBoard = ({
   gaps,
   fresh,
   tabsLabel = '볼 자리',
-  stateText = { done: '끝남', now: '안에 있음', booked: '약속' },
+  noneText = '없음',
+  stateText = { done: '끝남', now: '안에 있음', booked: '약속', missing: '아직 안 옴' },
 }: LanesBoardProps) => {
   const boxRef = useRef<HTMLElement>(null)
   const tracks = useRef(new Map<string, HTMLElement>())
@@ -207,7 +214,7 @@ export const LanesBoard = ({
   const open = gaps
     ? sayGaps({
         ...gaps,
-        gaps: lanes.flatMap((one) => openGaps({ items: drawn.filter((item) => item.lane === one.id), from: Math.max(from, now ?? from), to, least: gaps.least }).map((gap) => ({ ...gap, lane: one.id }))),
+        gaps: lanes.filter((one) => gaps.fits?.(one.id) ?? true).flatMap((one) => openGaps({ items: drawn.filter((item) => item.lane === one.id), from: Math.max(from, now ?? from), to, least: gaps.least }).map((gap) => ({ ...gap, lane: one.id }))),
         step,
       })
     : []
@@ -263,7 +270,7 @@ export const LanesBoard = ({
               <div className="kit-lane-head">
                 <p className="kit-lane-name" data-free={one.free || undefined}>
                   <b>{one.no}</b>
-                  {one.name && <span>{one.name}</span>}
+                  {one.name && <span data-kind="">{one.name}</span>}
                   {one.until && <span>{one.until}</span>}
                 </p>
                 {one.facts && (
@@ -271,7 +278,7 @@ export const LanesBoard = ({
                     {one.facts.map(([term, value]) => (
                       <div key={term}>
                         <dt>{term}</dt>
-                        <dd data-none={value === null || undefined}>{value ?? '없음'}</dd>
+                        <dd data-none={value === null || undefined}>{value ?? noneText}</dd>
                       </div>
                     ))}
                   </dl>
@@ -305,7 +312,10 @@ export const LanesBoard = ({
                   })}
                 {mine.map((item) => {
                   const spot = placed.get(item.id)
+                  // 안 온 약속은 시작부터 지금까지를 빗금으로 — 글자는 그 아래에서 시작한다
+                  const missed = item.state === 'missing' && now !== undefined ? Math.min(1, Math.max(0, (now - item.start) / (item.end - item.start))) : undefined
                   const style = vars({
+                    '--kit-due': missed,
                     '--kit-at': spot?.offset ?? ratio(item.start),
                     '--kit-size': spot?.size ?? ratio(item.end) - ratio(item.start),
                     '--kit-track': spot && spot.tracks > 1 ? spot.track : undefined,
@@ -315,6 +325,7 @@ export const LanesBoard = ({
                   const cut = item.code?.lastIndexOf(' ') ?? -1
                   const inner = (
                     <span className="kit-lane-in">
+                      {missed !== undefined && <i className="kit-lane-over" data-part="start" />}
                       {item.due !== undefined && <i className="kit-lane-over" style={vars({ '--kit-due': (item.due - Math.max(item.start, from)) / (item.end - Math.max(item.start, from)) })} />}
                       {item.code && (
                         <b className="kit-lane-code">
@@ -507,8 +518,8 @@ export type Ticket = {
   where: ReactNode
   wait: ReactNode
   note?: ReactNode
-  /** first 지금 할 전표(채운 버튼) · late 정한 시간을 넘긴 전표(머리 빨강) · done 막 끝낸 전표(되부르기). 나머지는 비운다 */
-  state?: 'late' | 'done'
+  /** first 지금 할 전표(채운 버튼) · late 정한 시간을 넘긴 전표(머리 빨강) · done 막 끝낸 전표(되부르기) · hold 답을 기다려 아직 끝낼 수 없는 전표. 나머지는 비운다 */
+  state?: 'late' | 'done' | 'hold'
   first?: boolean
   lines: TicketItem[]
 }
@@ -527,6 +538,8 @@ type TicketsBoardProps = {
   onRecall: (id: string) => void
   doneText?: string
   recallText?: string
+  /** 끝낼 수 없는 전표(hold)의 버튼 글자 */
+  holdText?: string
   /** 채운 버튼 안의 쇠 */
   doneKey?: ReactNode
   /** 옆으로 넘겨서 안 보이는 전표 — 정한 시간을 넘긴 것이 있으면 버튼이 빨강이 된다 */
@@ -577,6 +590,7 @@ export const TicketsBoard = ({
   onDone,
   onRecall,
   doneText = '완료',
+  holdText = '기다리는 중',
   recallText = '되부르기',
   doneKey,
   moreText = ({ side, count, late }) => `${side === 'before' ? '왼쪽' : '오른쪽'}에 ${count}장${late ? `, ${late.wait} 지남` : ' 더'}`,
@@ -692,9 +706,9 @@ export const TicketsBoard = ({
                 </ul>
                 {part.last && (
                   <div className="kit-ticket-end">
-                    <button type="button" className={ticket.first && !gone ? 'kit-button' : 'kit-button kit-button-outline'} onClick={() => (gone ? onRecall(ticket.id) : onDone(ticket.id))}>
+                    <button type="button" className={ticket.first && !gone ? 'kit-button' : 'kit-button kit-button-outline'} disabled={ticket.state === 'hold'} onClick={() => (gone ? onRecall(ticket.id) : onDone(ticket.id))}>
                       <span className="kit-sr">{ticket.no} </span>
-                      {gone ? recallText : doneText}
+                      {gone ? recallText : ticket.state === 'hold' ? holdText : doneText}
                       {ticket.first && !gone && doneKey}
                     </button>
                   </div>

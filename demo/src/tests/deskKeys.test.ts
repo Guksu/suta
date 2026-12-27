@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ignoresHotkey, keyName, listMove, pressAllowed, undoPop, undoPush, type UndoEntry } from '@skills/screen-kit/assets/deskKeys'
+import { hearsHotkey, ignoresHotkey, keyName, listMove, pressAllowed, undoPop, undoPush, type UndoEntry } from '@skills/screen-kit/assets/deskKeys'
 
 const press = (over: Partial<{ key: string; code: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }>) => keyName({ key: '', code: '', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...over })
 
@@ -48,6 +48,24 @@ describe('ignoresHotkey — 입력칸과 버튼', () => {
     expect(ignoresHotkey({ name: 'Enter', tag: 'BUTTON', through: true })).toBe(false)
     expect(ignoresHotkey({ name: 'Enter', tag: 'BODY' })).toBe(false)
     expect(ignoresHotkey({ name: '2', tag: 'BUTTON' })).toBe(false)
+  })
+})
+
+describe('hearsHotkey — 한 페이지에 업무 화면이 여럿일 때', () => {
+  const box = { top: 0, bottom: 900 }
+  it('초점이 있는 화면만 듣는다', () => {
+    expect(hearsHotkey({ focus: 'inside', box: { top: 2000, bottom: 2900 }, viewHeight: 900 })).toBe(true)
+    expect(hearsHotkey({ focus: 'outside', box, viewHeight: 900 })).toBe(false)
+  })
+
+  it('초점이 없으면 창의 가운데를 덮은 화면이 듣는다', () => {
+    expect(hearsHotkey({ focus: 'none', box, viewHeight: 900 })).toBe(true)
+    expect(hearsHotkey({ focus: 'none', box: { top: 500, bottom: 1400 }, viewHeight: 900 })).toBe(false)
+    expect(hearsHotkey({ focus: 'none', box: { top: -500, bottom: 440 }, viewHeight: 900 })).toBe(false)
+  })
+
+  it('아직 자리를 잡지 않은 화면(크기 0)은 듣는다', () => {
+    expect(hearsHotkey({ focus: 'none', box: { top: 0, bottom: 0 }, viewHeight: 768 })).toBe(true)
   })
 })
 

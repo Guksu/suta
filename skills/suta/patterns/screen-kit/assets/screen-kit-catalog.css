@@ -1,0 +1,1839 @@
+/* screen-kit 상품이 많은 가게의 목록 — 사는 사람이 무엇을 견주는지로 고르는 일곱 꼴. 상세 세 꼴은 screen-kit-catalog-buy.css다.
+ * 함께 쓰는 파일: screen-kit.css(화면 틀·버튼) · screen-kit-site.css(머리·바닥글 — SiteHeader·SiteFooter).
+ *
+ * 왜 꼴이 일곱인가: 같은 칸에 사진·이름·가격만 늘어놓으면 나사도 립스틱도 같은 가게가 된다. 먼저 "이 물건은 [크기·무늬·색·규격·조건·갈래]로
+ * 고른다"를 한 문장으로 적고, 그 낱말이 가장 큰 글자나 가장 넓은 면이 되는 꼴을 고른다. 한 쪽에 꼴은 하나다.
+ *
+ *   <section class="kit-catalog" data-layout="…">
+ *     <header class="kit-catalog-head">  길(.kit-catalog-path) · 제목(.kit-catalog-title) · 한 줄(.kit-catalog-lead)
+ *     <nav class="kit-catalog-kinds" data-look="words | titles | photos | bands">            갈래 띠
+ *     <div class="kit-catalog-bar">  개수(.kit-catalog-count) · 고른 조건(.kit-catalog-applied) · 정렬(.kit-catalog-sort)
+ *     목록 하나
+ *       크기      data-layout="scale"        ol.kit-scale > li.kit-scale-item        한 눈금 앞에 실제 비율로 선다(눈금이 서는 꼴은 이것뿐)
+ *       크기 조금  data-layout="lineup"       ol.kit-lineup > li.kit-lineup-item      바닥선 하나에 같은 축척으로 세운다
+ *       무늬      data-layout="swatchboard"  ul.kit-swatchboard > li.kit-ware        폭 가득, 사이 0, 1px 칸선. 제목도 칸 하나다
+ *       색·마감    data-layout="swatches"     ul.kit-ware-grid > li.kit-ware          사진 아래 견본 줄(.kit-ware-chips)
+ *       규격      data-layout="specs"        .kit-spec-family > 사진·이름 + table.kit-spec-table
+ *       조건      data-layout="facets"       .kit-facets(조건 기둥) + ul.kit-ware-grid
+ *       갈래      data-layout="shelves"      .kit-shelf[data-columns="4 | lead | 6"] > ul.kit-ware-grid
+ *
+ * 꼴마다 여백·선·제목 자리가 다르게 되어 있다 — 같은 가게에서 두 꼴을 쓰거나 가게마다 다른 꼴을 써도 같은 손으로 보이지 않게.
+ * 모서리·글꼴·굵기는 서비스 꼴 토큰(identity)이 정한다. 색은 물건에서만 난다. 바탕을 칠한 상자를 새로 두지 않는다.
+ *
+ * 공개 변수: --kit-site-gutter(좌우 여백)·--kit-site-max(본문 최대 폭 1360)는 사이트 부품과 같이 쓴다 ·
+ *   --kit-ware-ratio(사진 비율 1)·--kit-ware-bg(사진 바닥)·--kit-ware-radius·--kit-ware-columns(열 수)·--kit-ware-gap·--kit-ware-row-gap ·
+ *   --kit-scale-unit(1단위가 몇 px)·--kit-scale-step(눈금 간격)과 끝에 -phone을 붙인 폰 값 · --kit-scale-drop(매단 줄 길이)·--kit-catalog-name-lines(이름 줄 수) ·
+ *   --kit-lineup-unit·-phone·--kit-lineup-block(사진 자리 높이)·-phone · --kit-board-columns · --kit-spec-photo(계열 사진 폭) · --kit-facet-side(기둥 폭)
+ * 배율과 눈금은 손으로 고르지 않는다 — catalogScale.ts의 wallUnit·rulerStep·lineupUnit이 치수에서 셈한다. */
+
+.kit-catalog {
+  --_gutter: var(--kit-site-gutter, 20px);
+  --_line: var(--color-line, #ededed);
+  --_soft: var(--color-text-secondary, #575757);
+  padding-block-end: var(--space-14, 56px);
+  color: var(--color-text, #181818);
+}
+
+.kit-catalog :where(ol, ul),
+.kit-catalog-kinds :where(ol, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-catalog :where(p, h1, h2, h3, figure) {
+  margin: 0;
+}
+
+.kit-catalog :where(a, button, select, summary, input):focus-visible,
+.kit-catalog-search :focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* ================ 쪽 위 — 길 · 제목 · 갈래 · 개수와 정렬 ================ */
+
+.kit-catalog-head {
+  display: grid;
+  gap: var(--space-1, 4px);
+  padding: var(--space-4, 16px) var(--_gutter) var(--space-3, 12px);
+}
+
+.kit-catalog-path ol {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--text-meta, 13px);
+  color: var(--_soft);
+}
+
+.kit-catalog-path li + li::before {
+  content: '/';
+  margin-inline: var(--space-2, 8px);
+}
+
+.kit-catalog-path a {
+  display: inline-block;
+  padding-block: var(--space-1, 4px);
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-catalog-title {
+  font-size: var(--kit-catalog-title-size, 28px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-tight, 1.3);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.kit-catalog-lead {
+  max-inline-size: 34em;
+  font-size: var(--text-name, 15px);
+  color: var(--_soft);
+}
+
+/* 갈래 띠 — words(글자 줄) · titles(갈래 이름이 곧 제목) · photos(사진 줄) · bands(폭 가득한 띠, 그 물건의 말로 가른다).
+ * 고른 갈래는 aria-current="page"이고 색만이 아니라 굵기·밑줄로 갈린다 */
+.kit-catalog-kinds ul {
+  display: flex;
+  gap: var(--space-5, 20px);
+  padding-inline: var(--_gutter, var(--kit-site-gutter, 20px));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.kit-catalog-kinds li {
+  flex: none;
+}
+
+.kit-catalog-kinds a {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--tap-min, 44px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-name, 15px);
+  text-decoration: none;
+}
+
+.kit-catalog-kinds a[aria-current] {
+  color: var(--color-text, #181818);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-catalog-kinds[data-look='words'] a[aria-current] {
+  box-shadow: inset 0 -2px 0 currentColor;
+}
+
+.kit-catalog-kinds small {
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-regular, 400);
+  color: var(--color-text-secondary, #575757);
+}
+
+/* 갈래 이름이 제목을 겸한다 — 제목 아래에 같은 말을 다시 늘어놓지 않는다. 지금 갈래는 h1 안에 있다 */
+.kit-catalog-kinds[data-look='titles'] ul {
+  align-items: baseline;
+  gap: var(--space-4, 16px);
+  padding-block: var(--space-4, 16px) var(--space-2, 8px);
+}
+
+.kit-catalog-kinds[data-look='titles'] :is(a, h1) {
+  margin: 0;
+  gap: var(--space-1, 4px);
+  align-items: baseline;
+  font-size: var(--kit-catalog-title-size, 26px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.02em;
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-catalog-kinds[data-look='titles'] a[aria-current] {
+  color: var(--color-text, #181818);
+  box-shadow: inset 0 -3px 0 currentColor;
+}
+
+.kit-catalog-kinds[data-look='photos'] ul {
+  gap: var(--space-3, 12px);
+}
+
+.kit-catalog-kinds[data-look='photos'] a {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2, 8px);
+  inline-size: var(--kit-kind-photo-phone, 104px);
+  color: var(--color-text, #181818);
+  font-size: var(--text-small, 14px);
+}
+
+.kit-catalog-kinds[data-look='photos'] a > span:first-child {
+  inline-size: 100%;
+  aspect-ratio: var(--kit-kind-ratio, 1);
+  overflow: hidden;
+  border-radius: var(--kit-ware-radius, var(--radius-media, 6px));
+  background: var(--kit-ware-bg, var(--color-surface-subtle, #f4f4f4));
+}
+
+.kit-catalog-kinds[data-look='photos'] a[aria-current] > :last-child {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.kit-catalog-kinds img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* 띠 — 갈래마다 한 줄이 폭을 다 쓴다. 이름(크게) · 그 물건의 말 · 개수. 바탕의 밝기(--tone 0~100)를 갈래의 뜻(어둡기·두께·온도)에 묶는다 */
+.kit-catalog-kinds[data-look='bands'] ul {
+  display: grid;
+  gap: 0;
+  padding: 0;
+}
+
+.kit-catalog-kinds[data-look='bands'] a {
+  --_ink: var(--color-text, #181818);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0 var(--space-4, 16px);
+  padding: var(--space-5, 20px) var(--_gutter, var(--kit-site-gutter, 20px));
+  background: color-mix(in srgb, var(--color-text, #181818) calc(var(--tone, 4) * 1%), var(--color-surface, #fff));
+  color: var(--_ink);
+}
+
+.kit-catalog-kinds[data-look='bands'] li[data-dark] a {
+  --_ink: var(--color-surface, #fff);
+}
+
+.kit-catalog-kinds[data-look='bands'] b {
+  font-size: var(--text-title, 24px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.02em;
+}
+
+.kit-catalog-kinds[data-look='bands'] :is(small, p) {
+  color: inherit;
+  font-size: var(--text-small, 14px);
+}
+
+.kit-catalog-kinds[data-look='bands'] p {
+  grid-column: 1;
+}
+
+.kit-catalog-kinds[data-look='bands'] a[aria-current] b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.kit-catalog-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4, 16px);
+  min-block-size: 48px;
+  padding-inline: var(--_gutter);
+}
+
+.kit-catalog-count {
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-medium, 500);
+}
+
+.kit-catalog-legend {
+  font-size: var(--text-meta, 13px);
+  color: var(--_soft);
+}
+
+.kit-catalog-sort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: auto;
+  color: var(--color-text, #181818);
+}
+
+.kit-catalog-sort select {
+  appearance: none;
+  min-block-size: var(--tap-min, 44px);
+  padding: 0 var(--space-5, 20px) 0 var(--space-2, 8px);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-small, 14px);
+  text-align: end;
+  text-align-last: end;
+  cursor: pointer;
+}
+
+.kit-catalog-sort svg {
+  position: absolute;
+  inset-inline-end: 0;
+  pointer-events: none;
+}
+
+.kit-catalog-applied {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+.kit-catalog-applied button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  min-block-size: 36px;
+  padding: 0 var(--space-3, 12px);
+  border: 0;
+  border-radius: var(--radius-chip, var(--radius-control, 8px));
+  background: var(--color-surface-subtle, #f2f2f2);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-small, 14px);
+  cursor: pointer;
+}
+
+.kit-catalog-applied button[data-clear] {
+  padding-inline: var(--space-1, 4px);
+  background: none;
+  color: var(--_soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 검색칸 — 상품이 서른을 넘는 가게의 머리에 있다. SiteHeader의 end에 넣으면 폰에서 숨으므로, 폰에는 data-row를 준 것을 머리 바로 아래에 둔다 */
+.kit-catalog-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+}
+
+.kit-catalog-search svg {
+  position: absolute;
+  inset-inline-start: var(--space-3, 12px);
+  pointer-events: none;
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-catalog-search input {
+  inline-size: 100%;
+  block-size: 44px;
+  padding: 0 var(--space-3, 12px) 0 40px;
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: var(--color-surface-subtle, #f2f2f2);
+  color: var(--color-text, #181818);
+  font: inherit;
+  font-size: var(--text-body, 16px);
+}
+
+.kit-catalog-search input::placeholder {
+  color: var(--color-text-secondary, #575757);
+  opacity: 1;
+}
+
+.kit-catalog-search[data-row] {
+  inline-size: auto;
+  margin: var(--space-2, 8px) var(--kit-site-gutter, 20px) var(--space-1, 4px);
+}
+
+/* ================ 상품 칸 — 사진 · (견본) · 이름 · 셋째 자리 · 값 ================
+ * 이름의 링크가 칸 전체를 덮는다(::after). 견본·담기 버튼만 그 위에 있다. 상자·테두리·그림자는 없다 */
+.kit-ware {
+  position: relative;
+  display: grid;
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.kit-ware-photo {
+  position: relative;
+  aspect-ratio: var(--kit-ware-ratio, 1);
+  overflow: hidden;
+  border-radius: var(--kit-ware-radius, var(--radius-media, 6px));
+  background: var(--kit-ware-bg, var(--color-surface-subtle, #f4f4f4));
+}
+
+/* 사진 없는 칸 — 회색 칸 + 선 아이콘(NoPhoto를 넣어도 된다). 넷 중 하나를 넘으면 사진 격자를 쓰지 않는다 */
+.kit-ware-photo[data-blank] {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-ware-photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* 비율이 섞인 사진·배경을 딴 사진 — 자르지 않고 안쪽에 앉힌다. 바닥이 같은 회색이라 칸이 들쭉날쭉하지 않다 */
+.kit-ware-photo[data-fit='inside'] img {
+  padding: var(--kit-ware-inset, 10%);
+  object-fit: contain;
+}
+
+/* 물건 사진 위에 겹치는 쓰는 사진 — 올리면 바뀐다. 터치 화면에서는 나오지 않는다 */
+.kit-ware-photo img + img {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  object-fit: cover;
+  opacity: 0;
+}
+
+.kit-ware-text {
+  display: grid;
+  gap: 2px;
+  padding-block-start: var(--space-3, 12px);
+}
+
+.kit-ware-name {
+  color: inherit;
+  font-size: var(--text-name, 15px);
+  line-height: 1.4;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.kit-ware-name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.kit-ware :is(button, label, .kit-ware-chips) {
+  z-index: 1;
+}
+
+.kit-ware-fact {
+  font-size: var(--text-meta, 13px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-ware-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-1, 4px);
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-ware-price em {
+  color: var(--color-danger, #cf2626);
+  font-style: normal;
+}
+
+.kit-ware-price s {
+  color: var(--color-text-tertiary, #6a6a6a);
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-regular, 400);
+}
+
+/* 품절 — 자리를 비우지 않는다. 값은 옅게, 그 아래에 언제 들어오는지 */
+.kit-ware[data-soldout] .kit-ware-price {
+  color: var(--color-text-tertiary, #6a6a6a);
+  font-weight: var(--weight-regular, 400);
+}
+
+.kit-ware[data-soldout] .kit-ware-photo img {
+  opacity: 0.45;
+}
+
+.kit-ware-note {
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-medium, 500);
+}
+
+.kit-ware-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--kit-ware-columns-phone, 2), minmax(0, 1fr));
+  gap: var(--kit-ware-row-gap-phone, 32px) var(--kit-ware-gap-phone, 12px);
+  padding-inline: var(--_gutter, var(--kit-site-gutter, 20px));
+}
+
+/* 쓰는 장면 — 상품 한 칸이나 두 칸 자리에 끼운다(열두 칸마다 한 번). 사진 속 물건이 옆 칸에 있는 상품이다 */
+.kit-catalog-scene {
+  position: relative;
+  display: grid;
+  grid-column: span var(--kit-scene-span-phone, 2);
+  align-content: end;
+  min-block-size: 220px;
+  overflow: hidden;
+  border-radius: var(--kit-ware-radius, var(--radius-media, 6px));
+}
+
+.kit-catalog-scene > img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.kit-catalog-scene > :not(img) {
+  position: relative;
+  justify-self: start;
+  max-inline-size: calc(100% - 32px);
+  margin: var(--space-4, 16px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #181818);
+  font-size: var(--text-small, 14px);
+  text-decoration: none;
+}
+
+/* ================ 1. 크기 — 한 눈금의 벽 ================
+ * 상품은 치수 × 한 배율로 선다. 칸은 물건보다 좁아지지 않고, 넘치면 다음 줄로 간다. 줄 높이는 그 줄에서 가장 큰 물건이 정한다.
+ * li에 --w·--h(치수)만 주면 선다. data-align="top"은 줄에 매단 물건, 기본은 바닥에 선 물건이다 */
+.kit-scale {
+  --_unit: calc(var(--kit-scale-unit-phone, var(--kit-scale-unit, 3)) * 1px);
+  --_step: calc(var(--kit-scale-step-phone, var(--kit-scale-step, 20)) * var(--_unit));
+  --_drop: var(--kit-scale-drop-phone, 28px);
+  --_min: 50%;
+  --_pad: 8px;
+  --_text: calc(114px + var(--kit-catalog-name-lines-phone, var(--kit-catalog-name-lines, 1)) * 21px);
+  --_rule: var(--kit-scale-rule, var(--color-line, #ededed));
+  --_grid: repeating-linear-gradient(to top, var(--_rule) 0 1px, transparent 1px var(--_step));
+  display: flex;
+  flex-wrap: wrap;
+  padding-inline: var(--_gutter, var(--kit-site-gutter, 20px));
+}
+
+.kit-catalog[data-align='top'] .kit-scale,
+.kit-scale[data-align='top'] {
+  --_grid: linear-gradient(var(--_rule) 0 0) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(to bottom, var(--_rule) 0 1px, transparent 1px var(--_step)) 0 var(--_drop) no-repeat;
+}
+
+.kit-scale-item {
+  position: relative;
+  display: flex;
+  flex: 1 0 max(var(--_min), calc(var(--w, 40) * var(--_unit) + var(--_pad) * 2));
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* 마지막 줄의 빈자리도 같은 벽이다 — 눈금이 화면 끝까지 이어진다 */
+.kit-scale::after {
+  content: '';
+  flex: 9999 0 0px;
+  margin-block-end: var(--_text);
+  background: var(--_grid);
+}
+
+.kit-scale-wall {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--space-6, 24px) var(--_pad) 0;
+  background: var(--_grid);
+  box-shadow: 0 1px 0 var(--kit-scale-floor, var(--color-line-strong, #858585)); /* 바닥선 — 눈금보다 진한 선 하나 */
+}
+
+.kit-scale-thing {
+  position: relative;
+  inline-size: calc(var(--w, 40) * var(--_unit));
+  block-size: calc(var(--h, 40) * var(--_unit));
+  max-inline-size: 100%;
+}
+
+.kit-scale-thing > img {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+
+/* 바닥에 닿는 그림자 하나 — 폭 92%, 옆으로 눕지 않는다 */
+.kit-scale-thing::before,
+.kit-lineup-thing::before {
+  content: '';
+  position: absolute;
+  inset: auto 4% -4px;
+  block-size: 8px;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.28), rgb(0 0 0 / 0));
+}
+
+/* 사진이 없는 상품 — 치수만큼의 빈 덩어리다. 크기는 여전히 견줄 수 있다 */
+.kit-scale-thing[data-blank] {
+  border-radius: 2px; /* 토큰 밖: 치수를 보이는 덩어리라 서비스의 모서리를 따르지 않는다 */
+  background: var(--color-surface-subtle, #ededed);
+  box-shadow: inset 0 0 0 1px var(--color-line-control, #e0e0e0);
+}
+
+.kit-catalog[data-align='top'] .kit-scale-wall,
+.kit-scale[data-align='top'] .kit-scale-wall {
+  justify-content: flex-start;
+  padding: var(--_drop) var(--_pad) var(--space-6, 24px);
+  box-shadow: none;
+}
+
+.kit-catalog[data-align='top'] .kit-scale-thing::before,
+.kit-scale[data-align='top'] .kit-scale-thing::before {
+  inset: calc(-1 * var(--_drop)) auto auto calc(50% - 0.5px);
+  inline-size: 1px;
+  block-size: calc(var(--_drop) + 2px);
+  background: var(--kit-scale-cord, #3a3a3a);
+}
+
+.kit-catalog[data-align='top'] .kit-scale-thing > img,
+.kit-scale[data-align='top'] .kit-scale-thing > img {
+  object-position: 50% 0;
+}
+
+.kit-scale-tick {
+  display: none;
+}
+
+.kit-scale-text {
+  display: grid;
+  align-content: start;
+  gap: 0;
+  block-size: var(--_text);
+  padding: var(--space-3, 12px) var(--_pad) 0;
+}
+
+.kit-scale-size {
+  font-size: 18px;
+  font-weight: var(--weight-medium, 500);
+  line-height: 26px;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-scale-text .kit-ware-name {
+  line-height: 21px;
+}
+
+.kit-scale[data-align='top'] .kit-scale-text,
+.kit-catalog[data-align='top'] .kit-scale-text {
+  box-shadow: none;
+}
+
+.kit-scale-thing[data-soldout] > img {
+  opacity: 0.4;
+}
+
+/* 작은 것만 모은 구역 — 한 배율로는 점이 되는 것들이다. 몇 배로 키웠는지 제목에 적는다 */
+.kit-scale-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1, 4px) var(--space-3, 12px);
+  padding: var(--space-6, 24px) var(--_gutter, var(--kit-site-gutter, 20px)) var(--space-2, 8px);
+}
+
+.kit-scale-zoom h2 {
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* ================ 2. 크기 조금 — 같은 축척으로 세운 진열 ================
+ * 칸 폭은 같고 사진 자리의 높이도 하나다. 물건만 제 비율로 서고, 바닥선 하나가 줄을 끝까지 잇는다 */
+.kit-lineup {
+  --_unit: calc(var(--kit-lineup-unit-phone, 6) * 1px);
+  --_gap: var(--kit-lineup-gap-phone, 12px);
+  display: grid;
+  grid-template-columns: repeat(var(--kit-lineup-columns-phone, 2), minmax(0, 1fr));
+  gap: var(--space-8, 32px) var(--_gap);
+  padding-inline: var(--_gutter, var(--kit-site-gutter, 20px));
+  overflow: clip;
+}
+
+.kit-lineup-item {
+  position: relative;
+  display: grid;
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.kit-lineup-stage {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  block-size: var(--kit-lineup-block-phone, 208px);
+}
+
+.kit-lineup-stage::after {
+  content: '';
+  position: absolute;
+  inset: 100% -200cqi auto calc(-1 * var(--_gutter, 20px));
+  block-size: 1px;
+  background: var(--kit-lineup-floor, var(--color-line-control, #d9d9d9));
+}
+
+.kit-lineup-thing {
+  position: relative;
+  flex: none;
+  inline-size: calc(var(--w, 20) * var(--_unit));
+  block-size: calc(var(--h, 20) * var(--_unit));
+  max-inline-size: 100%;
+}
+
+.kit-lineup-thing > img {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  object-position: 0 100%;
+}
+
+/* 표지 사진이 없는 상품 — 치수만큼의 면에 이름을 앉힌다. 이름이 이미 자료에 있어서 새로 그릴 것이 없다 */
+.kit-lineup-thing[data-blank] {
+  display: grid;
+  align-content: space-between;
+  padding: 8%;
+  overflow: hidden;
+  background: var(--kit-lineup-blank, var(--color-surface-hover, #e6e6e6));
+  color: var(--color-text, #181818);
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.3;
+}
+
+.kit-lineup-item[data-soldout] .kit-lineup-thing > img {
+  opacity: 0.4;
+}
+
+.kit-lineup-text {
+  display: grid;
+  gap: 2px;
+  padding-block-start: var(--space-4, 16px);
+}
+
+.kit-lineup-more {
+  display: none;
+}
+
+/* ================ 3. 무늬 — 칸선 표본판 ================
+ * 무늬가 화면이다. 폭을 다 쓰고 사이를 두지 않는다. 제목·갈래·정렬도 칸 하나에 앉는다(.kit-swatchboard-title) */
+.kit-catalog[data-layout='swatchboard'] {
+  --kit-ware-radius: 0;
+  padding-block-end: 0;
+}
+
+.kit-swatchboard {
+  --_cols: var(--kit-board-columns-phone, 2);
+  display: grid;
+  grid-template-columns: repeat(var(--_cols), minmax(0, 1fr));
+  grid-auto-flow: dense;
+  border-block-start: 1px solid var(--_line);
+  overflow: clip;
+}
+
+.kit-swatchboard > li {
+  margin: 0 -1px -1px 0;
+  border: solid var(--_line);
+  border-width: 0 1px 1px 0;
+}
+
+.kit-swatchboard-title {
+  display: grid;
+  grid-column: 1 / -1;
+  align-content: space-between;
+  gap: var(--space-5, 20px);
+  padding: var(--space-4, 16px) var(--_gutter) var(--space-3, 12px);
+}
+
+.kit-swatchboard-title :is(.kit-catalog-head, .kit-catalog-bar) {
+  padding-inline: 0;
+}
+
+.kit-swatchboard-title .kit-catalog-head {
+  padding-block: 0;
+}
+
+.kit-swatchboard-title .kit-catalog-kinds {
+  margin-inline: calc(-1 * var(--_gutter));
+}
+
+.kit-swatchboard .kit-ware-text {
+  gap: 0;
+  padding: var(--space-2, 8px) var(--space-3, 12px) var(--space-4, 16px);
+}
+
+.kit-swatchboard :is(.kit-ware-name, .kit-ware-price) {
+  font-size: var(--text-meta, 13px);
+}
+
+.kit-swatchboard .kit-ware-name {
+  font-weight: var(--weight-medium, 500);
+}
+
+.kit-swatchboard .kit-ware-price {
+  font-weight: var(--weight-regular, 400);
+}
+
+.kit-swatchboard-scene {
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+
+.kit-swatchboard-scene > img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.kit-swatchboard-scene > a {
+  position: relative;
+  align-self: end;
+  justify-self: start;
+  margin: var(--space-4, 16px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #181818);
+  font-size: var(--text-small, 14px);
+  text-decoration: none;
+}
+
+.kit-swatchboard-scene > a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* ================ 4. 색 — 견본이 칸을 맡는 격자 ================
+ * 사진 바로 아래에 견본 띠가 붙는다. strip(띠 — 화장품·실), square(천·가죽), dot(원 — 마감·플라스틱).
+ * 고른 색은 띠 아래의 짧은 막대와 색 이름(글자)으로 함께 알린다 */
+.kit-ware-chips {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kit-ware-chip {
+  position: relative;
+  flex: 1;
+  min-inline-size: 24px;
+  block-size: 28px;
+  cursor: pointer;
+}
+
+.kit-ware-chip > input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kit-ware-chip > i {
+  position: absolute;
+  inset: 0;
+  background: var(--chip, #ccc) center / cover;
+}
+
+.kit-ware-chip > input:focus-visible + i {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+  z-index: 1;
+}
+
+.kit-ware-chips[data-look='strip'] .kit-ware-chip > input:checked + i::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -5px;
+  block-size: 3px;
+  background: var(--color-text, #181818);
+}
+
+.kit-ware-chips:is([data-look='dot'], [data-look='square']) {
+  gap: var(--space-1, 4px);
+}
+
+.kit-ware-chips:is([data-look='dot'], [data-look='square']) .kit-ware-chip {
+  flex: none;
+  inline-size: 24px;
+}
+
+.kit-ware-chips[data-look='dot'] .kit-ware-chip > i {
+  inset: 4px 2px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
+}
+
+.kit-ware-chips[data-look='square'] .kit-ware-chip > i {
+  inset: 4px 2px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
+}
+
+.kit-ware-chips:is([data-look='dot'], [data-look='square']) .kit-ware-chip > input:checked + i {
+  box-shadow: 0 0 0 2px var(--color-surface, #fff), 0 0 0 3px var(--color-text, #181818);
+}
+
+.kit-ware-more {
+  flex: none;
+  margin-inline-start: var(--space-2, 8px);
+  font-size: var(--text-meta, 13px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-ware-chips:empty::before {
+  content: '';
+  block-size: 28px;
+}
+
+.kit-ware-chips[data-look='strip'] + .kit-ware-text {
+  padding-block-start: var(--space-4, 16px);
+}
+
+/* ================ 5. 규격 — 규격이 이름인 목록 ================
+ * 계열 하나가 덩어리 하나. 사진은 한 번만 나오고, 오른쪽 표의 첫 열(규격)이 상품 이름이다. 폰에서는 행이 두 줄이 된다 */
+.kit-spec-family {
+  display: grid;
+  gap: var(--space-4, 16px);
+  padding: var(--space-6, 24px) var(--_gutter, var(--kit-site-gutter, 20px));
+}
+
+.kit-spec-family + .kit-spec-family {
+  border-block-start: 8px solid var(--color-surface-subtle, #f2f2f2);
+}
+
+.kit-spec-about {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+  gap: var(--space-1, 4px) var(--space-4, 16px);
+}
+
+.kit-spec-photo {
+  grid-row: span 2;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--kit-ware-radius, var(--radius-media, 6px));
+  background: var(--kit-ware-bg, var(--color-surface-subtle, #f4f4f4));
+}
+
+.kit-spec-photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.kit-spec-about h2 {
+  align-self: end;
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.01em;
+}
+
+.kit-spec-about p {
+  align-self: start;
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-spec-about:not(:has(.kit-spec-photo)) {
+  grid-template-columns: 1fr;
+}
+
+.kit-spec-table {
+  display: block;
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-name, 15px);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-spec-table thead {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.kit-spec-table tbody {
+  display: block;
+}
+
+.kit-spec-table tr {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  min-block-size: 64px;
+  padding-block: var(--space-2, 8px);
+  border-block-start: 1px solid var(--_line, #ededed);
+}
+
+.kit-spec-table :is(th, td) {
+  display: block;
+  padding: 0;
+  text-align: start;
+  font-weight: var(--weight-regular, 400);
+}
+
+.kit-spec-table tbody th {
+  grid-area: 1 / 1;
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-spec-table th a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 폰의 둘째 줄 — 길이·묶음·한 개 값이 한 줄 글로 이어진다 */
+.kit-spec-facts {
+  grid-area: 2 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2, 8px);
+}
+
+.kit-spec-table td[data-fact] {
+  display: none;
+}
+
+.kit-spec-line {
+  display: block;
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-regular, 400);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-spec-table td[data-price] {
+  grid-area: 1 / 2;
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-spec-table td[data-act] {
+  grid-area: 1 / 3;
+  padding-inline-start: var(--space-4, 16px);
+}
+
+.kit-spec-add {
+  position: relative;
+  min-inline-size: 64px;
+  min-block-size: var(--tap-min, 44px);
+  padding: 0 var(--space-3, 12px);
+  border: 1px solid var(--color-line-control, #d9d9d9);
+  border-radius: var(--radius-button-small, var(--radius-control, 8px));
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #181818);
+  font: inherit;
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-medium, 500);
+  cursor: pointer;
+}
+
+/* 담은 것은 색만 바뀌지 않는다 — 글자가 "담기"에서 담은 수로 바뀐다 */
+.kit-spec-add[data-added] {
+  border-color: var(--color-accent, #181818);
+  background: var(--color-accent, #181818);
+  color: var(--color-on-accent, #fff);
+}
+
+.kit-spec-table tr[data-soldout] :is(td, tbody th, .kit-spec-line) {
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-spec-table .kit-ware-note {
+  color: var(--color-text, #181818);
+}
+
+.kit-spec-more {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min, 44px);
+  color: inherit;
+  font-size: var(--text-small, 14px);
+  text-underline-offset: 3px;
+}
+
+/* ================ 6. 조건 — 조건 기둥과 격자 ================
+ * 조건 값의 꼴이 묶음마다 다르다: list(줄 34) · grid(치수 — 작은 칸) · colors(견본 + 이름). 개수는 "더 고르면 남는 수"다.
+ * 폰은 기둥 대신 "거르기 | 정렬" 두 칸이 목록 위에 붙고, 거르기를 누르면 그 자리에서 펼쳐진다 */
+.kit-facets {
+  padding-inline: var(--_gutter, var(--kit-site-gutter, 20px));
+}
+
+.kit-facets:not([data-open]) {
+  display: none;
+}
+
+.kit-facet {
+  border-block-start: 1px solid var(--_line, #ededed);
+}
+
+.kit-facet summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 52px;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+  list-style: none;
+  cursor: pointer;
+}
+
+.kit-facet summary::-webkit-details-marker {
+  display: none;
+}
+
+.kit-facet summary svg {
+  transition: transform var(--motion-duration-fast, 150ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.kit-facet[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.kit-facet ul {
+  display: grid;
+  padding-block-end: var(--space-4, 16px);
+}
+
+.kit-facet label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-block-size: var(--tap-min, 44px);
+  font-size: var(--text-small, 14px);
+  cursor: pointer;
+}
+
+.kit-facet input {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 0;
+  accent-color: var(--color-accent, #181818);
+}
+
+.kit-facet label small {
+  margin-inline-start: auto;
+  font-size: var(--text-meta, 13px);
+  color: var(--color-text-secondary, #575757);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-facet label:has(input:disabled) {
+  color: var(--color-text-tertiary, #6a6a6a);
+  cursor: default;
+}
+
+.kit-facet[data-look='grid'] ul {
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: var(--space-2, 8px);
+}
+
+.kit-facet[data-look='grid'] label {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  min-block-size: 48px;
+  border: 1px solid var(--color-line-control, #d9d9d9);
+  border-radius: var(--radius-chip, var(--radius-control, 8px));
+  font-weight: var(--weight-medium, 500);
+}
+
+.kit-facet[data-look='grid'] label small {
+  margin: 0;
+  font-weight: var(--weight-regular, 400);
+}
+
+.kit-facet:is([data-look='grid'], [data-look='colors']) input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.kit-facet[data-look='grid'] label:has(input:checked) {
+  border-color: var(--color-accent, #181818);
+  background: var(--color-accent, #181818);
+  color: var(--color-on-accent, #fff);
+}
+
+.kit-facet[data-look='grid'] label:has(input:checked) small {
+  color: inherit;
+}
+
+.kit-facet[data-look='grid'] label:has(input:disabled) {
+  border-style: dashed;
+}
+
+.kit-facet:is([data-look='grid'], [data-look='colors']) label:has(input:focus-visible) {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.kit-facet[data-look='colors'] ul {
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--space-4, 16px);
+}
+
+.kit-facet[data-look='colors'] i {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  background: var(--chip, #ccc) center / cover;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
+}
+
+.kit-facet[data-look='colors'] label:has(input:checked) {
+  font-weight: var(--weight-semibold, 600);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.kit-facet[data-look='colors'] input:checked + i {
+  box-shadow: 0 0 0 2px var(--color-surface, #fff), 0 0 0 4px var(--color-accent, #181818);
+}
+
+.kit-facets-tabs {
+  position: sticky;
+  inset-block-start: var(--kit-facets-top, 0px);
+  z-index: var(--z-sticky, 30);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  block-size: 48px;
+  border-block: 1px solid var(--_line, #ededed);
+  background: var(--color-surface, #fff);
+}
+
+.kit-facets-tabs > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1, 4px);
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-name, 15px);
+}
+
+.kit-facets-tabs > button {
+  font-weight: var(--weight-medium, 500);
+  cursor: pointer;
+}
+
+.kit-facets-tabs > * + * {
+  border-inline-start: 1px solid var(--_line, #ededed);
+}
+
+.kit-facets-tabs .kit-catalog-sort select {
+  text-align: center;
+  text-align-last: center;
+}
+
+.kit-facets-tabs .kit-catalog-sort svg {
+  position: static;
+  margin-inline-start: calc(-1 * var(--space-5, 20px));
+}
+
+.kit-facets-done {
+  position: sticky;
+  inset-block-end: 0;
+  padding-block: var(--space-3, 12px);
+  background: var(--color-surface, #fff);
+}
+
+.kit-facets-done .kit-button {
+  inline-size: 100%;
+}
+
+.kit-facets-none {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3, 12px);
+  padding: var(--space-8, 32px) var(--_gutter) var(--space-14, 56px);
+}
+
+/* ================ 7. 갈래 — 갈래 선반 ================
+ * 갈래마다 한 덩어리이고, 덩어리마다 칸 수가 다르다: 4칸 → 큰 사진 1 + 3칸 → 6칸 */
+.kit-shelf {
+  padding-block-start: var(--space-12, 48px);
+}
+
+.kit-shelf-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2, 8px);
+  padding: 0 var(--_gutter, var(--kit-site-gutter, 20px)) var(--space-4, 16px);
+}
+
+.kit-shelf-head h2 {
+  font-size: 22px;
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.02em;
+}
+
+.kit-shelf-head > :last-child:is(a) {
+  margin-inline-start: auto;
+  padding-block: var(--space-3, 12px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-small, 14px);
+  text-decoration: none;
+}
+
+.kit-shelf-head p {
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-shelf[data-columns='6'] .kit-ware-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.kit-shelf-lead {
+  position: relative;
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+
+.kit-shelf-lead > figure {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--kit-ware-radius, var(--radius-media, 6px));
+  background: var(--kit-ware-bg, var(--color-surface-subtle, #f4f4f4));
+}
+
+.kit-shelf-lead img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.kit-catalog-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8, 32px) var(--_gutter, var(--kit-site-gutter, 20px)) 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit-ware-photo img + img {
+    transition: opacity var(--motion-duration-fast-plus, 200ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .kit-ware:hover .kit-ware-photo img + img {
+    opacity: 1;
+  }
+
+  :is(.kit-ware, .kit-lineup-item, .kit-scale-item):hover .kit-ware-name,
+  .kit-spec-table th a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .kit-catalog-kinds a:hover,
+  .kit-shelf-head > a:hover {
+    color: var(--color-text, #181818);
+  }
+
+  .kit-spec-table tbody tr:hover {
+    background: var(--color-surface-subtle, #f7f7f7);
+  }
+
+  .kit-spec-add:not([data-added]):hover {
+    background: var(--color-surface-hover, #ebebeb);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-ware-photo img + img,
+  .kit-facet summary svg {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .kit-ware-chip > i,
+  .kit-facet i {
+    forced-color-adjust: none;
+  }
+}
+
+@container kit (max-width: 900.98px) {
+  .kit-catalog-search:not([data-row]) {
+    display: none;
+  }
+
+  .kit-catalog[data-layout='facets'] .kit-catalog-bar .kit-catalog-sort {
+    display: none;
+  }
+}
+
+/* ================ 넓은 화면 ================ */
+@container kit (min-width: 601px) {
+  .kit-ware-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kit-scale {
+    --_min: 33.33%;
+  }
+
+  .kit-lineup {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container kit (min-width: 901px) {
+  .kit-catalog,
+  .kit-catalog-kinds {
+    --_gutter: var(--kit-site-gutter, max(40px, calc((100cqi - var(--kit-site-max, 1360px)) / 2)));
+  }
+
+  .kit-catalog {
+    padding-block-end: var(--space-24, 96px);
+  }
+
+  .kit-catalog-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: var(--space-10, 40px);
+    padding-block: var(--space-6, 24px) var(--space-4, 16px);
+  }
+
+  .kit-catalog-head > * {
+    grid-column: 1;
+  }
+
+  .kit-catalog-title {
+    font-size: var(--kit-catalog-title-size, 32px);
+  }
+
+  .kit-catalog-head > .kit-catalog-lead {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    max-inline-size: 28em;
+  }
+
+  .kit-catalog-kinds ul {
+    gap: var(--space-7, 28px);
+  }
+
+  .kit-catalog-kinds[data-look='titles'] ul {
+    flex-wrap: wrap;
+    gap: 0 var(--space-7, 28px);
+    padding-block: var(--space-9, 36px) var(--space-3, 12px);
+  }
+
+  .kit-catalog-kinds[data-look='titles'] :is(a, h1) {
+    font-size: var(--kit-catalog-title-size, 34px);
+  }
+
+  .kit-catalog-kinds[data-look='photos'] ul {
+    gap: var(--space-5, 20px);
+  }
+
+  .kit-catalog-kinds[data-look='photos'] li {
+    flex: 1;
+    max-inline-size: var(--kit-kind-photo, 200px);
+  }
+
+  .kit-catalog-kinds[data-look='photos'] a {
+    inline-size: 100%;
+    font-size: var(--text-name, 15px);
+  }
+
+  .kit-catalog-kinds[data-look='bands'] a {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) auto;
+    padding-block: var(--space-7, 28px);
+  }
+
+  .kit-catalog-kinds[data-look='bands'] p {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .kit-catalog-kinds[data-look='bands'] b {
+    font-size: 28px;
+  }
+
+  .kit-catalog-kinds[data-look='bands'] small {
+    grid-column: 3;
+  }
+
+  .kit-catalog-search[data-row] {
+    display: none;
+  }
+
+  .kit-catalog-search {
+    inline-size: var(--kit-catalog-search-size, clamp(240px, 26cqi, 420px));
+  }
+
+  .kit-catalog-search input {
+    font-size: var(--text-name, 15px);
+  }
+
+  .kit-ware-grid {
+    grid-template-columns: repeat(var(--kit-ware-columns, 4), minmax(0, 1fr));
+    gap: var(--kit-ware-row-gap, 48px) var(--kit-ware-gap, 24px);
+  }
+
+  .kit-catalog-scene {
+    grid-column: span var(--kit-scene-span, 2);
+  }
+
+  .kit-ware[data-wide] {
+    grid-column: span 2;
+  }
+
+  .kit-ware[data-wide] .kit-ware-photo {
+    aspect-ratio: auto;
+    block-size: var(--_wide-block, auto);
+  }
+
+  /* ---------------- 크기 ---------------- */
+  .kit-scale {
+    --_unit: calc(var(--kit-scale-unit, 3) * 1px);
+    --_step: calc(var(--kit-scale-step, 20) * var(--_unit));
+    --_drop: var(--kit-scale-drop, 56px);
+    --_min: var(--kit-catalog-cell, 176px);
+    --_pad: 12px;
+    --_text: calc(132px + var(--kit-catalog-name-lines, 1) * 21px);
+    margin-inline: -12px;
+  }
+
+  .kit-scale-size {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .kit-scale-tick {
+    position: absolute;
+    display: block;
+    inset-inline-start: -20px;
+    inset-block-end: calc(var(--at) * var(--_unit) + var(--_text) - 8px);
+    font-size: var(--text-caption, 12px);
+    line-height: 16px;
+    color: var(--color-text-secondary, #575757);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  .kit-catalog[data-align='top'] .kit-scale-tick,
+  .kit-scale[data-align='top'] .kit-scale-tick {
+    inset-block: calc(var(--at) * var(--_unit) + var(--_drop) - 8px) auto;
+  }
+
+  .kit-scale-zoom {
+    padding-block-start: var(--space-14, 56px);
+  }
+
+  /* ---------------- 크기 조금 ---------------- */
+  .kit-lineup {
+    --_unit: min(calc(var(--kit-lineup-unit, 13) * 1px), calc(var(--kit-lineup-unit, 13) * (100cqi - 80px) / 1360));
+    --_gap: var(--kit-lineup-gap, 24px);
+    grid-template-columns: repeat(var(--kit-lineup-columns, 4), minmax(0, 1fr));
+    row-gap: var(--space-16, 64px);
+  }
+
+  .kit-lineup-stage {
+    block-size: calc(var(--kit-lineup-block, 420) / var(--kit-lineup-unit, 13) * var(--_unit));
+  }
+
+  /* 두 칸 — 이 줄의 주인공. 같은 축척으로 서고 옆에 한 문단이 붙는다 */
+  .kit-lineup-item[data-wide] {
+    grid-column: span 2;
+  }
+
+  .kit-lineup-item[data-wide] .kit-lineup-stage {
+    gap: var(--space-8, 32px);
+  }
+
+  .kit-lineup-item[data-wide] .kit-lineup-more {
+    display: grid;
+    gap: var(--space-3, 12px);
+    max-inline-size: 18em;
+    padding-block-end: var(--space-6, 24px);
+    font-size: var(--text-body, 16px);
+    line-height: 1.6;
+  }
+
+  .kit-lineup-more b {
+    font-size: var(--text-title, 24px);
+    font-weight: var(--weight-semibold, 600);
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+  }
+
+  /* ---------------- 무늬 ---------------- */
+  .kit-swatchboard {
+    --_cols: var(--kit-board-columns-mid, 4);
+  }
+
+  .kit-swatchboard-title {
+    grid-column: span 2;
+    padding: var(--space-6, 24px) var(--space-6, 24px) var(--space-4, 16px) var(--kit-site-gutter, 40px);
+  }
+
+  .kit-swatchboard-title .kit-catalog-head {
+    grid-template-columns: 1fr;
+    row-gap: var(--space-2, 8px);
+  }
+
+  .kit-swatchboard-title .kit-catalog-head > .kit-catalog-lead {
+    grid-area: auto;
+  }
+
+  .kit-swatchboard-title .kit-catalog-title {
+    font-size: var(--kit-catalog-title-size, 40px);
+  }
+
+  .kit-swatchboard-title .kit-catalog-kinds {
+    margin-inline: 0;
+  }
+
+  .kit-swatchboard-title .kit-catalog-kinds ul {
+    flex-wrap: wrap;
+    gap: 0 var(--space-5, 20px);
+    padding-inline: 0;
+  }
+
+  /* 넓은 화면의 이름표 — 무늬 위 왼쪽 위 모서리에 붙은 종이 한 장. 무늬가 무엇이든 글자가 읽힌다 */
+  .kit-swatchboard .kit-ware-text {
+    position: absolute;
+    inset: 0 auto auto 0;
+    max-inline-size: 80%;
+    padding: var(--space-2, 8px) var(--space-3, 12px);
+    background: var(--color-surface, #fff);
+  }
+
+  /* 물건이 칸 안에 앉는 표본(타일·손잡이) — 이름이 사진과 겹치지 않으므로 종이를 깔지 않는다 */
+  .kit-swatchboard[data-media='inside'] .kit-ware-text {
+    background: none;
+  }
+
+  .kit-swatchboard-scene {
+    grid-column: span 2;
+    grid-row: span 2;
+    aspect-ratio: auto;
+  }
+
+  /* ---------------- 규격 ---------------- */
+  .kit-spec-family {
+    grid-template-columns: var(--kit-spec-photo, 240px) minmax(0, 1fr);
+    gap: 0 var(--space-14, 56px);
+    padding-block: var(--space-8, 32px);
+  }
+
+  .kit-spec-family + .kit-spec-family {
+    border: 0;
+  }
+
+  .kit-spec-about {
+    grid-template-columns: 1fr;
+    align-content: start;
+    gap: var(--space-1, 4px);
+  }
+
+  .kit-spec-photo {
+    grid-row: auto;
+    margin-block-end: var(--space-3, 12px);
+  }
+
+  .kit-spec-table {
+    display: table;
+  }
+
+  .kit-spec-table thead {
+    position: static;
+    display: table-header-group;
+    inline-size: auto;
+    block-size: auto;
+    clip-path: none;
+  }
+
+  .kit-spec-table tbody {
+    display: table-row-group;
+  }
+
+  .kit-spec-table tr {
+    display: table-row;
+    border: 0;
+  }
+
+  .kit-spec-table :is(th, td),
+  .kit-spec-table td[data-fact] {
+    display: table-cell;
+    block-size: 48px;
+    padding: 0 var(--space-3, 12px);
+    border-block-end: 1px solid var(--_line, #ededed);
+  }
+
+  .kit-spec-table :is(th, td):first-child {
+    padding-inline-start: 0;
+  }
+
+  .kit-spec-table thead th {
+    block-size: 36px;
+    font-size: var(--text-meta, 13px);
+    color: var(--color-text-secondary, #575757);
+    border-block-end-color: var(--color-text, #181818);
+  }
+
+  .kit-spec-table :is(td[data-price], th[data-price]) {
+    text-align: end;
+  }
+
+  .kit-spec-table :is(td[data-act], th[data-act]) {
+    inline-size: 104px;
+    padding-inline-end: 0;
+    text-align: end;
+  }
+
+  .kit-spec-line {
+    display: none;
+  }
+
+  .kit-spec-add {
+    min-inline-size: 88px;
+    min-block-size: 36px;
+  }
+
+  .kit-spec-more {
+    grid-column: 2;
+  }
+
+  /* ---------------- 조건 ---------------- */
+  .kit-catalog[data-layout='facets'] {
+    display: grid;
+    grid-template-columns: var(--kit-facet-side, 248px) minmax(0, 1fr);
+    column-gap: var(--space-10, 40px);
+    align-content: start;
+    padding-inline: var(--_gutter);
+  }
+
+  .kit-catalog[data-layout='facets'] > * {
+    grid-column: 2;
+    min-inline-size: 0;
+  }
+
+  .kit-catalog[data-layout='facets'] > :is(.kit-catalog-head, .kit-catalog-kinds, .kit-catalog-bar, .kit-ware-grid, .kit-facets-none) {
+    padding-inline: 0;
+  }
+
+  .kit-catalog[data-layout='facets'] > .kit-catalog-kinds ul {
+    padding-inline: 0;
+  }
+
+  .kit-catalog[data-layout='facets'] .kit-ware-grid {
+    --kit-ware-columns: var(--kit-facet-columns, 3);
+  }
+
+  .kit-catalog[data-layout='facets'] > .kit-facets,
+  .kit-facets:not([data-open]) {
+    display: block;
+  }
+
+  .kit-catalog[data-layout='facets'] > .kit-facets {
+    grid-column: 1;
+    grid-row: 1 / span 30;
+    padding: var(--space-6, 24px) 0 0;
+  }
+
+  .kit-facets-tabs,
+  .kit-facets-done {
+    display: none;
+  }
+
+  .kit-facet:first-child {
+    border: 0;
+  }
+
+  .kit-facet summary {
+    min-block-size: 48px;
+  }
+
+  .kit-facet label {
+    min-block-size: 34px;
+  }
+
+  .kit-facet[data-look='grid'] label {
+    min-block-size: 44px;
+  }
+
+  .kit-facet input {
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  /* ---------------- 갈래 ---------------- */
+  .kit-shelf {
+    padding-block-start: var(--space-20, 80px);
+  }
+
+  .kit-shelf-head h2 {
+    font-size: 26px;
+  }
+
+  .kit-shelf[data-columns='lead'] .kit-ware-grid {
+    --kit-ware-columns: 6;
+  }
+
+  .kit-shelf-lead {
+    grid-column: span 3;
+    display: grid;
+    grid-template-rows: 1fr auto;
+  }
+
+  .kit-shelf-lead > figure {
+    aspect-ratio: auto;
+    min-block-size: 0;
+    block-size: 100%;
+  }
+
+  .kit-shelf[data-columns='6'] .kit-ware-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    column-gap: var(--space-4, 16px);
+  }
+}
+
+@container kit (min-width: 1200px) {
+  .kit-swatchboard {
+    --_cols: var(--kit-board-columns, 6);
+  }
+}
+
+/* 901~1119 — 네 열은 이름이 한 낱말씩 꺾인다 */
+@container kit (min-width: 901px) and (max-width: 1119px) {
+  .kit-catalog[data-layout='facets'] {
+    --kit-facet-columns: 2;
+    column-gap: var(--space-8, 32px);
+    grid-template-columns: 208px minmax(0, 1fr);
+  }
+
+  .kit-spec-family {
+    grid-template-columns: 168px minmax(0, 1fr);
+    column-gap: var(--space-8, 32px);
+  }
+}

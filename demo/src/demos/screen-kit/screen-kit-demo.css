@@ -369,6 +369,15 @@
   --skd-wide: min(1280px, calc(100vw - 256px - var(--space-8)));
 }
 
+/* 바깥 틀 부품(DeskFrame)은 창 높이를 쓴다 — 데모에서는 틀 하나가 창이다. 판은 이 높이 안에서만 넘긴다 */
+.skd-frame[data-desk] {
+  --kit-desk-frame-height: 900px;
+}
+
+.skd-frame[data-width='phone'][data-desk] {
+  --kit-desk-frame-height: 100%;
+}
+
 /* 학습 홈·랜딩의 넓은 틀 — 실제 데스크톱 폭(1280)에서 보이게 */
 .skd-frame[data-width='wide'][data-learn],
 .skd-frame[data-width='wide'][data-landing] {

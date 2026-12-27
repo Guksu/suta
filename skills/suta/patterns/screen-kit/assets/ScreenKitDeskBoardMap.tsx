@@ -5,6 +5,8 @@ import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import { axisRatio, clockOf, hourMarks, routeProgress, seatMove, seatRange, seatRuns } from './deskBoard'
 import type { DayMark, SeatRow, SupplyPart } from './deskBoard'
 import { useFollow, useShowNow, vars } from './ScreenKitDeskFrame'
+import './screen-kit-desk-board.css'
+import './screen-kit-desk-board-map.css'
 
 /* ---------------- seats — 자리 판 ---------------- */
 

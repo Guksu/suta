@@ -1,367 +1,735 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { SearchField } from '@skills/screen-kit/assets/ScreenKitApp'
-import { ChosenChips, DeadlineAnchor, FilterRail, Pager, SortChoice } from '@skills/screen-kit/assets/ScreenKitDesk'
-import { chosenFilters, countOptions, matchesFilters, pageRange, toggleFilter } from '@skills/screen-kit/assets/deskList'
+import { ChoiceMenu, ChosenChips, DeadlineAnchor, DeskCheck, FilterRail, Pager, SortChoice } from '@skills/screen-kit/assets/ScreenKitDesk'
+import { BoardFoot, DeskActions, DeskFacts, DeskFrame, DeskLine, DeskNow, DeskWork, Kbd, SideBlock, UndoButton, useFollow, useHotkeys, usePressGate, useUndo, vars } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
+import { Tally } from '@skills/screen-kit/assets/ScreenKitDeskTable'
 import { deadlineOf } from '@skills/screen-kit/assets/deadline'
+import { listMove } from '@skills/screen-kit/assets/deskKeys'
+import { chosenFilters, countOptions, matchesFilters, pageRange, toggleFilter } from '@skills/screen-kit/assets/deskList'
+import { addDays } from '@skills/screen-kit/assets/deskTable'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { defineCopy, useDemoLang } from '../../demoLang'
+import { APPLICANTS, JOBS, type Applicant, type Job, type Pay, type Stage } from './jobData'
+import { dayText, fullDayText, SHOP, TODAY, weekdayText } from './manageShop'
 
-/* 채용 공고 — 국수집 지점·본사의 채용 게시판. 데스크톱 업무 도구 부품으로만 그린다:
- * 사이트 머리(데모 틀) · 거르기 옆 칸(조건마다 개수·접기) · 목록 머리(개수·정렬 글자 라디오) · 고른 조건 칩 + 모두 지우기 ·
- * 마감 칸이 닻인 공고 행(D-day와 날짜, 3일 이하 빨강) · 쪽 넘김. 좁은 틀이면 "조건 N" 알약 + 칩 줄, 행은 세 줄 + 아래 줄.
- * 행의 닻은 지어낸 로고(지점 첫 글자 칸)가 아니라 그 행의 실제 값(마감)이다 — 사용자 결정 2026-12-01.
- * 조건 옆 개수는 같은 묶음의 조건을 빼고 센다(countOptions — 고르면 보일 수). 마감은 오늘에서 계산한다(deadline.ts) */
+/* 채용 관리 — 망원점을 여는 국수집의 열여섯 공고에 누가 와 있나.
+ * 하루에 가장 많이 하는 처리: 새 지원서를 읽고 전화할 사람으로 넘기거나 돌려보낸다. 가장 큰 면의 축: 공고 × 채용 단계.
+ * 줄의 닻은 마감 칸이고, 오른쪽 네 칸이 새 지원 → 전화 → 면접 → 뽑음의 수다. 칸을 누르면 그 단계의 사람이 옆 칸에 온다.
+ * 밖으로 나가는 말(돌려보내기·면접 알림)은 바로 보내지 않고 저녁 6시에 한꺼번에 나간다 — 잘못 눌러도 되돌릴 수 있다 */
 
-const TODAY = '2026-11-30'
-const PER_PAGE = 8
-
-type Role = 'kitchen' | 'hall' | 'delivery' | 'office'
-type Career = 'new' | 'junior' | 'senior'
-type Area = 'seongdong' | 'mapo' | 'jung' | 'gangnam'
-type Kind = 'full' | 'contract' | 'part'
-type Branch = 'seongsu' | 'mangwon' | 'hq' | 'yeonnam' | 'euljiro' | 'gangnam'
-type Pay = { kind: 'hour' | 'month'; amount: number } | null
-
-const JOBS: { id: string; branch: Branch; role: Role; career: Career; area: Area; kind: Kind; pay: Pay; due: string | null; posted: string; scrap?: boolean }[] = [
-  { id: 'kitchenAm', branch: 'seongsu', role: 'kitchen', career: 'new', area: 'seongdong', kind: 'part', pay: { kind: 'hour', amount: 12000 }, due: '2026-12-02', posted: '2026-11-28', scrap: true },
-  { id: 'hallLead', branch: 'mangwon', role: 'hall', career: 'senior', area: 'mapo', kind: 'full', pay: { kind: 'month', amount: 320 }, due: '2026-12-01', posted: '2026-11-27' },
-  { id: 'chef', branch: 'hq', role: 'kitchen', career: 'senior', area: 'seongdong', kind: 'full', pay: null, due: '2026-12-14', posted: '2026-11-29' },
-  { id: 'noodle', branch: 'yeonnam', role: 'kitchen', career: 'junior', area: 'mapo', kind: 'full', pay: { kind: 'month', amount: 300 }, due: '2026-12-20', posted: '2026-11-26' },
-  { id: 'rider', branch: 'euljiro', role: 'delivery', career: 'new', area: 'jung', kind: 'part', pay: { kind: 'hour', amount: 13000 }, due: '2026-12-09', posted: '2026-11-25', scrap: true },
-  { id: 'ops', branch: 'hq', role: 'office', career: 'junior', area: 'seongdong', kind: 'full', pay: { kind: 'month', amount: 340 }, due: null, posted: '2026-11-20' },
-  { id: 'headCook', branch: 'gangnam', role: 'kitchen', career: 'senior', area: 'gangnam', kind: 'full', pay: { kind: 'month', amount: 420 }, due: '2026-12-06', posted: '2026-11-24' },
-  { id: 'weekend', branch: 'seongsu', role: 'hall', career: 'new', area: 'seongdong', kind: 'part', pay: { kind: 'hour', amount: 12500 }, due: '2026-12-11', posted: '2026-11-23' },
-  { id: 'kitchenPm', branch: 'mangwon', role: 'kitchen', career: 'new', area: 'mapo', kind: 'part', pay: { kind: 'hour', amount: 12000 }, due: '2026-12-03', posted: '2026-11-29' },
-  { id: 'account', branch: 'hq', role: 'office', career: 'senior', area: 'seongdong', kind: 'contract', pay: { kind: 'month', amount: 360 }, due: '2026-12-18', posted: '2026-11-22' },
-  { id: 'hallEul', branch: 'euljiro', role: 'hall', career: 'junior', area: 'jung', kind: 'full', pay: { kind: 'month', amount: 310 }, due: '2026-12-12', posted: '2026-11-21' },
-  { id: 'dispatch', branch: 'gangnam', role: 'delivery', career: 'junior', area: 'gangnam', kind: 'contract', pay: { kind: 'month', amount: 290 }, due: null, posted: '2026-11-19' },
-  { id: 'floor', branch: 'yeonnam', role: 'hall', career: 'new', area: 'mapo', kind: 'part', pay: { kind: 'hour', amount: 12000 }, due: '2026-12-05', posted: '2026-11-28' },
-  { id: 'buyer', branch: 'hq', role: 'office', career: 'junior', area: 'seongdong', kind: 'full', pay: null, due: '2026-12-16', posted: '2026-11-18' },
-]
-type Job = (typeof JOBS)[number]
-
-const GROUP_IDS = ['role', 'career', 'area', 'kind'] as const
+const PER_PAGE = 10
+const NOW = '10:40'
+/** 새 지원서는 사흘 안에 본다 */
+const READ_LIMIT = 3
+const STAGES: Stage[] = ['new', 'call', 'meet', 'hired']
+const GROUP_IDS = ['branch', 'role', 'career', 'kind'] as const
 const OPTIONS: Record<(typeof GROUP_IDS)[number], string[]> = {
+  branch: ['seongsu', 'mangwon', 'hq', 'mill'],
   role: ['kitchen', 'hall', 'delivery', 'office'],
   career: ['new', 'junior', 'senior'],
-  area: ['seongdong', 'mapo', 'jung', 'gangnam'],
   kind: ['full', 'contract', 'part'],
 }
-const valuesOf = (job: Job) => ({ role: job.role, career: job.career, area: job.area, kind: job.kind })
+const valuesOf = (job: Job) => ({ branch: job.branch, role: job.role, career: job.career, kind: job.kind })
+const YEARS = { new: 0, junior: 1, senior: 4 }
 
 const COPY = defineCopy({
   ko: {
-    site: '국수집 채용',
-    siteNav: { jobs: '채용 공고', branches: '지점 소개' },
-    siteNavLabel: '채용 사이트 주 메뉴',
-    searchLabel: '공고 검색',
-    searchPlaceholder: '직무, 지점 이름',
-    scraps: (n: number) => `스크랩 ${n}`,
-    login: '로그인',
-    search: '검색',
-    menu: '메뉴',
-    filtersTitle: '조건',
-    reset: '초기화',
-    groups: { role: '직군', career: '경력', area: '지역', kind: '고용 형태' },
-    groupSuffix: '조건 접기',
+    brand: '국수집 채용',
+    navLabel: '채용 화면 메뉴',
+    nav: { jobs: '공고', people: '지원자', meets: '면접', sent: '보낸 말' },
+    title: '공고',
+    person: { seat: '인사', name: '김태윤' },
+    date: '11월 30일 월요일',
+    search: '공고 찾기',
+    searchHint: '공고, 지점, 지원자',
+    filtersTitle: '거르기',
+    reset: '모두 풀기',
+    groups: { branch: '지점', role: '하는 일', career: '경력', kind: '일하는 꼴' },
+    groupSuffix: '거르기 접기',
     countSuffix: '개',
     options: {
-      role: { kitchen: '주방', hall: '홀', delivery: '배달', office: '본사 사무' },
-      career: { new: '신입', junior: '1~3년', senior: '4년 이상' },
-      area: { seongdong: '성동구', mapo: '마포구', jung: '중구', gangnam: '강남구' },
+      branch: { seongsu: '성수 본점', mangwon: '망원점', hq: '본사', mill: '제면소' },
+      role: { kitchen: '주방', hall: '홀', delivery: '배달', office: '사무' },
+      career: { new: '처음도 좋아요', junior: '1~3년', senior: '4년 이상' },
       kind: { full: '정규직', contract: '계약직', part: '아르바이트' },
     } as Record<string, Record<string, string>>,
-    title: '채용 공고',
-    count: (n: number) => `${n}개`,
+    count: (n: number) => `공고 ${n}개`,
     sortLabel: '정렬',
-    sorts: { pick: '추천순', new: '최신순', due: '마감 임박순' },
+    sorts: { wait: '오래 기다린 순', due: '마감 임박순', new: '최신순' },
     chipsLabel: '고른 조건',
     removeSuffix: ' 조건 빼기',
     clear: '모두 지우기',
     filterToggle: '조건',
     filterCount: (n: number) => `${n}개 고름`,
-    branches: { seongsu: '성수 본점', mangwon: '망원점', hq: '본사', yeonnam: '연남점', euljiro: '을지로점', gangnam: '강남점' },
-    titles: {
-      kitchenAm: '주방 보조 (오전)',
-      hallLead: '홀 매니저',
-      chef: '메뉴 개발 셰프',
-      noodle: '제면사',
-      rider: '점심 배달 라이더',
-      ops: '매장 운영 담당',
-      headCook: '주방장',
-      weekend: '주말 홀 서빙',
-      kitchenPm: '주방 보조 (저녁)',
-      account: '회계 담당',
-      hallEul: '홀 매니저',
-      dispatch: '배달 관리',
-      floor: '홀 서빙',
-      buyer: '식자재 구매',
-    } as Record<string, string>,
-    area: (area: string) => `서울 ${area}`,
-    pay: (pay: Pay) => (pay == null ? '회사 내규' : pay.kind === 'hour' ? `시급 ${pay.amount.toLocaleString('ko-KR')}원` : `월 ${pay.amount}만 원`),
+    stars: '별표만',
+    star: (title: string) => `${title} 별표`,
+    undo: '되돌리기',
+    columns: { due: '마감', name: '공고', pay: '급여', star: '별표' },
+    stages: { new: '새 지원', call: '전화', meet: '면접', hired: '뽑음' },
+    stageOf: ({ stage, count, sub }: { stage: string; count: string; sub: string }) => `${stage} ${count}명${sub && `, ${sub}`}`,
+    waited: (n: number) => (n === 0 ? '오늘' : `${n}일째`),
+    tallyOf: (title: string) => `${title}의 지원자`,
+    pay: (pay: Pay) => (pay == null ? '만나서 정함' : pay.kind === 'hour' ? `시급 ${pay.amount.toLocaleString('ko-KR')}원` : `월 ${pay.amount}만 원`),
+    posted: (day: string) => `${day} 올림`,
     always: '상시',
     alwaysLong: '상시 채용',
     dateShort: (iso: string) => `${Number(iso.slice(5, 7))}.${Number(iso.slice(8, 10))}`,
-    dateLong: (iso: string) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8, 10))}일`,
     anchorLabel: (days: number, date: string) => (days === 0 ? `오늘 마감, ${date}` : `마감 ${days}일 전, ${date}`),
     dueLine: (date: string) => `${date} 마감`,
-    scrap: (title: string, branch: string) => `${branch} ${title} 스크랩`,
     pagerLabel: '공고 목록 쪽',
     prev: '이전 쪽',
     next: '다음 쪽',
     pageSuffix: '쪽',
-    empty: '조건에 맞는 공고가 없어요. 조건을 하나 빼 보세요.',
+    empty: '맞는 공고가 없어요. 조건을 하나 빼 보세요.',
+    side: '고른 지원자',
+    back: '공고 목록',
+    blocks: { new: '지금 볼 지원서', call: '전화할 사람', meet: '면접 볼 사람', hired: '뽑은 사람', none: '고른 공고' },
+    order: (n: number, total: number) => `새 지원 ${total}명 중 ${n}번째`,
+    facts: { time: '시간', years: '경력', away: '거리', health: '보건증' },
+    time: { yes: (hours: string) => `${hours} 모두 돼요`, part: (hours: string) => `${hours} 가운데 안 되는 날이 있어요`, no: () => '시간이 맞지 않아요' },
+    years: (n: number) => (n === 0 ? '처음이에요' : `${n}년`),
+    asked: (career: string) => `공고는 ${career}`,
+    away: (n: number) => `가게까지 ${n}분`,
+    health: { yes: '있어요', no: '아직 없어요' },
+    whyMeet: (day: string) => `${day}에 면접을 봐요.`,
+    whyHired: '뽑은 사람이에요. 첫 출근 날은 지점에서 정해요.',
+    whyNone: '아직 지원한 사람이 없어요. 마감을 늘리거나 급여를 다시 보세요.',
+    whyPlain: '남긴 말이 없어요. 이력서에 적은 것만 있어요.',
+    toCall: '전화할 사람으로',
+    toMeet: '면접 잡기',
+    toHire: '뽑기',
+    hireCheck: '일할 날과 급여를 이야기했어요',
+    meetLabel: '면접 볼 때',
+    phone: '전화하기',
+    later: '나중에',
+    reject: '돌려보내기',
+    hintNew: '돌려보내는 말은 저녁 6시에 나가요',
+    hintMeet: '면접 알림은 저녁 6시에 나가요',
+    did: {
+      call: (name: string) => `${name}, 전화할 사람으로 넘겼어요`,
+      meet: (name: string, day: string) => `${name}, ${day} 면접을 잡았어요`,
+      hired: (name: string) => `${name}, 뽑았어요`,
+      reject: (name: string) => `${name}, 저녁 6시에 돌려보내요`,
+      extend: (title: string, day: string) => `${title}, 마감을 ${day}로 늘렸어요`,
+      close: (title: string) => `${title}, 공고를 닫았어요`,
+      undone: (what: string) => `되돌렸어요: ${what}`,
+    },
+    people: '이 공고의 지원자',
+    peopleOf: (n: number) => `${n}명`,
+    job: '이 공고',
+    jobFacts: { hours: '시간', pay: '급여', posted: '올린 날', due: '마감' },
+    extend: '일주일 늘리기',
+    close: '공고 닫기',
+    totals: { wait: '새 지원', out: '저녁 6시에 보낼 말' },
+    now: { label: (n: number) => `볼 지원서 ${n}개`, sub: (title: string, days: string) => `${title}, ${days}`, open: '보기' },
+    keysLabel: '단축키',
+    keys: [
+      ['Enter', '다음 단계로 넘기기'],
+      ['R', '돌려보내기'],
+      ['← →', '앞뒤 새 지원자'],
+      ['↑ ↓', '위아래 공고'],
+      ['Ctrl K', '공고 찾기'],
+      ['Ctrl Z', '되돌리기'],
+    ] as [string, string][],
   },
   en: {
-    site: 'Noodle House Jobs',
-    siteNav: { jobs: 'Jobs', branches: 'Our branches' },
-    siteNavLabel: 'Jobs site main menu',
-    searchLabel: 'Search jobs',
-    searchPlaceholder: 'Role, branch',
-    scraps: (n: number) => `Saved ${n}`,
-    login: 'Log in',
-    search: 'Search',
-    menu: 'Menu',
+    brand: 'Noodle House Hiring',
+    navLabel: 'Hiring menu',
+    nav: { jobs: 'Jobs', people: 'Applicants', meets: 'Interviews', sent: 'Sent' },
+    title: 'Jobs',
+    person: { seat: 'Hiring', name: 'Taeyun' },
+    date: 'Mon, Nov 30',
+    search: 'Find a job',
+    searchHint: 'Job, site or applicant',
     filtersTitle: 'Filters',
     reset: 'Reset',
-    groups: { role: 'Role', career: 'Experience', area: 'Area', kind: 'Type' },
+    groups: { branch: 'Site', role: 'Work', career: 'Experience', kind: 'Type' },
     groupSuffix: 'filters, collapse',
     countSuffix: ' jobs',
     options: {
-      role: { kitchen: 'Kitchen', hall: 'Floor', delivery: 'Delivery', office: 'HQ office' },
-      career: { new: 'Entry level', junior: '1–3 years', senior: '4+ years' },
-      area: { seongdong: 'Seongdong', mapo: 'Mapo', jung: 'Jung', gangnam: 'Gangnam' },
+      branch: { seongsu: 'Seongsu', mangwon: 'Mangwon', hq: 'Head office', mill: 'Noodle mill' },
+      role: { kitchen: 'Kitchen', hall: 'Floor', delivery: 'Delivery', office: 'Office' },
+      career: { new: 'None needed', junior: '1–3 years', senior: '4+ years' },
       kind: { full: 'Full time', contract: 'Contract', part: 'Part time' },
     } as Record<string, Record<string, string>>,
-    title: 'Jobs',
-    count: (n: number) => `${n}`,
+    count: (n: number) => `${n} jobs`,
     sortLabel: 'Sort',
-    sorts: { pick: 'Recommended', new: 'Newest', due: 'Closing soon' },
+    sorts: { wait: 'Longest wait', due: 'Closing soon', new: 'Newest' },
     chipsLabel: 'Chosen filters',
     removeSuffix: ', remove filter',
     clear: 'Clear all',
     filterToggle: 'Filters',
     filterCount: (n: number) => `${n} chosen`,
-    branches: { seongsu: 'Seongsu main', mangwon: 'Mangwon', hq: 'HQ', yeonnam: 'Yeonnam', euljiro: 'Euljiro', gangnam: 'Gangnam' },
-    titles: {
-      kitchenAm: 'Kitchen assistant (mornings)',
-      hallLead: 'Floor manager',
-      chef: 'Menu development chef',
-      noodle: 'Noodle maker',
-      rider: 'Lunch delivery rider',
-      ops: 'Store operations',
-      headCook: 'Head cook',
-      weekend: 'Weekend floor staff',
-      kitchenPm: 'Kitchen assistant (evenings)',
-      account: 'Accountant',
-      hallEul: 'Floor manager',
-      dispatch: 'Delivery coordinator',
-      floor: 'Floor staff',
-      buyer: 'Ingredient buyer',
-    } as Record<string, string>,
-    area: (area: string) => `${area}, Seoul`,
-    pay: (pay: Pay) => (pay == null ? 'Negotiable' : pay.kind === 'hour' ? `₩${pay.amount.toLocaleString('en-US')} an hour` : `₩${pay.amount * 10000 / 1000000}M a month`),
+    stars: 'Starred',
+    star: (title: string) => `Star ${title}`,
+    undo: 'Undo',
+    columns: { due: 'Closes', name: 'Job', pay: 'Pay', star: 'Star' },
+    stages: { new: 'New', call: 'Call', meet: 'Interview', hired: 'Hired' },
+    stageOf: ({ stage, count, sub }: { stage: string; count: string; sub: string }) => `${stage} ${count}${sub && `, ${sub}`}`,
+    waited: (n: number) => (n === 0 ? 'Today' : `${n} d`),
+    tallyOf: (title: string) => `Applicants for ${title}`,
+    pay: (pay: Pay) => (pay == null ? 'To discuss' : pay.kind === 'hour' ? `₩${pay.amount.toLocaleString('en-US')}/h` : `₩${(pay.amount / 100).toFixed(1)}M/mo`),
+    posted: (day: string) => `Posted ${day}`,
     always: 'Open',
     alwaysLong: 'Always open',
-    dateShort: (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }),
-    dateLong: (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }),
+    dateShort: (iso: string) => dayText({ iso, lang: 'en' }),
     anchorLabel: (days: number, date: string) => (days === 0 ? `Closes today, ${date}` : `Closes in ${days} days, ${date}`),
     dueLine: (date: string) => `Closes ${date}`,
-    scrap: (title: string, branch: string) => `Save ${title}, ${branch}`,
     pagerLabel: 'Job list pages',
     prev: 'Previous page',
     next: 'Next page',
     pageSuffix: '',
     empty: 'No jobs match. Try removing a filter.',
+    side: 'Selected applicant',
+    back: 'Job list',
+    blocks: { new: 'Read this one now', call: 'To call', meet: 'Interview booked', hired: 'Hired', none: 'Selected job' },
+    order: (n: number, total: number) => `New, ${n} of ${total}`,
+    facts: { time: 'Hours', years: 'Experience', away: 'Distance', health: 'Health card' },
+    time: { yes: (hours: string) => `${hours}, all fine`, part: (hours: string) => `${hours}, not every day`, no: () => 'Hours do not fit' },
+    years: (n: number) => (n === 0 ? 'None yet' : `${n} years`),
+    asked: (career: string) => `job asks ${career.toLowerCase()}`,
+    away: (n: number) => `${n} minutes to the shop`,
+    health: { yes: 'Yes', no: 'Not yet' },
+    whyMeet: (day: string) => `Interview on ${day}.`,
+    whyHired: 'Hired. The site sets the first day.',
+    whyNone: 'No one has applied yet. Extend the closing date or rethink the pay.',
+    whyPlain: 'Left no message, only a résumé.',
+    toCall: 'Move to call',
+    toMeet: 'Book the interview',
+    toHire: 'Hire',
+    hireCheck: 'We agreed on the start date and pay',
+    meetLabel: 'Interview time',
+    phone: 'Call',
+    later: 'Later',
+    reject: 'Decline',
+    hintNew: 'Declines go out at 6 pm',
+    hintMeet: 'Interview notices go out at 6 pm',
+    did: {
+      call: (name: string) => `${name} moved to call`,
+      meet: (name: string, day: string) => `${name}: interview on ${day}`,
+      hired: (name: string) => `${name} hired`,
+      reject: (name: string) => `${name}: declined at 6 pm`,
+      extend: (title: string, day: string) => `${title}: now closes ${day}`,
+      close: (title: string) => `${title}: job closed`,
+      undone: (what: string) => `Undone: ${what}`,
+    },
+    people: 'Applicants for this job',
+    peopleOf: (n: number) => `${n}`,
+    job: 'This job',
+    jobFacts: { hours: 'Hours', pay: 'Pay', posted: 'Posted', due: 'Closes' },
+    extend: 'Extend a week',
+    close: 'Close the job',
+    totals: { wait: 'New', out: 'Going out at 6 pm' },
+    now: { label: (n: number) => `${n} to read`, sub: (title: string, days: string) => `${title}, ${days}`, open: 'Open' },
+    keysLabel: 'Shortcuts',
+    keys: [
+      ['Enter', 'Move to the next stage'],
+      ['R', 'Decline'],
+      ['← →', 'Previous or next new applicant'],
+      ['↑ ↓', 'Previous or next job'],
+      ['Ctrl K', 'Find a job'],
+      ['Ctrl Z', 'Undo'],
+    ] as [string, string][],
   },
 })
 
-type SortId = 'pick' | 'new' | 'due'
+type SortId = 'wait' | 'due' | 'new'
+type Book = { jobs: Job[]; people: Applicant[]; out: string[] }
+
+/** 면접 볼 수 있는 때 — 이번 주와 다음 주의 평일 오후 */
+const SLOTS = [2, 3, 4, 8, 9].map((n) => `${addDays(TODAY, n)} 14:00`)
 
 export const JobsScreen = () => {
-  const t = COPY[useDemoLang()]
+  const lang = useDemoLang()
+  const t = COPY[lang]
   const railId = useId()
-  const [selected, setSelected] = useState<Record<string, string[]>>({ area: ['seongdong', 'mapo'] })
-  const [sort, setSort] = useState<SortId>('pick')
+  const day = (iso: string) => dayText({ iso, lang })
+  const { state: book, act, undo, count: undoCount, last } = useUndo<Book>({ jobs: JOBS, people: APPLICANTS, out: [] })
+  const [selected, setSelected] = useState<Record<string, string[]>>({ branch: ['seongsu', 'mangwon'] })
+  const [sort, setSort] = useState<SortId>('wait')
   const [page, setPage] = useState(1)
   const [query, setQuery] = useState('')
-  const [open, setOpen] = useState(false)
-  const [scraps, setScraps] = useState<string[]>(JOBS.filter((job) => job.scrap).map((job) => job.id))
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [stars, setStars] = useState<string[]>(JOBS.filter((job) => job.star).map((job) => job.id))
+  const [starred, setStarred] = useState(false)
+  const [jobId, setJobId] = useState<string | null>(null)
+  const [personId, setPersonId] = useState<string | null>(null)
+  const [slot, setSlot] = useState(SLOTS[0])
+  const [checked, setChecked] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  const [sideOpen, setSideOpen] = useState(false)
+  const screenRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const press = usePressGate()
+
+  const titleOf = (job: Job) => `${t.options.branch[job.branch]} ${job.title[lang]}`
+  const peopleOf = ({ job, stage }: { job: string; stage?: Stage }) => book.people.filter((person) => person.job === job && (!stage || person.stage === stage)).sort((a, b) => b.days - a.days)
+  const waitOf = (job: Job) => peopleOf({ job: job.id, stage: 'new' })[0]?.days ?? -1
 
   const groups = GROUP_IDS.map((id) => ({ id, label: t.groups[id], options: OPTIONS[id].map((value) => ({ value, label: t.options[id][value] })) }))
   const railGroups = groups.map((group) => {
-    const counts = countOptions({ items: JOBS, valuesOf, selected, group: group.id, options: OPTIONS[group.id] })
+    const counts = countOptions({ items: book.jobs, valuesOf, selected, group: group.id, options: OPTIONS[group.id] })
     return { ...group, options: group.options.map((option) => ({ ...option, count: counts[option.value] })) }
   })
   const chosen = chosenFilters({ groups, selected })
   const needle = query.trim().toLowerCase()
-  const rows = JOBS.filter(
-    (job) => matchesFilters({ selected, values: valuesOf(job) }) && (!needle || `${t.titles[job.id]} ${t.branches[job.branch]}`.toLowerCase().includes(needle)),
-  ).sort((a, b) => {
-    if (sort === 'new') return b.posted.localeCompare(a.posted)
-    if (sort === 'due') return (a.due ?? '9999').localeCompare(b.due ?? '9999')
-    return 0
-  })
+  const rows = book.jobs
+    .filter(
+      (job) =>
+        matchesFilters({ selected, values: valuesOf(job) }) &&
+        (!starred || stars.includes(job.id)) &&
+        (!needle || `${titleOf(job)} ${peopleOf({ job: job.id }).map((person) => person.name[lang]).join(' ')}`.toLowerCase().includes(needle)),
+    )
+    .sort((a, b) => {
+      const byDue = (a.due ?? '9999').localeCompare(b.due ?? '9999')
+      if (sort === 'new') return b.posted.localeCompare(a.posted)
+      if (sort === 'due') return byDue
+      return waitOf(b) - waitOf(a) || byDue
+    })
   const range = pageRange({ total: rows.length, page, perPage: PER_PAGE })
+  // 새 지원자의 차례 — 목록의 차례를 그대로 따른다
+  const queue = rows.flatMap((job) => peopleOf({ job: job.id, stage: 'new' }))
+  const job = rows.find((item) => item.id === jobId) ?? rows[range.from - 1] ?? null
+  const people = job ? STAGES.flatMap((stage) => peopleOf({ job: job.id, stage })) : []
+  const person = people.find((item) => item.id === personId) ?? people[0] ?? null
+  useFollow({ ref: listRef, current: job?.id })
+
   const change = (next: Record<string, string[]>) => {
     setSelected(next)
     setPage(1)
+    setJobId(null)
+  }
+  const goTo = ({ job: nextJob, person: nextPerson }: { job: string; person?: string }) => {
+    setJobId(nextJob)
+    setPersonId(nextPerson ?? null)
+    setChecked(false)
+    const index = rows.findIndex((item) => item.id === nextJob)
+    if (index >= 0) setPage(Math.floor(index / PER_PAGE) + 1)
+  }
+  const goPerson = (next?: Applicant) => next && goTo({ job: next.job, person: next.id })
+  const nextAfter = (from: Applicant) => {
+    const at = queue.findIndex((item) => item.id === from.id)
+    return queue[at + 1] ?? queue.find((item) => item.id !== from.id)
+  }
+  const patch = ({ who, label, next, out }: { who: Applicant; label: string; next: Partial<Applicant> | null; out?: boolean }) => {
+    act(
+      label,
+      (now) => ({
+        ...now,
+        people: next ? now.people.map((item) => (item.id === who.id ? { ...item, ...next, days: 0 } : item)) : now.people.filter((item) => item.id !== who.id),
+        out: out ? [...now.out, who.id] : now.out,
+      }),
+      who.id,
+    )
+    setNote(label)
+    if (who.stage === 'new') goPerson(nextAfter(who))
+    else goTo({ job: who.job, person: next ? who.id : undefined })
+  }
+  const advance = () => {
+    if (!person) return
+    const name = person.name[lang]
+    if (person.stage === 'new') return patch({ who: person, label: t.did.call(name), next: { stage: 'call' } })
+    if (person.stage === 'call') {
+      const iso = slot.slice(0, 10)
+      return patch({ who: person, label: t.did.meet(name, day(iso)), next: { stage: 'meet', meet: iso }, out: true })
+    }
+    if (person.stage === 'meet' && checked) patch({ who: person, label: t.did.hired(name), next: { stage: 'hired' }, out: true })
+  }
+  const reject = () => person && person.stage !== 'hired' && patch({ who: person, label: t.did.reject(person.name[lang]), next: null, out: true })
+  const takeBack = () => {
+    const back = undo()
+    if (!back) return
+    setNote(t.did.undone(back.label))
+    const who = book.people.find((item) => item.id === back.id) ?? APPLICANTS.find((item) => item.id === back.id)
+    if (who) goTo({ job: who.job, person: who.id })
+    else if (back.id) goTo({ job: back.id })
+  }
+  const extend = (target: Job) => {
+    if (!target.due) return
+    const due = addDays(target.due, 7)
+    const label = t.did.extend(titleOf(target), day(due))
+    act(label, (now) => ({ ...now, jobs: now.jobs.map((item) => (item.id === target.id ? { ...item, due } : item)) }), target.id)
+    setNote(label)
+    setJobId(target.id)
+  }
+  const closeJob = (target: Job) => {
+    const label = t.did.close(titleOf(target))
+    act(label, (now) => ({ ...now, jobs: now.jobs.filter((item) => item.id !== target.id) }), target.id)
+    setNote(label)
+    setJobId(null)
+    setPersonId(null)
+  }
+  const move = (key: 'ArrowDown' | 'ArrowUp') => {
+    const next = listMove({ key, index: rows.findIndex((item) => item.id === job?.id), count: rows.length })
+    if (next !== null) goTo({ job: rows[next].id })
+  }
+  const turn = (by: 1 | -1) => {
+    const at = queue.findIndex((item) => item.id === person?.id)
+    goPerson(at < 0 ? queue[0] : queue[at + by])
   }
 
-  return (
-    <div className="kit-screen kit-desk skd-jobs">
-      <header className="skd-jobs-head">
-        <div className="skd-jobs-inner">
-          <span className="skd-logo">{t.site}</span>
-          <nav className="skd-jobs-nav" aria-label={t.siteNavLabel}>
-            <a href="#/screen-kit" aria-current="page">
-              {t.siteNav.jobs}
-            </a>
-            <a href="#/screen-kit">{t.siteNav.branches}</a>
-          </nav>
-          <div className="skd-jobs-tools">
-            <SearchField
-              label={t.searchLabel}
-              placeholder={t.searchPlaceholder}
-              value={query}
-              onChange={(value) => {
-                setQuery(value)
-                setPage(1)
-              }}
-            />
-            <a className="kit-desk-text-button skd-jobs-scraps" href="#/screen-kit">
-              <Icon name="bookmark" size={16} strokeWidth={2} />
-              {t.scraps(scraps.length)}
-            </a>
-            <a className="kit-button kit-button-outline" href="#/screen-kit">
-              {t.login}
-            </a>
-          </div>
-          <div className="skd-jobs-icons">
-            <a className="kit-icon-button" href="#/screen-kit" aria-label={t.scraps(scraps.length)}>
-              <Icon name="bookmark" size={22} />
-            </a>
-            <button type="button" className="kit-icon-button" aria-label={t.menu}>
-              <Icon name="menu" size={22} />
-            </button>
-          </div>
+  useHotkeys(
+    {
+      Enter: () => press(advance),
+      R: () => press(reject),
+      ArrowDown: () => move('ArrowDown'),
+      ArrowUp: () => move('ArrowUp'),
+      ArrowLeft: () => turn(-1),
+      ArrowRight: () => turn(1),
+      'Ctrl+K': () => screenRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus(),
+      'Ctrl+Z': takeBack,
+    },
+    { within: screenRef },
+  )
+
+  const subOf = ({ stage, list }: { stage: Stage; list: Applicant[] }) => {
+    if (list.length === 0 || stage === 'hired') return ''
+    if (stage === 'meet') {
+      const first = list.map((item) => item.meet ?? '').sort()[0]
+      return `${weekdayText({ iso: first, lang })} ${Number(first.slice(8))}`
+    }
+    return t.waited(list[0].days)
+  }
+
+  const renderRow = (item: Job) => {
+    const title = titleOf(item)
+    const deadline = deadlineOf({ due: item.due, today: TODAY })
+    const isOpen = item.id === job?.id
+    const saved = stars.includes(item.id)
+    return (
+      <li key={item.id} className="kit-desk-row" data-open={isOpen || undefined}>
+        <DeadlineAnchor due={item.due} today={TODAY} dateText={item.due ? t.dateShort(item.due) : undefined} alwaysText={t.always} label={item.due && deadline.days != null ? t.anchorLabel(deadline.days, day(item.due)) : t.alwaysLong} />
+        <div>
+          <button
+            type="button"
+            className="kit-desk-row-title"
+            data-id={item.id}
+            data-hotkey-through={isOpen || undefined}
+            aria-current={isOpen ? 'true' : undefined}
+            onClick={() => {
+              goTo({ job: item.id })
+              setSideOpen(true)
+            }}
+          >
+            {title}
+          </button>
+          <p className="kit-desk-row-note">
+            {item.hours[lang]}, {t.options.kind[item.kind]}, {t.options.career[item.career]}
+          </p>
         </div>
-      </header>
-      <div className="skd-jobs-inner skd-jobs-body">
-        <div className="kit-desk-browse" data-filters-open={open || undefined}>
-          <FilterRail
-            id={railId}
-            title={t.filtersTitle}
-            resetLabel={t.reset}
-            onReset={() => change({})}
-            groups={railGroups}
-            selected={selected}
-            onToggle={({ group, value }) => change(toggleFilter({ selected, group, value }))}
-            groupSuffix={t.groupSuffix}
-            countSuffix={t.countSuffix}
-          />
-          <section aria-labelledby="skd-jobs-title">
-            <div className="kit-desk-list-head">
-              <h2 id="skd-jobs-title" className="kit-head-title">
-                {t.title} <span className="kit-desk-count">{t.count(rows.length)}</span>
-              </h2>
-              <SortChoice label={t.sortLabel} value={sort} onChange={(value) => setSort(value as SortId)} options={(['pick', 'new', 'due'] as const).map((id) => ({ value: id, label: t.sorts[id] }))} />
-            </div>
-            <ChosenChips
-              label={t.chipsLabel}
-              chosen={chosen}
-              removeSuffix={t.removeSuffix}
-              onRemove={({ group, value }) => change(toggleFilter({ selected, group, value }))}
-              clearLabel={t.clear}
-              onClear={() => change({})}
-              leading={
-                <button type="button" className="kit-button kit-button-outline kit-desk-filter-toggle" aria-expanded={open} aria-controls={railId} onClick={() => setOpen(!open)}>
-                  <Icon name="filter" size={16} strokeWidth={2} />
-                  {t.filterToggle}
-                  {chosen.length > 0 && (
-                    <>
-                      <span className="kit-desk-badge" aria-hidden="true">
-                        {chosen.length}
-                      </span>
-                      <span className="kit-sr">{t.filterCount(chosen.length)}</span>
-                    </>
-                  )}
+        <p className="kit-desk-row-value" data-muted={item.pay == null || undefined}>
+          {t.pay(item.pay)}
+          <small>{t.posted(day(item.posted))}</small>
+        </p>
+        <p className="kit-desk-row-due" data-tone={deadline.kind === 'soon' ? 'soon' : undefined}>
+          {item.due ? (
+            <>
+              {t.dueLine(day(item.due))}
+              <b>{deadline.label}</b>
+            </>
+          ) : (
+            t.alwaysLong
+          )}
+        </p>
+        <Tally
+          label={t.tallyOf(title)}
+          reachable={isOpen}
+          steps={STAGES.map((stage) => {
+            const list = peopleOf({ job: item.id, stage })
+            const sub = subOf({ stage, list })
+            const count = stage === 'hired' ? `${list.length}/${item.need}` : String(list.length)
+            return {
+              id: stage,
+              label: t.stageOf({ stage: t.stages[stage], count, sub }),
+              count,
+              sub,
+              none: list.length === 0,
+              wait: stage === 'new' && list.length > 0,
+              over: stage === 'new' && (list[0]?.days ?? 0) > READ_LIMIT,
+              current: isOpen && person?.stage === stage,
+              onSelect: () => {
+                goTo({ job: item.id, person: list[0]?.id })
+                setSideOpen(true)
+              },
+            }
+          })}
+        />
+        <button type="button" className="kit-desk-toggle" aria-pressed={saved} aria-label={t.star(title)} onClick={() => setStars(saved ? stars.filter((id) => id !== item.id) : [...stars, item.id])}>
+          <Icon name="star" size={18} />
+        </button>
+      </li>
+    )
+  }
+
+  const personBlock = ({ who, of }: { who: Applicant; of: Job }) => {
+    const at = queue.findIndex((item) => item.id === who.id)
+    const { stage } = who
+    return (
+      <SideBlock title={t.blocks[stage]} end={at >= 0 ? t.order(at + 1, queue.length) : undefined}>
+        <p className="kit-pick-name">
+          {who.name[lang]} <small>{titleOf(of)}</small>
+        </p>
+        <DeskActions
+          why={stage === 'hired' ? t.whyHired : stage === 'meet' && who.meet ? t.whyMeet(fullDayText({ iso: who.meet, lang })) : (who.said?.[lang] ?? t.whyPlain)}
+          confirm={
+            stage === 'meet' ? (
+              <>
+                <DeskCheck checked={checked} onChange={setChecked} />
+                {t.hireCheck}
+              </>
+            ) : undefined
+          }
+          main={
+            <>
+              <DeskFacts
+                style={{ marginBlock: 0 }}
+                items={[
+                  [t.facts.time, <span className={who.time === 'yes' ? undefined : 'kit-desk-em'}>{t.time[who.time](of.hours[lang])}</span>, 1],
+                  [t.facts.years, <span className={who.years < YEARS[of.career] ? 'kit-desk-em' : undefined}>{t.years(who.years)}{who.years < YEARS[of.career] && `, ${t.asked(t.options.career[of.career])}`}</span>, 1],
+                  [t.facts.away, t.away(who.away), 1],
+                  [t.facts.health, <span className={who.health ? undefined : 'kit-desk-em'}>{t.health[who.health ? 'yes' : 'no']}</span>, 1],
+                ]}
+              />
+              {stage === 'call' && (
+                <div className="kit-desk-fill-row">
+                  <ChoiceMenu label={t.meetLabel} value={slot} options={SLOTS.map((value) => ({ value, label: `${fullDayText({ iso: value.slice(0, 10), lang })} ${value.slice(11)}` }))} onChange={setSlot} prefer="start" />
+                </div>
+              )}
+              {stage !== 'hired' && (
+                <button type="button" className="kit-button" aria-keyshortcuts="Enter" disabled={stage === 'meet' && !checked} onClick={() => press(advance)}>
+                  {stage === 'new' ? t.toCall : stage === 'call' ? t.toMeet : t.toHire}
+                  <Kbd>Enter</Kbd>
                 </button>
-              }
-            />
-            {rows.length === 0 ? (
-              <p className="kit-head-sub">{t.empty}</p>
-            ) : (
-              <ul className="kit-desk-rows">
-                {rows.slice(range.from - 1, range.to).map((job) => {
-                  const title = t.titles[job.id]
-                  const branch = t.branches[job.branch]
-                  const deadline = deadlineOf({ due: job.due, today: TODAY })
-                  const saved = scraps.includes(job.id)
-                  return (
-                    <li key={job.id} className="kit-desk-row">
-                      <DeadlineAnchor
-                        due={job.due}
-                        today={TODAY}
-                        dateText={job.due ? t.dateShort(job.due) : undefined}
-                        alwaysText={t.always}
-                        label={job.due && deadline.days != null ? t.anchorLabel(deadline.days, t.dateLong(job.due)) : t.alwaysLong}
-                      />
-                      <div>
-                        <p className="kit-desk-row-org">
-                          {branch}
-                        </p>
-                        <a className="kit-desk-row-title" href="#/screen-kit">
-                          {title}
-                        </a>
-                        <ul className="kit-tags">
-                          <li className="kit-tag">{t.options.career[job.career]}</li>
-                          <li className="kit-tag">{t.area(t.options.area[job.area])}</li>
-                          <li className="kit-tag">{t.options.kind[job.kind]}</li>
-                        </ul>
-                      </div>
-                      <p className="kit-desk-row-value" data-muted={job.pay == null || undefined}>
-                        {t.pay(job.pay)}
-                      </p>
-                      <p className="kit-desk-row-due" data-tone={deadline.kind === 'soon' ? 'soon' : undefined}>
-                        {job.due ? (
-                          <>
-                            {t.dueLine(t.dateLong(job.due))}
-                            <b>{deadline.label}</b>
-                          </>
-                        ) : (
-                          t.alwaysLong
-                        )}
-                      </p>
-                      <button
-                        type="button"
-                        className="kit-desk-toggle"
-                        aria-pressed={saved}
-                        aria-label={t.scrap(title, branch)}
-                        onClick={() => setScraps(saved ? scraps.filter((id) => id !== job.id) : [...scraps, job.id])}
-                      >
-                        <Icon name="bookmark" size={20} />
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-            <Pager
-              total={rows.length}
-              page={range.page}
-              perPage={PER_PAGE}
-              onPage={setPage}
-              rangeText={() => null}
-              label={t.pagerLabel}
-              prevLabel={t.prev}
-              nextLabel={t.next}
-              pageSuffix={t.pageSuffix}
-              align="center"
-            />
-          </section>
+              )}
+            </>
+          }
+          more={
+            stage === 'hired' ? undefined : (
+              <>
+                {stage === 'new' ? (
+                  <button type="button" className="kit-button kit-button-outline" onClick={() => turn(1)}>
+                    {t.later}
+                  </button>
+                ) : (
+                  <a className="kit-button kit-button-outline" href={`tel:${who.phone}`}>
+                    {t.phone}
+                  </a>
+                )}
+                <button type="button" className="kit-button kit-button-outline" aria-keyshortcuts="R" onClick={() => press(reject)}>
+                  {t.reject}
+                </button>
+              </>
+            )
+          }
+          result={note}
+          hint={stage === 'new' ? t.hintNew : stage === 'call' ? t.hintMeet : undefined}
+        />
+      </SideBlock>
+    )
+  }
+
+  const sideOf = (of: Job) => (
+    <>
+      {person ? (
+        personBlock({ who: person, of })
+      ) : (
+        <SideBlock title={t.blocks.none}>
+          <p className="kit-pick-name">{titleOf(of)}</p>
+          <DeskActions why={t.whyNone} result={note} main={null} />
+        </SideBlock>
+      )}
+      {people.length > 0 && (
+        <SideBlock title={t.people} end={t.peopleOf(people.length)} flush>
+          <ul className="kit-lines" style={vars({ '--kit-line': '36px', '--kit-line-anchor': lang === 'ko' ? '56px' : '64px' })}>
+            {people.map((item) => (
+              <DeskLine
+                key={item.id}
+                id={item.id}
+                anchor={t.stages[item.stage]}
+                name={item.name[lang]}
+                end={item.stage === 'meet' && item.meet ? day(item.meet) : item.stage === 'hired' ? undefined : t.waited(item.days)}
+                current={item.id === person?.id}
+                through={item.id === person?.id}
+                onSelect={() => goPerson(item)}
+              />
+            ))}
+          </ul>
+        </SideBlock>
+      )}
+      <SideBlock title={t.job}>
+        <DeskFacts
+          style={{ marginBlockStart: 0 }}
+          items={[
+            [t.jobFacts.pay, t.pay(of.pay)],
+            [t.jobFacts.hours, of.hours[lang]],
+            [t.jobFacts.due, of.due ? fullDayText({ iso: of.due, lang }) : t.alwaysLong],
+          ]}
+        />
+        <div className="kit-act-more">
+          <button type="button" className="kit-button kit-button-outline" disabled={!of.due} onClick={() => press(() => extend(of))}>
+            {t.extend}
+          </button>
+          <button type="button" className="kit-button kit-button-outline" onClick={() => press(() => closeJob(of))}>
+            {t.close}
+          </button>
         </div>
-      </div>
+      </SideBlock>
+    </>
+  )
+
+  const first = queue[0]
+  const firstJob = first && book.jobs.find((item) => item.id === first.job)
+
+  return (
+    <div className="kit-screen kit-desk" ref={screenRef}>
+      <DeskFrame
+        kind="top"
+        brand={t.brand}
+        nav={[
+          { href: '#/screen-kit', label: t.nav.jobs, count: book.jobs.length, current: true },
+          { href: '#/screen-kit', label: t.nav.people, count: book.people.length },
+          { href: '#/screen-kit', label: t.nav.meets, count: book.people.filter((item) => item.stage === 'meet').length },
+          { href: '#/screen-kit', label: t.nav.sent },
+        ]}
+        navLabel={t.navLabel}
+        lead={
+          <SearchField
+            label={t.search}
+            placeholder={t.searchHint}
+            value={query}
+            onChange={(value) => {
+              setQuery(value)
+              setPage(1)
+              setJobId(null)
+            }}
+          />
+        }
+        clock={{ date: t.date, time: NOW }}
+        user={t.person}
+        settings={{ label: SHOP.settings[lang], icon: <Icon name="settings" size={18} /> }}
+        keys={t.keys}
+        keysLabel={t.keysLabel}
+        menu={{ label: SHOP.open[lang], icon: SHOP.icon }}
+        mainAs="div"
+      >
+        <DeskWork
+          fit="table"
+          title={t.title}
+          style={vars({ '--kit-work-side': '376px', '--kit-work-fit': '1056px' })}
+          narrow={{ open: sideOpen, onBack: () => setSideOpen(false), backLabel: t.back }}
+          now={
+            first &&
+            firstJob && (
+              <DeskNow label={t.now.label(queue.length)} title={first.name[lang]} sub={t.now.sub(titleOf(firstJob), t.waited(first.days))}>
+                <button
+                  type="button"
+                  className="kit-button"
+                  onClick={() => {
+                    goPerson(first)
+                    setSideOpen(true)
+                  }}
+                >
+                  {t.now.open}
+                </button>
+              </DeskNow>
+            )
+          }
+          tools={
+            <>
+              <ChosenChips
+                label={t.chipsLabel}
+                chosen={chosen}
+                removeSuffix={t.removeSuffix}
+                onRemove={({ group, value }) => change(toggleFilter({ selected, group, value }))}
+                clearLabel={t.clear}
+                onClear={() => change({})}
+                leading={
+                  <button type="button" className="kit-button kit-button-outline kit-desk-filter-toggle" aria-expanded={filtersOpen} aria-controls={railId} onClick={() => setFiltersOpen(!filtersOpen)}>
+                    <Icon name="filter" size={16} strokeWidth={2} />
+                    {t.filterToggle}
+                    {chosen.length > 0 && (
+                      <>
+                        <span className="kit-desk-badge" aria-hidden="true">
+                          {chosen.length}
+                        </span>
+                        <span className="kit-sr">{t.filterCount(chosen.length)}</span>
+                      </>
+                    )}
+                  </button>
+                }
+              />
+              <div className="kit-work-end">
+                <SortChoice label={t.sortLabel} value={sort} onChange={(value) => { setSort(value as SortId); setJobId(null); setPage(1) }} options={(['wait', 'due', 'new'] as const).map((id) => ({ value: id, label: t.sorts[id] }))} />
+                <button type="button" className="kit-button kit-button-outline kit-button-small" aria-pressed={starred} onClick={() => { setStarred(!starred); setPage(1); setJobId(null) }}>
+                  {t.stars} <span className="kit-desk-filter-value">{stars.length}</span>
+                </button>
+                <UndoButton onUndo={takeBack} count={undoCount} last={last} label={t.undo} />
+              </div>
+            </>
+          }
+          side={job && sideOf(job)}
+          sideLabel={t.side}
+          foot={
+            <BoardFoot
+              totals={[
+                { label: t.totals.wait, value: book.people.filter((item) => item.stage === 'new').length },
+                { label: t.totals.out, value: book.out.length },
+              ]}
+            >
+              <Pager
+                total={rows.length}
+                page={range.page}
+                perPage={PER_PAGE}
+                onPage={(next) => {
+                  setPage(next)
+                  goTo({ job: rows[(next - 1) * PER_PAGE]?.id ?? '' })
+                }}
+                rangeText={() => t.count(rows.length)}
+                label={t.pagerLabel}
+                prevLabel={t.prev}
+                nextLabel={t.next}
+                pageSuffix={t.pageSuffix}
+              />
+            </BoardFoot>
+          }
+        >
+          <div className="kit-desk-browse" data-filters-open={filtersOpen || undefined}>
+            <FilterRail
+              id={railId}
+              title={t.filtersTitle}
+              resetLabel={t.reset}
+              onReset={() => change({})}
+              groups={railGroups}
+              selected={selected}
+              onToggle={({ group, value }) => change(toggleFilter({ selected, group, value }))}
+              groupSuffix={t.groupSuffix}
+              countSuffix={t.countSuffix}
+            />
+            <div className="kit-work-scroll" ref={listRef}>
+              {rows.length === 0 ? (
+                <p className="kit-desk-none">{t.empty}</p>
+              ) : (
+                <>
+                  <div className="kit-desk-row-columns" aria-hidden="true">
+                    <span>{t.columns.due}</span>
+                    <span>{t.columns.name}</span>
+                    <span>{t.columns.pay}</span>
+                    <ul className="kit-tally">
+                      {STAGES.map((stage) => (
+                        <li key={stage}>{t.stages[stage]}</li>
+                      ))}
+                    </ul>
+                    <span />
+                  </div>
+                  <ul className="kit-desk-rows" data-density="tight">
+                    {rows.slice(range.from - 1, range.to).map(renderRow)}
+                  </ul>
+                </>
+              )}
+            </div>
+          </div>
+        </DeskWork>
+      </DeskFrame>
     </div>
   )
 }

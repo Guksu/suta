@@ -1,0 +1,1275 @@
+/* screen-kit — 매체(웹진·매거진·읽을거리)의 홈 여섯 꼴과, 홈·기사가 함께 쓰는 부품. screen-kit.css와 screen-kit-site.css 뒤에 부른다.
+ * 기사의 몸은 screen-kit-media-article.css. React는 ScreenKitMedia.tsx(괄호 안이 그 이름), 셈은 mediaLine.ts.
+ *
+ * 왜 이 꼴인가(실제 매체 홈 39곳·기사 39편, 승인된 시안, 2026-12-27)
+ *   - 홈은 새 글 카드 줄이 아니라 이 매체가 무엇으로 묶이는지가 자리를 정한다 — 값, 이달의 묶음, 오늘의 한 편, 다룬 대상, 대표 하나, 기사 하나하나.
+ *   - 크기 차이가 순서를 만든다. 첫 화면에 3~5편, 첫 덩어리의 사진은 어느 변도 200보다 작지 않다.
+ *   - 가게와 손버릇을 가른다. 바깥 여백 56(가게 40), 행동은 네모난 버튼이 아니라 밑줄 글자, 라벨 칸 표 대신 한 줄 문장.
+ *
+ * 머리·바닥글은 SiteHeader·SiteEndFooter 그대로. 로고 옆의 날짜나 호 이름은 <span class="kit-media-date">12월 27일</span>을 brand에 함께 넣는다.
+ * 최소 마크업 — <main>의 첫 자식 <section class="kit-issue" data-layout="…" aria-labelledby="제목 id">. h1은 쪽에 하나.
+ *   (사진) <picture class="kit-media-pic"><source media="(max-width: 600px)" srcset><img src alt width height></picture>
+ *   (글 하나) <a class="kit-issue-story" href>(사진)<span class="kit-issue-copy"><span class="kit-issue-name">제목</span><span class="kit-issue-lead">한 줄</span><span class="kit-issue-by">글쓴이</span></span></a>
+ *   (밑줄 글자) <a class="kit-media-more" href>이어서 읽기</a>
+ *
+ *   profile (IssueProfile) — 기사 자리에 값이 있을 때. 선은 가늘게 한 줄, 사진이 주인공이다. 좌표는 mediaLine.ts가 낸다(손으로 적지 않는다).
+ *     section에 style="--room: 0.12"(제목이 내려앉는 깊이 ÷ 판 폭). <div class="kit-issue-front" data-side="start|end">(제목·앞글·밑줄 글자)</div>
+ *     <div class="kit-issue-plate" style="--ratio: 1328 / 700"><svg class="kit-issue-line" …><path/></svg><a class="kit-issue-shot" style="--x --y --w --h">(사진)<span class="kit-issue-value">3.4km, 계단 87칸</span></a>…</div>
+ *   contents (IssueContents) — 묶음 하나를 내는 매체. 대표 사진 → 대표 글 셋 → 두 단 차례(사진 없이 번호나 값·제목·한 줄).
+ *   read (IssueRead) — 짧은 글을 자주 내는 매체. 왼쪽 사진과 제목, 오른쪽에서 본문 첫 세 문단.
+ *   wall (IssueWall) — 다룬 대상이 글보다 먼저 떠오를 때. <ul class="kit-issue-wall" data-ratio="square|poster|work|mixed">
+ *   lead (IssueLead) — 한 편이 분명히 크고 나머지도 많을 때. data-lead="wide|tall"
+ *   spread (IssueSpread) — 사진이 센 기사 여섯 편 안팎. <article class="kit-issue-face" data-face="box|side|flip|text">
+ * 둘째 구역 — 첫 덩어리와 목록 꼴이 다르게 고른다.
+ *   날짜 행(IssueRows) <ol class="kit-issue-rows"><li class="kit-issue-month"><h3>12월</h3></li><li><a class="kit-issue-row" href><span class="kit-issue-mark">12월 23일</span><span class="kit-issue-name">…</span><span class="kit-issue-by">…</span></a></li></ol>
+ *   칸 줄(IssueStrip) <ul class="kit-issue-strip"> 선으로 나눈 네댓 칸 · 지난 호(IssueBacks) <ol class="kit-issue-backs"> 이번 호와 같은 축척의 선이 달린 행
+ *
+ * 화면 틀 900까지가 폰, 그 위가 웹이다. 공개 변수(+는 폰 값 -phone이 따로 있다): --kit-media-title-font · -title-weight · -title-track · -body-font · -body-size+ · -body-leading · -line-color · -line-weight ·
+ *   --kit-issue-title-size+ · -wall-columns · -lead-photo(대표의 폭 cqi) · -face-ratio · --kit-site-gutter(머리·바닥글과 함께 바뀐다).
+ */
+/* layout-audit-ignore-file: font-size-variety — 한 화면에 서는 것은 홈 여섯 꼴 중 하나다 */
+
+/* 매체의 바깥 여백은 56이다. 머리와 바닥글도 같은 선에 서게 화면 틀에서 정한다. 명시도 0이라 프로젝트가 준 값이 이긴다.
+ * (폭 − 900) × 100은 폰과 웹을 가르는 계단이다 — 화면 틀 자신에는 @container가 듣지 않는다 */
+:where(.kit-screen:has(.kit-issue, .kit-article)) {
+  --kit-site-gutter: max(20px, min(56px, (100cqi - 900px) * 100), (100cqi - 1328px) / 2);
+}
+
+.kit-issue,
+.kit-issue-section,
+.kit-article,
+.kit-media-photo {
+  --_gutter: var(--kit-site-gutter, max(20px, min(56px, (100cqi - 900px) * 100), (100cqi - 1328px) / 2));
+  --_page: calc(100cqi - 2 * var(--_gutter)); /* 본문이 서는 폭 */
+  --_rule: var(--kit-media-rule, var(--color-line, #ededed));
+  --_line: var(--kit-media-line-color, var(--color-accent, #181818));
+  --_radius: var(--kit-media-radius, var(--radius-media, var(--radius-tag, 6px)));
+  --_title-font: var(--kit-media-title-font, inherit);
+}
+
+/* ---------------- 함께 쓰는 것 ---------------- */
+.kit-media-pic {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--_radius);
+  background: var(--color-surface-subtle, #f2f2f2);
+}
+
+.kit-media-pic > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: var(--kit-media-focus-phone, var(--kit-media-focus, 50% 50%));
+}
+
+/* 화면 끝에 닿는 사진은 모서리가 각지다 — 둥글면 화면 가장자리에 흰 조각이 남는다 */
+.kit-media-pic[data-bleed] {
+  border-radius: 0;
+}
+
+.kit-media-date {
+  display: inline-block;
+  margin-inline-start: var(--space-3, 12px);
+  font-family: var(--font-sans, inherit);
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-medium, 500);
+  letter-spacing: 0;
+}
+
+.kit-media-more {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min, 44px);
+  color: inherit;
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-medium, 500);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+/* 이어지는 구역 — 폭 전체 1px 선과 여백이 가른다. 바탕을 회색 띠로 번갈지 않는다 */
+.kit-issue-section {
+  padding: var(--space-12, 48px) var(--_gutter);
+  border-block-start: 1px solid var(--_rule);
+}
+
+.kit-issue + .kit-issue-section,
+.kit-issue-section[data-line='none'] {
+  border-block-start: 0;
+}
+
+.kit-issue-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4, 16px);
+  margin-block-end: var(--space-4, 16px);
+}
+
+.kit-issue-section-title {
+  margin: 0;
+  font-family: var(--_title-font);
+  font-size: var(--text-title, 24px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+/* ---------------- 홈의 첫 덩어리 ---------------- */
+.kit-issue {
+  padding: var(--space-6, 24px) var(--_gutter) var(--space-12, 48px);
+  word-break: keep-all;
+}
+
+.kit-issue-title {
+  margin: 0;
+  font-family: var(--_title-font);
+  font-size: var(--kit-issue-title-size-phone, 34px); /* 토큰 밖: 30과 40 사이 — 390에서 여덟 글자 한 줄 */
+  font-weight: var(--kit-media-title-weight, var(--weight-bold, 700));
+  line-height: 1.22;
+  letter-spacing: var(--kit-media-title-track, -0.03em);
+  text-wrap: balance;
+}
+
+.kit-issue-title > a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-issue-say {
+  margin: var(--space-3, 12px) 0 0;
+  max-inline-size: 520px;
+  color: var(--color-text, #181818);
+  font-size: var(--text-body, 16px);
+  line-height: 1.65;
+}
+
+.kit-issue-story {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-issue-copy {
+  display: grid;
+  gap: var(--space-1, 4px);
+  margin-block-start: var(--space-3, 12px);
+}
+
+.kit-issue-copy > :is(h1, p) {
+  margin: 0;
+}
+
+.kit-issue-name {
+  display: block;
+  font-family: var(--_title-font);
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.42;
+  letter-spacing: -0.015em;
+}
+
+.kit-issue-lead {
+  display: block;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-name, 15px);
+  line-height: 1.6;
+}
+
+.kit-issue-by {
+  display: block;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  line-height: 20px;
+}
+
+/* ---- 값이 자리를 정하는 표지 ---- */
+.kit-issue-plate {
+  position: relative;
+  margin-block-start: var(--space-6, 24px);
+}
+
+.kit-issue-line {
+  display: block;
+  inline-size: 100cqi;
+  block-size: 72px;
+  margin-inline: calc(-1 * var(--_gutter));
+  overflow: visible;
+  color: var(--_line);
+}
+
+.kit-issue-line path,
+.kit-issue-back-line path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: var(--kit-media-line-weight, 1.5px);
+  vector-effect: non-scaling-stroke;
+}
+
+.kit-issue-shot {
+  display: block;
+  inline-size: var(--phone, 100%);
+  margin: var(--space-8, 32px) 0 var(--space-12, 48px);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 폰에서는 선의 자리를 버리고 폭의 차이로 리듬을 만든다 */
+.kit-issue-shot[data-size='lead'] {
+  inline-size: 100cqi;
+  margin-inline: calc(-1 * var(--_gutter));
+}
+
+.kit-issue-shot[data-size='lead'] .kit-media-pic {
+  border-radius: 0;
+}
+
+.kit-issue-shot[data-size='lead'] .kit-issue-value {
+  margin-inline: var(--_gutter);
+}
+
+.kit-issue-shot[data-phone='end'] {
+  margin-inline-start: auto;
+}
+
+.kit-issue-shot .kit-media-pic {
+  aspect-ratio: var(--pic, 1);
+}
+
+.kit-issue-value {
+  display: block;
+  margin-block-start: var(--space-2, 8px);
+  font-size: var(--text-small, 14px);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+/* ---- 묶음의 차례 ---- */
+.kit-issue[data-layout='contents'] {
+  padding-block-start: 0;
+}
+
+.kit-issue-cover {
+  margin-inline: calc(-1 * var(--_gutter));
+}
+
+.kit-issue-cover > .kit-media-pic {
+  aspect-ratio: 390 / 420;
+  border-radius: 0;
+}
+
+.kit-issue-cover-copy {
+  padding: var(--space-6, 24px) var(--_gutter) 0;
+}
+
+.kit-issue-trio {
+  display: grid;
+  gap: var(--space-8, 32px);
+  margin: var(--space-8, 32px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-issue-trio .kit-media-pic {
+  aspect-ratio: 4 / 3;
+}
+
+.kit-issue-toc {
+  margin: var(--space-8, 32px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-issue-entry {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-content: start;
+  padding-block: var(--space-5, 20px);
+  border-block-start: 1px solid var(--_rule);
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-issue-toc[data-marks='none'] .kit-issue-entry {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kit-issue-entry > .kit-issue-copy {
+  margin-block-start: 0;
+}
+
+.kit-issue-mark {
+  font-size: var(--text-small, 14px);
+  font-variant-numeric: tabular-nums;
+  line-height: 26px;
+}
+
+/* ---- 홈에서 읽기 시작 ---- */
+.kit-issue-opening {
+  margin-block-start: var(--space-5, 20px);
+  font-family: var(--kit-media-body-font, inherit);
+  font-size: var(--kit-media-body-size-phone, var(--text-price, 17px));
+  line-height: var(--kit-media-body-leading, 1.8);
+}
+
+.kit-issue-opening > p {
+  margin: 0 0 1.4em;
+  text-wrap: pretty;
+}
+
+.kit-issue-read-photo > .kit-media-pic {
+  aspect-ratio: 350 / 260;
+}
+
+.kit-issue-read-title {
+  margin-block-end: var(--space-5, 20px);
+}
+
+.kit-issue-read-title > .kit-issue-by {
+  margin-block-start: var(--space-3, 12px);
+  font-size: var(--text-small, 14px);
+}
+
+/* ---- 대상의 벽 ---- */
+.kit-issue-wall-head {
+  display: grid;
+  gap: var(--space-1, 4px);
+  margin-block-end: var(--space-5, 20px);
+}
+
+.kit-issue-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5, 20px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-issue-pick {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min, 44px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-name, 15px);
+  text-decoration: none;
+}
+
+.kit-issue-pick[aria-current] {
+  color: var(--color-text, #181818);
+  font-weight: var(--weight-semibold, 600);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}
+
+.kit-issue-wall {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8, 32px) var(--space-4, 16px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-issue-wall[data-ratio='square'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kit-issue-wall-year {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-block-start: var(--space-3, 12px);
+  border-block-start: 1px solid var(--_rule);
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 24px;
+}
+
+/* 섞인 비율은 아랫변을 맞춘다. 이름 칸은 위에서 시작해야 글줄이 나란하다 */
+.kit-issue-item {
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+
+.kit-issue-item .kit-media-pic,
+.kit-issue-art {
+  align-self: end;
+  aspect-ratio: var(--_wall-ratio, 1);
+  border-radius: var(--kit-media-wall-radius, 0);
+}
+
+.kit-issue-art {
+  display: block;
+  inline-size: 100%;
+}
+
+.kit-issue-art > svg,
+.kit-issue-art > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.kit-issue-wall[data-ratio='poster'] {
+  --_wall-ratio: 213 / 301;
+}
+
+.kit-issue-wall[data-ratio='work'] {
+  --_wall-ratio: 229 / 343;
+}
+
+.kit-issue-wall[data-ratio='mixed'] {
+  --_wall-ratio: var(--pic, 1);
+}
+
+.kit-issue-item > .kit-issue-copy {
+  align-content: start;
+  gap: 0;
+}
+
+.kit-issue-item .kit-issue-name {
+  font-size: var(--text-body, 16px);
+}
+
+.kit-issue-item .kit-issue-value {
+  margin: 0;
+  font-size: var(--text-meta, 13px);
+}
+
+/* 사진을 받지 못한 대상 — 비슷하게 지어 그리지 않고 이름이 칸을 맡는다 */
+.kit-issue-blank {
+  display: flex;
+  align-items: flex-end;
+  padding: var(--space-4, 16px);
+  background: var(--color-surface-subtle, #f2f2f2);
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.3;
+}
+
+/* ---- 대표 하나와 둘째 단 ---- */
+.kit-issue[data-layout='lead'] {
+  padding-block-start: 0;
+}
+
+.kit-issue-main {
+  position: relative;
+  display: block;
+  margin-inline: calc(-1 * var(--_gutter));
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-issue-main > .kit-media-pic {
+  aspect-ratio: 390 / 440;
+  border-radius: 0;
+}
+
+.kit-issue-main > .kit-issue-copy {
+  gap: var(--space-2, 8px);
+  margin: var(--space-4, 16px) var(--_gutter) 0;
+}
+
+.kit-issue-main .kit-issue-title {
+  font-size: var(--kit-issue-title-size-phone, 28px); /* 토큰 밖: 24와 30 사이 — 긴 기사 제목이 세 줄에 든다 */
+}
+
+/* 사진 위에 앉힌 제목 — 사진을 보고 글 자리가 비어 있을 때만 준다 */
+.kit-issue-main[data-over] > .kit-issue-copy {
+  position: absolute;
+  inset-block-end: var(--space-6, 24px);
+  inset-inline: var(--_gutter);
+  margin: 0;
+  color: var(--kit-media-on-photo, #fff);
+}
+
+.kit-issue-main[data-over='dark'] > .kit-issue-copy {
+  color: var(--kit-media-on-photo, #181818);
+}
+
+.kit-issue-main[data-over] :is(.kit-issue-lead, .kit-issue-by) {
+  color: inherit;
+}
+
+.kit-issue-aside {
+  margin-block-start: var(--space-4, 16px);
+}
+
+.kit-issue-aside > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-issue-aside > ul + ul,
+.kit-issue-aside li + li {
+  border-block-start: 1px solid var(--_rule);
+}
+
+.kit-issue-aside .kit-issue-story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  gap: var(--space-4, 16px);
+  align-items: start;
+  padding-block: var(--space-5, 20px);
+}
+
+.kit-issue-aside .kit-issue-story:not(:has(.kit-media-pic)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kit-issue-aside .kit-media-pic {
+  grid-column: 2;
+  grid-row: 1;
+  aspect-ratio: 128 / 160;
+}
+
+.kit-issue-aside .kit-issue-copy {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+}
+
+/* ---- 기사마다 자기 면 ---- */
+.kit-issue[data-layout='spread'] {
+  padding-block-start: 0;
+}
+
+.kit-issue-face {
+  margin-inline: calc(-1 * var(--_gutter));
+}
+
+.kit-issue-face + .kit-issue-face {
+  margin-block-start: var(--space-8, 32px);
+}
+
+.kit-issue-face > .kit-media-pic {
+  aspect-ratio: 390 / 270;
+  border-radius: 0;
+}
+
+.kit-issue-face-copy {
+  padding: var(--space-5, 20px) var(--_gutter) var(--space-4, 16px);
+}
+
+.kit-issue-face-title {
+  margin: 0;
+  font-family: var(--_title-font);
+  font-size: var(--text-title, 24px);
+  font-weight: var(--kit-media-title-weight, var(--weight-semibold, 600));
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.kit-issue-face-title > a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-issue-face .kit-issue-by {
+  margin-block-start: var(--space-2, 8px);
+}
+
+.kit-issue-face-say {
+  margin: var(--space-3, 12px) 0 0;
+  font-size: var(--text-body, 16px);
+  line-height: 1.6;
+}
+
+.kit-issue-face-note {
+  margin: var(--space-3, 12px) 0 0;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  line-height: 20px;
+}
+
+/* ---------------- 이어지는 목록 ---------------- */
+.kit-issue-rows,
+.kit-issue-backs,
+.kit-issue-strip {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-issue-row {
+  display: grid;
+  gap: 0 var(--space-4, 16px);
+  padding-block: 14px; /* layout-audit-ignore: spacing-off-scale — 폰 행 76(날짜 20 + 제목 28) */
+  border-block-end: 1px solid var(--_rule);
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-issue-row .kit-issue-mark {
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  line-height: 20px;
+}
+
+.kit-issue-row .kit-issue-name {
+  font-weight: var(--weight-medium, 500);
+}
+
+.kit-issue-month > :is(h3, p) {
+  margin: 0;
+  padding: var(--space-8, 32px) 0 var(--space-2, 8px);
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 28px;
+}
+
+.kit-issue-month:first-child > :is(h3, p) {
+  padding-block-start: 0;
+}
+
+.kit-issue-strip > li + li {
+  border-block-start: 1px solid var(--_rule);
+}
+
+.kit-issue-cell {
+  display: block;
+  padding-block: var(--space-5, 20px);
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-issue-cell .kit-media-pic {
+  aspect-ratio: 3 / 2;
+  margin-block-end: var(--space-3, 12px);
+}
+
+.kit-issue-cell > .kit-issue-copy {
+  margin: 0;
+}
+
+/* 지난 호 — 이번 호와 같은 축척이라 폭과 높이가 그대로 견줄 값이다 */
+.kit-issue-back {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2, 8px) var(--space-4, 16px);
+  padding-block: var(--space-5, 20px);
+  border-block-end: 1px solid var(--_rule);
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-issue-back-line {
+  display: block;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  inline-size: 100%;
+  block-size: 48px;
+  overflow: visible;
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-issue-back .kit-issue-value {
+  margin: 0;
+  line-height: 26px;
+}
+
+/* ================ 웹 ================ */
+@container kit (min-width: 901px) {
+  .kit-media-pic > img {
+    object-position: var(--kit-media-focus, 50% 50%);
+  }
+
+  .kit-media-date {
+    margin-inline-start: var(--space-4, 16px);
+    font-size: var(--text-name, 15px);
+  }
+
+  .kit-issue {
+    padding-block: var(--space-10, 40px) 96px;
+  }
+
+  .kit-issue-section {
+    padding-block: 80px 96px;
+  }
+
+  .kit-issue + .kit-issue-section {
+    padding-block-start: 0;
+  }
+
+  .kit-issue-section-head {
+    margin-block-end: var(--space-6, 24px);
+  }
+
+  .kit-issue-title {
+    font-size: var(--kit-issue-title-size, clamp(40px, 3.9cqi, 56px)); /* 토큰 밖: 40~60 사이 — 홈의 제목은 사진보다 크게 외치지 않는다 */
+    line-height: 1.18;
+  }
+
+  .kit-issue-say {
+    font-size: var(--text-price, 17px);
+    line-height: 1.7;
+  }
+
+  /* ---- 값이 자리를 정하는 표지 ---- */
+  .kit-issue[data-layout='profile'] {
+    --_drop: calc(var(--room, 0) * var(--_page)); /* 사진 위로 빈 높이 */
+  }
+
+  .kit-issue-front {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    inline-size: min(620px, 48cqi);
+    min-block-size: var(--_drop);
+    padding-block-end: var(--space-8, 32px);
+  }
+
+  .kit-issue-front[data-side='end'] {
+    margin-inline-start: auto;
+  }
+
+  .kit-issue-plate {
+    z-index: -1; /* 빈 판이 제목 위를 덮어 누름을 가로채지 않게 */
+    aspect-ratio: var(--ratio, 2);
+    margin-block-start: calc(-1 * var(--_drop));
+  }
+
+  .kit-issue[data-layout='profile'] {
+    isolation: isolate;
+  }
+
+  .kit-issue-line {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: calc(-1 * var(--_gutter));
+    block-size: var(--line, 28%);
+    margin: 0;
+  }
+
+  .kit-issue-shot,
+  .kit-issue-shot[data-size='lead'],
+  .kit-issue-shot[data-phone='end'] {
+    position: absolute;
+    inset-block-start: calc(var(--y) * 100%);
+    inset-inline-start: calc(var(--x) * 100%);
+    inline-size: calc(var(--w) * 100%);
+    margin: 0;
+  }
+
+  .kit-issue-shot[data-size='lead'] .kit-media-pic {
+    border-radius: var(--_radius);
+  }
+
+  .kit-issue-shot[data-size='lead'] .kit-issue-value {
+    margin-inline: 0;
+  }
+
+  /* ---- 묶음의 차례 ---- */
+  .kit-issue-cover {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 58cqi;
+  }
+
+  .kit-issue-cover > .kit-media-pic {
+    grid-column: 2;
+    grid-row: 1;
+    block-size: clamp(480px, 42cqi, 680px);
+    aspect-ratio: auto;
+  }
+
+  .kit-issue-cover-copy {
+    grid-row: 1;
+    align-self: end;
+    padding: 0 var(--space-8, 32px) var(--space-2, 8px) var(--_gutter);
+  }
+
+  .kit-issue-trio {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6, 24px);
+    margin-block-start: 72px;
+  }
+
+  .kit-issue-trio[data-count='1'] {
+    grid-template-columns: minmax(0, 0.6fr);
+  }
+
+  .kit-issue-trio[data-count='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kit-issue-trio .kit-issue-name {
+    font-size: 22px; /* 토큰 밖: 20과 24 사이 — 차례 행(19)보다 한 단계 크게 */
+  }
+
+  .kit-issue-toc {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--rows, 6), auto);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 96px;
+    margin-block-start: 88px;
+  }
+
+  .kit-issue-toc[data-count='1'],
+  .kit-issue-toc[data-count='2'],
+  .kit-issue-toc[data-count='3'] {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kit-issue-toc > li {
+    display: grid;
+  }
+
+  .kit-issue-entry {
+    grid-template-columns: 72px minmax(0, 1fr);
+    min-block-size: 112px;
+    padding-block: var(--space-5, 20px) var(--space-6, 24px);
+  }
+
+  .kit-issue-entry .kit-issue-name {
+    font-size: 19px; /* 토큰 밖: 18과 20 사이 */
+  }
+
+  /* ---- 홈에서 읽기 시작 ---- */
+  .kit-issue-read {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(580px, 44cqi));
+    grid-template-rows: auto 1fr;
+    column-gap: min(112px, 6cqi);
+  }
+
+  .kit-issue-read-photo {
+    grid-area: 1 / 1;
+  }
+
+  .kit-issue-read-photo > .kit-media-pic {
+    aspect-ratio: 616 / 480;
+  }
+
+  .kit-issue-read-title {
+    grid-area: 2 / 1;
+    margin: var(--space-6, 24px) 0 0;
+  }
+
+  .kit-issue-read-title .kit-issue-title {
+    font-size: var(--kit-issue-title-size, var(--text-hero, 40px));
+    line-height: 1.28;
+  }
+
+  .kit-issue-opening {
+    grid-area: 1 / 2 / span 2;
+    margin-block-start: -0.45em; /* layout-audit-ignore: spacing-off-scale — 첫 줄의 글자 윗선을 사진 윗변에 맞춘다 */
+    font-size: var(--kit-media-body-size, var(--text-section, 18px));
+    line-height: var(--kit-media-body-leading, 1.85);
+  }
+
+  .kit-issue-read:not(:has(.kit-issue-read-photo)) .kit-issue-read-title {
+    grid-area: 1 / 1 / span 2;
+    margin: 0;
+  }
+
+  /* ---- 대상의 벽 ---- */
+  .kit-issue[data-layout='wall'] {
+    padding-block-start: var(--space-8, 32px);
+  }
+
+  .kit-issue-wall-head {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-8, 32px);
+    margin-block-end: var(--space-6, 24px);
+  }
+
+  .kit-issue-wall-head .kit-issue-title {
+    font-size: var(--kit-issue-title-size, var(--text-title, 24px));
+  }
+
+  .kit-issue-picks {
+    justify-content: flex-end;
+    column-gap: var(--space-6, 24px);
+  }
+
+  .kit-issue-wall {
+    grid-template-columns: repeat(var(--kit-issue-wall-columns, 5), minmax(0, 1fr));
+    gap: var(--space-12, 48px) var(--space-8, 32px);
+  }
+
+  .kit-issue-wall[data-ratio='square'] {
+    grid-template-columns: repeat(var(--kit-issue-wall-columns, 3), minmax(0, 1fr));
+  }
+
+  .kit-issue-wall[data-ratio='work'],
+  .kit-issue-wall[data-ratio='mixed'] {
+    grid-template-columns: repeat(var(--kit-issue-wall-columns, 6), minmax(0, 1fr));
+    column-gap: var(--space-4, 16px);
+  }
+
+  .kit-issue-wall[data-ratio='square'] .kit-issue-name {
+    font-size: var(--text-section, 18px);
+  }
+
+  .kit-issue-item .kit-issue-value {
+    font-size: var(--text-small, 14px);
+  }
+
+  .kit-issue-wall-year {
+    padding-block-start: var(--space-4, 16px);
+  }
+
+  /* ---- 대표 하나와 둘째 단 ---- */
+  .kit-issue-lead-in {
+    display: grid;
+    grid-template-columns: minmax(0, var(--kit-issue-lead-photo, 1.72fr)) minmax(0, 1fr);
+    column-gap: var(--space-12, 48px);
+    align-items: start;
+  }
+
+  .kit-issue[data-layout='lead'] {
+    padding-block-start: var(--space-2, 8px);
+  }
+
+  .kit-issue-main {
+    margin: 0;
+  }
+
+  .kit-issue-main > .kit-media-pic {
+    aspect-ratio: 796 / 537;
+    border-radius: var(--_radius);
+  }
+
+  .kit-issue-main > .kit-issue-copy {
+    margin: var(--space-6, 24px) 0 0;
+  }
+
+  .kit-issue-main .kit-issue-title {
+    font-size: var(--kit-issue-title-size, clamp(34px, 3.2cqi, 46px)); /* 토큰 밖: 44~48 — 대표 사진 폭 안에서 두 줄 */
+  }
+
+  .kit-issue-main .kit-issue-lead {
+    font-size: var(--text-price, 17px);
+  }
+
+  .kit-issue-main .kit-issue-by,
+  .kit-issue-main .kit-issue-lead {
+    max-inline-size: 640px;
+  }
+
+  .kit-issue-aside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-10, 40px) var(--space-6, 24px);
+    align-items: start;
+    margin: 0;
+  }
+
+  .kit-issue-aside > ul {
+    display: grid;
+    gap: var(--space-10, 40px);
+  }
+
+  .kit-issue-aside > ul + ul,
+  .kit-issue-aside li + li {
+    border: 0;
+  }
+
+  .kit-issue-aside .kit-issue-story,
+  .kit-issue-aside .kit-issue-story:not(:has(.kit-media-pic)) {
+    display: block;
+    padding: 0;
+  }
+
+  .kit-issue-aside .kit-issue-copy {
+    margin-block-start: var(--space-3, 12px);
+  }
+
+  .kit-issue-aside .kit-issue-story:not(:has(.kit-media-pic)) {
+    padding-block-start: var(--space-3, 12px);
+    border-block-start: 1px solid var(--color-text, #181818);
+  }
+
+  .kit-issue-aside .kit-media-pic {
+    aspect-ratio: var(--pic, 1);
+    max-block-size: 320px;
+  }
+
+  .kit-issue-aside .kit-issue-name {
+    font-size: var(--text-body, 16px);
+  }
+
+  /* 높은 대표 — 사진이 왼쪽 끝과 머리에 붙고 둘째 단이 내려앉아 시작한다 */
+  .kit-issue[data-lead='tall'] {
+    padding-block-start: 0;
+  }
+
+  .kit-issue[data-lead='tall'] .kit-issue-lead-in {
+    grid-template-columns: minmax(0, var(--kit-issue-lead-photo, 1.05fr)) minmax(0, 1fr);
+    column-gap: var(--space-8, 32px);
+    margin-inline-start: calc(-1 * var(--_gutter));
+  }
+
+  .kit-issue[data-lead='tall'] .kit-issue-main > .kit-media-pic {
+    aspect-ratio: 4 / 5;
+    border-radius: 0;
+  }
+
+  .kit-issue[data-lead='tall'] .kit-issue-main:not([data-over]) > .kit-issue-copy {
+    padding-inline-start: var(--_gutter);
+  }
+
+  .kit-issue[data-lead='tall'] .kit-issue-main[data-over] > .kit-issue-copy {
+    inset-inline: var(--_gutter) var(--space-12, 48px);
+    inset-block-end: var(--space-12, 48px);
+  }
+
+  .kit-issue[data-lead='tall'] .kit-issue-aside {
+    padding-block-start: var(--space-8, 32px);
+  }
+
+  .kit-issue[data-lead='tall'] .kit-issue-aside > ul + ul {
+    margin-block-start: 128px;
+  }
+
+  .kit-issue[data-lead='tall'] .kit-issue-aside .kit-issue-name {
+    font-size: var(--text-heading, 20px);
+  }
+
+  .kit-issue[data-lead='tall'] .kit-issue-aside .kit-media-pic {
+    max-block-size: none;
+  }
+
+  /* ---- 기사마다 자기 면 ---- */
+  .kit-issue-face + .kit-issue-face {
+    margin-block-start: 112px;
+  }
+
+  .kit-issue-face[data-face='box'] {
+    display: grid;
+  }
+
+  .kit-issue-face[data-face='box'] > .kit-media-pic {
+    grid-area: 1 / 1;
+    aspect-ratio: var(--kit-issue-face-ratio, 1440 / 744);
+  }
+
+  .kit-issue-face[data-face='box'] > .kit-issue-face-copy {
+    grid-area: 1 / 1;
+    align-self: end;
+    inline-size: min(680px, 52cqi);
+    padding: var(--space-8, 32px) var(--space-10, 40px) 0 var(--_gutter);
+    background: var(--color-surface, #fff);
+  }
+
+  .kit-issue-face:is([data-face='side'], [data-face='flip']) {
+    display: grid;
+    grid-template-columns: minmax(0, 960fr) minmax(0, 480fr);
+    align-items: end;
+  }
+
+  .kit-issue-face:is([data-face='side'], [data-face='flip']) > .kit-media-pic {
+    aspect-ratio: 960 / 600;
+  }
+
+  .kit-issue-face:is([data-face='side'], [data-face='flip']) > .kit-issue-face-copy {
+    padding: 0 var(--_gutter) 0 var(--space-8, 32px);
+  }
+
+  .kit-issue-face[data-face='flip'] {
+    grid-template-columns: minmax(0, 480fr) minmax(0, 960fr);
+  }
+
+  .kit-issue-face[data-face='flip'] > .kit-media-pic {
+    order: 1;
+  }
+
+  .kit-issue-face[data-face='flip'] > .kit-issue-face-copy {
+    padding: 0 var(--space-8, 32px) 0 var(--_gutter);
+  }
+
+  .kit-issue-face[data-tall] > .kit-media-pic {
+    aspect-ratio: 4 / 5;
+  }
+
+  .kit-issue-face[data-tall]:is([data-face='side'], [data-face='flip']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kit-issue-face[data-face='text'] {
+    margin-inline: 0;
+    padding-block: var(--space-10, 40px) 0;
+    border-block-start: 1px solid var(--color-text, #181818);
+  }
+
+  .kit-issue-face[data-face='text'] > .kit-issue-face-copy {
+    max-inline-size: 720px;
+    padding: 0;
+  }
+
+  .kit-issue-face-title {
+    font-size: 32px; /* 토큰 밖: 30과 40 사이 */
+  }
+
+  .kit-issue-face[data-face='text'] .kit-issue-face-title {
+    font-size: var(--text-hero, 40px);
+  }
+
+  .kit-issue-face-say {
+    font-size: var(--text-price, 17px);
+    line-height: 1.6;
+  }
+
+  .kit-issue-face-note {
+    font-size: var(--text-small, 14px);
+  }
+
+  /* ---- 이어지는 목록 ---- */
+  .kit-issue-row {
+    grid-template-columns: 112px minmax(0, 1fr) minmax(0, auto);
+    align-items: center;
+    min-block-size: 72px;
+    padding-block: var(--space-3, 12px);
+  }
+
+  .kit-issue-rows[data-marks='none'] .kit-issue-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  }
+
+  .kit-issue-row .kit-issue-mark,
+  .kit-issue-row .kit-issue-by {
+    font-size: var(--text-small, 14px);
+  }
+
+  .kit-issue-row .kit-issue-name {
+    font-size: var(--text-heading, 20px);
+  }
+
+  .kit-issue-strip {
+    display: grid;
+    grid-template-columns: repeat(var(--count, 5), minmax(0, 1fr));
+  }
+
+  .kit-issue-strip > li + li {
+    border-block-start: 0;
+  }
+
+  /* 칸을 가르는 세로선 — 첫 칸은 여백 선에서 시작한다 */
+  .kit-issue-strip > li {
+    padding-inline: var(--space-5, 20px);
+    border-inline-start: 1px solid var(--_rule);
+  }
+
+  .kit-issue-strip > li:nth-child(5n + 1) {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .kit-issue-strip > li:nth-child(5n) {
+    padding-inline-end: 0;
+  }
+
+  .kit-issue-cell {
+    padding-block: 0;
+  }
+
+  .kit-issue-back {
+    grid-template-columns: 176px minmax(0, 1fr) 160px;
+    align-items: center;
+    column-gap: var(--space-8, 32px);
+    padding-block: var(--space-4, 16px);
+  }
+
+  .kit-issue-back-line {
+    grid-area: auto;
+    block-size: 64px;
+  }
+
+  .kit-issue-back .kit-issue-value {
+    text-align: end;
+  }
+
+  .kit-issue-back .kit-issue-value > span {
+    display: block;
+    color: var(--color-text-secondary, #575757);
+  }
+}
+
+/* ================ 폭이 좁은 웹 ================ */
+@container kit (min-width: 901px) and (max-width: 1159.98px) {
+  .kit-issue-wall {
+    grid-template-columns: repeat(var(--kit-issue-wall-columns, 4), minmax(0, 1fr));
+  }
+
+  .kit-issue-wall[data-ratio='work'],
+  .kit-issue-wall[data-ratio='mixed'] {
+    grid-template-columns: repeat(var(--kit-issue-wall-columns, 4), minmax(0, 1fr));
+  }
+
+  .kit-issue-strip {
+    grid-template-columns: repeat(min(3, var(--count, 5)), minmax(0, 1fr));
+    row-gap: var(--space-10, 40px);
+  }
+}
+
+/* 태블릿 세로 — 폰 꼴 그대로 두되 한 열 사진이 화면을 다 먹지 않게 한다 */
+@container kit (min-width: 600px) and (max-width: 900.98px) {
+  .kit-issue-trio,
+  .kit-issue-wall[data-ratio='square'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kit-issue-wall:not([data-ratio='square']) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kit-issue-cover > .kit-media-pic,
+  .kit-issue-main > .kit-media-pic,
+  .kit-issue-read-photo > .kit-media-pic {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+/* ================ 상태 ================ */
+.kit-issue :is(a):focus-visible,
+.kit-issue-section a:focus-visible,
+.kit-media-more:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit-issue-pick:hover {
+    color: var(--color-text, #181818);
+  }
+
+  :is(.kit-issue-story, .kit-issue-entry, .kit-issue-row, .kit-issue-cell, .kit-issue-back, .kit-issue-item, .kit-issue-main):hover :is(.kit-issue-name, .kit-issue-title),
+  .kit-issue-title > a:hover,
+  .kit-issue-face-title > a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .kit-media-more:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-issue *,
+  .kit-issue-section * {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .kit-issue-line path,
+  .kit-issue-back-line path {
+    stroke: CanvasText;
+  }
+
+  .kit-issue-blank {
+    border: 1px solid CanvasText;
+  }
+}

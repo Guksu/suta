@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode, RefObject } from 'react'
 import { useBrief, useFollow } from './ScreenKitDeskFrame'
+import './screen-kit-desk-board.css'
+import './screen-kit-desk-board-list.css'
 
 /* ---------------- queue — 급한 차례 줄 | 펼친 첫 건 ---------------- */
 

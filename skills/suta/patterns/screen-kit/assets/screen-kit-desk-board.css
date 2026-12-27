@@ -15,19 +15,19 @@
  *     <div class="kit-lanes-axis" aria-hidden="true"><span style="--kit-at: 0">09:00</span>…<b style="--kit-at: 0.12">10:14</b></div>
  *     <div class="kit-lanes-rules" aria-hidden="true"><span class="kit-lanes-past"></span><span class="kit-rule" style="--kit-at: 0.1"></span>…</div>
  *     <div class="kit-lane" style="--kit-lane-no: 0" data-shown role="group" aria-label="1번 리프트">
- *       <div class="kit-lane-head"><p class="kit-lane-name"><b>1</b> 2주식 <span>11:05에 비어요</span></p>
+ *       <div class="kit-lane-head"><p class="kit-lane-name"><b>1</b> <span data-kind>2주식</span> <span>11:05에 비어요</span></p>
  *         <dl class="kit-lane-who"><div><dt>안에</dt><dd>52가 1834</dd></div><div><dt>다음</dt><dd>11:30 31나 7702</dd></div></dl>
  *         <button class="kit-button kit-button-small kit-button-outline">다 됐어요<kbd class="kit-key">1</kbd></button></div>
  *       <div class="kit-lane-track">
  *         <button class="kit-lane-item" data-state="now" style="--kit-at: 0.05; --kit-size: 0.15"><span class="kit-lane-in"><b class="kit-lane-code">52가 1834</b><span class="kit-lane-what">앞 브레이크 패드</span><span class="kit-lane-when">09:30–11:05</span></span></button>
  *         <button class="kit-lane-gap" style="--kit-at: 0.3; --kit-size: 0.2">2시간 비어요</button></div>
  *       <p class="kit-lane-foot"><b>7시간 20분</b> / 10시간</p></div></div></section>
- *   상태(data-state): done 끝난 것 · now 안에 있는 것 · booked 약속 · late 약속을 넘긴 것(빨강) · shut 막힌 때(빗금) · want 놓을 자리(점선). 고른 것은 aria-pressed="true".
+ *   상태(data-state): done 끝난 것 · now 안에 있는 것 · booked 약속 · late 약속을 넘긴 것(빨강) · missing 올 때가 지났는데 안 온 것(--kit-due까지 빗금) · shut 막힌 때(빗금) · want 놓을 자리(점선). 고른 것은 aria-pressed="true".
  *
  * stages: section[data-layout=stages] > div.kit-stage > header.kit-stage-head(.kit-stage-name .kit-stage-count .kit-stage-long) + ul.kit-stage-list > li > button.kit-stage-card(.kit-stage-key .kit-stage-wait .kit-stage-who .kit-stage-why)
  *         넘긴 카드는 data-over, 그중 가장 오래된 하나만 data-over="oldest"(빨간 테두리). 먼저 볼 것은 li[data-first] 앞에 p.kit-stage-first
  *         끝난 칸은 div.kit-stage[data-folded] > button.kit-stage-fold
- * tickets: section[data-layout=tickets] > div.kit-tickets > article.kit-ticket[data-state="late|first|done"] > header.kit-ticket-head + ul.kit-ticket-lines > li > button.kit-ticket-line + button.kit-button.kit-ticket-end */
+ * tickets: section[data-layout=tickets] > div.kit-tickets > article.kit-ticket[data-state="late|done|hold"] > header.kit-ticket-head + ul.kit-ticket-lines > li > button.kit-ticket-line + button.kit-button.kit-ticket-end */
 
 /* ---------------- 공통 ---------------- */
 .kit-desk-board[data-layout] {
@@ -192,7 +192,7 @@
   line-height: 1.2;
 }
 
-.kit-lane-name > span:last-child {
+.kit-lane-name > span:last-child:not([data-kind]) {
   flex: none;
   margin-inline-start: auto;
   color: var(--color-text, #181818);
@@ -255,7 +255,8 @@
 
 .kit-lane-who > div {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-columns: minmax(28px, var(--kit-lane-term, auto)) minmax(0, 1fr); /* 영어의 "Next"처럼 말이 길면 --kit-lane-term으로 앞 칸을 맞춘다 */
+  column-gap: var(--space-1, 4px);
 }
 
 .kit-lane-who dt {
@@ -442,6 +443,36 @@ button.kit-lane-item {
   position: relative;
 }
 
+/* 올 때가 지났는데 안 온 약속 — 들어온 것이 아니므로 흰 면 그대로, 시작부터 지금 선까지만 빗금. 글자는 빗금 아래에서 시작한다 */
+.kit-lane-item[data-state='missing'] {
+  border-color: var(--_edge);
+  background: var(--color-surface, #fff);
+}
+
+.kit-lane-over[data-part='start'] {
+  inset-block: 0 calc((1 - var(--kit-due, 0)) * 100%);
+  border-radius: min(var(--radius-tag, 6px), 6px) min(var(--radius-tag, 6px), 6px) 0 0;
+}
+
+.kit-lane-item[data-state='missing'] > .kit-lane-in {
+  padding-block-start: calc(var(--kit-due, 0) * 100cqb + 4px); /* %는 폭에서 셈하므로 막대 높이의 단위로 */
+}
+
+.kit-lane-item[data-state='missing'] .kit-lane-late {
+  color: var(--color-danger, #cf2626);
+  font-weight: var(--weight-medium, 500);
+}
+
+.kit-desk-board[data-axis='rows'] .kit-lane-over[data-part='start'] {
+  inset-block: 0;
+  inset-inline: 0 calc((1 - var(--kit-due, 0)) * 100%);
+}
+
+.kit-desk-board[data-axis='rows'] .kit-lane-item[data-state='missing'] > .kit-lane-in {
+  padding-block-start: 0;
+  padding-inline-start: calc(var(--kit-due, 0) * 100cqi + 8px);
+}
+
 /* 얼마나 넘겼는지가 이미 말한다 — 약속 시각까지 적으면 빗금 위에 글자가 얹힌다 */
 .kit-lane-item[data-state='late'] .kit-lane-when {
   display: none;
@@ -548,7 +579,7 @@ button.kit-lane-gap {
 .kit-desk-board[data-axis='rows'] .kit-lanes {
   grid-template-columns: var(--kit-lanes-head, 200px) minmax(var(--kit-lanes-min, 720px), 1fr) auto;
   grid-template-rows: 32px;
-  grid-auto-rows: minmax(var(--kit-lane-row, 48px), var(--kit-lane-row-max, auto));
+  grid-auto-rows: minmax(max(var(--kit-lane-row, 48px), var(--_lane-touch, 44px)), var(--kit-lane-row-max, var(--_lane-row-max, auto)));
   min-inline-size: min-content;
 }
 
@@ -1178,7 +1209,8 @@ button.kit-lane-gap {
   }
 
   .kit-desk-board[data-axis='rows'] .kit-lanes {
-    --kit-lane-row-max: 100px; /* 줄이 적어도 남는 높이를 나눠 갖지 않는다 — 막대가 122면 글자 셋이 칸 위에 떠 있다 */
+    --_lane-touch: 0px; /* 마우스로 누르는 폭에서는 줄을 화면이 정한 만큼 낮춘다(32까지) */
+    --_lane-row-max: 100px; /* 줄이 적어도 남는 높이를 나눠 갖지 않는다 — 막대가 122면 글자 셋이 칸 위에 떠 있다 */
   }
 
   .kit-stage {
@@ -1194,7 +1226,7 @@ button.kit-lane-gap {
   }
 
   .kit-desk-board[data-layout='tickets']:has(> .kit-ticket-rail) {
-    grid-template-columns: 80px minmax(0, 1fr);
+    grid-template-columns: var(--kit-ticket-rail, 80px) minmax(0, 1fr);
   }
 
   .kit-ticket-rail {

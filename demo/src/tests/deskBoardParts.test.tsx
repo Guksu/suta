@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { createRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { BoardFoot, DeskActions, DeskDeck, DeskFacts, DeskFrame, DeskLine, DeskNow, DeskWork, Kbd, UndoButton, useHotkeys, usePressGate, useUndo } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
+import { BoardFoot, DeskActions, DeskDeck, DeskFacts, DeskFrame, DeskLine, DeskNow, DeskStack, DeskSums, DeskWork, Kbd, UndoButton, useHotkeys, usePressGate, useUndo } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
 import { LanesBoard, StagesBoard, TicketsBoard } from '@skills/screen-kit/assets/ScreenKitDeskBoard'
 import type { LaneItem, TicketsHandle } from '@skills/screen-kit/assets/ScreenKitDeskBoard'
 import { CaseBoard, CaseSpread, QueueBoard, QueueHead, ReplyBox, Talk } from '@skills/screen-kit/assets/ScreenKitDeskBoardList'
@@ -27,6 +27,16 @@ describe('판 부품의 CSS', () => {
     expect(css).not.toMatch(/@media[^{]*(width|height)/)
     expect(css).not.toMatch(/\d(vw|svw|dvw)\b/)
     if (/\b(transition|animation):/.test(css)) expect(css).toContain('@media (prefers-reduced-motion: reduce)')
+  })
+
+  it('래퍼가 자기 CSS를 차례대로 부른다 — 틀 다음에 판', () => {
+    const calls = (file: string) => [...read(file).matchAll(/^import '\.\/([\w-]+\.css)'/gm)].map((found) => found[1])
+    expect(calls('ScreenKitDeskFrame.tsx')).toEqual(['screen-kit.css', 'screen-kit-app.css', 'screen-kit-desk.css', 'screen-kit-desk-frame.css', 'screen-kit-desk-work.css'])
+    for (const [file, own] of [['ScreenKitDeskBoard.tsx', []], ['ScreenKitDeskBoardList.tsx', ['screen-kit-desk-board-list.css']], ['ScreenKitDeskBoardMap.tsx', ['screen-kit-desk-board-map.css']]] as const) {
+      expect(calls(file)).toEqual(['screen-kit-desk-board.css', ...own])
+      // 틀을 먼저 부른다 — 판의 규칙이 버튼과 메뉴 규칙 뒤에 쌓인다
+      expect(read(file).indexOf("from './ScreenKitDeskFrame'")).toBeLessThan(read(file).indexOf("import './screen-kit-desk-board.css'"))
+    }
   })
 
   it('판 여덟 꼴과 바깥 틀 네 가지가 있다', () => {
@@ -413,6 +423,16 @@ describe('StagesBoard', () => {
 })
 
 describe('TicketsBoard', () => {
+  it('답을 기다리는 전표는 끝낼 수 없다 — 버튼 자리는 그대로 남고 글자가 바뀐다', () => {
+    const onDone = vi.fn()
+    render(<TicketsBoard label="전표" tickets={[ticket('57', { state: 'hold' }), ticket('58', { first: true })]} onLine={() => {}} onDone={onDone} onRecall={() => {}} />)
+    const held = screen.getByRole('button', { name: /57 기다리는 중/ })
+    expect(held).toBeDisabled()
+    fireEvent.click(held)
+    expect(onDone).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /58 완료/ })).toBeEnabled()
+  })
+
   const ticket = (id: string, extra = {}) => ({ id, no: id, where: '홀 7', wait: '17분', lines: [{ name: '라볶이', qty: 2, change: '− 어묵 빼고' }], ...extra })
 
   it('완료 버튼마다 전표 번호가 이름에 들고, 채운 버튼은 첫 전표 하나다', () => {
@@ -697,5 +717,52 @@ describe('DeskPanel — 첫 줄이 골라진 채 시작하는 표', () => {
     unmount()
     const { container } = render(panel())
     expect(document.activeElement).toBe(container.querySelector('.kit-desk-panel-body'))
+  })
+})
+
+/* ---------------- 올 때가 지났는데 안 온 예약 · 처리 버튼이 든 줄 · 하루 셈 한 줄 ---------------- */
+
+describe('안 온 예약과 줄 안의 처리', () => {
+  const rooms = [{ id: 'attic', no: '다락방', facts: [['안에', null]] as [string, null][] }]
+  const guests: LaneItem[] = [{ id: 'g', lane: 'attic', start: minutesOf('12:00'), end: minutesOf('14:00'), state: 'missing', code: '최윤호 10명', late: '24분째 안 와요', what: '12:00에 오기로 함' }]
+  const board = (now: string) => <LanesBoard label="별실" lanes={rooms} items={guests} from={minutesOf('11:00')} to={minutesOf('20:00')} now={minutesOf(now)} onPick={() => {}} noneText="Empty" />
+
+  it('안 온 예약은 시작부터 지금까지만 빗금이고 막대의 끝은 약속 그대로다', () => {
+    render(board('12:24'))
+    const bar = screen.getByRole('button', { name: '최윤호 10명 24분째 안 와요 12:00–14:00 12:00에 오기로 함 아직 안 옴' })
+    expect(bar.style.getPropertyValue('--kit-size')).toBe(String(120 / 540))
+    const gone = bar.querySelector<HTMLElement>('.kit-lane-over')!
+    expect(gone).toHaveAttribute('data-part', 'start')
+    expect(Number(bar.style.getPropertyValue('--kit-due'))).toBeCloseTo(0.2)
+  })
+
+  it('빈 값의 말은 화면이 정한다 — 영어 화면에 한국어가 남지 않는다', () => {
+    render(board('12:24'))
+    expect(screen.getByText('Empty')).toBeInTheDocument()
+    render(<BoardFoot legend={[{ mark: 'busy', label: 'Seated' }]} legendLabel="Key" />)
+    expect(screen.getByRole('list', { name: 'Key' })).toBeInTheDocument()
+  })
+
+  it('처리 버튼은 줄을 고르는 버튼 안에 들지 않는다', () => {
+    const onSelect = vi.fn()
+    const onAct = vi.fn()
+    render(<ul className="kit-lines"><DeskLine id="37" anchor="37" name="취소 요청" onSelect={onSelect} current acts={<button type="button" onClick={onAct}>승인하기</button>} /></ul>)
+    fireEvent.click(screen.getByRole('button', { name: '승인하기' }))
+    expect(onAct).toHaveBeenCalledTimes(1)
+    expect(onSelect).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '37 취소 요청' }))
+    expect(onSelect).toHaveBeenCalledTimes(1)
+  })
+
+  it('들어가지 않는 방의 빈 때는 말하지도 누르지도 못한다', () => {
+    const gaps = { least: 60, need: 60, text: (minutes: number) => `${minutes}분 비어요`, placeText: () => '여기에 넣기', onPlace: vi.fn(), fits: (lane: string) => lane === 'attic' }
+    render(<LanesBoard label="별실" lanes={[...rooms, { id: 'window', no: '창가방' }]} items={[]} from={minutesOf('11:00')} to={minutesOf('20:00')} gaps={gaps} />)
+    expect(screen.getAllByRole('button', { name: /여기에 넣기/ }).map((one) => one.getAttribute('aria-label'))).toEqual(['다락방 여기에 넣기, 540분 비어요'])
+  })
+
+  it('하루 셈 한 줄 — 이름, 값, 보조가 정의 목록이다', () => {
+    const { container } = render(<DeskStack><DeskSums items={[{ label: '매출', value: '656,000원', sub: '지난 금요일보다 8% 많아요' }]} /></DeskStack>)
+    expect(container.querySelector('.kit-work-stack > dl.kit-work-sums dt')).toHaveTextContent('매출')
+    expect([...container.querySelectorAll('dd')].map((one) => one.textContent)).toEqual(['656,000원', '지난 금요일보다 8% 많아요'])
   })
 })
