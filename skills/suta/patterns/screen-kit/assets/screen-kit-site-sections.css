@@ -1,81 +1,1501 @@
-/* screen-kit — 웹사이트의 아래쪽 구역: 큰 문장과 사진(lead) · 큰 값 하나(value) · 날짜 줄(dates) · 시간표(timeline) · 고르면 바뀌는 답(answer) · 맞닿은 반반(halves) ·
- * 지도와 큰 주소(place) · 크게 세운 이름(names) · 큰 숫자 앞의 선반(rack) · 폭을 다 쓰는 값 표(rates) · 닫는 장면(closing)과 그에 이어지는 바닥글.
- * screen-kit.css(바탕)와 screen-kit-site.css(사진 틀 .kit-site-photo · 밑줄 링크 .kit-site-link · 바닥글 .kit-site-foot) 뒤에 부른다. React 래퍼는 ScreenKitSiteSections.tsx(괄호 안이 그 이름).
+/* screen-kit — 웹사이트의 아래쪽 구역 열 가지와 닫는 장면. screen-kit.css와 screen-kit-site.css(사진 틀 .kit-site-photo · 밑줄 링크 .kit-site-link · 바닥글 .kit-site-foot) 뒤에 부른다.
+ * React 래퍼는 ScreenKitSiteSections.tsx(괄호 안이 그 이름). 폭 900까지가 폰 꼴이다.
  *
- * 왜 이 꼴인가(승인된 시안 셋과 실제 서비스 전체 화면 47곳, 2026-12-26):
- *   - 화면이 아래로 갈수록 꺼지는 까닭은 구역에 큰 것이 없어서다. 그래서 구역마다 큰 것이 하나 있다 — 문장 · 숫자 · 날짜 · 이름 · 지도 · 사진. 13~16px 목록은 그 큰 것에 딸린 부분이다.
- *   - 글자는 네 단이다. 큰 제목 .kit-site-big(60 / 36), 목록을 여는 말 .kit-site-opening(34 / 24), 중간 문장 .kit-site-mid(26 / 20), 사실 16~18. 큰 제목에서 14로 바로 떨어지지 않는다. 중간 문장까지는 회색을 쓰지 않는다.
- *   - 상자에 담지 않는다. 구역을 가르는 것은 여백, 화면 끝까지 닿는 사진, 짙은 1px 선이다. 사진과 색 면은 화면 끝에 붙고 글만 본문 여백에 선다.
- *   - 고르는 일이 문장이 된다. 요일 칸은 "화요일에 주문하면"의 첫 낱말이고, 답은 표가 아니라 두 줄의 큰 글자다.
- *   - 끝은 한 번의 장면이다. 닫는 장면과 바닥글이 틈 없이 맞닿고 같은 색으로 이어진다.
- *   - 폰은 줄인 것이 아니다. 큰 숫자는 화면 폭을 채우고, 시간표는 사진 아래로 내려오고, 날짜 줄은 한 줄씩 쌓인다.
+ * 왜 이 꼴인가(실제 서비스 전체 화면 47곳, 2026-12-26)
+ *   - 화면이 아래로 갈수록 꺼지지 않게 구역마다 큰 것(문장·숫자·날짜·이름·지도·사진)이 하나 있다.
+ *   - 글자는 네 단이다. 큰 제목 .kit-site-big(60 / 38) · 여는 말 .kit-site-opening(34 / 24) · 중간 문장 .kit-site-mid(26 / 20) · 사실 16~20. 중간 문장까지는 회색이 아니다.
+ *   - 상자에 담지 않는다. 여백과 화면 끝까지 닿는 사진, 짙은 1px 선이 구역을 가른다.
+ *   - 닫는 장면과 바닥글은 같은 색으로 이어진 한 장면이다.
+ * 이웃한 구역은 큰 것의 자리가 달라야 하고, 같은 꼴을 두 번 쓰지 않는다. 요청에 없는 구역을 만들지 않는다.
  *
- * 이웃한 구역은 큰 것의 자리가 달라야 한다. 같은 꼴을 두 번 쓰지 않는다. 구역은 요청에 있는 내용으로만 만든다. 이 목록은 있는 내용을 어떤 꼴로 그릴지 고르는 데만 쓴다.
+ * 비슷한 부품과 가르는 기준
+ *   사진 옆에 제목·설명·버튼·구성표 → SiteSplit | 할 말이 문장 하나 → lead | 갈래마다 사진과 문장 → halves
+ *   사진 위에 제목만 → SiteBand | 그 사진에 하루의 차례가 딸린다 → timeline
+ *   요일이 늘 같다 → SiteWeek | 고른 것에 따라 답이 다르다 → answer | 며칠의 날짜가 곧 내용이다 → dates
+ *   매장 정보가 작은 안내다 → SiteStore | 찾아오는 일이 중요하고 지도 자료가 있다 → place
+ *   사진 옆 좁은 구성표 → SiteParts | 구역 전체가 값 3~5줄 → rates | 질문과 접는 답 → SiteFaq
+ *   사업자 정보·약관이 많다 → SiteFooter(닫는 장면 뒤면 저절로 같은 색) | 큰 이름으로 닫는다 → SiteEndFooter
  *
- * 다른 파일의 비슷한 부품과 가르는 기준
- *   사진 옆에 제목 + 설명 + 버튼이나 구성표가 필요하다 → SiteSplit. 할 말이 문장 하나뿐이다 → lead. 갈래마다 사진이 있고 문장만 있다 → halves
- *   사진 위에 두 줄 제목만 얹는다 → SiteBand. 그 사진에 하루의 차례가 딸린다 → timeline
- *   요일이 늘 같다(목요일 마감, 금요일 도착) → SiteWeek. 고른 것에 따라 답이 달라진다 → answer. 며칠의 날짜가 곧 내용이다(연휴·다음 회차) → dates
- *   매장 정보 세 칸이 쪽의 한 구역일 뿐이다 → SiteStore. 찾아오는 일이 중요하고 실제 지도 자료가 있다 → place
- *   사진 옆 좁은 열의 구성표 → SiteParts. 구역 전체가 값 3~5줄이다 → rates. 질문과 접는 답 → SiteFaq
- *   닫는 장면이 없거나 사업자 정보·약관이 많다 → SiteFooter만. 닫는 장면 뒤에 오면 SiteFooter도 같은 색으로 저절로 이어진다. 큰 이름으로 닫는다 → SiteEndFooter(로고가 큰 이름 하나뿐이다)
- *
- * 최소 마크업. 구역은 모두 <section class="kit-site-section" data-layout="…" aria-labelledby="제목 id">이고, 사진은 <picture class="kit-site-photo"><img src alt></picture>다.
- *
- *   lead (SiteLead) — 문장이 먼저, 사진은 화면 끝까지. 문장 아래에 작은 둘째 사진이나 .kit-site-note 한 줄. data-flip이면 사진이 왼쪽.
- *     <div class="kit-site-lead-copy"><h2 class="kit-site-lead-say">반죽은 전날 밤 아홉 시에 해요. …</h2>(작은 사진)</div>(큰 사진)
- *     data-photo="band"면 사진이 폭 전체, 문장은 그 아래 오른쪽 반에 선다: (사진)<div class="kit-site-lead-copy">…</div> — 사진이 먼저다.
+ * 최소 마크업 — 구역은 <section class="kit-site-section" data-layout="…" aria-labelledby="제목 id">, (사진)은 <picture class="kit-site-photo"><img src alt></picture>,
+ *   (구역 머리)는 <div class="kit-site-section-head"><h2 class="kit-site-big">…</h2><p class="kit-site-mid">…</p></div>, (줄)은 <div><dt>…</dt><dd>…</dd></div> 여럿
+ *   lead (SiteLead): <div class="kit-site-lead-copy"><h2 class="kit-site-opening">두세 문장</h2>(작은 사진) 또는 <p class="kit-site-note"></div>(큰 사진). data-flip이면 사진이 왼쪽. data-photo="band"는 사진(먼저 적는다)이 폭 전체, 문장은 그 아래 오른쪽 반.
  *   value (SiteValue) — 손님이 묻는 답이 숫자 하나일 때. 실적 숫자에는 쓰지 않는다.
- *     <h2 class="kit-site-mid">닭 한 마리로 여덟 그릇, 한 그릇에</h2><p class="kit-site-value">9,000<small>원</small></p>
- *     <dl class="kit-site-sums"><div><dt>칼국수 한 그릇</dt><dd>면 220g</dd></div>…</dl>
- *     물건: <picture class="kit-site-value-object"><img src alt></picture>(배경을 땄거나 흰 바탕인 사진 — 흰 바탕이면 data-blend) — 오른쪽 끝에서 화면 밖으로 나간다. 물건이 없으면 표가 값 옆에 선다.
- *     전화번호: <p class="kit-site-value" data-kind="line"><a href="tel:…">02-000-4870</a></p><div class="kit-site-value-side">…</div> — 위에 1px 선이 선다.
- *     사진 위: 맨 앞에 <picture class="kit-site-photo">를 두고 구역에 data-ink="light|dark". 아래쪽 문장은 <p class="kit-site-value-say" data-ink="light">.
- *     크기: --kit-site-value-size · -phone. 네다섯 자 19.6cqi / 29cqi(기본), 여섯 자 15 / 23, 전화번호 11자 9.8 / 13.
- *   dates (SiteDates) — 날짜 둘~넷. 쉬는 날은 <s>로 적고 줄은 CSS가 긋는다. "쉬어요"를 글자로도 적는다.
- *     <div class="kit-site-section-head"><h2 class="kit-site-big">설 연휴</h2><p class="kit-site-mid">…</p></div>
- *     <ol class="kit-site-dates"><li><time class="kit-site-date" datetime="2027-02-05">2.5</time><p>저녁 8시까지 열어요</p></li><li><s class="kit-site-date"><time datetime="2027-02-07">2.7</time></s><p>설날은 쉬어요</p></li>…</ol>
- *     딸린 사실: <dl class="kit-site-date-notes"><div><dt>…</dt><dd>…</dd></div>…</dl> — 날짜 칸과 같은 열에 선다.
- *   timeline (SiteTimeline) — 실제 순서가 있는 하루나 한 주. 순서가 아닌 특징에는 쓰지 않는다.
+ *     <h2 class="kit-site-mid">한 그릇에</h2><p class="kit-site-value">9,000<small>원</small></p><dl class="kit-site-sums">(줄)</dl>
+ *     물건은 값과 표 사이에 <picture class="kit-site-prop"><img></picture> — 배경을 딴 사진(흰 바탕이면 data-blend). 물건도 사진도 없으면 표가 값 옆에 선다. 크기·자리는 --kit-site-prop-size · -at(-phone).
+ *     전화번호는 <p class="kit-site-value" data-kind="line"><a href="tel:">…</a></p><div class="kit-site-value-side">링크·안내</div>
+ *     사진 위면(하늘·벽처럼 결이 고른 사진만) 맨 앞에 (사진), 구역에 data-ink="light | dark", 아래 문장은 <p class="kit-site-mid" data-ink>.
+ *     크기 --kit-site-value-size(-phone): "490원" 19.6cqi / 38cqi, "9,000원" 17.6 / 29, "39,000원" 15 / 24, 전화번호 9.8 / 14.8 — 물건이나 화면 끝에 닿지 않는 가장 큰 수.
+ *   dates (SiteDates) — 날짜 둘~넷. "쉬어요"를 글자로도 적는다. (구역 머리)
+ *     <ol class="kit-site-dates"><li><time class="kit-site-date" datetime>2.5</time><p>여섯 시까지 열어요</p></li><li><s class="kit-site-date"><time datetime>2.7</time></s><p>설날, 쉬어요</p></li></ol>
+ *     날짜와 같은 열에 서는 사실은 <dl class="kit-site-date-notes">(줄)</dl>
+ *   timeline (SiteTimeline) — 실제 순서가 있는 하루에만. 글은 사진의 왼쪽 아래라 그 자리가 어두운 사진을 고른다(밝으면 구역에 data-ink="dark").
  *     (사진)<div class="kit-site-timeline-copy"><h2 class="kit-site-big">…</h2><p class="kit-site-mid">…</p></div>
- *     <div class="kit-site-timeline"><p class="kit-site-timeline-top"><span>화요일의 순서</span> <span>1.5</span></p><ol><li><time class="kit-site-timeline-when" datetime="06:00">06:00</time> <p>…</p></li>…</ol></div>
- *     글은 사진의 왼쪽 아래에 놓인다. 그 자리가 가장 어두운(또는 고른) 사진을 고른다. data-ink="dark"면 짙은 글자.
- *   answer (SiteAnswer) — 고르는 칸은 실제 라디오라 화살표로 움직인다. 답은 role="status" 하나로 한 번 읽힌다.
- *     <div class="kit-site-answer"><h2 class="kit-site-opening">…</h2>
- *       <div class="kit-site-answer-ask"><fieldset class="kit-site-cells"><legend class="kit-sr">주문하는 요일</legend><label class="kit-site-cell"><input type="radio" name="day" value="tue" checked><span>화<span class="kit-sr">요일</span></span></label>…</fieldset><span class="kit-site-answer-tail" aria-hidden="true">요일에 주문하면</span></div>
- *       <p class="kit-site-answer-big" role="status"><span class="kit-site-answer-if">화요일에 주문하면</span> <span>수요일 아침에 뽑아</span> <span>목요일에 도착해요</span></p><p class="kit-site-note">…</p></div>(사진)
- *     칸의 글이 두 자를 넘으면(지역·인원) 꼬리말(-tail) 없이 칸만 둔다.
- *   halves (SiteHalves) — 갈래마다 <div class="kit-site-half">(사진)<div class="kit-site-half-copy"><p>…</p><p>…</p></div></div>. 둘째 갈래는 저절로 좌우가 바뀐다. 셋까지.
- *   place (SitePlace) — <div class="kit-site-map">…</div><div class="kit-site-way"><h2 class="kit-site-way-title">연무장길<br>41-7</h2><button type="button" class="kit-site-link">주소 복사</button><dl class="kit-site-way-facts"><div><dt>…</dt><dd>…</dd></div>…</dl></div>. 그리는 법은 아래 "지도".
- *   names (SiteNames) — 이름을 고르면 옆 사진과 한 문장이 바뀐다.
+ *     <div class="kit-site-timeline"><p class="kit-site-timeline-top"><span>화요일의 순서</span> <span>…</span></p><ol><li><time class="kit-site-timeline-when" datetime>6:00</time> <p>…</p></li>…</ol></div>
+ *   answer (SiteAnswer) — 고르는 일이 문장이 된다. 칸은 라디오라 화살표로 움직이고, 답은 role="status" 하나로 한 번 읽힌다. 칸의 글이 두 자를 넘으면 꼬리말(-tail)을 뺀다.
+ *     <div class="kit-site-answer"><h2 class="kit-site-opening">…</h2><div class="kit-site-answer-ask"><fieldset class="kit-site-cells"><legend class="kit-sr">주문하는 요일</legend><label class="kit-site-cell"><input type="radio" name="day" checked><span>화<span class="kit-sr">요일</span></span></label>…</fieldset><span class="kit-site-answer-tail" aria-hidden="true">요일에 주문하면</span></div>
+ *     <p class="kit-site-answer-big" role="status"><span class="kit-site-answer-if">화요일에 주문하면</span> <span>수요일 아침에 썰어</span> <span>목요일에 도착해요</span></p><p class="kit-site-note">…</p></div>(사진)
+ *   halves (SiteHalves) — 갈래마다 <div class="kit-site-half">(사진)<div class="kit-site-half-copy"><p>…</p><p>…</p></div></div>. 둘째는 저절로 좌우가 바뀐다. 셋까지.
+ *   place (SitePlace): (지도)<div class="kit-site-way"><h2 class="kit-site-way-title">연무장길<br>41-7</h2><button type="button" class="kit-site-link">주소 복사</button><dl class="kit-site-way-facts">(줄)</dl></div>
+ *   names (SiteNames) — 고르면 옆 사진(data-on)과 한 문장이 바뀐다. 가는 곳이면 fieldset 대신 <ul class="kit-site-names"><li><a class="kit-site-name" href>…</a></li>…</ul>
  *     <div class="kit-site-names-copy"><h2 class="kit-site-opening">…</h2><fieldset class="kit-site-names"><legend class="kit-sr">국물</legend><label class="kit-site-name"><input type="radio" name="broth" checked><span>멸치</span> <small>7,000원부터</small></label>…</fieldset><p class="kit-site-names-say" role="status">…</p></div>
- *     <div class="kit-site-names-view"><picture class="kit-site-photo" data-on>…</picture><picture class="kit-site-photo">…</picture>…</div>
- *     고를 것이 아니라 가는 곳이면(지점·분류) <ul class="kit-site-names"><li><a class="kit-site-name" href><span>성수점</span> <small>매일 11시–8시</small></a></li>…</ul>.
- *   rack (SiteRack) — 시각·날짜·값처럼 짧은 숫자 뒤에 그때 나오는 물건이 선다. 배경을 딴 사진이 줄마다 둘 있어야 한다. 줄은 셋까지.
- *     <h2 class="kit-site-opening">…</h2><div class="kit-site-rack"><h3 class="kit-site-rack-mark"><span aria-hidden="true">11:00</span><span class="kit-sr">오전 11시에 나오는 국수</span></h3>
- *       <article class="kit-site-rack-item"><div class="kit-site-rack-stand" style="--kit-site-good: 34; --kit-site-good-phone: 66"><img src alt=""></div><h4 class="kit-site-rack-name">잔치국수</h4><p class="kit-site-rack-price">7,000원 <small>포장 돼요</small></p><p class="kit-site-rack-note">…</p></article>(둘)
- *       <div class="kit-site-rack-more"><p>…</p><ul><li>곱빼기 <span>1,500원</span></li></ul></div></div>
- *     물건 크기는 본문 폭을 100으로 본 수다. 같은 줄의 물건은 실제 크기의 비를 지킨다. --kit-site-good-at(-phone)은 왼쪽에서 띄우는 수, --kit-site-good-foot은 바닥에 닿는 폭의 비(그릇 0.44, 빵·상자 0.8).
- *   rates (SiteRates) — <div class="kit-site-section-head">…</div><dl class="kit-site-rates"><div><dt>창가방</dt><dd class="kit-site-rate-detail">여섯 명까지</dd><dd>40,000원</dd></div>…</dl>
- *   closing (SiteClosing) — <main>의 마지막 자식. 바로 뒤에 <footer class="kit-site-foot">가 온다.
- *     사진: <section class="kit-site-closing" data-kind="photo" aria-labelledby>(사진)<div class="kit-site-closing-copy"><h2 class="kit-site-closing-title">화요일 아침<br>11시에 열어요</h2><p class="kit-site-closing-acts"><a class="kit-site-link" href>…</a></p></div></section>
- *     색 면: data-kind="panel" — 사진 대신 <picture class="kit-site-closing-object">, 글에 <p class="kit-site-mid">와 <a class="kit-button" href>. 첫 화면의 색 한 쌍을 다시 쓴다.
- *     큰 이름: 장면 뒤(또는 장면 없이)의 바닥글이 이름으로 끝난다(SiteEndFooter) — <footer class="kit-site-foot" data-end><div class="kit-site-foot-in"><p class="kit-site-foot-say">…</p><ul class="kit-site-foot-links"><li><a class="kit-site-foot-link" href>…</a></li></ul></div>
- *       <a class="kit-site-name-mark" href="/" style="--kit-site-name-em: 4.5">성수 국수집</a><div class="kit-site-legal"><p>…</p></div></footer>. 이 바닥글에는 작은 로고를 또 두지 않는다. 이름은 이 링크로 한 번만 읽힌다.
- *       --kit-site-name-em은 이름의 폭을 글자 크기로 나눈 수다(한글 한 자 0.9, 띄어쓰기 0.2쯤). 래퍼는 화면에서 재서 맞춘다.
+ *     <div class="kit-site-names-view"><picture class="kit-site-photo" data-on>…</picture>…</div>
+ *   rack (SiteRack) — 시각·날짜처럼 짧은 숫자 앞에 그때 나오는 물건이 선다. 줄마다 배경을 딴 사진 둘, 줄은 셋까지. <h2 class="kit-site-opening">…</h2>
+ *     <div class="kit-site-rack"><h3 class="kit-site-rack-mark"><span aria-hidden="true">11:00</span><span class="kit-sr">오전 11시에 나오는 국수</span></h3>
+ *     <article class="kit-site-rack-item"><div class="kit-site-rack-stand" style="--kit-site-good: 30; --kit-site-good-phone: 68"><img alt=""></div><div class="kit-site-rack-cap"><h4>…</h4><p class="kit-site-rack-price">7,000원 <small>포장 돼요</small></p><p>…</p></div></article>(둘)
+ *     <div class="kit-site-rack-more"><p>…</p><ul><li>곱빼기 <span>1,500원</span></li></ul></div></div>
+ *     물건의 폭은 글이 서는 폭을 100으로 본 수(같은 줄은 실제 크기의 비대로). --kit-site-good-at(-phone)은 왼쪽에서 띄우는 수, -good-foot은 바닥에 닿는 폭의 비(그릇 0.44, 상자 0.8), --kit-site-rack-size(-phone)는 숫자 크기 ÷ 글이 서는 폭.
+ *   rates (SiteRates): (구역 머리)<dl class="kit-site-rates"><div><dt>창가방</dt><dd class="kit-site-rate-detail">여섯 명까지</dd><dd>40,000원</dd></div>…</dl>
+ *   닫는 장면 (SiteClosing) — <main>의 마지막 자식. 바로 뒤에 <footer class="kit-site-foot">
+ *     <section class="kit-site-closing" data-kind="photo">(사진)<div class="kit-site-closing-copy"><h2 class="kit-site-closing-title">…</h2><p class="kit-site-closing-acts"><a class="kit-site-link" href>…</a></p></div></section>
+ *     색 면은 data-kind="panel" — 사진 대신 (물건 .kit-site-prop), 글에 <p class="kit-site-mid">와 <a class="kit-button" href>.
+ *   큰 이름 바닥글 (SiteEndFooter): <footer class="kit-site-foot" data-end><div class="kit-site-foot-in"><p class="kit-site-foot-say">…</p><ul class="kit-site-foot-links"><li><a class="kit-site-foot-link" href>…</a></li></ul></div>
+ *     <a class="kit-site-name-mark" href="/" style="--kit-site-name-em: 4.2">성수 국수집</a><div class="kit-site-legal"><p>…</p></div></footer>. 작은 로고를 또 두지 않는다(이름이 두 번 읽힌다).
+ *     --kit-site-name-em은 이름의 폭 ÷ 글자 크기(한글 한 자 0.81, 띄어쓰기 0.16쯤). 래퍼는 화면에서 재서 맞춘다.
  *
- * 지도 — 지도 그림은 쓰는 사람이 넣는다. 자료가 없으면 지어 그리지 않고 가게 앞 골목 사진으로 바꾼 뒤 보고에 적는다.
- *   <div class="kit-site-map" role="img" aria-label="성수역 3번 출구에서 남쪽으로 내려와 연무장길에서 왼쪽" style="--kit-site-map-x: 64; --kit-site-map-y: 40"><div class="kit-site-map-in"><svg viewBox="0 0 1600 1000">…</svg><span class="kit-site-map-label" data-kind="here" style="--x: 64; --y: 40">성수 국수집</span>…</div></div>
- *   1. 실제 좌표로 그린다. 공개 지도 자료에서 길·물·공원·역의 위도와 경도를 받아 x = (경도 − 왼쪽) × cos(위도), y = (위쪽 − 위도)로 옮긴다. 비율은 1.6:1. 자료가 요구하는 출처 표기를 바닥글에 적는다.
- *   2. 면은 둘(물 .kit-site-map-water, 공원 -park), 길은 굵기 셋(.kit-site-map-road data-size="small|mid|big"), 전철은 -rail, 걸어오는 길은 -walk 하나. 건물과 버스 노선은 그리지 않는다. 길 이음매는 round다.
- *   3. 이름은 SVG <text>가 아니라 .kit-site-map-label이다. 그림이 줄어도 글자가 16px 아래로 내려가지 않는다. 손님이 길에서 볼 이름만 여섯까지: 역, 큰길, 강, 가게.
- *   4. 가게 점은 폭의 60~70%에 온다. 왼쪽 아래에 물이나 빈 땅이 오게 범위를 잡는다. 주소가 그 위에 놓인다. 폰은 --kit-site-map-zoom-phone으로 가게 둘레만 키운다.
- *   5. 확대·이동이 필요하면 큰 주소 옆에 지도 앱으로 가는 링크를 둔다.
+ * 지도 — 그림은 쓰는 사람이 넣는다. 자료가 없으면 지어 그리지 말고 SiteStore에 사진을 쓴다.
+ *   <div class="kit-site-map" role="img" aria-label="성수역 3번 출구에서 남쪽으로 걸어 6분" style="--kit-site-map-x: 70; --kit-site-map-y: 46"><div class="kit-site-map-in"><svg viewBox="0 0 1600 1000">…</svg><span class="kit-site-map-label" data-kind="here" style="--x: 70; --y: 46">성수 국수집</span>…</div></div>
+ *   1. 실제 좌표로 그린다. x = (경도 − 왼쪽) × cos(위도), y = 위쪽 − 위도, 비율 1.6:1. 자료가 요구하는 출처 표기를 바닥글에 적는다.
+ *   2. 물 .kit-site-map-water, 공원 -park, 길 -road data-size="small | mid | big", 전철 -rail, 걸어오는 길 -walk 하나. 건물은 그리지 않는다.
+ *   3. 이름은 SVG 글자가 아니라 .kit-site-map-label — 그림이 줄어도 16px이다. 길에서 볼 이름만 여섯까지. 강·동네는 data-kind="area"(점 없음), 오른쪽 끝이면 data-side="start", 선로 위의 역은 "top".
+ *   4. 가게 점은 폭의 60~70%, 주소가 놓일 왼쪽 아래는 물이나 빈 땅이 되게 범위를 잡는다. 폰은 --kit-site-map-zoom-phone으로 키우고 --kit-site-map-at-phone(점이 놓일 자리 %)으로 옮긴다.
  *
- * 사진 위 글자는 글자 뒤 가장 밝은 자리에서 4.5:1을 잰다. 모자라면 --kit-site-focus로 자리를 옮기거나 노출을 바꾼 판을 만든다. 글자 뒤에 그라데이션·반투명 상자를 깔지 않는다.
- * 색 면은 --kit-site-panel · --kit-site-on-panel 한 쌍이다(첫 화면과 닫는 장면, 두 곳까지). 화면 틀(.kit-screen)에 한 번 적으면 시간표의 머리·닫는 장면·바닥글이 함께 따른다. 강조색 채움은 주 버튼과 고른 요일 칸에만.
- * 폭: 화면 틀의 폭 900까지가 폰 꼴, 그 위가 웹 꼴이다. 큰 글자는 cqi로 커지고 px로 멈춘다.
- * 공개 변수: --kit-site-space(구역 사이 88 / 136) · --kit-site-rule-width(짙은 선의 굵기 1px) · --kit-site-display-font(큰 글자의 글꼴) · 크기 --kit-site-big-size · -opening-size · -mid-size · -value-size · -date-size · -answer-size · -way-size · -name-size · -rack-size · -closing-size(각각 뒤에 -phone) ·
- *   높이 --kit-site-lead-height · -timeline-height · -half-height · -place-height · -closing-height · 지도 색 --kit-site-map-land · -map-water · -map-road · -map-park.
+ * 사진 위 글자는 뒤가 가장 밝은 자리에서 4.5:1을 잰다. 모자라면 --kit-site-focus로 자리를 옮기거나 노출을 낮춘 판을 만든다. 덮개·반투명 상자를 깔지 않는다.
+ * 색 면은 --kit-site-panel · --kit-site-on-panel 한 쌍 — 화면 틀에 한 번 적으면 시간표의 머리·닫는 장면·바닥글이 따른다. 첫 화면과 닫는 장면, 두 곳까지.
+ * 그 밖의 변수(--kit-site-…): space · rule-width · display-font(큰 글자의 글꼴) · (big | opening | mid | date | answer | half | way | name | closing)-size · (lead | value | timeline | answer | half | place | names | closing)-height — 폰은 뒤에 -phone · map-(land | water | road | park)
  */
-/* layout-audit-ignore-file: font-size-variety — 구역 열한 가지의 큰 글자가 한 파일에 있다. 한 구역에 서는 큰 글자는 하나다 */
+/* layout-audit-ignore-file: font-size-variety — 구역 열 가지의 큰 글자가 한 파일에 있다. 한 구역에는 하나만 선다 */
+
+/* 여백과 선 — screen-kit-site.css와 같은 값이라 이 파일만 떼어 써도 선다 */
+.kit-site-section,
+.kit-site-closing,
+.kit-site-foot[data-end] {
+  --_site-gutter: var(--kit-site-gutter, 20px);
+  --_site-line: var(--kit-site-line, var(--color-line, #ededed));
+  --_text: var(--color-text, #181818);
+  --_sub: var(--color-text-secondary, #575757);
+  --_face: var(--color-surface, #fff);
+  --_site-rule: var(--kit-site-rule, var(--_text));
+  --_rule: var(--kit-site-rule-width, 1px) solid var(--_site-rule);
+  --_measure: calc(100cqi - 2 * var(--_site-gutter)); /* 글이 서는 폭 */
+}
+
+.kit-site-section,
+.kit-site-closing {
+  position: relative;
+  margin-block-start: var(--kit-site-space-phone, 88px);
+}
+
+.kit-site-section :where(h2, h3, h4, p, dl, dd, ol, ul, fieldset),
+.kit-site-closing :where(h2, p),
+.kit-site-foot-say {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  list-style: none;
+  text-wrap: balance;
+}
+
+.kit-site-big,
+.kit-site-value,
+.kit-site-date,
+.kit-site-timeline-when,
+.kit-site-answer-big,
+.kit-site-way-title,
+.kit-site-rack-mark,
+.kit-site-closing-title,
+.kit-site-name-mark {
+  margin-inline-start: -0.03em; /* layout-audit-ignore: spacing-off-scale — 큰 글자의 옆 여백만큼 당겨 왼쪽 선을 맞춘다 */
+  font-family: var(--kit-site-display-font, inherit);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: lining-nums;
+}
+
+.kit-site-value,
+.kit-site-date,
+.kit-site-timeline-when,
+.kit-site-rack-mark,
+.kit-site-name-mark {
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+}
+
+.kit-site-sums > div,
+.kit-site-dates > li,
+.kit-site-timeline-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4, 16px);
+}
+
+.kit-site-big {
+  font-size: var(--kit-site-big-size-phone, clamp(38px, 7cqi, 56px));
+  line-height: 1.18;
+  letter-spacing: -0.045em;
+}
+
+.kit-site-opening {
+  font-size: var(--kit-site-opening-size-phone, clamp(24px, 4.2cqi, 32px));
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.46;
+  letter-spacing: -0.034em;
+}
+
+.kit-site-mid {
+  font-size: var(--kit-site-mid-size-phone, clamp(20px, 3.1cqi, 24px));
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.5;
+  letter-spacing: -0.024em;
+}
+
+.kit-site-note {
+  max-inline-size: 30em;
+  color: var(--_sub);
+  font-size: var(--text-body, 16px);
+  line-height: 1.6;
+}
+
+.kit-site-sums dt,
+.kit-site-date-notes,
+.kit-site-timeline li > p,
+.kit-site-way-facts,
+.kit-site-names-say,
+.kit-site-rack-more > p {
+  font-size: var(--text-price, 17px);
+  line-height: 1.6;
+}
+
+:is(.kit-site-timeline li, .kit-site-rack-more) > p,
+.kit-site-timeline-top > span + span {
+  font-weight: var(--weight-medium, 500);
+}
+
+.kit-site-opening,
+.kit-site-lead-copy,
+.kit-site-answer,
+.kit-site-names-copy {
+  padding-inline: var(--_site-gutter);
+}
+
+:is(.kit-site-lead-copy, .kit-site-answer, .kit-site-names-copy) > .kit-site-opening {
+  padding: 0;
+}
+
+.kit-site-section-head {
+  padding: 0 var(--_site-gutter) var(--space-6, 24px);
+}
+
+:is(.kit-site-section-head, .kit-site-timeline-copy, .kit-site-closing-copy) > .kit-site-mid,
+.kit-site-value-side,
+.kit-site-way > .kit-site-link {
+  margin-block-start: var(--space-3, 12px);
+}
+
+:is(.kit-site-lead-copy, .kit-site-answer) > .kit-site-note,
+.kit-site-way-facts,
+.kit-site-foot-say + .kit-site-foot-links,
+.kit-site-name-mark + .kit-site-legal {
+  margin-block-start: var(--space-4, 16px);
+}
+
+/* 사진 위의 글 — 글자색은 톤이 아니라 사진을 따른다 */
+.kit-site-closing,
+[data-ink='light']:is(.kit-site-section, .kit-site-mid) {
+  --_ink: var(--kit-site-on-photo, #fff);
+  --_paper: var(--kit-site-photo-ink, #181818);
+}
+
+[data-ink='dark']:is(.kit-site-section, .kit-site-mid, .kit-site-closing) {
+  --_ink: var(--kit-site-photo-ink, #181818);
+  --_paper: var(--kit-site-on-photo, #fff);
+}
+
+/* 큰 문장과 사진 */
+.kit-site-lead-copy > .kit-site-photo {
+  inline-size: 74%;
+  margin: var(--space-8, 32px) calc(-1 * var(--_site-gutter)) 0 auto;
+  aspect-ratio: 4 / 3;
+}
+
+[data-layout='lead'] > .kit-site-photo {
+  block-size: 86cqi;
+}
+
+.kit-site-lead-copy + .kit-site-photo,
+.kit-site-photo + .kit-site-lead-copy {
+  margin-block-start: var(--space-8, 32px);
+}
+
+.kit-site-lead-copy:has(> .kit-site-photo) + .kit-site-photo {
+  margin-block-start: var(--space-3, 12px);
+}
+
+[data-layout='value'] {
+  display: flex;
+  flex-direction: column;
+  padding-inline: var(--_site-gutter);
+}
+
+/* 화면 끝에 걸친 것이 가로 스크롤을 만들지 않게. hidden은 위아래까지 자른다 */
+[data-layout='value'],
+[data-layout='rack'],
+[data-layout='halves'],
+.kit-site-closing {
+  overflow-x: clip;
+}
+
+.kit-site-value {
+  z-index: 1;
+  margin-block-start: var(--space-3, 12px);
+  font-size: var(--kit-site-value-size-phone, min(29cqi, 220px));
+  line-height: 0.94;
+}
+
+.kit-site-value > small {
+  font-size: 0.44em;
+  letter-spacing: -0.04em;
+}
+
+.kit-site-value > a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 화면의 오른쪽 밖으로 흘려보내는 물건 */
+.kit-site-prop {
+  display: block;
+  margin-block-start: var(--space-4, 16px);
+  pointer-events: none;
+}
+
+.kit-site-prop > img {
+  display: block;
+  inline-size: var(--kit-site-prop-size-phone, 112cqi);
+  max-inline-size: none;
+  margin-inline-start: var(--kit-site-prop-at-phone, 14cqi);
+}
+
+.kit-site-prop[data-blend] {
+  mix-blend-mode: multiply; /* 흰 바탕으로 찍은 사진 */
+}
+
+.kit-site-sums {
+  z-index: 1;
+  margin-block-start: var(--space-8, 32px);
+}
+
+.kit-site-sums > div {
+  min-block-size: 56px;
+  padding-block: var(--space-2, 8px);
+  border-block-start: var(--_rule);
+}
+
+.kit-site-sums dd {
+  flex: none;
+  font-size: var(--text-title, 24px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.04em;
+}
+
+.kit-site-value[data-kind='line'] {
+  font-size: var(--kit-site-value-size-phone, min(14.8cqi, 120px));
+  line-height: 1.12;
+  letter-spacing: -0.05em;
+}
+
+[data-layout='value']:has(> .kit-site-photo) {
+  min-block-size: var(--kit-site-value-height-phone, 620px);
+  padding-block: 40px;
+  color: var(--_ink);
+}
+
+[data-layout='value'] > .kit-site-photo,
+.kit-site-closing > .kit-site-photo,
+.kit-site-names-view > .kit-site-photo,
+.kit-site-map-in > :is(svg, img),
+:is(.kit-site-cell, .kit-site-name) > input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+[data-layout='value'] > .kit-site-mid {
+  z-index: 1;
+}
+
+.kit-site-value + .kit-site-mid {
+  margin-block-start: auto;
+  max-inline-size: 22em;
+  color: var(--_ink);
+}
+
+.kit-site-dates {
+  margin-inline: var(--_site-gutter);
+  border-block: 2px solid var(--_site-rule);
+}
+
+.kit-site-dates > li {
+  padding-block: var(--space-4, 16px);
+}
+
+.kit-site-dates > li + li {
+  border-block-start: var(--_rule);
+}
+
+.kit-site-date {
+  position: relative;
+  flex: none;
+  font-size: var(--kit-site-date-size-phone, min(20cqi, 120px));
+  line-height: 0.98;
+  text-decoration: none;
+}
+
+/* 브라우저의 취소선은 굵기를 정할 수 없어 직접 긋는다 */
+s.kit-site-date::after {
+  content: '';
+  position: absolute;
+  inset-inline: -0.02em -0.05em;
+  inset-block-start: 49%;
+  border-block-start: 0.06em solid;
+}
+
+.kit-site-dates p {
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-medium, 500);
+  letter-spacing: -0.025em;
+  text-align: end;
+}
+
+.kit-site-date-notes {
+  display: grid;
+  gap: var(--space-4, 16px);
+  margin: var(--space-6, 24px) var(--_site-gutter) 0;
+}
+
+:is(.kit-site-date-notes, .kit-site-way-facts) dt,
+.kit-site-rack-cap > h4,
+.kit-site-name:has(:checked) {
+  font-weight: var(--weight-semibold, 600);
+}
+
+[data-layout='timeline'] {
+  --_high: var(--kit-site-timeline-height-phone, min(136cqi, 760px));
+}
+
+[data-layout='timeline'] > .kit-site-photo {
+  block-size: var(--_high);
+}
+
+/* 폰은 사진 밑으로 표가 이어져 사진 높이에서 28을 뺀 자리 */
+.kit-site-timeline-copy {
+  position: absolute;
+  inset-inline: var(--_site-gutter);
+  inset-block-start: calc(var(--_high) - 28px);
+  color: var(--_ink, var(--kit-site-on-photo, #fff));
+  transform: translateY(-100%);
+}
+
+.kit-site-timeline {
+  background: var(--_face);
+  color: var(--_text);
+}
+
+.kit-site-timeline-top {
+  min-block-size: 56px;
+  background: var(--kit-site-panel, var(--_text));
+  color: var(--kit-site-on-panel, var(--_face));
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.03em;
+}
+
+.kit-site-timeline > * {
+  padding-inline: var(--_pad, var(--_site-gutter));
+}
+
+.kit-site-timeline li {
+  display: grid;
+  grid-template-columns: var(--kit-site-timeline-when-phone, 124px) minmax(0, 1fr);
+  align-items: center;
+  min-block-size: 76px;
+  padding-block: var(--space-2, 8px);
+  border-block-end: var(--_rule);
+}
+
+.kit-site-timeline-when {
+  font-size: var(--kit-site-timeline-size-phone, 40px);
+  line-height: 1;
+}
+
+.kit-site-answer-ask {
+  margin-block-start: var(--space-5, 20px);
+}
+
+.kit-site-cells {
+  --_corner: min(var(--radius-button, var(--radius-control, 8px)), 14px); /* 알약 벌에서도 칸은 칸이다 */
+  display: flex;
+}
+
+.kit-site-cell {
+  position: relative;
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  min-block-size: 52px;
+  margin-inline-end: -1px;
+  padding-inline: var(--space-1, 4px);
+  border: 1px solid var(--color-line-strong, #858585);
+  background: var(--_face);
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-medium, 500);
+  cursor: pointer;
+}
+
+.kit-site-cell:first-of-type {
+  border-start-start-radius: var(--_corner, 0);
+  border-end-start-radius: var(--_corner, 0);
+}
+
+.kit-site-cell:last-child {
+  margin: 0;
+  border-start-end-radius: var(--_corner, 0);
+  border-end-end-radius: var(--_corner, 0);
+}
+
+:is(.kit-site-cell, .kit-site-name) > input {
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kit-site-cell:has(:checked) {
+  z-index: 1;
+  border-color: var(--color-accent, #181818);
+  background: var(--color-accent, #181818);
+  color: var(--color-on-accent, #fff);
+}
+
+.kit-site-cell:has(:focus-visible) {
+  z-index: 2;
+}
+
+.kit-site-answer-tail {
+  display: none; /* 폰은 답의 첫 줄이 문장 전체를 말한다 */
+}
+
+.kit-site-answer-big {
+  margin-block-start: 28px;
+  font-size: var(--kit-site-answer-size-phone, min(10.6cqi, 68px));
+  line-height: 1.24;
+  letter-spacing: -0.05em;
+}
+
+.kit-site-answer-big > span {
+  display: block;
+}
+
+[data-layout='answer'] > .kit-site-photo {
+  block-size: 92cqi;
+  margin-block-start: 40px;
+}
+
+.kit-site-half > .kit-site-photo {
+  block-size: 80cqi;
+}
+
+.kit-site-half-copy {
+  display: grid;
+  gap: var(--space-5, 20px);
+  align-content: center;
+  padding: 36px var(--_site-gutter) 48px;
+  font-size: var(--kit-site-half-size-phone, clamp(20px, 3.4cqi, 26px));
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.52;
+  letter-spacing: -0.026em;
+}
+
+.kit-site-half:last-child > .kit-site-half-copy {
+  padding-block-end: 0;
+}
+
+/* 지도와 큰 주소 */
+.kit-site-map {
+  --_land: var(--kit-site-map-land, color-mix(in srgb, var(--_text) 4%, var(--_face)));
+  --_z: var(--kit-site-map-zoom-phone, 1.5);
+  --_at: var(--kit-site-map-at-phone, 40); /* 폰은 이름표가 들어가게 점을 왼쪽에 */
+  position: relative;
+  block-size: var(--kit-site-place-height-phone, clamp(380px, 60cqi, 480px));
+  overflow: hidden;
+  container-type: size; /* 지도는 자기 틀의 폭과 높이를 채운다 */
+  background: var(--_land);
+}
+
+/* object-fit: cover와 같지만 이름표가 그림과 함께 움직인다 */
+.kit-site-map-in {
+  --_mw: calc(max(100cqw, 160cqh) * var(--_z));
+  position: absolute;
+  direction: ltr; /* 점은 글의 방향과 상관없이 좌표에 놓인다 */
+  left: clamp(100cqw - var(--_mw), var(--_at) * 1cqw - var(--_mw) * var(--kit-site-map-x, 60) / 100, 0px);
+  top: calc((100cqh - var(--_mw) / 1.6) * var(--kit-site-map-y, 50) / 100);
+  inline-size: var(--_mw);
+  aspect-ratio: 1.6;
+}
+
+.kit-site-map-water {
+  fill: var(--kit-site-map-water, color-mix(in srgb, var(--_text) 13%, var(--_face)));
+}
+
+.kit-site-map-park {
+  fill: var(--kit-site-map-park, color-mix(in srgb, var(--_text) 8%, var(--_face)));
+}
+
+:is(.kit-site-map-road, .kit-site-map-rail, .kit-site-map-walk) {
+  fill: none;
+  stroke: var(--kit-site-map-road, color-mix(in srgb, var(--_text) 20%, var(--_face)));
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kit-site-map-road[data-size='small'] {
+  stroke-width: 2.6;
+  opacity: 0.6;
+}
+
+.kit-site-map-road[data-size='big'] {
+  stroke: var(--kit-site-map-road, color-mix(in srgb, var(--_text) 27%, var(--_face)));
+  stroke-width: 9;
+}
+
+.kit-site-map-rail {
+  stroke: color-mix(in srgb, var(--_text) 60%, var(--_face));
+  stroke-width: 2.4;
+}
+
+.kit-site-map-walk {
+  stroke: var(--_text);
+  stroke-width: 6;
+}
+
+/* 점이 좌표에 놓이고 글자는 그 옆에. 테가 땅과 같은 색이라 길 위에서도 읽힌다 */
+.kit-site-map-label {
+  --_dot: 9px;
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.2;
+  text-shadow: 0 0 3px var(--_land), 0 0 4px var(--_land), 0 0 5px var(--_land);
+  white-space: nowrap;
+  transform: translate(calc(var(--_dot) / -2), -50%);
+}
+
+.kit-site-map-label::before {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  inline-size: var(--_dot);
+  block-size: var(--_dot);
+  border: 2px solid var(--_text);
+  border-radius: 50%;
+  background: var(--_face);
+}
+
+.kit-site-map-label[data-kind='area'] {
+  color: var(--_sub);
+  transform: translate(-50%, -50%);
+}
+
+.kit-site-map-label[data-kind='area']::before {
+  content: none;
+}
+
+.kit-site-map-label[data-kind='here'] {
+  --_dot: 20px;
+  gap: var(--space-3, 12px);
+  font-family: var(--kit-site-display-font, inherit);
+  font-size: var(--text-title, 24px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.04em;
+}
+
+.kit-site-map-label[data-kind='here']::before {
+  background: var(--_text);
+}
+
+/* 선로처럼 비스듬한 선 위의 점은 이름을 위로 */
+.kit-site-map-label[data-side='top'] {
+  flex-direction: column-reverse;
+  gap: var(--space-1, 4px);
+  transform: translate(-50%, calc(var(--_dot) / 2 - 100%));
+}
+
+.kit-site-map-label[data-side='start'] {
+  flex-direction: row-reverse;
+  transform: translate(calc(var(--_dot) / 2 - 100%), -50%);
+}
+
+.kit-site-way {
+  padding: 36px var(--_site-gutter) 0;
+}
+
+.kit-site-way-title {
+  font-size: var(--kit-site-way-size-phone, min(12.6cqi, 80px));
+  line-height: 1.16;
+  letter-spacing: -0.05em;
+}
+
+.kit-site-way-facts > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  padding-block: var(--space-1, 4px);
+}
+
+[data-layout='names'] {
+  display: flex;
+  flex-direction: column;
+}
+
+.kit-site-names-view {
+  position: relative;
+  order: -1; /* 폰은 사진이 위 — 고를 때 바뀌는 것이 손에 가리지 않는다 */
+  block-size: 88cqi;
+  margin-block-end: var(--space-8, 32px);
+}
+
+.kit-site-names-view > .kit-site-photo:not([data-on], :only-child) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.kit-site-names-view > .kit-site-photo {
+  transition:
+    opacity var(--motion-duration-base-plus, 300ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    visibility var(--motion-duration-base-plus, 300ms) linear;
+}
+
+.kit-site-names {
+  margin-block-start: var(--space-5, 20px);
+}
+
+.kit-site-name {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4, 16px);
+  padding-block: var(--space-2, 8px);
+  border-block-start: var(--_rule);
+  color: var(--color-text-tertiary, #6a6a6a);
+  font-family: var(--kit-site-display-font, inherit);
+  font-size: var(--kit-site-name-size-phone, clamp(34px, 5cqi, 40px));
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.4;
+  letter-spacing: -0.045em;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kit-site-name > small {
+  flex: none;
+  font-family: var(--font-sans, inherit);
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-regular, 400);
+  letter-spacing: 0;
+}
+
+a.kit-site-name,
+.kit-site-name:has(:checked) {
+  color: var(--_text);
+}
+
+.kit-site-names-say {
+  min-block-size: 3.2em; /* 짧은 문장으로 바뀌어도 아래가 들썩이지 않게 */
+  padding-block-start: var(--space-4, 16px);
+  border-block-start: var(--_rule);
+}
+
+/* 큰 숫자 앞의 선반 */
+.kit-site-rack {
+  --_shelf: calc(var(--_measure) * var(--kit-site-rack-shelf-phone, 0.68)); /* 줄의 꼭대기에서 선반 선까지 */
+  position: relative;
+  margin-block-start: 48px;
+  padding-inline: var(--_site-gutter);
+}
+
+.kit-site-rack + .kit-site-rack {
+  margin-block-start: 72px;
+}
+
+.kit-site-rack::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--_shelf);
+  border-block-start: var(--_rule);
+}
+
+.kit-site-rack-mark {
+  position: absolute;
+  inset-block-start: 0;
+  font-size: calc(var(--_measure) * var(--kit-site-rack-size-phone, 0.46));
+  line-height: 0;
+}
+
+/* 줄 높이가 0이라 숫자의 밑선이 이 칸의 바닥에 온다 */
+.kit-site-rack-mark::before {
+  content: '';
+  display: inline-block;
+  block-size: var(--_base, 0.72em);
+}
+
+.kit-site-rack-item {
+  position: relative;
+}
+
+.kit-site-rack-stand {
+  --_good: calc(var(--_measure) * var(--kit-site-good-phone, 60) / 100);
+  --_left: calc(var(--_measure) * var(--kit-site-good-at-phone, 0) / 100);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  block-size: calc(var(--_shelf) + 12px); /* 선보다 12 앞에 선다 */
+  padding-inline-start: var(--_left);
+}
+
+.kit-site-rack-stand > img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  inline-size: var(--_good);
+  block-size: auto;
+}
+
+/* 닿은 자리와 번지는 그림자 — 없으면 물건이 떠 보인다 */
+.kit-site-rack-stand::before,
+.kit-site-rack-stand::after {
+  content: '';
+  position: absolute;
+  inset-block-end: -5px;
+  inset-inline-start: calc(var(--_left) + var(--_good) * (1 - var(--kit-site-good-foot, 0.5)) / 2);
+  inline-size: calc(var(--_good) * var(--kit-site-good-foot, 0.5));
+  block-size: 11px;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.4) 55%, transparent);
+}
+
+.kit-site-rack-stand::after {
+  inset-block-end: -13px;
+  inset-inline-start: calc(var(--_left) + var(--_good) * 0.08);
+  inline-size: calc(var(--_good) * 0.96);
+  block-size: 30px;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.09) 55%, transparent);
+}
+
+.kit-site-rack-cap,
+.kit-site-rack-more {
+  padding-block-start: var(--space-5, 20px);
+  color: var(--_sub);
+  font-size: var(--text-body, 16px);
+  line-height: 1.55;
+}
+
+.kit-site-rack-cap > :is(h4, .kit-site-rack-price) {
+  color: var(--_text);
+  font-size: var(--text-heading, 20px);
+  letter-spacing: -0.025em;
+  line-height: 1.38;
+}
+
+.kit-site-rack-price > small {
+  margin-inline-start: var(--space-1, 4px);
+  color: var(--_sub);
+  font-size: var(--text-small, 14px);
+}
+
+.kit-site-rack-price + p,
+.kit-site-rack-more > ul {
+  margin-block-start: var(--space-2, 8px);
+}
+
+.kit-site-rack-more span {
+  margin-inline-start: var(--space-2, 8px);
+}
+
+.kit-site-rack-more :is(p, span) {
+  color: var(--_text);
+}
+
+/* 폭을 다 쓰는 값 표 */
+.kit-site-rates {
+  margin-inline: var(--_site-gutter);
+  border-block-end: var(--_rule);
+}
+
+.kit-site-rates > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  column-gap: var(--space-4, 16px);
+  min-block-size: 76px;
+  padding-block: var(--space-3, 12px);
+  border-block-start: var(--_rule);
+}
+
+.kit-site-rates :is(dt, dd) {
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.03em;
+}
+
+.kit-site-rates dd {
+  grid-area: 1 / 2 / span 2;
+  font-size: var(--text-title, 24px);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-site-rates .kit-site-rate-detail {
+  grid-area: 2 / 1;
+  color: var(--_sub);
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-regular, 400);
+}
+
+/* 닫는 장면 */
+.kit-site-closing {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-block-size: var(--kit-site-closing-height-phone, clamp(500px, 74svh, 760px));
+  color: var(--_ink);
+}
+
+.kit-site-closing[data-kind='panel'] {
+  --_ink: var(--kit-site-on-panel, var(--_face));
+  --_paper: var(--kit-site-panel, var(--_text));
+  background: var(--_paper);
+}
+
+.kit-site-closing-copy {
+  position: relative;
+  z-index: 1;
+  padding: var(--space-8, 32px) var(--_site-gutter);
+}
+
+.kit-site-closing-title {
+  font-size: var(--kit-site-closing-size-phone, min(15.4cqi, 100px));
+  line-height: 1.16;
+  letter-spacing: -0.055em;
+}
+
+.kit-site-closing-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px) var(--space-6, 24px);
+  margin-block-start: var(--space-6, 24px);
+}
+
+:is(.kit-site-value-side, .kit-site-closing-acts) > .kit-site-link {
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-medium, 500);
+  text-underline-offset: 6px;
+}
+
+/* 색 면 위에 강조색을 또 얹지 않는다 */
+.kit-site-closing .kit-button {
+  --kit-button-height: 60px;
+  --kit-button-padding: 28px;
+  --kit-button-size: var(--text-section, 18px);
+  background: var(--_ink);
+  color: var(--_paper);
+}
+
+.kit-site-closing > .kit-site-prop {
+  margin-block: 40px auto;
+}
+
+/* 장면에 이어지는 바닥글 */
+.kit-site-foot:is([data-end], .kit-site-closing + *, :has(> .kit-site-closing:last-child) + *) {
+  --_site-line: color-mix(in srgb, var(--kit-site-on-panel, var(--color-surface, #fff)) 34%, transparent);
+  padding-block-start: 40px;
+  border: 0;
+  background: var(--kit-site-panel, var(--color-text, #181818));
+  color: var(--kit-site-on-panel, var(--color-surface, #fff));
+}
+
+.kit-site-foot:is(.kit-site-closing + *, :has(> .kit-site-closing:last-child) + *) {
+  margin: 0;
+}
+
+.kit-site-foot:is([data-end], .kit-site-closing + *, :has(> .kit-site-closing:last-child) + *) :is(.kit-site-foot-note, .kit-site-legal, .kit-site-legal > nav, a) {
+  color: inherit;
+  --focus-ring-color: currentcolor;
+}
+
+.kit-site-foot[data-end] .kit-site-foot-in {
+  display: block;
+}
+
+.kit-site-foot-say {
+  max-inline-size: 26em;
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.55;
+  letter-spacing: -0.025em;
+}
+
+.kit-site-foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6, 24px);
+}
+
+.kit-site-foot-links .kit-site-foot-link {
+  font-size: var(--text-body, 16px);
+  line-height: 40px;
+}
+
+.kit-site-name-mark {
+  display: block;
+  inline-size: fit-content;
+  margin-block-start: 40px;
+  font-size: calc(var(--_measure) / var(--kit-site-name-em, 4.5));
+  line-height: 1.12;
+  text-decoration: none;
+}
+
+:is(.kit-site-cell, .kit-site-name):has(:focus-visible),
+:is(a.kit-site-name, .kit-site-value > a, .kit-site-name-mark):focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.kit-site-closing :is(.kit-button, .kit-site-link):focus-visible {
+  outline-color: var(--_ink);
+}
+
+@media (hover: hover) {
+  .kit-site-cell:hover:not(:has(:checked)) {
+    background: color-mix(in srgb, var(--_text) var(--hover-mix, 5%), var(--_face));
+  }
+
+  .kit-site-name:hover {
+    color: var(--_text);
+  }
+
+  :is(a.kit-site-name:hover > span, .kit-site-value > a:hover) {
+    text-decoration: underline;
+    text-decoration-thickness: 0.05em;
+    text-underline-offset: 0.14em;
+  }
+}
+
+@media (forced-colors: active) {
+  .kit-site-cell:has(:checked) {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none; /* 글자 뒤에 깔리는 바탕이 고른 글자를 덮는다 */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-site-names-view > .kit-site-photo {
+    transition: none;
+  }
+}
+
+/* 폰의 선반 둘째 줄 — 물건 옆에 글 */
+@container kit (max-width: 900px) {
+  .kit-site-rack-item + .kit-site-rack-item {
+    display: grid;
+    grid-template-columns: 50% minmax(0, 1fr);
+    align-items: end;
+    margin: var(--space-8, 32px) calc(-1 * var(--_site-gutter)) 0;
+    padding-inline: var(--_site-gutter);
+  }
+
+  .kit-site-rack-item + .kit-site-rack-item::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 12px;
+    border-block-start: var(--_rule);
+  }
+
+  .kit-site-rack-item + * > .kit-site-rack-stand {
+    block-size: auto;
+  }
+
+  .kit-site-rack-item + * > .kit-site-rack-cap {
+    padding-block: 0 28px;
+    padding-inline-start: var(--space-4, 16px);
+  }
+}
+
+/* ==== 넓은 화면(901부터) ==== */
+@container kit (min-width: 901px) {
+  .kit-site-section,
+  .kit-site-closing,
+  .kit-site-foot[data-end] {
+    --_site-gutter: var(--kit-site-gutter, max(40px, calc((100cqi - var(--kit-site-max, 1360px)) / 2)));
+  }
+
+  .kit-site-section,
+  .kit-site-closing {
+    margin-block-start: var(--kit-site-space, 136px);
+  }
+
+  .kit-site-big {
+    font-size: var(--kit-site-big-size, 60px);
+    line-height: 1.12;
+  }
+
+  .kit-site-opening {
+    font-size: var(--kit-site-opening-size, 34px);
+  }
+
+  .kit-site-mid {
+    font-size: var(--kit-site-mid-size, 26px);
+  }
+
+  .kit-site-section-head {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+    gap: var(--space-8, 32px);
+    padding-block-end: 40px;
+  }
+
+  .kit-site-section-head > .kit-site-mid {
+    margin: 0;
+  }
+
+  [data-layout='lead']:not([data-photo='band']),
+  [data-layout='answer'],
+  [data-layout='names'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--_photo, 53cqi);
+  }
+
+  [data-layout='answer'] {
+    --_photo: 36cqi;
+  }
+
+  [data-layout='names'] {
+    --_photo: 50cqi;
+  }
+
+  [data-layout='lead'] > .kit-site-photo {
+    block-size: var(--kit-site-lead-height, clamp(560px, 56cqi, 900px));
+    margin: 0;
+  }
+
+  .kit-site-lead-copy,
+  .kit-site-answer,
+  .kit-site-names-copy {
+    display: flex;
+    flex-direction: column;
+    padding-inline-end: 48px;
+  }
+
+  .kit-site-lead-copy {
+    justify-content: space-between;
+    gap: 48px;
+  }
+
+  .kit-site-lead-copy > .kit-site-photo {
+    inline-size: 48%;
+    margin: 0;
+  }
+
+  [data-layout='lead'][data-flip] {
+    grid-template-columns: 53cqi minmax(0, 1fr);
+  }
+
+  [data-layout='lead'][data-flip] > .kit-site-photo {
+    grid-area: 1 / 1;
+  }
+
+  [data-flip] > .kit-site-lead-copy {
+    grid-column: 2;
+    padding-inline: 56px var(--_site-gutter);
+  }
+
+  [data-layout='lead'][data-photo='band'] > .kit-site-photo {
+    block-size: var(--kit-site-lead-height, clamp(400px, 41cqi, 720px));
+  }
+
+  [data-photo='band'] > .kit-site-lead-copy {
+    margin-block-start: 48px;
+    padding-inline-start: 50cqi;
+  }
+
+  .kit-site-value {
+    font-size: var(--kit-site-value-size, min(17.6cqi, 264px));
+  }
+
+  :is([data-layout='value'], .kit-site-closing) > .kit-site-prop {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--kit-site-prop-at, 56cqi);
+    display: flex;
+    align-items: center;
+    margin: 0;
+  }
+
+  .kit-site-prop > img {
+    inline-size: var(--kit-site-prop-size, 58cqi);
+    margin: 0;
+  }
+
+  [data-layout='value']:not(:has(> picture)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    column-gap: 72px;
+  }
+
+  [data-layout='value'] > .kit-site-mid {
+    grid-column: 1 / -1;
+  }
+
+  .kit-site-sums {
+    margin: 0 0 12px;
+  }
+
+  .kit-site-prop + .kit-site-sums {
+    inline-size: min(47%, 640px);
+    margin-block: 56px 0;
+  }
+
+  .kit-site-sums > div {
+    min-block-size: 76px;
+  }
+
+  .kit-site-sums dt,
+  .kit-site-timeline li > p {
+    font-size: var(--text-heading, 20px);
+  }
+
+  .kit-site-sums dd {
+    font-size: var(--text-display, 30px);
+  }
+
+  .kit-site-value[data-kind='line'] {
+    font-size: var(--kit-site-value-size, min(9.8cqi, 144px));
+  }
+
+  .kit-site-value-side {
+    align-self: center;
+    margin: 0;
+  }
+
+  [data-layout='value']:has(> .kit-site-photo) {
+    min-block-size: var(--kit-site-value-height, clamp(620px, 56cqi, 860px));
+    padding-block: 72px 56px;
+  }
+
+  .kit-site-dates,
+  .kit-site-date-notes {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 0;
+  }
+
+  .kit-site-dates > li {
+    display: block;
+    padding-block: 28px var(--space-8, 32px);
+  }
+
+  :is(.kit-site-dates > li, .kit-site-date-notes > div) + * {
+    padding-inline-start: 28px;
+  }
+
+  .kit-site-dates > li + li {
+    border-block-start: 0;
+    border-inline-start: var(--_rule);
+  }
+
+  .kit-site-date {
+    display: inline-block;
+    font-size: var(--kit-site-date-size, min(11.6cqi, 164px));
+  }
+
+  .kit-site-dates p {
+    margin-block-start: var(--space-4, 16px);
+    font-size: var(--text-title, 24px);
+    text-align: start;
+  }
+
+  .kit-site-date-notes > div {
+    padding-inline-end: var(--space-8, 32px);
+  }
+
+  [data-layout='timeline'] {
+    --_table: clamp(460px, 44cqi, 680px);
+    display: grid;
+    align-items: center;
+    justify-items: end;
+    min-block-size: var(--kit-site-timeline-height, clamp(740px, 64cqi, 960px));
+  }
+
+  [data-layout='timeline'] > .kit-site-photo {
+    position: absolute;
+    inset: 0;
+    block-size: auto;
+  }
+
+  .kit-site-timeline-copy {
+    inset-block: auto 56px;
+    inset-inline-end: calc(var(--_table) + 40px);
+    transform: none;
+  }
+
+  .kit-site-timeline {
+    --_pad: var(--space-8, 32px);
+    position: relative;
+    inline-size: var(--_table);
+    margin-block: 56px;
+  }
+
+  .kit-site-timeline-top {
+    min-block-size: 64px;
+    font-size: var(--text-title, 24px);
+  }
+
+  .kit-site-timeline li {
+    grid-template-columns: var(--kit-site-timeline-when, 188px) minmax(0, 1fr);
+    min-block-size: 92px;
+  }
+
+  .kit-site-timeline li:last-child {
+    border: 0;
+  }
+
+  .kit-site-timeline-when {
+    font-size: var(--kit-site-timeline-size, 60px);
+  }
+
+  [data-layout='answer'] > .kit-site-photo {
+    block-size: var(--kit-site-answer-height, clamp(520px, 46cqi, 720px));
+    margin: 0;
+  }
+
+  .kit-site-answer-ask {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4, 16px);
+    margin-block-start: 36px;
+  }
+
+  .kit-site-cell {
+    flex: none;
+    min-inline-size: 56px;
+    min-block-size: 56px;
+    padding-inline: var(--space-3, 12px);
+    font-size: var(--text-heading, 20px);
+  }
+
+  .kit-site-answer-tail {
+    display: block;
+    font-size: min(3.3cqi, 42px);
+    font-weight: var(--weight-medium, 500);
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+
+  /* 칸과 꼬리말이 첫 줄이라 화면에는 두 줄만, 낭독은 세 줄 */
+  .kit-site-answer-ask:has(.kit-site-answer-tail) + .kit-site-answer-big > .kit-site-answer-if {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .kit-site-answer-big {
+    font-size: var(--kit-site-answer-size, min(6.6cqi, 100px));
+  }
+
+  .kit-site-answer > .kit-site-note {
+    margin-block-start: auto;
+    padding-block-start: 40px;
+  }
+
+  .kit-site-half {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .kit-site-half > .kit-site-photo {
+    block-size: var(--kit-site-half-height, clamp(440px, 42cqi, 720px));
+  }
+
+  .kit-site-half > .kit-site-half-copy {
+    gap: 28px;
+    padding: 40px;
+    padding-inline: 72px var(--_site-gutter);
+    font-size: var(--kit-site-half-size, 28px);
+  }
+
+  .kit-site-half:nth-of-type(even) > .kit-site-half-copy {
+    grid-area: 1 / 1;
+    padding-inline: var(--_site-gutter) 72px;
+  }
+
+  /* 지도와 주소가 같은 칸에 겹친다. 안내가 길면 지도가 따라 길어진다 */
+  [data-layout='place'] {
+    display: grid;
+    min-block-size: var(--kit-site-place-height, clamp(620px, 56cqi, 1000px));
+  }
+
+  [data-layout='place'] > * {
+    grid-area: 1 / 1;
+  }
+
+  .kit-site-map {
+    --_z: var(--kit-site-map-zoom, 1);
+    --_at: var(--kit-site-map-at, var(--kit-site-map-x, 60));
+    block-size: auto;
+  }
+
+  .kit-site-way {
+    position: relative;
+    place-self: end left; /* 지도의 빈 자리가 왼쪽 아래라 글의 방향과 상관없이 */
+    max-inline-size: calc(var(--_site-gutter) + 38cqi);
+    padding: 48px 0 48px var(--_site-gutter);
+  }
+
+  .kit-site-way-title {
+    font-size: var(--kit-site-way-size, min(5.8cqi, 88px));
+  }
+
+  .kit-site-names-view {
+    order: 0;
+    block-size: auto;
+    min-block-size: var(--kit-site-names-height, clamp(560px, 50cqi, 800px));
+    margin: 0;
+  }
+
+  .kit-site-names {
+    margin-block-start: auto;
+    padding-block-start: 48px;
+  }
+
+  .kit-site-name {
+    font-size: var(--kit-site-name-size, 44px);
+  }
+
+  .kit-site-rack {
+    --_shelf: calc(var(--_measure) * var(--kit-site-rack-shelf, 0.29));
+    --_base: var(--_shelf); /* 넓은 화면은 숫자가 선반 위에 선다 */
+    display: grid;
+    grid-template-columns: 27fr 40fr 33fr;
+    margin-block-start: 72px;
+  }
+
+  .kit-site-rack + .kit-site-rack {
+    margin-block-start: 112px;
+  }
+
+  .kit-site-rack-mark {
+    inset-inline-start: var(--_site-gutter);
+    font-size: calc(var(--_measure) * var(--kit-site-rack-size, 0.4));
+  }
+
+  .kit-site-rack-item {
+    grid-area: 1 / 2;
+  }
+
+  .kit-site-rack-item + * {
+    grid-column: 3;
+  }
+
+  .kit-site-rack-stand {
+    --_good: calc(var(--_measure) * var(--kit-site-good, 24) / 100);
+    --_left: calc(var(--_measure) * var(--kit-site-good-at, 0) / 100);
+  }
+
+  .kit-site-rack-cap {
+    max-inline-size: 22em;
+    padding-block-start: 28px;
+    padding-inline-end: var(--space-6, 24px);
+  }
+
+  .kit-site-rack-cap > :is(h4, .kit-site-rack-price) {
+    font-size: var(--text-title, 24px);
+  }
+
+  .kit-site-rack-more {
+    position: relative;
+    grid-area: 1 / 1;
+    padding-block-start: calc(var(--_shelf) + 40px);
+    padding-inline-end: 28px;
+  }
+
+  .kit-site-rates > div {
+    grid-template-columns: 34fr 40fr 26fr;
+    min-block-size: 92px;
+  }
+
+  .kit-site-rates :is(dt, dd) {
+    font-size: var(--kit-site-rate-size, 28px);
+  }
+
+  .kit-site-rates dd {
+    grid-area: 1 / 3;
+    text-align: end;
+  }
+
+  .kit-site-rates .kit-site-rate-detail {
+    grid-area: 1 / 2;
+    font-size: var(--text-section, 18px);
+    text-align: start;
+  }
+
+  .kit-site-closing {
+    min-block-size: var(--kit-site-closing-height, clamp(640px, 58cqi, 940px));
+  }
+
+  [data-layout='place'] + .kit-site-closing {
+    margin: 0; /* 지도와 장면이 맞닿는다 */
+  }
+
+  .kit-site-closing-copy {
+    padding-block-end: 64px;
+  }
+
+  .kit-site-closing-title {
+    font-size: var(--kit-site-closing-size, min(9cqi, 136px));
+  }
+
+  .kit-site-closing-acts > .kit-site-link {
+    font-size: var(--text-title, 24px);
+  }
+
+  .kit-site-foot[data-end] .kit-site-foot-in {
+    display: flex;
+    justify-content: space-between;
+    gap: 40px;
+  }
+
+  .kit-site-foot-say + .kit-site-foot-links {
+    margin: 0;
+  }
+
+  .kit-site-foot-say {
+    font-size: 22px;
+  }
+
+  .kit-site-name-mark {
+    margin-block-start: 72px;
+  }
+}
