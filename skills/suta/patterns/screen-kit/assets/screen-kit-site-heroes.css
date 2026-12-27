@@ -41,7 +41,7 @@
  *   <div class="kit-site-pass"><div class="kit-site-pass-in" role="region" aria-label="빠른 메뉴"><a class="kit-site-brand" href="#top">성수 국수집</a><nav class="kit-site-pass-nav" aria-label="메뉴 바로 가기"><ul><li><a href>…</a></li></ul></nav><a class="kit-button" href>…</a></div></div>
  *
  * 색 한 쌍 --kit-site-panel · --kit-site-on-panel(wordmark·object의 바닥과 글자)은 첫 화면이 아니라 화면 틀(.kit-screen)에 준다 — 머리와 닫는 장면이 같은 값을 읽는다. 색은 받은 사진에서 뽑는다.
- * 사진 위 글자는 뒤의 가장 밝은(어두운) 자리에서 4.5:1을 잰다. 모자라면 글의 자리(--kit-site-scene-at)나 사진의 남길 자리(--kit-site-focus)를 옮긴다. 글자 뒤에 그라데이션·반투명 상자·흐림을 깔지 않는다. 렌더 검사는 사진에 얹힌 머리를 1:1로 잘못 읽는다 — 캡처로 잰다.
+ * 사진 위 글자는 뒤의 가장 밝은(어두운) 자리에서 4.5:1을 잰다. 모자라면 글의 자리(--kit-site-scene-at)나 사진의 남길 자리(--kit-site-focus)를 옮긴다. 글자 뒤에 그라데이션·반투명 상자·흐림을 깔지 않는다. 렌더 검사는 사진에 얹힌 머리와 고르는 줄을 1:1로 잘못 읽곤 한다 — 캡처로 잰다.
  * 폭: 화면 틀 900까지가 폰, 그 위가 웹이다. wordmark와 object의 split은 600부터 가로 배치다.
  * 공개 변수(+는 폰 값 -phone이 따로 있다): --kit-site-hero-size+ · -hero-height+ · -hero-em+ · -wordmark-pull(첫 글자를 당기는 em) · -display-font · -on-photo · -photo-ink(사진 위 밝은·짙은 글자) · -hero-bg(사진이 오기 전 바탕) · -lap(이름을 가리는 깊이, 글자 크기의 0.34배) ·
  *   -cutout-start+ · -object-half(물건의 반폭) · -object-height · -object-bleed · -scene-at · -lanes-ink · -frame-inset+ · -column · -card · -over-height · -pass-height · -pass-bg · -pass-ink.
@@ -77,7 +77,7 @@
   --_below: 0px;
 }
 
-/* 큰 글자와 받치는 글 — 꼴마다 변수만 다르다 */
+/* 글자와 사진 높이 — 꼴마다 변수만 다르다 */
 .kit-site-wordmark,
 .kit-site-hero:not(:where([data-layout='photo'], [data-layout='panel'])) .kit-site-hero-title {
   margin: 0;
@@ -97,17 +97,16 @@
   text-wrap: pretty;
 }
 
-/* 사진의 높이도 꼴마다 변수만 다르다 */
 .kit-site-hero:not(:where([data-layout='photo'], [data-layout='panel'], [data-layout='object'])) > .kit-site-photo {
   block-size: var(--_height, auto);
 }
 
 /* 사진이 오기 전에도 글자가 읽힌다 — 사진이 설 자리만큼만 칠한다 */
-.kit-site-hero:is([data-layout='scene'], [data-layout='booking'], [data-layout='shelf'], [data-copy='over']) {
-  background: linear-gradient(var(--_photo-bg), var(--_photo-bg)) 0 0 / 100% var(--_height) no-repeat content-box; /* layout-audit-ignore: effect-overuse — 색이 변하지 않는 한 색 면이다 */
+.kit-site-hero:is([data-layout='scene'], [data-layout='booking'], [data-layout='shelf']) {
+  background: linear-gradient(var(--_photo-bg), var(--_photo-bg)) 0 0 / 100% var(--_height) no-repeat; /* layout-audit-ignore: effect-overuse — 색이 변하지 않는 한 색 면이다 */
 }
 
-:is([data-layout='scene'], [data-layout='booking'], [data-layout='shelf'], [data-copy='over']) > .kit-site-photo {
+:is([data-layout='scene'], [data-layout='booking'], [data-layout='shelf']) > .kit-site-photo {
   background: none;
 }
 
@@ -413,7 +412,6 @@ html:has(.kit-site-pass) {
   text-align: center; /* layout-audit-ignore: centered-text-block — 이름과 한두 줄뿐이고 장면의 가운데가 이 꼴의 자리다 */
 }
 
-/* 이름과 값 한 줄 — 카드에 담지 않는다 */
 .kit-site-lanes {
   margin: 0;
   padding: 0 var(--_site-gutter);
@@ -1338,6 +1336,11 @@ html:has(.kit-site-pass) {
   .kit-site-hero[data-copy='over'] {
     --_height: var(--kit-site-hero-height, clamp(600px, calc(100svh - var(--_below) - 24px), 60cqi));
     position: relative;
+    background: var(--_photo-bg) content-box;
+  }
+
+  [data-copy='over'] > .kit-site-photo {
+    background: none;
   }
 
   [data-copy='over'] > .kit-site-hero-copy {

@@ -722,7 +722,6 @@ a.kit-site-name,
   border-block-start: var(--_rule);
 }
 
-/* 큰 숫자 앞의 선반 */
 .kit-site-rack {
   --_shelf: calc(var(--_measure) * var(--kit-site-rack-shelf-phone, 0.68)); /* 줄의 꼭대기에서 선반 선까지 */
   position: relative;
@@ -832,7 +831,6 @@ a.kit-site-name,
   color: var(--_text);
 }
 
-/* 폭을 다 쓰는 값 표 */
 .kit-site-rates {
   margin-inline: var(--_site-gutter);
   border-block-end: var(--_rule);
@@ -922,7 +920,6 @@ a.kit-site-name,
   margin-block: 40px auto;
 }
 
-/* 장면에 이어지는 바닥글 */
 .kit-site-foot:is([data-end], .kit-site-closing + *, :has(> .kit-site-closing:last-child) + *) {
   --_site-line: color-mix(in srgb, var(--kit-site-on-panel, var(--color-surface, #fff)) 34%, transparent);
   padding-block-start: 40px;
@@ -1164,6 +1161,11 @@ a.kit-site-name,
 
   [data-layout='value'] > .kit-site-mid {
     grid-column: 1 / -1;
+  }
+
+  [data-layout='value']:has(> .kit-site-prop) {
+    justify-content: center;
+    min-block-size: 46cqi; /* 큰 폭에서 물건이 위 구역의 사진을 덮지 않게 */
   }
 
   .kit-site-sums {
