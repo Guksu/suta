@@ -5,6 +5,7 @@
  *   node kit-css.mjs index.html > css/kit.css                 # screen-kit에서 쓰는 규칙만
  *   node kit-css.mjs index.html app.js --tokens > css/kit.css # 토큰(레이아웃·모션)과 쓴 톤 프리셋까지 한 파일로
  *   node kit-css.mjs index.html --with quantity-stepper       # 다른 패턴의 CSS도 함께(쉼표로 여럿)
+ *   node kit-css.mjs index.html --tokens --identity '성수 국수집' # 그 이름의 모서리·글꼴 한 벌까지(identity.mjs의 첫 벌)
  *
  * 클래스를 붙이는 스크립트·컴포넌트 파일도 함께 준다 — 글로 적힌 클래스와 data 값만 쓴 것으로 센다(판정은 kitCssCore.ts).
  * 마크업을 고쳤으면 다시 뽑는다. 뽑은 파일을 손으로 고치지 말고, 고칠 것은 뒤에 불러오는 화면 CSS에 적는다.
@@ -14,10 +15,11 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { formatIdentityCss, pickIdentity } from '../patterns/layout-principles/assets/identity.ts'
 import { movingOf, pickCss, usedFiles, wordsOf } from './kitCssCore.ts'
 
 const PATTERNS = join(dirname(fileURLToPath(import.meta.url)), '..', 'patterns')
-const usage = '사용: node kit-css.mjs <화면 파일...> [--tokens] [--with <패턴,패턴>]'
+const usage = '사용: node kit-css.mjs <화면 파일...> [--tokens [--identity <서비스 이름>]] [--with <패턴,패턴>]'
 const fail = (message) => {
   console.error(`${message}\n${usage}`)
   process.exit(2)
@@ -26,6 +28,7 @@ const fail = (message) => {
 const pages = []
 const patterns = ['screen-kit']
 let tokens = false
+let service = null
 const args = process.argv.slice(2)
 for (let i = 0; i < args.length; i += 1) {
   if (args[i] === '--tokens') tokens = true
@@ -35,10 +38,16 @@ for (let i = 0; i < args.length; i += 1) {
     if (names.length === 0 || names[0].startsWith('-')) fail('--with 뒤에 패턴 이름이 필요하다')
     patterns.push(...names)
   }
+  else if (args[i] === '--identity') {
+    service = (args[(i += 1)] ?? '').trim()
+    if (!service || service.startsWith('-')) fail('--identity 뒤에 서비스 이름이 필요하다')
+  }
   else if (args[i].startsWith('-')) fail(`모르는 옵션: ${args[i]}`)
   else pages.push(args[i])
 }
 if (pages.length === 0) fail('화면 파일이 없다')
+// 벌은 토큰을 덮는 값이라 토큰보다 뒤에 와야 이긴다 — 토큰이 다른 파일에 있으면 순서를 지킬 수 없다
+if (service != null && !tokens) fail('--identity는 --tokens와 함께 쓴다')
 for (const page of pages) {
   if (!existsSync(page)) fail(`파일이 없다: ${page}`)
   if (!statSync(page).isFile()) fail(`파일이 아니다: ${page} — 화면 파일을 하나씩 적는다`)
@@ -67,6 +76,7 @@ const base = tokens
   : []
 const tone = tokens ? read(join(PATTERNS, 'layout-principles/assets/tone-presets.css')) : null
 const toneCss = tone ? pickCss({ css: tone.css, words }) : ''
-const out = [...base, ...(toneCss ? [{ name: tone.name, css: toneCss }] : []), ...parts].filter(({ css }) => css.trim())
+const identityCss = service == null ? '' : formatIdentityCss({ name: service, identity: pickIdentity({ name: service }) })
+const out = [...base, ...(toneCss ? [{ name: tone.name, css: toneCss }] : []), { name: 'identity.mjs', css: identityCss }, ...parts].filter(({ css }) => css.trim())
 process.stdout.write(out.map(({ name, css }) => `/* ${name} */\n${css.trimEnd()}\n`).join('\n'))
 console.error(`부품 ${parts.length}개 파일에서 ${Math.round(parts.reduce((sum, { css }) => sum + Buffer.byteLength(css), 0) / 1024)}KB를 뽑았다(원본 ${Math.round(files.reduce((sum, { css }) => sum + Buffer.byteLength(css), 0) / 1024)}KB)`)

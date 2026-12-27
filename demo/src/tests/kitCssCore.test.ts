@@ -194,6 +194,19 @@ describe('kit-css.mjs — 명령', () => {
     }
   })
 
+  it('--identity는 서비스 이름의 벌을 토큰 뒤에 얹는다 — 손으로 옮겨 적지 않게', () => {
+    const page = join(dir, 'identity.html')
+    writeFileSync(page, '<main class="kit-screen"><button class="kit-button">담기</button></main>')
+    const css = run([page, '--tokens', '--identity', '가람도서관']).out
+    expect(css).toContain('--radius-button: 999px')
+    // 토큰의 기본값보다 뒤에 와야 이긴다
+    expect(css.lastIndexOf('--radius-button:')).toBeGreaterThan(css.indexOf('layout-tokens.css'))
+    expect(css.indexOf('/* 가람도서관')).toBeGreaterThan(css.indexOf('layout-tokens.css'))
+    // 토큰 없이 부르면 이 벌이 어디에 얹히는지 알 수 없다
+    expect(run([page, '--identity', '가람도서관']).code).toBe(2)
+    expect(run([page, '--tokens', '--identity']).code).toBe(2)
+  })
+
   it('첫 화면 꼴을 값으로만 고른 소개 페이지에도 그 꼴의 규칙이 나온다', () => {
     const page = join(dir, 'card.html')
     writeFileSync(page, '<main class="kit-screen"><section class="kit-site-hero" data-layout="card"></section></main>')
