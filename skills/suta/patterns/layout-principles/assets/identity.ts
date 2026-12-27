@@ -15,37 +15,52 @@ import { FONT, RADIUS, RADIUS_ROLE } from './layoutTokens.ts'
 
 export type CornerId = 'square' | 'soft' | 'round'
 export type TabsId = 'line' | 'track'
+export type NavId = 'line' | 'fill' | 'solid' | 'pill'
 export type IdentityLang = 'ko' | 'en'
 export type RadiusRole = Exclude<keyof typeof RADIUS, 'full'> | keyof typeof RADIUS_ROLE
 
-export type Corner = { label: string; weight: number; radius: Record<RadiusRole, number>; tabs: TabsId[] }
+export type Corner = { label: string; weight: number; radius: Record<RadiusRole, number>; tabs: TabsId[]; navs: NavId[] }
 export type IdentityFont = { label: string; weight: number; family: string; install: string; imports: string[]; weights?: Record<string, number> }
-export type Identity = { corner: CornerId; font: string; tabs: TabsId }
+export type Identity = { corner: CornerId; font: string; tabs: TabsId; nav: NavId }
 
 /** 모서리 세 벌 — 비중은 실제 제품의 버튼 모서리를 센 수(0~4px 18곳·5px 이상 30곳·알약 29곳). 한 제품 안에서는 성격이 이어지므로 섞지 않는다.
- * 중간 벌은 토큰 기본값 그대로다. 각진 벌에는 밑줄 탭만 — 회색 통은 모서리가 둥글어야 통으로 읽힌다 */
+ * 중간 벌은 토큰 기본값 그대로다. 각진 벌에는 밑줄 탭만 — 회색 통은 모서리가 둥글어야 통으로 읽힌다. 하단 탭 바의 알약도 같다:
+ * 4px 네모로 깔면 고른 칸이 아니라 눌린 버튼처럼 보인다(알약을 쓰는 실제 앱 6곳은 모두 끝이 둥글다) */
 export const CORNERS: Record<CornerId, Corner> = {
   square: {
     label: '각진',
     weight: 18,
     radius: { tag: 2, control: 4, card: 4, surface: 8, sheet: 8, button: 4, 'button-small': 4, cta: 4, media: 4, panel: 4, chip: 4, mark: 8 },
     tabs: ['line'],
+    navs: ['line', 'fill', 'solid'],
   },
   soft: {
     label: '중간',
     weight: 30,
     radius: { tag: 6, control: 8, card: 12, surface: 16, sheet: 24, button: 8, 'button-small': 6, cta: 12, media: 6, panel: 8, chip: 999, mark: 999 },
     tabs: ['line', 'track'],
+    navs: ['line', 'fill', 'solid', 'pill'],
   },
   round: {
     label: '둥근',
     weight: 29,
     radius: { tag: 8, control: 12, card: 20, surface: 24, sheet: 28, button: 999, 'button-small': 999, cta: 999, media: 20, panel: 20, chip: 999, mark: 999 },
     tabs: ['line', 'track'],
+    navs: ['line', 'fill', 'solid', 'pill'],
   },
 }
 
 export const TABS: Record<TabsId, string> = { line: '밑줄', track: '회색 통' }
+
+/** 하단 탭 바의 꼴 — 비중은 실제 앱의 탭 바에서 센 수다(탭 바가 보이는 23곳: 늘 채움 8·옅은 알약 6·선 4·고른 칸만 채움 4, 색이 든 그림 1은 뺐다).
+ * 아이콘을 선으로 그리나 채우나는 제품끼리 70%가 다르고 한 회사 안에서는 같았다 — 화면이 아니라 서비스의 꼴이다.
+ * 띄운 바(5곳)는 넣지 않는다: 바로 위에 붙는 주문 바와 함께 설 수 없다. 그리는 것은 bottom-nav.css가 맡는다 */
+export const NAVS: Record<NavId, { label: string; weight: number }> = {
+  line: { label: '선 아이콘', weight: 4 },
+  fill: { label: '고른 칸만 채운 아이콘', weight: 4 },
+  solid: { label: '늘 채운 아이콘', weight: 8 },
+  pill: { label: '고른 칸 뒤에 옅은 알약', weight: 6 },
+}
 
 /** SUIT는 획이 가늘어 600이 다른 글꼴의 500보다 약하다(같은 글자의 잉크 양이 Pretendard 600의 81%). 한 단계씩 올리면 제목과 본문의 차이가 같아진다 */
 const LIGHT_STROKE_WEIGHTS = { medium: 600, semibold: 700, bold: 800, extrabold: 900 }
@@ -116,6 +131,7 @@ const MAX_DRAWS = 200
  * 서비스 이름 → 꼴 한 벌. 같은 이름은 늘 같은 벌이다.
  * variant를 올리면 앞 후보와 겹치지 않는 다음 후보를 준다(사용자가 다른 꼴을 원할 때).
  * fixed는 받은 근거(로고의 모서리, 정해진 글꼴)다 — 그대로 두고 나머지만 정한다.
+ * 하단 탭 바의 꼴(nav)은 따로 정해 얹는다: 후보를 가르는 데 넣으면 이 축이 없을 때 받은 다음 후보가 다른 모서리·글꼴로 바뀐다.
  */
 export const pickIdentity = ({ name, variant = 1, lang = 'ko', fixed = {} }: { name: string; variant?: number; lang?: IdentityLang; fixed?: Partial<Identity> }): Identity => {
   const base = normalizeName(name)
@@ -126,16 +142,16 @@ export const pickIdentity = ({ name, variant = 1, lang = 'ko', fixed = {} }: { n
   for (let draw = 1; draw <= MAX_DRAWS; draw += 1) {
     const seed = draw === 1 ? base : `${base}#${draw}`
     const corner = fixed.corner ?? pick({ name: seed, axis: 'corner', options: corners.map((id) => [id, CORNERS[id].weight]) })
-    const identity: Identity = {
+    const shape: Omit<Identity, 'nav'> = {
       corner,
       font: fixed.font ?? pick({ name: seed, axis: 'font', options: Object.entries(FONTS[lang]).map(([id, font]) => [id, font.weight]) }),
       tabs: fixed.tabs ?? pick({ name: seed, axis: 'tabs', options: CORNERS[corner].tabs.map((id) => [id, 1]) }),
     }
-    const key = JSON.stringify(identity)
+    const key = JSON.stringify(shape)
     if (seen.includes(key)) continue
     seen.push(key)
-    current = identity
-    if (seen.length === variant) return identity
+    current = { ...shape, nav: fixed.nav ?? pick({ name: seed, axis: 'nav', options: CORNERS[corner].navs.map((id) => [id, NAVS[id].weight]) }) }
+    if (seen.length === variant) return current
   }
   return current as Identity
 }
@@ -147,12 +163,12 @@ export const identityTokens = (identity: Identity): Record<string, string> => ({
   ...Object.fromEntries(Object.entries(CORNERS[identity.corner].radius).map(([role, px]) => [`--radius-${role}`, `${px}px`])),
 })
 
-/** 탭의 꼴 — 톤(data-suta-tone)을 붙인 요소에 함께 붙인다. screen-kit.css가 읽는다 */
-export const identityAttributes = (identity: Identity) => ({ 'data-suta-tabs': identity.tabs })
+/** 탭과 하단 탭 바의 꼴 — 톤(data-suta-tone)을 붙인 요소에 함께 붙인다. screen-kit.css와 bottom-nav.css가 읽는다 */
+export const identityAttributes = (identity: Identity) => ({ 'data-suta-tabs': identity.tabs, 'data-suta-nav': identity.nav })
 
-/** 한 줄 설명 — "둥근 모서리 · SUIT · 회색 통 탭" */
+/** 한 줄 설명 — "둥근 모서리 · SUIT · 회색 통 탭 · 하단 탭 바는 늘 채운 아이콘" */
 export const describeIdentity = (identity: Identity) =>
-  `${CORNERS[identity.corner].label} 모서리 · ${fontOf(identity.font).label} · ${TABS[identity.tabs]} 탭`
+  `${CORNERS[identity.corner].label} 모서리 · ${fontOf(identity.font).label} · ${TABS[identity.tabs]} 탭 · 하단 탭 바는 ${NAVS[identity.nav].label}`
 
 // 이름이 주석을 닫거나 줄을 바꾸면 CSS가 깨진다 — 지우면 남은 글자가 붙어 다시 닫을 수 있어 별표를 모두 뺀다
 const inComment = (text: string) => text.replace(/[\r\n]+/g, ' ').replace(/\*/g, '')
@@ -166,6 +182,8 @@ export const formatIdentityCss = ({ name, identity }: { name: string; identity: 
     ` * layout-tokens.css·tone-presets.css 뒤에 불러온다. 색은 여기서 정하지 않는다.`,
     ` * 글꼴 파일: npm i ${font.install} → ${font.imports.map((path) => `import '${path}'`).join('; ')}`,
     ...(font.weights ? [` * 굵기: 획이 가는 글꼴이라 --weight-*를 한 단계 올렸다. font-weight는 숫자가 아니라 토큰으로 적는다`] : []),
+    // 선만 그린 아이콘에는 채운 꼴이 없어 속성을 붙여도 그대로다
+    ...(identity.nav === 'line' ? [] : [` * 하단 탭 바: 아이콘을 withSolid로 그린다 — <Icon name="home" withSolid /> 또는 iconSvg({ name: 'home', withSolid: true })`]),
     ` * 탭: data-suta-tone을 붙인 요소에 ${attributes} */`,
     ':root {',
     ...Object.entries(identityTokens(identity)).map(([key, value]) => `  ${key}: ${value};`),
@@ -186,7 +204,8 @@ export const formatIdentityNote = ({ name, identity }: { name: string; identity:
     ...(font.weights
       ? [`- 굵기: 획이 가는 글꼴이라 토큰을 한 단계 올렸다 — 이름·보조 버튼 ${font.weights.medium}(\`--weight-medium\`), 제목·금액·주 버튼 ${font.weights.semibold}(\`--weight-semibold\`). 숫자 대신 토큰으로 적는다`]
       : []),
-    `- 탭: ${TABS[identity.tabs]}`,
+    `- 탭: ${TABS[identity.tabs]}(\`data-suta-tabs="${identity.tabs}"\`)`,
+    `- 하단 탭 바: ${NAVS[identity.nav].label}(\`data-suta-nav="${identity.nav}"\`)${identity.nav === 'line' ? '' : '. 아이콘은 `withSolid`로 그린다'}`,
     '- 모든 화면이 이 벌을 쓴다. 색·글자 크기·간격은 화면마다 이 벌로 바꾸지 않는다',
     '',
   ].join('\n')

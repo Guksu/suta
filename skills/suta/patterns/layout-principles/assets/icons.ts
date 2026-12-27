@@ -187,31 +187,118 @@ export const ICONS = {
   // 커뮤니티 — 글쓰기(떠 있는 알약 버튼)
   /** 글쓰기·고치기 */
   'pencil': [['path', { d: 'M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z' }], ['path', { d: 'm15 5 4 4' }]],
+
+  // 도서관·읽을거리 앱의 탭 — 빌린 책·서재
+  /** 책 (Lucide book) */
+  'book': [['path', { d: 'M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20' }]],
 } satisfies Record<string, IconNode>
 
 export type IconName = keyof typeof ICONS
 
-/** 채운 모양에서 바탕색으로 남길 안쪽 선(도형 순번) — 채움과 같은 색이면 손잡이·문이 묻혀 덩어리로 보인다.
- * 바탕이 흰 면이 아니면 아이콘을 감싼 요소에 `--icon-cutout`을 그 바탕색으로 둔다 */
-export const FILL_CUTOUTS: Partial<Record<IconName, number[]>> = {
-  home: [0],
-  bag: [1, 2],
-}
-export const CUTOUT_STYLE = 'var(--icon-cutout, #fff)'
+/** 채운 꼴의 도형을 그리는 법 — fill: 면과 외곽선 / line: 선만 / bold: 굵은 선(채우면 뜻이 사라지는 검색·메뉴) /
+ * cut: 바탕색 선(안쪽 선) / hole: 바탕색 면(문·구멍) */
+export type SolidDraw = 'fill' | 'line' | 'bold' | 'cut' | 'hole'
+export type SolidPart = [tag: IconTag, attrs: Record<string, string>, draw?: SolidDraw]
 
-/** 그리는 순서 — 채울 때는 안쪽 선을 맨 뒤로 보낸다(정의에서 앞에 있으면 나중에 칠한 외곽이 덮는다) */
-export const drawOrder = ({ name, filled }: { name: IconName; filled: boolean }) => {
-  const cutouts = filled ? (FILL_CUTOUTS[name] ?? []) : []
-  const nodes = ICONS[name].map((node, index) => ({ node, index, cutout: cutouts.includes(index) }))
-  return [...nodes.filter((item) => !item.cutout), ...nodes.filter((item) => item.cutout)]
+const draw = (kind: SolidDraw, nodes: IconNode): SolidPart[] => nodes.map(([tag, attrs]) => [tag, attrs, kind])
+const path = (d: string, kind: SolidDraw = 'fill'): SolidPart => ['path', { d }, kind]
+const circle = ({ cx, cy, r, kind = 'fill' }: { cx: string; cy: string; r: string; kind?: SolidDraw }): SolidPart => ['circle', { cx, cy, r }, kind]
+
+/** 채운 아이콘 — 눌린 찜, 하단 탭 바의 고른 칸과 늘 채운 탭 바. 위 선 아이콘의 외곽을 그대로 따라 직접 그렸다(다른 아이콘 세트에서 가져오지 않았다).
+ *
+ * 왜 따로 그리나: 선 아이콘에 fill만 켜면 열린 선이 멋대로 닫혀 덩어리가 된다(사람의 어깨 밑변, 장바구니 손잡이, 막대그래프).
+ * 외곽과 크기가 선 아이콘과 같아 탭을 옮길 때 그림이 튀지 않는다. 안쪽 선과 구멍은 투명하게 뚫지 않고 바탕색으로 칠한다 —
+ * 바탕이 흰 면이 아니면 아이콘을 감싼 요소에 `--icon-cutout`을 그 바탕색으로 둔다. 여기 없는 이름은 채우라고 해도 선 그대로 그린다. */
+export const SOLID_ICONS: Partial<Record<IconName, SolidPart[]>> = {
+  'home': [...draw('fill', [ICONS.home[1]]), path('M9.75 22v-6.75a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1V22z', 'hole')],
+  'category': ICONS.category,
+  'search': [circle({ cx: '11', cy: '11', r: '7.6', kind: 'bold' }), path('m20.6 20.6-4-4', 'bold')],
+  'heart': ICONS.heart,
+  'user': [path('M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2z'), ICONS.user[1]],
+  'users': [path('M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2z'), ICONS.users[1], path('M22 21v-2a4 4 0 0 0-3-3.87V21z'), path('M16 3.13a4 4 0 0 1 0 7.75z')],
+  'cart': [path('M2.05 2.05h2l1.07 5', 'line'), path('M5.12 7.05h16.97l-1.65 7.43a2 2 0 0 1-1.95 1.57H8.71a2 2 0 0 1-2-1.58z'), ICONS.cart[0], ICONS.cart[1]],
+  'bag': [ICONS.bag[0], ...draw('cut', [ICONS.bag[1], ICONS.bag[2]])],
+  'bell': ICONS.bell,
+  'settings': [ICONS.settings[0], circle({ cx: '12', cy: '12', r: '3', kind: 'hole' })],
+  'menu': draw('bold', ICONS.menu),
+  'plus': draw('bold', ICONS.plus),
+  'refresh': draw('bold', ICONS.refresh),
+  'arrow-left-right': draw('bold', ICONS['arrow-left-right']),
+  'star': ICONS.star,
+  'bookmark': ICONS.bookmark,
+  'flame': ICONS.flame,
+  'play': ICONS.play,
+  'shirt': ICONS.shirt,
+  'message': ICONS.message,
+  'receipt': [ICONS.receipt[0], ...draw('cut', [ICONS.receipt[1], ICONS.receipt[2]])],
+  'clock': [ICONS.clock[0], ...draw('cut', [ICONS.clock[1]])],
+  'map-pin': [ICONS['map-pin'][0], circle({ cx: '12', cy: '10', r: '3', kind: 'hole' })],
+  'camera': [ICONS.camera[0], circle({ cx: '12', cy: '13', r: '3.4', kind: 'hole' })],
+  'calendar-check': [...draw('line', [ICONS['calendar-check'][0], ICONS['calendar-check'][1]]), ICONS['calendar-check'][2], ...draw('cut', [ICONS['calendar-check'][3], ICONS['calendar-check'][4]])],
+  // 막대는 굵은 선 대신 폭이 두 배인 면 — 둥근 끝이 커지면 막대가 알약으로 보인다
+  'chart': [['rect', { x: '17.1', y: '10', width: '1.8', height: '10' }], ['rect', { x: '11.1', y: '4', width: '1.8', height: '16' }], ['rect', { x: '5.1', y: '14', width: '1.8', height: '6' }]],
+  'bowl': [ICONS.bowl[0], ...draw('line', ICONS.bowl.slice(1))],
+  'coffee': [path('M4 8h12a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z'), path('M17 8h1a4 4 0 1 1 0 8h-1', 'line'), ...draw('line', [ICONS.coffee[0], ICONS.coffee[1], ICONS.coffee[3]])],
+  'book': [path('M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5A2.5 2.5 0 0 1 4 19.5z'), path('M6.75 18.25H20.5', 'cut')],
+  'pencil': [ICONS.pencil[0], path('m14.2 5.8 4 4', 'cut')],
+  'coupon': [ICONS.coupon[0], ...draw('cut', ICONS.coupon.slice(1))],
+  'wallet': [path('M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z'), path('M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4z'), path('M5.5 7H18', 'cut'), path('M23 10.9h-5a3.1 3.1 0 0 0 0 6.2h5z', 'hole'), path('M22 12.9h-4a1.1 1.1 0 0 0 0 2.2h4z')],
+  'credit-card': [ICONS['credit-card'][0], ...draw('cut', [ICONS['credit-card'][1]])],
+  // 짐칸과 운전석은 붙은 두 면이라 사이를 띄워 그린다. 바퀴는 둘레를 먼저 뚫고 그 안에 다시 그린다
+  'truck': [
+    path('M13 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1z'),
+    path('M16.1 8h1.42a1 1 0 0 1 .78.376l3.48 4.35a1 1 0 0 1 .22.624V17a1 1 0 0 1-1 1h-4.9z'),
+    circle({ cx: '17', cy: '18', r: '4', kind: 'hole' }),
+    circle({ cx: '7', cy: '18', r: '4', kind: 'hole' }),
+    ICONS.truck[3],
+    ICONS.truck[4],
+  ],
+  'package': [ICONS.package[0], ...draw('cut', ICONS.package.slice(1))],
+  'gift': [...draw('line', [ICONS.gift[3]]), ['rect', { x: '3', y: '8', width: '18', height: '3.4', rx: '1' }], path('M19 14.2V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-4.8z'), path('M12 8v13.9', 'cut')],
+  'inbox': [ICONS.inbox[1], ...draw('cut', [ICONS.inbox[0]])],
+  'file': [ICONS.file[0], ...draw('cut', [ICONS.file[1]])],
+  'shopping-basket': [path('M3.5 11 5.1 18.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6L20.6 11z'), ...draw('line', [ICONS['shopping-basket'][2], ICONS['shopping-basket'][5], ICONS['shopping-basket'][1]]), path('m9.3 14 .4 3', 'cut'), path('m14.7 14-.4 3', 'cut')],
 }
+
+/** 채운 꼴이 있는 이름인가 — 하단 탭 바는 모든 칸에 있을 때만 채운다 */
+export const hasSolid = (name: IconName) => SOLID_ICONS[name] != null
+
+export const CUTOUT_STYLE = 'var(--icon-cutout, #fff)'
+/** 굵은 선은 기본 선의 1.5배 — 채운 이웃과 나란히 놓았을 때 무게가 비슷하다 */
+const BOLD = 1.5
+
+/** 채운 꼴의 한 도형에 붙일 표시 속성 — 문자열 함수와 React 래퍼가 같은 값을 쓴다 */
+export const solidAttrs = ({ kind = 'fill', strokeWidth }: { kind?: SolidDraw; strokeWidth: number }): { fill?: string; strokeWidth?: number; style?: { fill: string; stroke: string } } => {
+  if (kind === 'line') return { fill: 'none' }
+  if (kind === 'bold') return { fill: 'none', strokeWidth: strokeWidth * BOLD }
+  // var()는 표시 속성에서 읽히지 않는다 — 바탕색은 style로 넣는다
+  if (kind === 'cut') return { style: { fill: 'none', stroke: CUTOUT_STYLE } }
+  if (kind === 'hole') return { style: { fill: CUTOUT_STYLE, stroke: 'none' } }
+  return {}
+}
+
+const attrText = (attrs: Record<string, string>) => Object.entries(attrs).map(([key, value]) => ` ${key}="${value}"`).join('')
+const lineBody = (name: IconName) => ICONS[name].map(([tag, attrs]) => `<${tag}${attrText(attrs)}/>`).join('')
+const solidBody = ({ name, strokeWidth }: { name: IconName; strokeWidth: number }) =>
+  (SOLID_ICONS[name] ?? [])
+    .map(([tag, attrs, kind]) => {
+      const extra = solidAttrs({ kind, strokeWidth })
+      return `<${tag}${attrText(attrs)}${extra.fill ? ` fill="${extra.fill}"` : ''}${extra.strokeWidth ? ` stroke-width="${extra.strokeWidth}"` : ''}${extra.style ? ` style="fill:${extra.style.fill};stroke:${extra.style.stroke}"` : ''}/>`
+    })
+    .join('')
 
 /** SVG 문자열 — 순수 JS·서버 렌더용. 뜻이 있는 아이콘(글자 없이 혼자 쓰는 버튼)은 label을 주고, 옆에 글자가 있으면 비워 숨긴다.
- * filled는 닫힌 모양(home·heart·star·user·bell·bag)에만 — 선택된 탭·눌린 찜처럼 상태를 채움으로 보일 때 쓴다 */
-export const iconSvg = ({ name, size = 24, strokeWidth = 1.75, label, filled = false }: { name: IconName; size?: number; strokeWidth?: number; label?: string; filled?: boolean }) => {
-  const body = drawOrder({ name, filled })
-    .map(({ node: [tag, attrs], cutout }) => `<${tag} ${Object.entries(attrs).map(([key, value]) => `${key}="${value}"`).join(' ')}${cutout ? ` style="stroke:${CUTOUT_STYLE};fill:none"` : ''}/>`)
-    .join('')
+ * filled는 상태를 채움으로 보일 때(선택된 탭·눌린 찜) — 채운 꼴이 없는 이름은 선 그대로다.
+ * withSolid는 선과 채움을 한 SVG에 함께 담는다(앞 <g>가 선, 뒤 <g>가 채움, 처음에는 선만 보인다). 어느 쪽을 보일지 CSS가 정하는 자리 —
+ * 하단 탭 바(bottom-nav)가 data-suta-nav 속성 하나로 꼴을 바꾸는 데 쓴다 */
+export const iconSvg = ({ name, size = 24, strokeWidth = 1.75, label, filled = false, withSolid = false }: { name: IconName; size?: number; strokeWidth?: number; label?: string; filled?: boolean; withSolid?: boolean }) => {
+  const solid = hasSolid(name)
+  const both = withSolid && solid
+  const body = both
+    ? `<g>${lineBody(name)}</g><g fill="currentColor" display="none">${solidBody({ name, strokeWidth })}</g>`
+    : filled && solid
+      ? solidBody({ name, strokeWidth })
+      : lineBody(name)
   const a11y = label ? `role="img" aria-label="${label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"'
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" focusable="false" ${a11y}>${body}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled && solid && !both ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" focusable="false"${both ? ' data-solid=""' : ''} ${a11y}>${body}</svg>`
 }

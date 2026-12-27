@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * suta 서비스의 꼴 CLI — 서비스 이름에서 모서리·글꼴·탭 한 벌을 정해 CSS로 낸다. 같은 이름은 늘 같은 벌이다.
+ * suta 서비스의 꼴 CLI — 서비스 이름에서 모서리·글꼴·탭·하단 탭 바의 꼴 한 벌을 정해 CSS로 낸다. 같은 이름은 늘 같은 벌이다.
  *
  *   node identity.mjs '성수 국수집' > src/identity.css   # 토큰 파일 뒤에 불러올 CSS
  *   node identity.mjs '성수 국수집' --design             # DESIGN.md에 적을 줄
  *   node identity.mjs '성수 국수집' --n 2                # 다른 후보
  *   node identity.mjs '성수 국수집' --corner round --font suit   # 받은 근거는 고정하고 나머지만 정한다
+ *   node identity.mjs '성수 국수집' --nav pill            # 하단 탭 바의 꼴만 고른다 — 나머지는 그대로다
  *   node identity.mjs 'Moa' --lang en                    # 영어 화면이면 영문 글꼴에서
  *   node identity.mjs '성수 국수집' --json               # 값만(React Native·디자인 도구용)
  *
@@ -13,12 +14,12 @@
  * 요구: Node 22.18 이상(코어 .ts를 그대로 import한다).
  */
 import { existsSync } from 'node:fs'
-import { CORNERS, FONTS, TABS, describeIdentity, formatIdentityCss, formatIdentityNote, identityAttributes, identityTokens, pickIdentity } from '../patterns/layout-principles/assets/identity.ts'
+import { CORNERS, FONTS, NAVS, TABS, describeIdentity, formatIdentityCss, formatIdentityNote, identityAttributes, identityTokens, pickIdentity } from '../patterns/layout-principles/assets/identity.ts'
 
-const VALUES = { corner: Object.keys(CORNERS), font: [...Object.keys(FONTS.ko), ...Object.keys(FONTS.en)], tabs: Object.keys(TABS), lang: Object.keys(FONTS) }
+const VALUES = { corner: Object.keys(CORNERS), font: [...Object.keys(FONTS.ko), ...Object.keys(FONTS.en)], tabs: Object.keys(TABS), nav: Object.keys(NAVS), lang: Object.keys(FONTS) }
 const usage = [
   "사용: node identity.mjs '<서비스 이름>' [--design|--json] [--n 2] [--lang ko|en]",
-  ...['corner', 'font', 'tabs'].map((key) => `  --${key} <${VALUES[key].join('|')}>`),
+  ...['corner', 'font', 'tabs', 'nav'].map((key) => `  --${key} <${VALUES[key].join('|')}>`),
 ].join('\n')
 const fail = (message) => {
   console.error(`${message}\n${usage}`)

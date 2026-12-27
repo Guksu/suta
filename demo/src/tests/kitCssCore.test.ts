@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { movingOf, pickCss, usedFiles, wordsOf } from '../../../skills/suta/scripts/kitCssCore'
+import { pickIdentity, type Identity } from '@skills/layout-principles/assets/identity'
 
 const pick = ({ css, html }: { css: string; html: string }) => pickCss({ css, words: wordsOf([html]) }).replace(/\s+/g, ' ').trim()
 
@@ -205,6 +206,24 @@ describe('kit-css.mjs — 명령', () => {
     // 토큰 없이 부르면 이 벌이 어디에 얹히는지 알 수 없다
     expect(run([page, '--identity', '가람도서관']).code).toBe(2)
     expect(run([page, '--tokens', '--identity']).code).toBe(2)
+  })
+
+  it('--identity가 정한 꼴의 규칙은 화면에 속성을 아직 붙이지 않았어도 나온다 — 출력 주석을 보고 나중에 붙이면 꼴이 조용히 빠진다', () => {
+    const page = join(dir, 'shape.html')
+    writeFileSync(
+      page,
+      '<main class="kit-screen"><ul class="kit-tabs" data-fill><li><a class="kit-tab">메뉴</a></li></ul><nav class="bottom-nav"><a class="bottom-nav-link"><span class="bottom-nav-icon"></span></a></nav></main>',
+    )
+    const named = (test: (identity: Identity) => boolean) => {
+      const name = Array.from({ length: 200 }, (_, i) => `가게${i}`).find((candidate) => test(pickIdentity({ name: candidate })))
+      return run([page, '--tokens', '--identity', name ?? '', '--with', 'bottom-nav']).out
+    }
+    const solid = named(({ nav, tabs }) => nav === 'solid' && tabs === 'track')
+    expect(solid).toMatch(/\[data-suta-nav='solid'\][^{]*\{/)
+    expect(solid).toMatch(/\[data-suta-tabs='track'\] \.kit-tabs\[data-fill\]/)
+    expect(solid).not.toContain("[data-suta-nav='pill']")
+    const pill = named(({ nav }) => nav === 'pill')
+    expect(pill).toMatch(/\[data-suta-nav='pill'\][^{]*\{/)
   })
 
   it('첫 화면 꼴을 값으로만 고른 소개 페이지에도 그 꼴의 규칙이 나온다', () => {

@@ -291,22 +291,25 @@ const Bookings = () => (
 
 ## 가계부
 
-화면이 답하는 것은 셋이다 — 얼마 썼나(큰 숫자), 괜찮은가(지난달 비교·예산), 어디에 썼나(답이 되는 제목 + 분류). 같은 크기의 지표 카드 네 장이나 도넛 + 색 점 범례로 나누지 않는다.
+가장 큰 것은 하나다. 예산을 세웠으면 "어디서 샜나"에 답하는 문장이고, 예산이 없으면 쓴 돈이다. 같은 크기의 지표 카드 네 장이나 도넛 + 색 점 범례로 나누지 않는다.
 
-달 머리 → 쓴 돈 → 예산 막대 → 번 돈 상자 → 띠 → 분류별 막대와 행 → 띠 → 날짜로 묶은 최근 내역.
+- **예산이 있다**: 달 머리 → 답 문장(`FirstAnswer`) → 쓴 돈·남은 돈 한 줄 → 예산 막대 하나 → 분류 행 → 번 돈 한 줄 → 띠 → 날짜로 묶은 최근 내역.
+- **예산이 없다**: 달 머리 → 쓴 돈(`SpentSummary`) → 분류 색 막대 → 분류 행(색 원) → 번 돈 → 띠 → 최근 내역.
 
 | 부품 | 값 |
 |---|---|
 | 달 머리 `MonthBar` | 20/600 + 화살표 버튼 44. 갈 달이 없으면 흐리게(`aria-disabled`) |
 | 쓴 돈 `SpentSummary` | 라벨 14, 금액 30/600, 비교 문장 15(금액만 600) |
 | 예산 막대 `BudgetBar` | 높이 16·모서리 4. 남으면 강조색, 넘으면 빨강 |
-| 번 돈 `IncomeBox` | 회색 상자 모서리 12, 이름 15·보조 13·금액 16/600 |
-| 분류 막대·행 `CategoryStack`·`LedgerRow` | 한 줄 막대 14, 원 40, 행 60, 이름 16/400·보조 13·금액 16/600 |
+| 번 돈 `IncomeBox` | 회색 상자 모서리 12, 이름 15·보조 13·금액 16/600. 위에 답 문장이 있으면 `look="row"`(상자 없는 한 줄) |
+| 분류 막대 `CategoryStack` | 한 줄 막대 14, 분류 색. `budget`을 주면 폭이 예산이 되고 회색 한 가지로, 넘은 몫의 끝만 빨강 |
+| 분류·내역 행 `LedgerRow` | 원 40, 행 60, 이름 16/400·보조 13·금액 16/600. 목록에 `data-marks="plain"`이면 원 없이 선 아이콘 24, 넘은 분류만 금액 600 |
 | 날짜 묶음 `DayGroup` | 날짜 13 회색 + 같은 행 |
 
 ```tsx
-import { BudgetBar, CategoryStack, DayGroup, IncomeBox, LedgerRow, MonthBar, MoreButton, SpentSummary } from './ScreenKitLedger'
-import { budgetedSpent, categoryRows, dayLabel, earnedIn, groupByDay, monthLabel, monthNav, spentIn, totalBudget } from './ledgerMath'
+import { FirstAnswer } from './ScreenKitAppFirst'
+import { CategoryStack, DayGroup, IncomeBox, LedgerRow, MonthBar, MoreButton } from './ScreenKitLedger'
+import { categoryRows, dayLabel, earnedIn, groupByDay, monthLabel, monthNav, spentIn, totalBudget } from './ledgerMath'
 
 const spent = spentIn({ entries, month })
 const budget = totalBudget(BUDGETS)
@@ -317,19 +320,19 @@ const Ledger = () => (
   <main className="kit-screen kit-app">
     <MonthBar title={monthLabel({ month, today })} prevLabel={nav.prev ? '지난달 보기' : '지난달 없음'} nextLabel={nav.next ? '다음 달 보기' : '다음 달 없음'}
       onPrev={nav.prev ? () => setMonth(nav.prev) : undefined} onNext={nav.next ? () => setMonth(nav.next) : undefined} />
-    <SpentSummary label="이번 달 쓴 돈" amount={won(spent)} compare={<>지난달 이맘때보다 <b>152,400원</b> 더 썼어요</>}>
-      <BudgetBar spent={budgetedSpent({ entries: monthEntries, budgets: BUDGETS })} budget={budget} label="예산의 91%를 썼어요" budgetText={`예산 ${won(budget)}`} restText="213,600원 남음" />
-    </SpentSummary>
-    <IncomeBox title="번 돈" sub="월급 3,200,000원" amount={`+${won(earnedIn({ entries, month }))}`} />
-    <div className="kit-band" />
-    <section className="kit-ledger-section">
-      <h2 className="kit-block-title" data-size="answer">식비가 예산을 넘었어요</h2>
-      <CategoryStack label="주거 30%, 식비 28%, …" parts={rows.map(({ slot, amount }) => ({ slot, amount }))} />
-      <ul className="kit-ledger-rows" id="categories">
-        <LedgerRow slot={2} icon={<Icon name="utensils" size={20} strokeWidth={2} />} name="식비" sub="62,000원 넘었어요" subTone="over" value="612,000원" />
+    <FirstAnswer sentence="식비가 예산을 넘었어요" sub={<>넘은 돈 <b>62,000원</b></>}>
+      <p className="kit-ledger-spend"><span>쓴 돈 <span className="kit-ledger-amount">{won(spent)}</span></span><b className="kit-ledger-rest" data-state="within">213,600원 남음</b></p>
+      <CategoryStack label="주거 30%, 식비 28%, …" budget={budget}
+        parts={rows.map(({ slot, amount, state }) => ({ slot, amount, over: state.kind === 'over' ? state.diff : undefined }))} />
+      <p className="kit-ledger-line"><span className="kit-ledger-budget-text">예산 {won(budget)}</span><span>지난달 이맘때보다 152,400원 더</span></p>
+    </FirstAnswer>
+    <section className="kit-ledger-section" aria-label="분류별 쓴 돈">
+      <ul className="kit-ledger-rows" id="categories" data-marks="plain">
+        <LedgerRow slot={2} icon={<Icon name="utensils" size={24} />} name="식비" sub="62,000원 초과" subTone="over" value="612,000원" />
       </ul>
       <MoreButton expanded={expanded} controls="categories" onToggle={() => setExpanded(!expanded)}>분류 3개 더 보기</MoreButton>
     </section>
+    <IncomeBox look="row" title="번 돈" sub="월급 3,200,000원" amount={`+${won(earnedIn({ entries, month }))}`} />
     <div className="kit-band" />
     <section className="kit-ledger-section">
       <h2 className="kit-block-title">최근 내역</h2>
@@ -541,17 +544,19 @@ const Settings = () => (
 
 ## 학습 홈·코스 상세
 
-학습 홈은 앱 머리(오른쪽에 연속 기록) → 오늘 목표 링 → 이어서 하기 카드 → 요일 줄 → 내 코스 → 최근 7일 막대다. 앞의 셋은 한 흰 구역이다. 넓은 화면은 본문 | 360 두 열이고, 좁은 화면의 순서는 `data-order`가 정한다.
+학습 홈은 앱 머리(오른쪽에 연속 기록) → 이어서 하기 → 오늘 목표 한 줄 → 내 코스 → 복습 → 최근 7일 막대다. 가장 큰 덩어리는 이어서 하기 하나다. 지금 레슨의 장면 사진을 받았으면 `photo`로 위를 채우고(폰은 화면 양 끝까지), 그 아래 강조색 면에 레슨 이름과 버튼을 둔다. 오늘 목표는 그 밑의 글자 한 줄(`.kit-learn-goal-line-text`)이다. 넓은 화면은 본문 | 360 두 열이고, 좁은 화면의 순서는 `data-order`가 정한다.
+
+링(`TodayGoal`)과 요일 줄(`WeekRow`)은 이어서 할 레슨의 사진이 없거나 하루 목표가 서비스의 주인공일 때 쓴다. 이어서 하기 사진과 함께 세우지 않는다 — 큰 것이 둘이 된다.
 
 | 부품 | 값 |
 |---|---|
 | 연속 기록 `StreakMark` | 불꽃 20(동 보상 색 두 톤) + 17/600 + "일" 14 |
 | 오늘 목표 `TodayGoal` | 링 96(굵기 10), 안쪽 24/600, 남은 양 20/600, 마감 14 |
-| 이어서 하기 `ContinueCard` | 강조색 채움, 모서리 16(틀 960 이상은 옆 카드와 같은 12), 안쪽 20. 레슨 이름 20/600(틀 960 이상 24), 칸 막대 6, 버튼 48 폭 가득 |
+| 이어서 하기 `ContinueCard` | 강조색 채움, 모서리 16(틀 960 이상은 옆 카드와 같은 12), 안쪽 20. 레슨 이름 20/600(틀 960 이상 24), 버튼 48 폭 가득. `photo`면 위에 사진, 폰에서는 모서리 없이 화면 양 끝까지. 칸 막대 6은 메타 줄이 "레슨 3/5"를 말하면 뺀다 |
 | 요일 줄 `WeekRow` | 원 32, 오늘은 2px 고리 |
 | 코스 행 `CourseList` | 표지 96×54(받은 것만), 이름 16/500, 보조 13, 진도 `ProgressLine` 14/600 + 막대 4 |
 | 최근 7일 `GoalChart` · 복습 단어 `ReviewTerms` | 막대 위 점선 목표선(대시보드 CSS가 함께 필요하다) · 단어 칩 3~5개 + "외 4개" |
-| 단원·레슨 `UnitGroup` | 단원 머리 68·이름 16/600, 레슨 행 48·이름 15/400(지금 레슨 600), 상태 원 20 |
+| 단원·레슨 `UnitGroup` | 단원 머리 68·이름 16/600, 레슨 행 48·이름 15/400(지금 레슨 600), 상태 원 20. 지금 레슨에 `photo`를 주면 그 행만 펼쳐져 이름 20/600 아래에 사진이 선다(목록에 하나) |
 
 ```tsx
 import { AppBar } from './ScreenKitApp'
@@ -573,18 +578,21 @@ const courses = <CourseList items={[{ href: '/courses/1', name: '손칼국수 �
 - 단색 카드가 무거우면 `surface="soft"`(옅은 강조 바탕 + 강조색 버튼)를 쓴다. 채운 카드의 보조 줄도 흰색 그대로다(옅게 하면 `clean-product` 파랑에서 4.1:1이다). 같은 화면에 채운 주 버튼이 따로 있으면 카드를 흰 구역 + 윤곽선 버튼으로 낮춘다.
 - 연속 학습 불꽃은 보상 그림이라 동 채움과 같은 계열 잉크를 쓴다. 이모지 불꽃을 쓰지 않는다.
 - 링(하루)과 칸 막대(레슨)는 서로 다른 것을 센다. 숫자는 `learnProgress.ts`가 한 값에서 센다.
+- 남은 목표는 하면 얻는 것으로 적는다("8분 더 하면 24일째"). "밤 12시까지 8분"처럼 양과 시각을 붙이면 8분 남았다는 말이 된다.
+- 펼친 레슨의 사진은 이름 줄 아래다. 위에 두면 앞 레슨의 사진으로 읽힌다.
 
 상태: 목표를 넘기면 링은 한 바퀴에서 멈추고 글을 "오늘 목표를 채웠어요"로 바꾼다. 0분이면 채움 원을 그리지 않는다. 오늘 아직 안 했으면 연속 기록은 어제까지로 세고 "오늘 목표를 채우면 24일"을 함께 쓴다. 표지가 없는 코스는 글 열이 폭을 다 쓴다. 잠긴 레슨은 링크가 아니라 자물쇠 + 회색 이름이고, 여는 조건을 단원 위에 한 줄로 적는다(차례 없이 듣는 코스면 `lockUnits: false`). 코스를 다 끝내면 `current`가 `null`이니 하단 바를 "처음부터 다시 보기"로 바꾼다.
 
 ## 커뮤니티
 
-목록은 앱 머리 → 칩 줄(분류) → 인기 글 → 띠 → 글 행 → 떠 있는 글쓰기 버튼이다. 글 상세는 상단 바(뒤로·더 보기만) → 분류·제목 → 작성자 → 본문·사진 → 반응 막대 → 띠 → 댓글 → 입력 바다.
+목록은 앱 머리 → 분류 탭 → 앞세운 글 하나(`LeadPost`) → 띠 → 글 행 → 떠 있는 글쓰기 버튼이다. 앞세우는 글은 지금 공감이 가장 많은 글이고 그 글의 사진이 화면 양 끝까지 선다. 사진이 없는 게시판(질문·공지)은 순위를 매긴 인기 글(`PopularList`)로 연다. 둘을 함께 두지 않는다. 글 상세는 상단 바(뒤로·더 보기만) → 분류·제목 → 작성자 → 본문·사진 → 반응 막대 → 띠 → 댓글 → 입력 바다.
 
 | 부품 | 값 |
 |---|---|
+| 앞세운 글 `LeadPost` | 사진 화면 양 끝까지, 제목 22/600, 본문 두 줄 15. 화면에 하나 |
 | 인기 글 `PopularList` | 행 48, 순위 16/600, 제목 15/400, 반응 수 13. 상자 없이 |
 | 글 행 `PostRow` | 분류 13 옅게 → 제목 16/500 두 줄 → 본문 첫 줄 14 → 작성자·시간 13. 사진 72(모서리 6) + "+2" |
-| 글쓰기 `WriteButton` | 높이 52 알약, 강조색, 15/600 |
+| 글쓰기 `WriteButton` | 높이 52 알약, 강조색, 15/600. 하단 탭 바가 있으면 `--kit-comm-write-bottom`을 탭 바 높이 + 16으로 |
 | 글 제목·본문 | 제목 24/600, 본문 16(행간 1.6) |
 | 글쓴이 `AuthorLine`·`Avatar` | 아바타 40(댓글 32·답글 24), 이름 15/500 |
 | 사진 `PhotoStrip` | 1장 폭 가득, 2장 나란히, 3장부터 옆으로 넘기는 줄 + "1/3" |
@@ -638,26 +646,26 @@ const Post = () => {
 | 표 `.kit-table` | 머리 13/500, 이름·금액 500. 틀 600 미만은 두 줄 목록이고 금액만 600 |
 
 ```tsx
-import { AnswerHead, BarChart, Goal, Metrics, Periods, Trend } from './ScreenKitDashboard'
+import { BarChart, Metrics, Periods, Trend } from './ScreenKitDashboard'
 import { AppBar } from './ScreenKitApp'
+import { FirstAnswer } from './ScreenKitAppFirst'
 
 const Today = () => (
   <main className="kit-screen kit-app">
     <AppBar title="성수 국수집" size="sub" />
-    <Periods label="기간" value={period} onChange={setPeriod} options={PERIODS} />
-    <AnswerHead level={2} label="오늘 매출" value="1,284,000원" compare={<>지난주 금요일 같은 시각보다 <Trend dir="up" spoken="늘어남">96,000원</Trend></>} />
-    <Goal label="목표까지 216,000원 남았어요" value="86%" ratio={0.856} name="목표 1,500,000원의 86%" />
-    <Metrics items={[{ label: '주문', value: '148건', sub: <Trend dir="up" spoken="늘어남">9건</Trend> }, { label: '픽업 대기', value: '3건', sub: '6분째 기다리는 주문', tone: 'danger' }]} />
+    <FirstAnswer label="오늘 매출" value="1,284,000원" sub={<>지난주 금요일 이 시각보다 <Trend dir="up" spoken="늘어남">96,000원</Trend></>}>
+      <BarChart label="시간대별 매출 막대 그래프. 11시 9만, 12시 23만, 18시 35만(지금)" data={HOURS} emphasis={7} />
+    </FirstAnswer>
+    <Periods label="기간" value={period} onChange={setPeriod} options={PERIODS} look="tabs" />
+    <Metrics layout="rows" items={[{ label: '주문', value: '148건', sub: <Trend dir="up" spoken="늘어남">9건</Trend> }, { label: '오늘 목표', value: '1,500,000원', sub: '216,000원 남음' }]} />
     <div className="kit-board">
-      <section aria-labelledby="hours">
-        <div className="kit-block-head"><h2 id="hours" className="kit-block-title">시간대별 매출</h2><p className="kit-block-aside">단위 천 원</p></div>
-        <BarChart label="시간대별 매출 막대 그래프, 단위 천 원. 11시 98, 12시 236, 18시 350(지금)" data={HOURS} emphasis={7} />
-      </section>
       <section className="kit-board-full" aria-labelledby="orders">…표…</section>
     </div>
   </main>
 )
 ```
+
+폰의 답은 첫 덩어리 부품(`FirstAnswer`)이 맡아 매출을 화면에서 가장 크게 세우고, 그 아래 막대가 붙는다. 넓은 화면은 `AnswerHead`다. 기간과 상관없는 지금 할 일(기다리는 주문)은 앱 머리 바로 아래 한 줄로 둔다.
 
 기간 칩은 프리셋(오늘·이번 주·이번 달)이다. 날짜를 직접 고르는 일이 요청에 있으면 칩 끝에 "직접 선택"을 더해 달력을 연다. 계열이 여럿이면 [웹 판매 현황](#웹-판매-현황)의 `CompareBars`를 쓴다.
 

@@ -4,7 +4,7 @@
  *
  *   node kit-css.mjs index.html > css/kit.css                 # screen-kit에서 쓰는 규칙만
  *   node kit-css.mjs index.html app.js --tokens > css/kit.css # 토큰(레이아웃·모션)과 쓴 톤 프리셋까지 한 파일로
- *   node kit-css.mjs index.html --with quantity-stepper       # 다른 패턴의 CSS도 함께(쉼표로 여럿)
+ *   node kit-css.mjs index.html --with bottom-nav,quantity-stepper # 다른 패턴의 CSS도 함께(쉼표로 여럿) — 하단 탭 바도 여기 든다
  *   node kit-css.mjs index.html --tokens --identity '성수 국수집' # 그 이름의 모서리·글꼴 한 벌까지(identity.mjs의 첫 벌)
  *
  * 클래스를 붙이는 스크립트·컴포넌트 파일도 함께 준다 — 글로 적힌 클래스와 data 값만 쓴 것으로 센다(판정은 kitCssCore.ts).
@@ -15,7 +15,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { formatIdentityCss, pickIdentity } from '../patterns/layout-principles/assets/identity.ts'
+import { formatIdentityCss, identityAttributes, pickIdentity } from '../patterns/layout-principles/assets/identity.ts'
 import { movingOf, pickCss, usedFiles, wordsOf } from './kitCssCore.ts'
 
 const PATTERNS = join(dirname(fileURLToPath(import.meta.url)), '..', 'patterns')
@@ -62,7 +62,10 @@ const cssOf = (pattern) => {
   return names.map((name) => read(join(dir, `${name}.css`)))
 }
 
+const identity = service == null ? null : pickIdentity({ name: service })
 const words = wordsOf(pages.map((page) => readFileSync(page, 'utf8')))
+// 벌의 속성은 이 출력의 주석을 읽고 나서 붙인다 — 아직 화면에 없다고 빼면 붙인 뒤에도 꼴이 조용히 그대로다
+if (identity) for (const value of Object.values(identityAttributes(identity))) words.values.add(value)
 const files = usedFiles({ files: [...new Set(patterns)].flatMap(cssOf), words })
 if (files.length === 0) fail(`부품 클래스를 쓰지 않은 화면이다: ${pages.join(', ')} — 클래스를 붙이는 파일도 함께 준다`)
 
@@ -76,7 +79,7 @@ const base = tokens
   : []
 const tone = tokens ? read(join(PATTERNS, 'layout-principles/assets/tone-presets.css')) : null
 const toneCss = tone ? pickCss({ css: tone.css, words }) : ''
-const identityCss = service == null ? '' : formatIdentityCss({ name: service, identity: pickIdentity({ name: service }) })
+const identityCss = identity ? formatIdentityCss({ name: service, identity }) : ''
 const out = [...base, ...(toneCss ? [{ name: tone.name, css: toneCss }] : []), { name: 'identity.mjs', css: identityCss }, ...parts].filter(({ css }) => css.trim())
 process.stdout.write(out.map(({ name, css }) => `/* ${name} */\n${css.trimEnd()}\n`).join('\n'))
 console.error(`부품 ${parts.length}개 파일에서 ${Math.round(parts.reduce((sum, { css }) => sum + Buffer.byteLength(css), 0) / 1024)}KB를 뽑았다(원본 ${Math.round(files.reduce((sum, { css }) => sum + Buffer.byteLength(css), 0) / 1024)}KB)`)

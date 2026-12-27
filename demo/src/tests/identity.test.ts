@@ -1,8 +1,9 @@
 import { execFileSync, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { CORNERS, FONTS, formatIdentityCss, formatIdentityNote, identityAttributes, identityTokens, pickIdentity, type Identity } from '@skills/layout-principles/assets/identity'
+import { CORNERS, FONTS, NAVS, formatIdentityCss, formatIdentityNote, identityAttributes, identityTokens, pickIdentity, type Identity } from '@skills/layout-principles/assets/identity'
 import { FONT, RADIUS, RADIUS_ROLE } from '@skills/layout-principles/assets/layoutTokens'
 
 const css = readFileSync(resolve(process.cwd(), '../skills/suta/patterns/layout-principles/assets/layout-tokens.css'), 'utf8')
@@ -21,7 +22,7 @@ describe('identity — 이름에서 꼴 한 벌을 정한다', () => {
   })
 
   it('색은 정하지 않는다 — 강조색·무채색은 톤 프리셋이나 받은 브랜드색이 정한다', () => {
-    expect(Object.keys(pickIdentity({ name: '성수 국수집' })).sort()).toEqual(['corner', 'font', 'tabs'])
+    expect(Object.keys(pickIdentity({ name: '성수 국수집' })).sort()).toEqual(['corner', 'font', 'nav', 'tabs'])
     const out = NAMES.slice(0, 40).map((name) => formatIdentityCss({ name, identity: pickIdentity({ name }) })).join('\n')
     expect(out).not.toMatch(/--color-|#[0-9a-f]{3,8}\b|rgb\(|oklch\(/i)
   })
@@ -79,12 +80,67 @@ describe('identity — 이름에서 꼴 한 벌을 정한다', () => {
   })
 
   it('다 정해 준 벌은 후보 번호가 커도 끝난다', () => {
-    const fixed: Identity = { corner: 'round', font: 'suit', tabs: 'track' }
+    const fixed: Identity = { corner: 'round', font: 'suit', tabs: 'track', nav: 'solid' }
     expect(pickIdentity({ name: '모아', variant: 5, fixed })).toEqual(fixed)
   })
 
   it('영어 화면이면 영문 글꼴에서 고른다', () => {
     for (const name of NAMES.slice(0, 30)) expect(Object.keys(FONTS.en)).toContain(pickIdentity({ name, lang: 'en' }).font)
+  })
+})
+
+describe('identity — 하단 탭 바의 꼴', () => {
+  const trio = ({ corner, font, tabs }: Identity) => `${corner}/${font}/${tabs}`
+
+  it('이 축을 더하기 전에 받은 모서리·글꼴·탭이 그대로다 — 다음 화면이 다른 서비스가 되지 않게', () => {
+    const before = [
+      [{ name: '성수 국수집' }, 'soft/ibm-plex-sans-kr/line'],
+      [{ name: '성수 국수집', variant: 2 }, 'soft/wanted-sans/line'],
+      [{ name: '성수 국수집', variant: 3 }, 'round/wanted-sans/track'],
+      [{ name: '합정 손만두' }, 'round/wanted-sans/track'],
+      [{ name: '연남 국수' }, 'square/pretendard/line'],
+      [{ name: 'Moa Noodles', lang: 'en' }, 'round/figtree/track'],
+      [{ name: 'Noodle Lab', lang: 'en', variant: 2 }, 'round/ibm-plex-sans/line'],
+      [{ name: '성수 국수집', fixed: { corner: 'square' } }, 'square/ibm-plex-sans-kr/line'],
+      [{ name: '연남 국수', fixed: { tabs: 'track' } }, 'soft/pretendard/track'],
+    ] as const
+    for (const [args, expected] of before) expect(trio(pickIdentity(args)), JSON.stringify(args)).toBe(expected)
+    // 이름 400개 × 후보 셋 — 축을 더하기 전에 낸 값의 지문
+    const all = NAMES.flatMap((name) => [1, 2, 3].map((variant) => trio(pickIdentity({ name, variant })))).join('\n')
+    expect(createHash('sha256').update(all).digest('hex')).toBe('7b7dfc56bde3b23ef4018ad56af1049c8154505155bc6b63b975fe533065a676')
+  })
+
+  it('탭 바의 꼴을 고정해도 나머지는 바뀌지 않는다', () => {
+    for (const name of NAMES.slice(0, 60)) {
+      for (const nav of Object.keys(NAVS) as Array<keyof typeof NAVS>) {
+        const fixed = pickIdentity({ name, fixed: { nav } })
+        expect(fixed.nav).toBe(nav)
+        expect(trio(fixed)).toBe(trio(pickIdentity({ name })))
+      }
+    }
+  })
+
+  it('비중은 실제 앱의 탭 바에서 센 수(선 4·고른 칸만 채움 4·늘 채움 8·알약 6)를 따른다', () => {
+    const rounded = NAMES.map((name) => pickIdentity({ name })).filter((p) => p.corner !== 'square')
+    expect(rounded.length).toBeGreaterThan(250)
+    for (const [nav, count] of [['line', 4], ['fill', 4], ['solid', 8], ['pill', 6]] as const) {
+      expect(Math.abs(share({ list: rounded, test: (p) => p.nav === nav }) - count / 22), nav).toBeLessThan(0.07)
+    }
+  })
+
+  it('각진 벌에는 알약을 주지 않는다 — 네모난 바탕은 눌린 버튼처럼 보인다', () => {
+    const square = NAMES.map((name) => pickIdentity({ name })).filter((p) => p.corner === 'square')
+    expect(square.some((p) => p.nav === 'pill')).toBe(false)
+    expect(new Set(square.map((p) => p.nav)).size).toBe(3)
+  })
+
+  it('탭 줄의 꼴과 묶이지 않는다', () => {
+    const picks = NAMES.map((name) => pickIdentity({ name })).filter((p) => p.corner !== 'square')
+    const solid = (tabs: string) => share({ list: picks.filter((p) => p.tabs === tabs), test: (p) => p.nav === 'solid' })
+    for (const tabs of ['line', 'track']) {
+      expect(solid(tabs)).toBeGreaterThan(0.2)
+      expect(solid(tabs)).toBeLessThan(0.52)
+    }
   })
 })
 
@@ -110,7 +166,7 @@ describe('identity — 모서리 벌', () => {
 })
 
 describe('identity — 내보내기', () => {
-  const identity: Identity = { corner: 'round', font: 'suit', tabs: 'track' }
+  const identity: Identity = { corner: 'round', font: 'suit', tabs: 'track', nav: 'solid' }
 
   it('CSS 한 덩이에 반경 역할과 글꼴 목록이 모두 있다', () => {
     const out = formatIdentityCss({ name: '모아살림', identity })
@@ -119,6 +175,10 @@ describe('identity — 내보내기', () => {
     expect(out).toContain('"Apple SD Gothic Neo"')
     expect(out).toContain('npm i @sun-typeface/suit')
     expect(out).toContain('data-suta-tabs="track"')
+    expect(out).toContain('data-suta-nav="solid"')
+    // 선만 그린 아이콘으로는 채운 꼴이 나오지 않는다 — 무엇을 써야 하는지 함께 알린다
+    expect(out).toContain('withSolid')
+    expect(formatIdentityCss({ name: '모아살림', identity: { ...identity, nav: 'line' } })).not.toContain('withSolid')
   })
 
   it('획이 가는 SUIT만 굵기를 한 단계씩 올린다 — 같은 600이 다른 글꼴의 500보다 가늘어 금액과 제목이 묻힌다', () => {
@@ -142,9 +202,9 @@ describe('identity — 내보내기', () => {
   })
 
   it('속성과 DESIGN.md 줄이 같은 결정을 말한다', () => {
-    expect(identityAttributes(identity)).toEqual({ 'data-suta-tabs': 'track' })
+    expect(identityAttributes(identity)).toEqual({ 'data-suta-tabs': 'track', 'data-suta-nav': 'solid' })
     const note = formatIdentityNote({ name: '모아살림', identity })
-    for (const word of ['둥근', 'SUIT', '회색 통']) expect(note).toContain(word)
+    for (const word of ['둥근', 'SUIT', '회색 통', '늘 채운 아이콘', 'data-suta-nav="solid"']) expect(note).toContain(word)
     // 굵기를 올린 글꼴만 굵기 줄을 남긴다 — DESIGN.md만 읽는 다음 화면이 600으로 되돌리지 않게
     expect(note).toMatch(/- 굵기: .*600.*700/)
     expect(formatIdentityNote({ name: '모아살림', identity: { ...identity, font: 'inter' } })).not.toContain('- 굵기')
@@ -168,6 +228,17 @@ describe('identity.mjs — 명령', () => {
     expect(out).toContain(formatIdentityCss({ name: '성수 국수집', identity: pickIdentity({ name: '성수 국수집' }) }).trim())
     expect(run({ args: ['성수 국수집', '--design'] }).stdout).toContain('모서리')
     expect(JSON.parse(run({ args: ['성수 국수집', '--json', '--n', '2'] }).stdout).identity).toEqual(pickIdentity({ name: '성수 국수집', variant: 2 }))
+  })
+
+  it('--nav로 하단 탭 바의 꼴을 고정하고, 속성은 세 출력에 모두 나온다', () => {
+    const json = JSON.parse(run({ args: ['성수 국수집', '--nav', 'pill', '--json'] }).stdout)
+    expect(json.identity.nav).toBe('pill')
+    expect(json.attributes['data-suta-nav']).toBe('pill')
+    expect(run({ args: ['성수 국수집', '--nav', 'pill'] }).stdout).toContain('data-suta-nav="pill"')
+    expect(run({ args: ['성수 국수집', '--nav', 'pill', '--design'] }).stdout).toContain('data-suta-nav="pill"')
+    const wrong = run({ args: ['성수 국수집', '--nav', 'floating'] })
+    expect(wrong.status).toBe(2)
+    expect(wrong.stderr).toContain('--nav <line|fill|solid|pill>')
   })
 
   it('이름이 없거나 모르는 값이면 쓰는 법을 알리고 종료 코드 2', () => {
