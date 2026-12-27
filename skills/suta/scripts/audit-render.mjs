@@ -29,8 +29,10 @@ import {
   evaluateRenderReport,
   findTextOverlaps,
   formatRenderReport,
+  isTooPale,
   normalizeTargetUrl,
   parseWidths,
+  readBackdrop,
 } from './renderAuditCore.ts'
 
 const DEFAULT_WIDTHS = [320, 390, 1280]
@@ -462,6 +464,7 @@ const collectViewportProbe = async ({ width, height }) => {
   const texts = []
   const textNodes = []
   const lines = []
+  const photoTexts = []
   const knownTraits = new Map()
   /** 조상까지 따진 성질 — 돌아간 글자인지, 고정된 층 안인지, 곱한 불투명도 */
   const traitsOf = (el) => {
@@ -498,6 +501,24 @@ const collectViewportProbe = async ({ width, height }) => {
       })
       .filter((box) => box.right > box.left && box.bottom > box.top)
   }
+  // 사진 위 글자 — 사진은 대개 글자의 형제라서 조상만 따라가면 쪽의 바탕색이 나온다(흰 바탕의 흰 글자 1.00:1).
+  // 자리가 겹치고 사이에 불투명한 면이 없는 글자를 골라 두면, 찍은 화면의 픽셀로 다시 잰다
+  const pictures = [...document.body.querySelectorAll('*')].flatMap((el) => {
+    const isPicture = /^(IMG|VIDEO|CANVAS|svg)$/.test(el.tagName) || /url\(/i.test(getComputedStyle(el).backgroundImage)
+    if (!isPicture || !isVisible(el)) return []
+    const box = boxOf(el.getBoundingClientRect())
+    return box.right - box.left >= 120 && box.bottom - box.top >= 60 ? [{ el, box }] : []
+  })
+  const isOpaque = (el) => (parseRgbColor(getComputedStyle(el).backgroundColor)?.a ?? 0) * traitsOf(el).opacity >= 0.999
+  const isOnPicture = ({ el, box }) => {
+    if (pictures.length === 0) return false
+    let host = el
+    while (host && !isOpaque(host)) host = host.parentElement
+    return pictures.some((picture) => {
+      const both = intersect({ a: picture.box, b: box })
+      return both.right - both.left >= 3 && both.bottom - both.top >= 3 && (!host || host.contains(picture.el))
+    })
+  }
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = (node.textContent ?? '').trim()
@@ -508,6 +529,7 @@ const collectViewportProbe = async ({ width, height }) => {
     const rect = range.getBoundingClientRect()
     if (rect.width <= 0 || rect.height <= 0) continue
     for (const box of inkBoxesOf(node)) lines.push({ id: textNodes.length, box })
+    if (isOnPicture({ el, box: rect })) photoTexts.push(textNodes.length)
     textNodes.push(node)
     const cs = getComputedStyle(el)
     const { clip, ellipsis } = clipOf(el)
@@ -745,6 +767,61 @@ const collectViewportProbe = async ({ width, height }) => {
     return found
   }
 
+  // 6. 글자 뒤의 색 — 글자를 모두 지운 화면을 바깥에서 찍어 넘기면, 글자가 있던 자리의 픽셀을 돌려준다
+  const INK_OFF = '* { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; transition: none !important; animation-play-state: paused !important }'
+  let inkOff = null
+  let measured = []
+  let putBack = () => {}
+  window.__sutaBackdrops = {
+    /** 아직 재지 못한 글자 하나를 화면 가운데로 옮기고(stay면 그대로 두고), 지금 함께 보이는 것들의 자리를 적는다 */
+    aim: async ({ ids, stay }) => {
+      const boxesOf = (id) => (textNodes[id].isConnected ? inkBoxesOf(textNodes[id]) : [])
+      if (!stay && textNodes[ids[0]].isConnected) putBack = bringIntoView(textNodes[ids[0]].parentElement)
+      await nextFrames()
+      const isInView = ({ left, right, top, bottom }) => left >= 0 && top >= 0 && right <= window.innerWidth && bottom <= window.innerHeight
+      // 붙어 있는 머리나 하단 바가 글자를 덮고 있으면 그 색을 읽게 된다. 짚힌 것이 바 안의 투명한 링크여도 바는 불투명하다
+      const isUncovered = ({ id, box }) => {
+        const el = textNodes[id].parentElement
+        let at = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2)
+        while (at && !at.contains(el)) {
+          if (!el.contains(at) && isOpaque(at)) return false
+          at = at.parentElement
+        }
+        return true
+      }
+      measured = ids.map((id) => ({ id, boxes: boxesOf(id).filter((box) => isInView(box) && isUncovered({ id, box })) })).filter(({ boxes }) => boxes.length > 0)
+      inkOff = new CSSStyleSheet()
+      inkOff.replaceSync(INK_OFF)
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, inkOff]
+      await nextFrames()
+      return measured.length
+    },
+    read: async (png) => {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== inkOff)
+      putBack()
+      if (png == null) return []
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (char) => char.charCodeAt(0))], { type: 'image/png' }))
+      const canvas = document.createElement('canvas')
+      canvas.width = bitmap.width
+      canvas.height = bitmap.height
+      const context = canvas.getContext('2d', { willReadFrequently: true })
+      context.drawImage(bitmap, 0, 0)
+      const scale = bitmap.width / window.innerWidth
+      return measured.map(({ id, boxes }) => {
+        // 줄마다 넓이에 맞춰 골고루 — 글자 하나에 400점쯤이면 60px마다 지나는 결도 놓치지 않는다
+        const area = boxes.reduce((sum, box) => sum + (box.right - box.left) * (box.bottom - box.top), 0)
+        const step = Math.max(1, Math.sqrt(area / 400))
+        const pixels = []
+        for (const box of boxes) {
+          for (let y = box.top + step / 2; y < box.bottom; y += step) {
+            for (let x = box.left + step / 2; x < box.right; x += step) pixels.push([...context.getImageData(Math.floor(x * scale), Math.floor(y * scale), 1, 1).data.slice(0, 3)])
+          }
+        }
+        return { id, pixels }
+      })
+    },
+  }
+
   // 글자도 누를 것도 없을 때 — 재지 못하는 것은 보이는지. 웹 컴포넌트 안(shadow DOM)과 SVG 글자는 훑지 않는다
   const hasUnmeasurable =
     texts.length === 0 &&
@@ -756,6 +833,7 @@ const collectViewportProbe = async ({ width, height }) => {
     scrollWidth,
     hasUnmeasurable,
     texts,
+    photoTexts,
     lines,
     targets,
     occluders,
@@ -766,9 +844,37 @@ const collectViewportProbe = async ({ width, height }) => {
 // 파일로 연 화면은 ES 모듈이 막혀 비어 버린다 — 로컬 파일을 잴 때만 허용한다. 그 화면의 스크립트가 다른 로컬 파일도 읽을 수 있게 된다
 const browserArgsFor = (targetUrl) => (targetUrl.startsWith('file:') ? ['--allow-file-access-from-files'] : [])
 
+/**
+ * 글자 뒤의 색을 찍은 화면에서 읽어 texts에 적는다. 보는 글자는 두 가지다.
+ * 사진 위 글자는 자리마다 색이 달라 backdrop으로 적고, 끝내 재지 못하면 바탕을 모르는 것으로 둔다.
+ * 조상의 바탕색으로는 기준에 못 미친 글자는 형제나 ::before가 깐 면 위에 있을 수 있다 — 읽은 색으로 background를 고친다
+ */
+const readBackdrops = async ({ evaluate, capture, probe, photoTexts }) => {
+  const isPhotoText = new Set(photoTexts)
+  for (const id of photoTexts) probe.texts[id].background = ''
+  let left = [...photoTexts, ...probe.texts.flatMap((text, id) => (!isPhotoText.has(id) && isTooPale(text) ? [id] : []))]
+  if (left.length === 0) return
+  // 한 번에 한 화면씩 찍는다. 이보다 많으면 볼 글자가 화면 열여섯 장이 넘는 쪽이라 앞의 것만 본다
+  for (let shot = 0; shot < 16 && left.length > 0; shot += 1) {
+    // 첫 장은 움직이지 않고 찍는다 — 내리면 색이 바뀌는 머리는 값을 모은 그 자리에서 재야 맞다
+    const seen = await evaluate(`window.__sutaBackdrops.aim(${JSON.stringify({ ids: left, stay: shot === 0 })})`)
+    const found = await evaluate(`window.__sutaBackdrops.read(${JSON.stringify(seen > 0 ? await capture() : null)})`)
+    for (const { id, pixels } of found) {
+      const text = probe.texts[id]
+      const backdrop = readBackdrop({ pixels, color: text.color })
+      if (isPhotoText.has(id)) text.backdrop = backdrop
+      else if (backdrop) text.background = backdrop.typical
+    }
+    const done = new Set([...(shot === 0 ? [] : [left[0]]), ...found.map(({ id }) => id)])
+    left = left.filter((id) => !done.has(id))
+  }
+  await evaluate('void delete window.__sutaBackdrops')
+}
+
 /** 화면에서 값을 모은다. 글자 줄의 좌표가 겹친 짝이 있으면 둘 다 보이는지 화면에서 한 번 더 확인한다 */
-const probePage = async ({ evaluate, width, height }) => {
-  const { lines, ...probe } = await evaluate(`(${collectViewportProbe.toString()})(${JSON.stringify({ width, height })})`)
+const probePage = async ({ evaluate, capture, width, height }) => {
+  const { lines, photoTexts, ...probe } = await evaluate(`(${collectViewportProbe.toString()})(${JSON.stringify({ width, height })})`)
+  await readBackdrops({ evaluate, capture, probe, photoTexts })
   // 짝이 이보다 많으면 이미 크게 깨진 화면이다. 하나 확인할 때마다 스크롤하므로 앞의 것만 본다
   const pairs = findTextOverlaps({ lines, texts: probe.texts }).slice(0, 300)
   const confirmed = pairs.length > 0 ? await evaluate(`window.__sutaConfirmOverlaps(${JSON.stringify(pairs)})`) : []
@@ -855,7 +961,13 @@ const runWithPlaywright = async ({ pw, executablePath, targetUrl, widths, locale
           if (!clicked) missed.push(width)
         }
         const probe = await measureAgainIfReloaded({
-          measure: () => probePage({ evaluate: (expression) => page.evaluate(expression), width, height }),
+          measure: () =>
+            probePage({
+              evaluate: (expression) => page.evaluate(expression),
+              capture: async () => (await page.screenshot({ type: 'png' })).toString('base64'),
+              width,
+              height,
+            }),
           settle: async () => {
             await page.waitForLoadState('load')
             await page.waitForTimeout(waitMs)
@@ -1062,7 +1174,13 @@ const runWithCdp = async ({ executablePath, targetUrl, widths, locale, waitMs, c
           return answer.result.value
         }
         const probe = await measureAgainIfReloaded({
-          measure: () => probePage({ evaluate, width, height }),
+          measure: () =>
+            probePage({
+              evaluate,
+              capture: async () => (await cdp.send({ method: 'Page.captureScreenshot', params: { format: 'png' } })).data,
+              width,
+              height,
+            }),
           settle: () => sleep(waitMs + 1000),
         })
         probes.push({ ...probe, failedResources: resources.list({ pageUrl }) })

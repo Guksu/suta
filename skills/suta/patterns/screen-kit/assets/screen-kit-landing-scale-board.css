@@ -1,0 +1,577 @@
+/* screen-kit — 소프트웨어·앱 소개 페이지의 첫 화면 둘: 눈금 위에 서는 scale과 화면 전체가 그 판인 board.
+ * screen-kit.css → screen-kit-landing.css → screen-kit-landing-heroes.css 뒤에 부른다. (글)·(폰)·머리·바닥색(data-floor)·제목 크기(--kit-land-hero-em)는 heroes의 머리 주석에 있는 그대로다.
+ * React는 ScreenKitLandingHeroes.tsx(괄호 안이 그 이름), 눈금의 셈은 trackValue.ts.
+ *
+ * 왜 이 꼴인가 — 그 일의 물건 위에서 자리가 곧 값이면(자·시각·무게) 물건을 눈금에 세우고, 일이 칸으로 된 판이면(시간표·좌석) 판을 첫 화면에 다 편다.
+ *   화면을 그림으로 보여 주지 않고 그 자리에서 만져 보게 한다. 물건과 판의 내용은 그 서비스의 진짜 낱말과 값으로 채운다.
+ *
+ * 최소 마크업 — <main>의 첫 자식 <section class="kit-land-hero" data-layout="…" aria-labelledby="제목 id"> 안쪽이다.
+ *   scale (LandingHeroScale) — 자리가 곧 값일 때(거리·시각·무게). section에 style="--kit-land-from: 0; --kit-land-to: 4; --kit-land-to-phone: 3"
+ *     <div class="kit-land-scale"><div class="kit-land-bands" aria-hidden="true"><i></i>넷</div>(글)
+ *       <div class="kit-land-scale-item" style="--kit-land-at: 1.5; --kit-land-tall: .3; --kit-land-tall-phone: .5"><p class="kit-land-scale-result"><b>5분</b><span>삶는 시간</span></p><img src alt="">
+ *         <span class="kit-land-handle" role="slider" tabindex="0" aria-label="비빔국수, 가게에서의 거리" aria-valuemin aria-valuemax aria-valuenow aria-valuetext="1.5킬로미터, 5분 삶기">1.5km</span></div>…
+ *       <div class="kit-land-rule" aria-hidden="true"><svg viewBox="0 0 4 22" preserveAspectRatio="none"><path d="(tickPath)"/></svg><span data-at="start">가게</span><span style="--kit-land-at: 1">1km</span>…</div></div>(폰)
+ *     끌기·화살표·Home/End는 trackValue.ts의 dragTo·keyTo가 셈한다 — --kit-land-at, aria-valuenow·valuetext, 머리 위 글자를 함께 바꾼다. 물건 전체를 끌 수 있게 pointerdown은 item에 건다.
+ *     tall은 물건의 높이(무대의 몇 배). 물건은 배경을 딴 사진이고 바닥이 파일의 아래 끝에 닿게 자른다. 물건은 셋까지. 폰과 1180보다 좁은 창에는 둘만 선다 — 가운데 것에 data-wide.
+ *     글 아래에 서는 물건은 tall .3까지(그 위는 낮은 노트북에서 결과 글자가 버튼에 닿는다). 더 큰 물건은 제목이 끝난 오른쪽에 세운다.
+ *     눈금 오른쪽 끝의 안내는 <span data-at="end">그릇을 끌어 보세요</span> — 웹에서만 보이고 그 자리의 눈금 이름은 저절로 숨는다. 열세 자보다 길면 section에 --kit-land-hint: 그 폭(px).
+ *   board (LandingHeroBoard) — 일이 칸으로 된 판일 때(시간표·달력·좌석). 제목은 정말 비어 있는 칸들 위에 앉는다.
+ *     section에 style="--kit-land-cols: 5; --kit-land-rows: 8; --kit-land-title-cols: 3; --kit-land-title-rows: 3; --kit-land-hero-lines-phone: 3"(제목의 줄 수 — 웹 기본 2)
+ *     <ol class="kit-land-board-head"><li><span>월</span> 4</li>…</ol><div class="kit-land-board" role="group" aria-label="이번 주 반죽"><ol class="kit-land-board-side" aria-hidden="true"><li>9시</li>…</ol>
+ *       (글 — 제목과 설명만)<div class="kit-land-cell" data-state="fill" style="grid-area: 4 / 1 / span 5 / span 1"><b>12:00–5:00</b> <small>5시간</small></div>…</div>
+ *     <div class="kit-land-board-bar"><p class="kit-land-board-answer" aria-live="polite"><b>지금 상태를 한 문장으로.</b> <span>누르면 무엇이 바뀌는지</span></p><a class="kit-button" href>…</a></div>
+ *     폰에서는 다섯 열까지, 칸의 보조 글(small)은 한글 네 자까지다(칸 폭 70). 여섯 열이거나 더 길면 <small class="kit-land-wide">로 폰에서만 숨긴다.
+ *     data-state는 fill(강조색)·soft(옅은 강조)·없음. 판의 색은 이 하나뿐이다. 눌리는 칸은 <button type="button" class="kit-land-cell">.
+ *
+ * 공개 변수 --kit-land-…(+는 폰 값 -phone이 따로 있다): from · to · to-phone · at · tall · tall-phone · stage-phone(폰의 무대 높이) · bands(띠 하나의 폭) · band-ink · hint(안내 글의 폭) ·
+ *   cols · rows · title-cols · title-rows · hero-lines+ · board-side+(왼쪽 줄 이름의 폭). */
+/* layout-audit-ignore-file: font-size-variety — 한 화면에 서는 것은 둘 중 하나다 */
+
+/* ---- 눈금 위에 선다 ----
+ * 값(--kit-land-at)만 주면 자리는 CSS가 셈한다. 폰은 눈금의 끝(--kit-land-to-phone)만 당겨 물건을 그대로 세운다 */
+.kit-land-hero[data-layout='scale'] {
+  --_from: var(--kit-land-from, 0);
+  --_until: var(--kit-land-to-phone, var(--kit-land-to, 100));
+  --_stage: var(--kit-land-stage-phone, clamp(290px, 82cqi, 360px));
+  --_rule: 66px;
+  --_basis: var(--_stage); /* 물건의 키를 재는 기준 */
+  --_t: min(calc(var(--_inner) / var(--_em)), 48px);
+  --_result: 25px;
+}
+
+.kit-land-scale {
+  position: relative;
+  padding-block-end: calc(var(--_stage) + var(--_rule));
+  overflow: clip;
+  direction: ltr; /* 자의 0은 어느 언어에서나 왼쪽이다 */
+}
+
+.kit-land-bands {
+  position: absolute;
+  inset: 0 0 var(--_rule);
+  display: flex;
+
+  > i {
+    flex: 0 0 calc(100% * var(--kit-land-bands, 1) / (var(--_until) - var(--_from)));
+    background: color-mix(in srgb, var(--kit-land-band-ink, currentColor) var(--_deep, 0%), var(--_floor, var(--_paper)));
+
+    &:nth-child(2) {
+      --_deep: 6%;
+    }
+
+    &:nth-child(3) {
+      --_deep: 12%;
+    }
+
+    &:nth-child(n + 4) {
+      --_deep: 18%;
+    }
+
+    &:last-child {
+      flex-grow: 1;
+    }
+  }
+}
+
+.kit-land-scale > .kit-land-hero-copy {
+  position: relative;
+}
+
+.kit-land-scale-item {
+  position: absolute;
+  inset-block-end: var(--_rule);
+  inset-inline-start: calc((var(--kit-land-at) - var(--_from)) / (var(--_until) - var(--_from)) * 100%);
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  transform: translateX(-50%);
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+
+  &[data-drag] {
+    z-index: 3;
+  }
+
+  /* 폰과 좁은 창에는 둘만 — 큰 물건 셋이 붙어 서면 끌 자리가 없다 */
+  &[data-wide] {
+    display: var(--_wide, none);
+  }
+
+  > img,
+  > .kit-land-scale-object {
+    display: block;
+    block-size: calc(var(--_basis) * var(--_tall, var(--kit-land-tall-phone, var(--kit-land-tall, 0.3))));
+    inline-size: auto;
+    max-inline-size: none;
+    filter: drop-shadow(10px 8px 9px rgb(0 0 0 / 0.16)); /* 벽에 지는 그림자 — 모두 같은 빛에서 온다 */
+    -webkit-user-drag: none;
+  }
+
+  /* 바닥에 닿은 그림자 — 없으면 붙인 그림으로 들킨다 */
+  &::before {
+    position: absolute;
+    inset: auto 14% -7px;
+    z-index: -1;
+    block-size: 16px;
+    background: radial-gradient(closest-side, rgb(0 0 0 / 0.5), transparent); /* layout-audit-ignore: effect-overuse — 물건이 눈금에 닿은 그림자 하나다 */
+    content: '';
+  }
+}
+
+.kit-land-scale-result {
+  margin: 0 0 var(--space-2, 8px);
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(var(--kit-land-shift, 0px));
+  pointer-events: none;
+
+  > b {
+    display: block;
+    font-size: var(--_result);
+    font-weight: var(--weight-bold, 700);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    letter-spacing: -0.045em;
+  }
+
+  > span {
+    display: block;
+    font-size: var(--text-small, 14px);
+    line-height: 1.4;
+  }
+}
+
+.kit-land-handle {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  block-size: var(--_grip, 30px);
+  padding: 0 var(--space-2, 8px);
+  border-end-start-radius: var(--radius-control, 8px);
+  border-end-end-radius: var(--radius-control, 8px);
+  background: var(--_acc);
+  color: var(--_on-acc);
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  cursor: grab;
+  touch-action: pan-y;
+
+  &::before,
+  &::after {
+    display: var(--_arrows, none);
+    inline-size: 7px;
+    block-size: 7px;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    transform: rotate(45deg);
+    content: '';
+  }
+
+  &::after {
+    transform: rotate(225deg);
+  }
+}
+
+.kit-land-scale-item[data-drag],
+.kit-land-scale-item[data-drag] > .kit-land-handle {
+  cursor: grabbing;
+}
+
+.kit-land-rule {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  block-size: var(--_rule);
+  overflow: clip;
+  border-block-start: 2px solid currentColor;
+  background: var(--_paper);
+  color: var(--_text);
+
+  > svg {
+    position: absolute;
+    inset: 0 auto auto 0;
+    inline-size: calc(100% * (var(--kit-land-to, 100) - var(--_from)) / (var(--_until) - var(--_from)));
+    max-inline-size: none;
+    block-size: 22px;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+    shape-rendering: crispEdges;
+
+    > * {
+      vector-effect: non-scaling-stroke;
+    }
+  }
+
+  /* 눈금 이름 — 끝에 걸리면 안으로 들인다. 폰의 끝(--kit-land-to-phone)을 넘은 이름과 오른쪽 안내에 닿을 이름은 화면 밖으로 보낸다 */
+  > span {
+    --_spot: calc((var(--kit-land-at) - var(--_from)) / (var(--_until) - var(--_from)) * 100%);
+    position: absolute;
+    inset-block-start: 36px;
+    inset-inline-start: calc(min(var(--_spot), 100% - 28px) + max(0px, (var(--_spot) - 100% + var(--_quiet, 0px)) * 9999));
+    color: var(--_gray);
+    font-size: var(--text-small, 14px);
+    line-height: 20px;
+    white-space: nowrap;
+    transform: translateX(-50%);
+
+    &[data-at='start'],
+    &[data-at='end'] {
+      inset-inline: min(var(--_gutter), 40px) auto; /* 눈금의 0 곁 — 넓은 화면의 본문 여백까지 밀리면 다른 값의 이름으로 읽힌다 */
+      color: inherit;
+      font-weight: var(--weight-semibold, 600);
+      transform: none;
+    }
+
+    &[data-at='end'] {
+      display: var(--_hint, none);
+      inset-inline: auto min(var(--_gutter), 40px);
+      font-weight: var(--weight-medium, 500);
+    }
+  }
+}
+
+[data-layout='scale'] > .kit-land-phone {
+  z-index: 4;
+  margin: var(--space-12, 48px) auto;
+}
+
+/* ---- 화면 전체가 그 판 ----
+ * 줄의 높이(--_unit)는 첫 화면의 남은 높이를 줄 수로 나눈 값이다. 제목은 판의 칸 몇 개를 차지하고, 그 넓이에서 크기를 셈한다 */
+.kit-land-hero[data-layout='board'] {
+  --_cols: var(--kit-land-cols, 5);
+  --_rows: var(--kit-land-rows, 8);
+  --_side: var(--kit-land-board-side-phone, 38px);
+  --_pad: 8px;
+  --_head: 48px;
+  --_unit: calc(clamp(460px, calc(100svh - var(--_over) - var(--_below) - var(--_head) - 186px), 620px) / var(--_rows));
+  --_cell: calc((100cqi - var(--_side)) / var(--_cols));
+  --_lines: var(--kit-land-hero-lines-phone, var(--kit-land-hero-lines, 2));
+  --_note: 0px;
+  --_leading: 1.13;
+  --_t: min(calc((var(--_cell) * var(--kit-land-title-cols, 3) - 2 * var(--_pad)) / var(--_em)), calc((var(--_unit) * var(--kit-land-title-rows, 3) - var(--_note) - 8px) / var(--_lines) / var(--_leading)));
+  --_track: -0.045em;
+  --_least: 24px; /* 칸 밖으로 나가지 않는 것이 먼저다 */
+  --_least-web: 32px;
+  --_line: color-mix(in srgb, var(--_text) 13%, transparent);
+
+  &:has(.kit-land-board .kit-land-hero-lead) {
+    --_note: 56px;
+  }
+}
+
+.kit-land-board-head {
+  display: grid;
+  grid-template-columns: repeat(var(--_cols), minmax(0, 1fr));
+  align-items: center;
+  block-size: var(--_head);
+  margin: var(--_over) 0 0 var(--_side);
+  padding: 0;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+  list-style: none;
+
+  > li {
+    padding-inline-start: var(--_pad);
+    white-space: nowrap;
+  }
+
+  span {
+    display: var(--_beside, block);
+    color: var(--_gray);
+    font-size: var(--_beside-size, var(--text-meta, 13px));
+    font-weight: var(--weight-medium, 500);
+    line-height: 1.2;
+  }
+}
+
+.kit-land-board {
+  position: relative;
+  display: grid;
+  grid-template: repeat(var(--_rows), var(--_unit)) / repeat(var(--_cols), minmax(0, 1fr));
+  margin-inline-start: var(--_side);
+  border-block-end: 1px solid var(--_line);
+
+  /* 줄은 채운 칸 위에도 지나간다 — 어디까지가 한 칸인지 끝까지 보인다 */
+  &::after {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    /* layout-audit-ignore: effect-overuse — 색이 번지지 않는 1px 줄이다 */
+    background:
+      repeating-linear-gradient(to right, var(--_line) 0 1px, transparent 1px calc(100% / var(--_cols))),
+      repeating-linear-gradient(to bottom, var(--_line) 0 1px, transparent 1px var(--_unit));
+    pointer-events: none;
+    content: '';
+  }
+
+  > .kit-land-hero-copy {
+    z-index: 2;
+    grid-area: 1 / 1 / span var(--kit-land-title-rows, 3) / span var(--kit-land-title-cols, 3);
+    gap: var(--space-1, 4px);
+    padding: var(--space-2, 8px) 0 0 var(--_pad);
+    clip-path: inset(1px 0 0 1px); /* 판의 바깥 선은 남긴다 */
+    background: var(--_floor, var(--_paper));
+    pointer-events: none;
+  }
+
+  .kit-land-hero-lead {
+    color: inherit;
+    line-height: 1.45;
+  }
+}
+
+.kit-land-board-side {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 100%;
+  display: grid;
+  grid-template-rows: repeat(var(--_rows), var(--_unit));
+  inline-size: var(--_side);
+  margin: 0;
+  padding: 0;
+  color: var(--_gray);
+  font-size: var(--_side-size, var(--text-caption, 12px));
+  line-height: 14px;
+  list-style: none;
+  text-align: end;
+
+  > li {
+    padding-inline-end: var(--space-2, 8px);
+    white-space: nowrap;
+    transform: translateY(-50%);
+    block-size: 14px;
+  }
+
+  > li:first-child {
+    transform: none;
+  }
+}
+
+.kit-land-cell {
+  min-inline-size: 0;
+  padding: var(--_pad) 2px 0 var(--_pad);
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--_gray);
+  font: inherit;
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.35;
+  text-align: start;
+  vertical-align: top;
+
+  &[data-state='fill'] {
+    background: var(--_acc);
+    color: var(--_on-acc);
+  }
+
+  &[data-state='soft'] {
+    background: var(--color-accent-soft, #ebebeb);
+    color: var(--_text);
+  }
+
+  > :is(b, small) {
+    display: block;
+    font-size: inherit;
+  }
+
+  /* 폰에서 숨길 보조 글 */
+  > .kit-land-wide {
+    display: var(--_wide, none);
+  }
+
+  > b {
+    color: inherit;
+    font-size: var(--_value, 17px);
+    font-weight: var(--weight-bold, 700);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.18;
+    letter-spacing: -0.035em;
+  }
+}
+
+/* 버튼은 내용을 세로 가운데에 둔다 — 값은 칸의 위에 붙어야 시작 시각과 맞는다 */
+button.kit-land-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.kit-land-board-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+  padding: var(--space-4, 16px) var(--_gutter) var(--space-6, 24px);
+
+  > .kit-button {
+    --kit-button-height: 50px;
+    flex: none;
+  }
+}
+
+.kit-land-board-answer {
+  margin: 0;
+  color: var(--_gray);
+  font-size: var(--text-name, 15px);
+  line-height: 1.4;
+
+  > b {
+    display: block;
+    color: var(--_text);
+    font-size: var(--_answer, 20px);
+    font-weight: var(--weight-bold, 700);
+    line-height: 1.35;
+    letter-spacing: -0.025em;
+  }
+
+  > span {
+    display: block;
+  }
+}
+
+/* ==== 웹 ==== */
+@container kit (min-width: 901px) {
+  /* scale */
+  .kit-land-hero[data-layout='scale'] {
+    --_until: var(--kit-land-to, 100);
+    --_w: var(--kit-land-phone-width, var(--_device, 320px));
+    --_stage: calc(var(--_height) - var(--_rule));
+    --_basis: min(var(--_stage), 65cqi, calc((var(--_height) - 340px) * 1.47)); /* 낮은 화면에서는 물건이 글보다 빨리 작아진다 — 머리 위 글자가 버튼에 닿지 않게 */
+    --_rule: 78px;
+    --_t: min(calc(var(--_inner) * 0.56 / var(--_em)), calc(var(--_height) * 0.093));
+    --_result: min(42px, calc(var(--_height) * 0.05));
+    --_arrows: block;
+    --_hint: block;
+  }
+
+  .kit-land-scale {
+    block-size: 100%;
+    padding: 0;
+
+    > .kit-land-hero-copy {
+      inline-size: min(100%, calc(var(--_gutter) + 900px));
+      padding-inline-end: 0; /* 넓은 화면의 여백은 왼쪽 한 번만 — 두 번 들어가면 제목이 네 줄로 쪼개진다 */
+    }
+  }
+
+  .kit-land-scale-item {
+    --_tall: var(--kit-land-tall, 0.3);
+    --_wide: var(--_third, grid);
+  }
+
+  .kit-land-rule:has(> [data-at='end']) {
+    --_quiet: calc(var(--kit-land-hint, 146px) + 70px); /* 안내 글 + 오른쪽 여백 40 + 앞 이름과의 틈 */
+  }
+
+  .kit-land-handle {
+    --_grip: 34px;
+    padding-inline: 12px;
+    font-size: var(--text-body, 16px);
+  }
+
+  [data-layout='scale'] > .kit-land-phone {
+    position: absolute;
+    right: var(--_gutter); /* 눈금이 언제나 왼쪽에서 시작하므로 폰은 언제나 오른쪽이다 */
+    inset-block-end: var(--_rule);
+    margin: 0;
+  }
+
+  /* board */
+  .kit-land-hero[data-layout='board'] {
+    --_side: calc(var(--_gutter) + var(--kit-land-board-side, 32px));
+    --_side-size: var(--text-meta, 13px);
+    --_pad: 16px;
+    --_head: 44px;
+    --_beside: inline;
+    --_beside-size: 1em;
+    --_unit: calc((var(--_height) - var(--_over) - var(--_head) - 104px) / var(--_rows));
+    --_lines: var(--kit-land-hero-lines, 2);
+    --_value: 27px;
+    --_answer: 26px;
+  }
+
+  .kit-land-board-head {
+    font-size: var(--text-price, 17px);
+  }
+
+  .kit-land-cell {
+    --_wide: block;
+    font-size: var(--text-small, 14px);
+  }
+
+  .kit-land-board-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    block-size: 104px;
+    padding-block: 0;
+
+    > .kit-button {
+      --kit-button-height: 52px;
+      --kit-button-padding: 24px;
+    }
+  }
+
+  .kit-land-board-answer {
+    font-size: var(--text-price, 17px);
+  }
+}
+
+/* 폰이 선 자리를 빼면 물건 셋이 설 폭이 없다 */
+@container kit (min-width: 901px) and (max-width: 1179px) {
+  .kit-land-hero[data-layout='scale'] {
+    --_device: 288px;
+  }
+
+  .kit-land-scale-item {
+    --_third: none;
+  }
+}
+
+/* 초점 — 칸은 고리를 안쪽에 그린다 */
+:is(.kit-land-cell, .kit-land-handle):focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--_ring, var(--focus-ring-offset-inset, -2px));
+}
+
+.kit-land-handle:focus-visible {
+  --_ring: var(--focus-ring-offset, 2px);
+}
+
+/* 채운 칸 안쪽의 고리는 채운 색 위의 글자색이라야 보인다 */
+.kit-land-cell[data-state='fill']:focus-visible {
+  --_ring: -5px;
+  outline-color: var(--color-on-accent, #fff);
+}
+
+/* 강제 색 — 바탕이 지워지므로 칸을 선으로. 초점은 두 줄이라야 채운 칸과 구별된다 */
+@media (forced-colors: active) {
+  :is(button.kit-land-cell, .kit-land-cell[data-state], .kit-land-handle) {
+    outline: 1px solid;
+    outline-offset: -1px;
+  }
+
+  .kit-land-cell[data-state='fill'] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+
+  :is(.kit-land-cell, .kit-land-cell[data-state], .kit-land-handle):focus-visible {
+    outline: 5px double CanvasText;
+    outline-offset: -7px;
+  }
+}

@@ -15,7 +15,7 @@ const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).j
 
 export type SitePhoto = {
   src: string
-  /** 폰(900px 이하)에서 쓸 다른 크롭 — 넓은 사진을 세로로 자르면 주인공이 잘려 나간다 */
+  /** 폰에서 쓸 다른 크롭 — 넓은 사진을 세로로 자르면 주인공이 잘려 나간다. 첫 화면 꼴과 아래쪽 구역은 600 이하, 그 밖의 부품은 900 이하 */
   phoneSrc?: string
   /** 사진에 보이는 것. 옆에 같은 이름이 글자로 있으면 "" */
   alt: string
@@ -575,7 +575,7 @@ export const SiteHero = ({ id, layout = 'photo', photo, titleLight, title, lead,
 
 /* ================ 메뉴 — 글자 분류 탭 + 격자 ================ */
 
-type SiteMenuLabels = {
+export type SiteMenuLabels = {
   add: (name: string) => string
   /** 분류를 고른 뒤 낭독하는 개수 */
   count: (count: number) => string
@@ -593,6 +593,35 @@ const FoodIcon = () => (
   </Line>
 )
 
+/** 값 — 정가·할인율을 읽은 뒤 실제 값으로 끝나게 적고, 보이는 순서는 CSS가 정한다 */
+export const SiteItemPrice = ({ item, labels }: { item: Pick<SiteMenuEntry, 'price' | 'originalPrice' | 'discount'>; labels?: Partial<SiteMenuLabels> }) => {
+  const text = { ...MENU_LABELS, ...labels }
+  return (
+    <p className="kit-site-item-price">
+      {item.originalPrice && (
+        <s>
+          <span className="kit-sr">{text.original} </span>
+          {item.originalPrice}{' '}
+        </s>
+      )}
+      {item.discount && (
+        <em>
+          {item.discount}
+          <span className="kit-sr"> {text.discount} </span>
+        </em>
+      )}
+      <span>{item.price}</span>
+    </p>
+  )
+}
+
+/** 담기 — 이름을 붙인 더하기 단추. 자리는 놓는 칸의 CSS가 정한다 */
+export const SiteAddButton = ({ name, onClick, labels }: { name: string; onClick: () => void; labels?: Partial<SiteMenuLabels> }) => (
+  <button type="button" className="kit-site-add" aria-label={{ ...MENU_LABELS, ...labels }.add(name)} onClick={onClick}>
+    <PlusIcon />
+  </button>
+)
+
 type SiteMenuItemProps = {
   item: SiteMenuEntry
   onAdd?: (item: SiteMenuEntry) => void
@@ -601,43 +630,22 @@ type SiteMenuItemProps = {
   labels?: Partial<SiteMenuLabels>
 }
 
-/** 격자 한 칸 — 값은 정가·할인율을 읽은 뒤 실제 값으로 끝나게 적고, 보이는 순서는 CSS가 정한다 */
-export const SiteMenuItem = ({ item, onAdd, emptyIcon = <FoodIcon />, labels }: SiteMenuItemProps) => {
-  const text = { ...MENU_LABELS, ...labels }
-  return (
-    <li className="kit-site-item" data-size={item.feature ? 'feature' : undefined} data-soldout={item.soldOut ? '' : undefined}>
-      <div className="kit-site-item-pic">
-        <div className="kit-site-item-shot">{item.photo ? <Picture photo={item.photo} /> : <span className="kit-site-item-none">{emptyIcon}</span>}</div>
-        {item.soldOut ? (
-          <span className="kit-site-flag">{item.soldOut}</span>
-        ) : (
-          onAdd && (
-            <button type="button" className="kit-site-add" aria-label={text.add(item.name)} onClick={() => onAdd(item)}>
-              <PlusIcon />
-            </button>
-          )
-        )}
-      </div>
-      <h3 className="kit-site-item-name">{item.href ? <a href={item.href}>{item.name}</a> : item.name}</h3>
-      <p className="kit-site-item-price">
-        {item.originalPrice && (
-          <s>
-            <span className="kit-sr">{text.original} </span>
-            {item.originalPrice}{' '}
-          </s>
-        )}
-        {item.discount && (
-          <em>
-            {item.discount}
-            <span className="kit-sr"> {text.discount} </span>
-          </em>
-        )}
-        <span>{item.price}</span>
-      </p>
-      {item.feature && item.note && <p className="kit-site-item-note">{item.note}</p>}
-    </li>
-  )
-}
+/** 격자 한 칸 */
+export const SiteMenuItem = ({ item, onAdd, emptyIcon = <FoodIcon />, labels }: SiteMenuItemProps) => (
+  <li className="kit-site-item" data-size={item.feature ? 'feature' : undefined} data-soldout={item.soldOut ? '' : undefined}>
+    <div className="kit-site-item-pic">
+      <div className="kit-site-item-shot">{item.photo ? <Picture photo={item.photo} /> : <span className="kit-site-item-none">{emptyIcon}</span>}</div>
+      {item.soldOut ? (
+        <span className="kit-site-flag">{item.soldOut}</span>
+      ) : (
+        onAdd && <SiteAddButton name={item.name} labels={labels} onClick={() => onAdd(item)} />
+      )}
+    </div>
+    <h3 className="kit-site-item-name">{item.href ? <a href={item.href}>{item.name}</a> : item.name}</h3>
+    <SiteItemPrice item={item} labels={labels} />
+    {item.feature && item.note && <p className="kit-site-item-note">{item.note}</p>}
+  </li>
+)
 
 type SiteMenuProps = {
   id?: string
@@ -943,7 +951,7 @@ export const SiteStore = ({ id, title, photo, facts, link, action, className }: 
 export type SiteChoiceOption = {
   value: string
   label: ReactNode
-  /** row — 오른쪽 끝의 보조("850g, +1,500원"). stack — 둘째 줄의 값("14,900원") */
+  /** row — 오른쪽 끝의 보조("850g, +1,500원"). stack — 둘째 줄의 값("14,900원"). photo — 이름 아래 한 마디("6분") */
   detail?: ReactNode
   /** stack의 셋째 줄 — "1인분에 7,450원" */
   note?: ReactNode
@@ -1204,9 +1212,11 @@ type SiteApplyProps = {
   done?: { title: ReactNode; body?: ReactNode; link?: SiteAction }
   onSubmit?: () => void
   className?: string
+  /** 위 구역과의 간격 — { '--kit-site-space': '112px', '--kit-site-space-phone': '80px' } */
+  style?: CSSProperties & Partial<Record<`--${string}`, string | number>>
 }
 
-export const SiteApply = ({ id, photo, title, price, cadence, children, facts, submitLabel, disabled, done, onSubmit, className }: SiteApplyProps) => {
+export const SiteApply = ({ id, photo, title, price, cadence, children, facts, submitLabel, disabled, done, onSubmit, className, style }: SiteApplyProps) => {
   const titleId = useId()
   const doneTitleId = useId()
   const doneBodyId = useId()
@@ -1224,7 +1234,7 @@ export const SiteApply = ({ id, photo, title, price, cadence, children, facts, s
   )
 
   return (
-    <section id={id} className={cx('kit-site-apply', className)} aria-labelledby={titleId} tabIndex={-1}>
+    <section id={id} className={cx('kit-site-apply', className)} aria-labelledby={titleId} tabIndex={-1} style={style}>
       <Picture photo={photo} />
       <form className="kit-site-apply-form" onSubmit={submitTo(onSubmit)}>
         <h2 id={titleId} className="kit-site-title">
@@ -1279,15 +1289,33 @@ type SiteApplyBarProps = {
   strong: ReactNode
   sub?: ReactNode
   action: SiteAction
+  /** 방금 담은 것 — 폰은 머리 아래 알림(SiteHeader added) 대신 이 바가 말한다. message("닭칼국수를 담았어요")를 잠깐 보인 뒤 sub로 돌아오고, null이 될 때까지 바가 서 있다.
+   * 머리에 넘기는 added와 같은 값에 message만 더해 넘긴다. 쓰는 화면은 처음부터 null을 넘긴다 */
+  added?: { key: string | number; message: ReactNode } | null
   /** 낭독기의 영역 이름 */
   regionLabel?: string
   className?: string
 }
 
+/** 담은 이름이 바에 서 있는 시간 */
+const SAID_FOR = 1500
+
 /** 폰의 신청 바 — 화면 틀의 마지막 자식으로 둔다. 숨은 동안에는 Tab도 서지 않는다 */
-export const SiteApplyBar = ({ afterId, untilId, strong, sub, action, regionLabel = '신청', className }: SiteApplyBarProps) => {
+export const SiteApplyBar = ({ afterId, untilId, strong, sub, action, added, regionLabel = '신청', className }: SiteApplyBarProps) => {
   const barRef = useRef<HTMLDivElement>(null)
   const [on, setOn] = useState(false)
+  const [said, setSaid] = useState<string | number | null>(null)
+  const addedKey = added?.key ?? null
+  const saying = added && said !== added.key
+
+  useEffect(
+    function 담은이름을잠깐보이기() {
+      if (addedKey === null) return
+      const timer = setTimeout(() => setSaid(addedKey), SAID_FOR)
+      return () => clearTimeout(timer)
+    },
+    [addedKey],
+  )
 
   useEffect(
     function 첫화면과신청칸사이인지보기() {
@@ -1317,11 +1345,17 @@ export const SiteApplyBar = ({ afterId, untilId, strong, sub, action, regionLabe
   }
 
   return (
-    <div ref={barRef} className={cx('kit-site-bar', className)} data-on={on ? '' : undefined}>
+    <div ref={barRef} className={cx('kit-site-bar', className)} data-on={on || added ? '' : undefined} data-says={added !== undefined ? '' : undefined}>
       <div className="kit-site-bar-in" role="region" aria-label={regionLabel}>
         <p>
-          <span className="kit-site-bar-strong">{strong}</span> {sub && <small>{sub}</small>}
+          <span className="kit-site-bar-strong">{strong}</span> {saying ? <small>{added.message}</small> : sub && <small>{sub}</small>}
         </p>
+        {/* 보이는 글은 곧 개수로 돌아간다 — 낭독은 담은 말만 한 번 */}
+        {added !== undefined && (
+          <span className="kit-sr" role="status">
+            {added?.message}
+          </span>
+        )}
         <Act action={{ ...action, onClick: action.onClick ?? (action.href ? undefined : goToApply) }} className="kit-button" />
       </div>
     </div>

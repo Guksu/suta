@@ -4,14 +4,15 @@ import './screen-kit-site.css'
 import './screen-kit-site-sections.css'
 
 import { longestEm, sideBearings, textEm } from './fitText'
-import type { SiteAction, SiteFact, SiteLink, SitePhoto } from './ScreenKitSite'
+import { SiteAddButton, SiteItemPrice, type SiteAction, type SiteFact, type SiteLink, type SiteMenuEntry, type SiteMenuLabels, type SitePhoto } from './ScreenKitSite'
 
-/* screen-kit 웹사이트 아래쪽 구역 열 가지와 닫는 장면의 얇은 React 래퍼 — 마크업과 접근성 연결, 큰 글자의 크기 어림만 한다.
+/* screen-kit 웹사이트 아래쪽 구역 열한 가지와 닫는 장면의 얇은 React 래퍼 — 마크업과 접근성 연결, 큰 글자의 크기 어림만 한다.
  * 모양과 "언제 이 꼴인가", 지도를 그리는 규칙은 screen-kit-site-sections.css의 머리 주석에 있다.
  * 문구는 모두 prop이고 낭독 문구의 기본은 한국어다. 제목 글자열의 줄바꿈(\n)은 줄이 되고, 문장으로 된 제목은 넓은 화면에서만 끊는다.
  *
  * 비슷한 부품과 가르는 기준 — 요청에 없는 구역을 만들지 않는다
  *   사진 옆에 제목·설명·버튼·구성표 → SiteSplit | 할 말이 문장 하나 → SiteLead | 갈래마다 사진과 문장 → SiteHalves
+ *   메뉴를 분류 탭과 격자로 → SiteMenu | 분류가 견줄 수 있는 수(삶는 시간·숙성 일수·도수)다 → SiteBoard
  *   사진 위에 제목만 → SiteBand | 그 사진에 하루의 차례가 딸린다 → SiteTimeline
  *   요일이 늘 같다 → SiteWeek | 고른 것에 따라 답이 다르다 → SiteAnswer | 며칠의 날짜가 곧 내용이다 → SiteDates
  *   매장 정보가 작은 안내다 → SiteStore | 찾아오는 일이 중요하고 지도 자료가 있다 → SitePlace
@@ -77,7 +78,8 @@ export const siteRackSizes = ({ mark, em = figureEm(mark) }: { mark: string; em?
   return { wide: round(Math.min(0.95 / width, 0.42), 3), phone: round(Math.min(0.96 / width, 0.54), 3) }
 }
 
-const ANSWER_TRACKING = -0.05
+/** 72px을 넘는 한글을 더 조이면 받침과 옆 글자가 붙는다 */
+const ANSWER_TRACKING = -0.02
 /** 폰에서 지도 틀의 높이는 380이라 배율 1에서 그림의 폭이 608이다. 틀의 폭을 340으로 보면 그림의 1%가 틀의 1.79%다 */
 const MAP_SPREAD = 1.79
 /** 폰의 지도가 담는 범위(틀의 %) — 가게 점의 자리와 출발 역의 자리. 가게 이름은 점의 오른쪽에 서므로 역이 왼쪽일 때 자리가 더 남는다 */
@@ -105,7 +107,7 @@ const underAddress = ({ x, y }: MapPoint) => x < 38 && y > 42
 
 /** 바닥글의 큰 이름이 화면보다 높아지지 않게 — 한두 글자 이름은 폭을 다 채우지 않는다 */
 const NAME_EM_MIN = 3
-const NAME_TRACKING = -0.06
+const NAME_TRACKING = -0.01
 /** 왼쪽 선에 맞추려고 당긴 만큼(em) — CSS의 margin-inline-start와 같다 */
 const NAME_PULL = 0.03
 
@@ -137,7 +139,8 @@ const Picture = ({ photo, className = 'kit-site-photo', on, blend }: { photo: Si
   }
   return (
     <picture className={className} data-on={on ? '' : undefined} data-blend={blend ? '' : undefined} style={focus}>
-      {photo.phoneSrc && <source media="(max-width: 900px)" srcSet={photo.phoneSrc} />}
+      {/* 601~900에서는 구역이 가로로 넓다 — 세로로 자른 폰 파일을 넣으면 물건이 아래로 밀려 잘린다 */}
+      {photo.phoneSrc && <source media="(max-width: 600px)" srcSet={photo.phoneSrc} />}
       <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} loading="lazy" decoding="async" />
     </picture>
   )
@@ -175,13 +178,13 @@ const SectionHead = ({ id, title, lead }: { id: string; title: ReactNode; lead?:
   </div>
 )
 
-type SectionLayout = 'lead' | 'value' | 'dates' | 'timeline' | 'answer' | 'halves' | 'place' | 'names' | 'rack' | 'rates'
+type SectionLayout = 'lead' | 'value' | 'dates' | 'timeline' | 'answer' | 'halves' | 'place' | 'names' | 'rack' | 'rates' | 'board'
 
 type SectionProps = SectionBase & {
   layout: SectionLayout
   titleId: string
   ink?: SectionInk
-  photoAs?: 'band'
+  photoAs?: 'band' | 'scene'
   flip?: boolean
   open?: boolean
   children: ReactNode
@@ -407,21 +410,26 @@ export type SiteDateMark = {
 
 type SiteDatesProps = SectionBase & {
   title: ReactNode
+  /** 사진이 있으면 쓰지 않는다 — 장면에는 제목과 단계만 둔다 */
   lead?: ReactNode
+  /** 날짜 대신 단계(0:00 → 3:00)일 때 폭 전체 사진 위에 세운다. 위와 아래가 어둡고 결이 고른 사진 — 폰은 사진 아래에 줄로 선다 */
+  photo?: SitePhoto
+  ink?: SectionInk
   /** 둘에서 넷 */
   days: SiteDateMark[]
   /** 날짜와 같은 열에 서는 사실. 날짜 수와 같게 둔다 */
   notes?: SiteFact[]
 }
 
-export const SiteDates = ({ title, lead, days, notes = [], style, ...base }: SiteDatesProps) => {
+export const SiteDates = ({ title, lead, photo, ink = 'light', days, notes = [], style, ...base }: SiteDatesProps) => {
   const titleId = useId()
   const { penRef, pen } = usePen<HTMLTimeElement>()
   // 가장 긴 날짜가 제 칸을 넘지 않는 크기 — 칸 수는 CSS가 센다
   const em = Math.max(1, ...days.map((day) => (pen ? lineEm({ text: day.mark, tracking: VALUE_TRACKING, pen }) : figureEm(day.mark))))
   return (
-    <Section {...base} layout="dates" titleId={titleId} style={{ '--kit-site-date-em': round(em, 2), ...style }}>
-      <SectionHead id={titleId} title={title} lead={lead} />
+    <Section {...base} layout="dates" titleId={titleId} ink={photo && ink} photoAs={photo && 'scene'} style={{ '--kit-site-date-em': round(em, 2), ...style }}>
+      {photo && <Picture photo={photo} />}
+      <SectionHead id={titleId} title={title} lead={photo ? undefined : lead} />
       <ol className="kit-site-dates">
         {days.map((day, index) => (
           <li key={day.date}>
@@ -502,10 +510,13 @@ export type SiteAnswerOption = {
   when: ReactNode
   /** 큰 답 두 줄 — ["수요일 아침에 썰어", "목요일에 도착해요"] */
   answer: ReactNode[]
+  /** 이 답에만 딸린 말 — "이번 금요일은 쉬어서 5일 화요일에 와요" */
+  extra?: ReactNode
 }
 
 type SiteAnswerProps = SectionBase & {
-  title: ReactNode
+  /** 여는 말. 칸과 답이 같은 말을 이미 하면 비운다 — 고르는 칸으로 바로 열고, 구역의 이름은 legend가 된다 */
+  title?: ReactNode
   /** 칸 묶음의 이름(낭독) — "주문하는 요일" */
   legend: string
   options: SiteAnswerOption[]
@@ -517,6 +528,7 @@ type SiteAnswerProps = SectionBase & {
   onChange?: (value: string) => void
   /** 폼 제출 값의 키 */
   name?: string
+  /** 답 바로 아래의 한 줄 — 마감과 쉬는 날. 여는 말과 같은 내용을 되풀이하지 않는다 */
   note?: ReactNode
   photo?: SitePhoto
   /** 사진을 왼쪽에 */
@@ -538,12 +550,12 @@ export const SiteAnswer = ({ title, legend, options, tail, value, initial, onCha
   return (
     <Section {...base} layout="answer" titleId={titleId} flip={Boolean(photo) && flip} style={{ ...(em > 0 && { '--kit-site-answer-em': round(em + 0.05, 2) }), ...style }}>
       <div className="kit-site-answer">
-        <h2 id={titleId} className="kit-site-opening">
-          {lined(title, true)}
+        <h2 id={titleId} className={title ? 'kit-site-opening' : 'kit-sr'}>
+          {title ? lined(title, true) : legend}
         </h2>
         <div className="kit-site-answer-ask">
-          <fieldset className="kit-site-cells">
-            <legend className="kit-sr">{legend}</legend>
+          <fieldset className="kit-site-cells" aria-labelledby={title ? undefined : titleId}>
+            {title && <legend className="kit-sr">{legend}</legend>}
             {options.map((option) => (
               <label key={option.value} className="kit-site-cell">
                 <input type="radio" name={name ?? groupName} value={option.value} checked={option.value === current?.value} onChange={() => choose(option.value)} />
@@ -561,10 +573,13 @@ export const SiteAnswer = ({ title, legend, options, tail, value, initial, onCha
           )}
         </div>
         {current && (
-          <p ref={penRef} className="kit-site-answer-big" role="status">
-            <span className="kit-site-answer-if">{current.when}</span>
-            {current.answer.map((line, index) => [' ', <span key={index}>{line}</span>])}
-          </p>
+          <div className="kit-site-answer-say" role="status">
+            <p ref={penRef} className="kit-site-answer-big">
+              <span className="kit-site-answer-if">{current.when}</span>
+              {current.answer.map((line, index) => [' ', <span key={index}>{line}</span>])}
+            </p>{' '}
+            {current.extra && <p className="kit-site-answer-extra">{current.extra}</p>}
+          </div>
         )}
         {note && <p className="kit-site-note">{note}</p>}
       </div>
@@ -612,8 +627,8 @@ export type SiteMapLabel = {
   y: number
   /** here — 가게(큰 점과 큰 글자). area — 강·동네(점 없음) */
   kind?: 'here' | 'area'
-  /** top — 이름을 점 위로(선로처럼 비스듬한 선 위의 역). start — 점의 왼쪽으로. 오른쪽 끝(x 78부터)의 이름은 저절로 왼쪽에 선다 */
-  side?: 'top' | 'start'
+  /** top — 이름을 점 위로(선로처럼 비스듬한 선 위의 역). bottom — 점 아래로(폰에서 오른쪽이 모자라는 긴 가게 이름). start — 점의 왼쪽으로. 오른쪽 끝(x 78부터)의 이름은 저절로 왼쪽에 선다 */
+  side?: 'top' | 'bottom' | 'start'
 }
 
 type SitePlaceProps = SectionBase & {
@@ -650,7 +665,7 @@ const WAY_EM_MAX = 9
 export const SitePlace = ({ title, map, mapLabel, labels, open, phoneZoom, phoneAt, address, copyLabel = '주소 복사', copiedLabel = '복사했어요', copyFailedLabel = '복사하지 못했어요', link, facts = [], style, ...base }: SitePlaceProps) => {
   const titleId = useId()
   const { penRef, pen } = usePen<HTMLHeadingElement>()
-  // 주소가 제 줄에서 끊기지 않는 크기. 아주 긴 주소는 더 줄이지 않고 줄을 바꾼다
+  // 주소가 제 줄에서 끊기지 않는 크기(폰도 같다). 아주 긴 주소는 더 줄이지 않고 줄을 바꾼다
   const lines = isText(title) ? title.split('\n') : []
   const em = Math.min(WAY_EM_MAX, pen ? Math.max(0, ...lines.map((text) => lineEm({ text, tracking: ANSWER_TRACKING, pen }))) : longestEm({ lines, tracking: ANSWER_TRACKING }))
   const [copied, setCopied] = useState<CopyState>('idle')
@@ -1001,6 +1016,91 @@ export const SiteRates = ({ title, lead, items, ...base }: SiteRatesProps) => {
   )
 }
 
+/* ================ 높이가 값인 메뉴판 ================ */
+
+export type SiteBoardItem = Omit<SiteMenuEntry, 'category' | 'feature'>
+
+export type SiteBoardColumn = {
+  /** 견주는 수 — 사진의 높이가 이 수에 비례한다. 작은 것부터 적는다 */
+  amount: number
+  unit: string
+  /** 낭독하는 묶음 이름 — "3분 삶는 국수" */
+  label: string
+  /** 첫 메뉴의 사진이 큰 사진이 된다 — 다 팔린 것은 맨 앞에 두지 않는다 */
+  items: SiteBoardItem[]
+  /** 이 수로 재지 않는 것 — 줄 아래에 이름을 붙여 따로 둔다 */
+  more?: { title: ReactNode; items: SiteBoardItem[] }
+}
+
+/** 제목이 첫 묶음 위의 빈 곳에 설 수 있는가 — 가장 높은 묶음의 절반을 넘으면 자리가 모자라 구역 위로 올린다 */
+export const boardHeadBeside = (amounts: number[]) => amounts.length > 1 && amounts[0] <= Math.max(...amounts) * 0.5
+
+type SiteBoardProps = SectionBase & {
+  title: ReactNode
+  lead?: ReactNode
+  /** 둘에서 넷 */
+  columns: SiteBoardColumn[]
+  onAdd?: (item: SiteBoardItem) => void
+  labels?: Partial<SiteMenuLabels>
+}
+
+export const SiteBoard = ({ id, title, lead, columns, onAdd, labels, className, style }: SiteBoardProps) => {
+  const titleId = useId()
+  const amounts = columns.map(({ amount }) => amount)
+  // 큰 메뉴 하나만 설명이 있으면 그 아래 선만 내려가 세 묶음의 첫 줄이 어긋난다
+  const notes = columns.every(({ items }) => items[0]?.note)
+
+  const row = (item: SiteBoardItem, first = false) => (
+    <li key={item.id} className="kit-site-item kit-site-board-item" data-first={first ? '' : undefined} data-soldout={item.soldOut ? '' : undefined}>
+      {!first && item.photo && (
+        <div className="kit-site-board-thumb">
+          <Picture photo={item.photo} />
+        </div>
+      )}
+      <div className="kit-site-board-text">
+        <h4 className="kit-site-item-name">{item.href ? <a href={item.href}>{item.name}</a> : item.name}</h4>
+        {/* 살 수 없는 메뉴는 값 자리에 까닭을 — 줄마다 두 줄이라 높이가 같다 */}
+        {item.soldOut ? <p className="kit-site-item-price kit-site-board-out">{item.soldOut}</p> : <SiteItemPrice item={item} labels={labels} />}
+        {first && notes && !item.soldOut && <p className="kit-site-item-note">{item.note}</p>}
+      </div>
+      {!item.soldOut && onAdd && <SiteAddButton name={item.name} labels={labels} onClick={() => onAdd(item)} />}
+    </li>
+  )
+
+  return (
+    <Section id={id} layout="board" titleId={titleId} className={className} style={style}>
+      <div className="kit-site-board" data-beside={boardHeadBeside(amounts) ? '' : undefined} style={{ '--kit-site-board-max': Math.max(...amounts), '--kit-site-board-count': columns.length } as SectionStyle}>
+        <div className="kit-site-board-head">
+          <h2 id={titleId} className="kit-site-big">
+            {lined(title)}
+          </h2>
+          {lead && <p className="kit-site-mid">{lined(lead)}</p>}
+        </div>
+        {columns.map(({ amount, unit, label, items, more }) => (
+          <div key={amount} className="kit-site-board-col" data-unit={unit.trim().length > 2 ? 'long' : undefined} style={{ '--kit-site-board-at': amount } as SectionStyle}>
+            <h3 className="kit-site-board-mark">
+              <span aria-hidden="true">
+                {amount}
+                <small>{unit}</small>
+              </span>
+              <span className="kit-sr">{label}</span>
+            </h3>
+            {/* 큰 사진은 첫 메뉴의 것이다 — 이름과 링크는 바로 아래 줄에 있다 */}
+            <div className="kit-site-board-bar">{items[0]?.photo && <Picture photo={{ ...items[0].photo, alt: '' }} />}</div>
+            <ul className="kit-site-board-list">{items.map((item, index) => row(item, index === 0))}</ul>
+            {more && (
+              <>
+                <p className="kit-site-board-more">{more.title}</p>
+                <ul className="kit-site-board-list">{more.items.map((item) => row(item))}</ul>
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+    </Section>
+  )
+}
+
 /* ================ 닫는 장면 ================ */
 
 type SiteClosingProps = SectionBase & {
@@ -1010,6 +1110,8 @@ type SiteClosingProps = SectionBase & {
   lead?: ReactNode
   /** 폭 전체 사진. 없으면 색 면(--kit-site-panel)이다 */
   photo?: SitePhoto
+  /** 사진 위 글의 자리 — 아래쪽(end, 기본). 물건이 아래에 있고 위가 비었으면 위쪽(start), 물건이 왼쪽 절반에 있으면 오른쪽(side — 폰은 start와 같다) */
+  at?: 'start' | 'end' | 'side'
   /** 색 면의 오른쪽에 서는 배경을 딴 물건. 폭과 왼쪽 자리는 cqi */
   object?: SitePhoto
   objectSize?: number
@@ -1023,7 +1125,7 @@ type SiteClosingProps = SectionBase & {
   links?: SiteAction[]
 }
 
-export const SiteClosing = ({ id, title, lead, photo, object, objectSize, objectAt, phoneObjectSize, phoneObjectAt, ink, action, links = [], className, style }: SiteClosingProps) => {
+export const SiteClosing = ({ id, title, lead, photo, object, objectSize, objectAt, phoneObjectSize, phoneObjectAt, at = 'end', ink, action, links = [], className, style }: SiteClosingProps) => {
   const titleId = useId()
   const vars: SectionStyle = {
     ...(objectSize !== undefined && { '--kit-site-prop-size': `${objectSize}cqi` }),
@@ -1033,7 +1135,7 @@ export const SiteClosing = ({ id, title, lead, photo, object, objectSize, object
     ...style,
   }
   return (
-    <section id={id} className={cx('kit-site-closing', className)} data-kind={photo ? 'photo' : 'panel'} data-ink={photo ? ink : undefined} aria-labelledby={titleId} style={vars}>
+    <section id={id} className={cx('kit-site-closing', className)} data-kind={photo ? 'photo' : 'panel'} data-at={photo && at !== 'end' ? at : undefined} data-ink={photo ? ink : undefined} aria-labelledby={titleId} style={vars}>
       {photo ? <Picture photo={photo} /> : object && <Picture photo={object} className="kit-site-prop" />}
       <div className="kit-site-closing-copy">
         <h2 id={titleId} className="kit-site-closing-title">

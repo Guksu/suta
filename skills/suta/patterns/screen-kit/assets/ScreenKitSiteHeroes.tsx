@@ -3,7 +3,7 @@ import './screen-kit.css'
 import './screen-kit-site.css'
 import './screen-kit-site-heroes.css'
 
-import { longestEm, nameLines, refineFit, sideBearings, WORDMARK_FIT, WORDMARK_TRACKING, wordmarkSizes } from './fitText'
+import { longestEm, nameLines, refineFit, sideBearings, textEm, WORDMARK_FIT, WORDMARK_TRACKING, wordmarkSizes } from './fitText'
 import { SiteHeader, type SiteAction, type SiteEdges, type SiteFact, type SiteLink, type SitePhoto } from './ScreenKitSite'
 
 /* screen-kit 웹사이트 첫 화면 아홉 가지의 얇은 React 래퍼 — 마크업과 접근성 연결, 글자 폭 재기, 붙는 머리의 판정만 한다.
@@ -53,7 +53,7 @@ const lined = (text: ReactNode, webOnly = false): ReactNode =>
       ))
     : text
 
-type HeroCutout = 'top' | 'stand'
+type HeroCutout = 'top' | 'stand' | 'reach'
 
 const HeroPicture = ({ photo, className = 'kit-site-photo', cutout }: { photo: SitePhoto; className?: string; cutout?: HeroCutout }) => {
   const focus: HeroStyle = {
@@ -81,6 +81,13 @@ const Act = ({ action, className }: { action: SiteAction; className: string }) =
     </button>
   )
 
+/** 줄이 값의 목록이 아니라 누르는 것임을 알린다 */
+const GoIcon = () => (
+  <svg className="kit-site-lane-go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12h14M12 5l7 7-7 7" />
+  </svg>
+)
+
 /** 폼 제출은 화면을 새로 여는 대신 고른 값과 함께 넘긴다 */
 const submitTo = (onSubmit?: (data: FormData) => void) => (event: FormEvent<HTMLFormElement>) => {
   event.preventDefault()
@@ -92,12 +99,59 @@ const submitTo = (onSubmit?: (data: FormData) => void) => (event: FormEvent<HTML
 /** 첫 화면이 지나갔는가 — 첫 화면의 아래 끝이 붙는 머리의 높이보다 위로 올라가면 지나간 것이다 */
 export const passBarVisible = ({ hero, view, height = 64 }: { hero: SiteEdges; view: SiteEdges; height?: number }) => hero.bottom < view.top + height
 
+/** 이만큼(px)은 움직여야 방향으로 본다 — 손끝의 떨림으로 줄이 펴졌다 접히지 않게 */
+const FOLD_SLACK = 6
+
+/** 폰의 픽업 줄을 접을까 — 첫 화면을 지나 내려가면 접고(음식이 보일 자리를 44px 돌려준다), 위로 올리면 편다. moved는 내려간 만큼이 양수 */
+export const pickupFolds = ({ passed, moved, folded }: { passed: boolean; moved: number; folded: boolean }) => {
+  if (!passed) return false
+  return Math.abs(moved) < FOLD_SLACK ? folded : moved > 0
+}
+
 /** 바가 붙어 있는 스크롤 칸의 위아래 끝. 미리보기 틀처럼 안에서 스크롤되면 그 칸, 아니면 창이다 */
 const viewEdges = (element: HTMLElement): SiteEdges => {
   for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
     if (parent.scrollHeight > parent.clientHeight && /auto|scroll/.test(getComputedStyle(parent).overflowY)) return parent.getBoundingClientRect()
   }
   return { top: 0, bottom: window.innerHeight }
+}
+
+/** 첫 화면을 지났는지 지켜본다. null은 아직 한 번도 지나지 않은 때다 — 그동안은 전이를 걸지 않아 쪽을 열 때 머리가 스쳐 지나가지 않는다 */
+const usePassed = ({ afterId, height }: { afterId?: string; height?: number }) => {
+  const markRef = useRef<HTMLDivElement>(null)
+  const [passed, setPassed] = useState<boolean | null>(null)
+  const [folded, setFolded] = useState(false)
+
+  useEffect(
+    function 첫화면을지났는지보기() {
+      let last: number | null = null
+      const read = () => {
+        const mark = markRef.current
+        const hero = afterId ? document.getElementById(afterId) : mark?.closest('.kit-screen')?.querySelector('.kit-site-hero')
+        if (!mark || !hero) return
+        const view = viewEdges(mark)
+        const edges = hero.getBoundingClientRect()
+        const next = passBarVisible({ hero: edges, view, height })
+        setPassed((now) => (now === null && !next ? null : next))
+        // 첫 화면의 아래 끝이 올라간 만큼이 내려간 거리다. 방향이 될 만큼 움직였을 때만 기준을 옮긴다 — 천천히 넘겨도 쌓인다
+        const at = view.top - edges.bottom
+        const moved = last === null ? 0 : at - last
+        if (last === null || Math.abs(moved) >= FOLD_SLACK) last = at
+        setFolded((now) => pickupFolds({ passed: next, moved, folded: now }))
+      }
+      read()
+      // 안쪽 스크롤 칸의 scroll은 위로 번지지 않는다 — 내려오는 길(capture)에서 듣는다
+      document.addEventListener('scroll', read, { capture: true, passive: true })
+      window.addEventListener('resize', read)
+      return () => {
+        document.removeEventListener('scroll', read, { capture: true })
+        window.removeEventListener('resize', read)
+      }
+    },
+    [afterId, height],
+  )
+
+  return { markRef, passed, folded }
 }
 
 type SitePassBarProps = {
@@ -115,33 +169,10 @@ type SitePassBarProps = {
 
 /** 첫 화면을 지나면 붙는 머리 — 화면 틀의 첫 자식으로 둔다. 숨은 동안에는 Tab도 서지 않는다 */
 export const SitePassBar = ({ brand, brandHref = '#top', links = [], action, afterId, labels, className }: SitePassBarProps) => {
-  const barRef = useRef<HTMLDivElement>(null)
-  // null은 아직 한 번도 나오지 않은 때다 — 그동안은 전이를 걸지 않아 쪽을 열 때 바가 스쳐 지나가지 않는다
-  const [on, setOn] = useState<boolean | null>(null)
-
-  useEffect(
-    function 첫화면을지났는지보기() {
-      const read = () => {
-        const bar = barRef.current
-        const hero = afterId ? document.getElementById(afterId) : bar?.closest('.kit-screen')?.querySelector('.kit-site-hero')
-        if (!bar || !hero) return
-        const passed = passBarVisible({ hero: hero.getBoundingClientRect(), view: viewEdges(bar) })
-        setOn((now) => (now === null && !passed ? null : passed))
-      }
-      read()
-      // 안쪽 스크롤 칸의 scroll은 위로 번지지 않는다 — 내려오는 길(capture)에서 듣는다
-      document.addEventListener('scroll', read, { capture: true, passive: true })
-      window.addEventListener('resize', read)
-      return () => {
-        document.removeEventListener('scroll', read, { capture: true })
-        window.removeEventListener('resize', read)
-      }
-    },
-    [afterId],
-  )
+  const { markRef, passed: on } = usePassed({ afterId })
 
   return (
-    <div ref={barRef} className={cx('kit-site-pass', className)} data-on={on ? '' : undefined} data-off={on === false ? '' : undefined}>
+    <div ref={markRef} className={cx('kit-site-pass', className)} data-on={on ? '' : undefined} data-off={on === false ? '' : undefined}>
       <div className="kit-site-pass-in" role="region" aria-label={labels?.region ?? '빠른 메뉴'}>
         <a className="kit-site-brand" href={brandHref}>
           {brand}
@@ -165,7 +196,8 @@ export const SitePassBar = ({ brand, brandHref = '#top', links = [], action, aft
   )
 }
 
-type SiteHeroHeaderProps = Omit<Parameters<typeof SiteHeader>[0], 'back' | 'pickup' | 'line'> & {
+type SiteHeroHeaderProps = Omit<Parameters<typeof SiteHeader>[0], 'back' | 'line' | 'links'> & {
+  links?: SiteLink[]
   /** 첫 화면에 투명하게 얹는다(기본). false면 붙어 있는 흰 머리 */
   over?: boolean
   /** 메뉴 | 이름 | 행동 — 이름을 가운데에 */
@@ -178,30 +210,37 @@ type SiteHeroHeaderProps = Omit<Parameters<typeof SiteHeader>[0], 'back' | 'pick
   /** 붙는 머리의 버튼을 다르게 — "성수점에서 주문" */
   passAction?: SiteAction
   passLabels?: SitePassBarProps['labels']
+  /** 얹힌 머리가 통째로 따라온다 — 픽업 칩·장바구니처럼 끝까지 손에 있어야 하는 것이 머리에 있는 가게. 첫 화면을 지나면 흰 머리로 바뀌고, 붙는 머리는 두지 않는다 */
+  stick?: boolean
   afterId?: string
 }
 
 /** 첫 화면의 머리 — 기존 머리(SiteHeader)를 얹고, 얹힌 머리는 붙지 않으므로 지나면 붙는 머리를 함께 둔다 */
-export const SiteHeroHeader = ({ over = true, center = false, place, placeHref = '#visit', action, passAction, passLabels, afterId, brand, brandHref, links, tools, className, ...rest }: SiteHeroHeaderProps) => (
-  <>
-    {over && <SitePassBar brand={brand} links={links} action={passAction ?? action} afterId={afterId} labels={passLabels} />}
-    <SiteHeader
-      {...rest}
-      brand={place ? <span className="kit-site-place">{place}</span> : brand}
-      brandHref={place ? placeHref : brandHref}
-      links={links}
-      tools={
-        action || tools ? (
-          <>
-            {tools}
-            {action && <Act action={action} className="kit-button kit-site-head-act" />}
-          </>
-        ) : undefined
-      }
-      className={cx(over && 'kit-site-head-over', center && 'kit-site-head-center', className)}
-    />
-  </>
-)
+export const SiteHeroHeader = ({ over = true, center = false, stick = false, place, placeHref = '#visit', action, passAction, passLabels, afterId, brand, brandHref, links = [], tools, className, ...rest }: SiteHeroHeaderProps) => {
+  const { markRef, passed, folded } = usePassed({ afterId, height: 60 })
+  const follows = over && stick
+  return (
+    <>
+      {over && !stick && <SitePassBar brand={brand} links={links} action={passAction ?? action} afterId={afterId} labels={passLabels} />}
+      {follows && <div ref={markRef} hidden />}
+      <SiteHeader
+        {...rest}
+        brand={place ? <span className="kit-site-place">{place}</span> : brand}
+        brandHref={place ? placeHref : brandHref}
+        links={links}
+        tools={
+          action || tools ? (
+            <>
+              {tools}
+              {action && <Act action={action} className="kit-button kit-site-head-act" />}
+            </>
+          ) : undefined
+        }
+        className={cx(over && 'kit-site-head-over', follows && 'kit-site-head-stick', follows && Boolean(passed) && 'kit-site-head-passed', follows && folded && 'kit-site-head-folded', center && 'kit-site-head-center', className)}
+      />
+    </>
+  )
+}
 
 /* ================ 이름이 그림 ================ */
 
@@ -340,9 +379,11 @@ type SiteHeroSceneProps = HeroBase & HeroHeadInk & {
   lanesLabel?: string
   /** 넓은 화면에서 글의 세로 중심 — "34%" */
   at?: string
+  /** 폰에서 고르는 줄 아래에 서는 채운 버튼 하나 — 첫 화면에 값만 있고 할 일이 없지 않게. 넓은 화면은 같은 버튼을 머리의 action으로 준다 */
+  action?: SiteAction
 }
 
-export const SiteHeroScene = ({ id, photo, title, lead, ink = 'light', headInk, lanes = [], lanesInk, lanesLabel = '고를 곳과 값', at, className, style }: SiteHeroSceneProps) => {
+export const SiteHeroScene = ({ id, photo, title, lead, ink = 'light', headInk, lanes = [], lanesInk, lanesLabel = '고를 곳과 값', at, action, className, style }: SiteHeroSceneProps) => {
   const titleId = useId()
   const place: HeroStyle = { ...(at && { '--kit-site-scene-at': at }), ...(lanesInk && { '--kit-site-lanes-ink': lanesInk }) }
   return (
@@ -371,6 +412,7 @@ export const SiteHeroScene = ({ id, photo, title, lead, ink = 'light', headInk, 
                         {lane.unit && <small>{lane.unit} </small>}
                         {lane.value}
                       </span>
+                      <GoIcon />
                     </>
                   ),
                 }}
@@ -379,6 +421,7 @@ export const SiteHeroScene = ({ id, photo, title, lead, ink = 'light', headInk, 
           ))}
         </ul>
       )}
+      {action && <Act action={action} className="kit-button kit-site-scene-act" />}
     </section>
   )
 }
@@ -409,15 +452,18 @@ export type SiteStrip = {
 }
 
 type SiteHeroObjectProps = HeroBase & {
-  /** split — 제목을 물건 양옆으로 가른다. stack — 왼쪽에 쌓고 물건은 오른쪽 끝 밖으로 흐른다 */
-  copy?: 'split' | 'stack'
-  /** 줄바꿈으로 나눈 두 줄. split은 첫 줄이 왼쪽(낱말마다 한 줄), 둘째 줄이 오른쪽이다 — "매운 비빔\n국수" */
+  /** split — 제목을 물건 양옆으로 가른다. stack — 왼쪽에 쌓고 물건은 오른쪽 끝 밖으로 흐른다.
+   * reach — 화면 왼쪽 끝에서 들어온 물건이 아주 짧은 제목("3\n분") 사이를 지나간다 */
+  copy?: 'split' | 'stack' | 'reach'
+  /** 줄바꿈으로 나눈 두 줄. split은 첫 줄이 왼쪽(낱말마다 한 줄), 둘째 줄이 오른쪽이다 — "매운 비빔\n국수". reach는 숫자와 단위다 */
   title: string
   lead?: ReactNode
   object: SitePhoto
   /** 배경을 딴 사진이면 위에서 본 것 top, 서 있는 것 stand(바닥이 파일의 아래 끝에 닿게 자른다). 한 색 장면을 통째로 찍었으면 비운다.
    * stand에 object의 width·height를 함께 주면 납작한 물건(두부 한 모·자전거)에 더 넓은 자리를 준다 */
-  cutout?: HeroCutout
+  cutout?: Exclude<HeroCutout, 'reach'>
+  /** reach에서 글자 앞으로 나올 자리 — clip-path 값. 나머지(젓가락처럼 화면 끝까지 이어지는 것)는 글자 뒤로 지나간다 */
+  front?: string
   /** 아래 고르는 줄 */
   strip?: SiteStrip
   /** 고르는 줄이 없을 때의 버튼(stack) */
@@ -427,34 +473,39 @@ type SiteHeroObjectProps = HeroBase & {
 /** 어림한 폭에 더하는 여유(em) — 글꼴이 조금 넓어도 물건에 닿지 않게 */
 const EM_SLACK = 0.1
 
-export const SiteHeroObject = ({ id, copy = 'split', title, lead, object, cutout, strip, action, className, style }: SiteHeroObjectProps) => {
+export const SiteHeroObject = ({ id, copy = 'split', title, lead, object, cutout, front, strip, action, className, style }: SiteHeroObjectProps) => {
   const titleId = useId()
   const groupId = useId()
   const lines = title.split('\n')
   const split = copy === 'split'
-  const wide = longestEm({ lines: split ? lines.flatMap(nameLines) : lines, tracking: -0.02 }) + EM_SLACK
-  const phone = longestEm({ lines, tracking: -0.035 }) + EM_SLACK
+  const reach = copy === 'reach'
+  // reach는 두 변수의 뜻이 다르다 — 앞 글자의 폭과 뒤 글자의 폭
+  const wide = reach ? textEm({ text: lines[0], tracking: -0.04 }) : longestEm({ lines: split ? lines.flatMap(nameLines) : lines, tracking: -0.02 }) + EM_SLACK
+  const phone = reach ? textEm({ text: lines[1] ?? '', tracking: -0.04 }) : longestEm({ lines, tracking: -0.035 }) + EM_SLACK
   // 높이만큼 넓은 물건을 키 큰 봉투의 칸에 세우면 작아 보인다
   const flat = cutout === 'stand' && !!object.width && !!object.height && object.width > object.height * 0.9
   const room: HeroStyle = {
     '--kit-site-hero-em': wide.toFixed(2),
     '--kit-site-hero-em-phone': phone.toFixed(2),
+    ...(front && { '--kit-site-front': front }),
     ...(flat && (split ? { '--kit-site-object-half': 'min(19cqi, 310px)' } : { '--kit-site-object-bleed': '14cqi', '--kit-site-object-bleed-phone': '34cqi' })),
   }
   return (
     <section id={id} className={cx('kit-site-hero', className)} data-layout="object" data-copy={copy} aria-labelledby={titleId} style={{ ...room, ...style }}>
       <h1 id={titleId} className="kit-site-hero-title">
-        {split
-          ? lines.map((line, index) => [
+        {copy === 'stack'
+          ? lined(title)
+          : lines.map((line, index) => [
               index > 0 && ' ',
               <span key={index} className="kit-site-side">
-                {nameLines(line).map((word, at) => [at > 0 && ' ', <span key={at}>{word}</span>])}
+                {reach ? line : nameLines(line).map((word, at) => [at > 0 && ' ', <span key={at}>{word}</span>])}
               </span>,
-            ])
-          : lined(title)}
+            ])}
       </h1>
       {lead && <p className="kit-site-hero-lead">{lined(lead)}</p>}
-      <HeroPicture photo={object} cutout={cutout} />
+      <HeroPicture photo={object} cutout={reach ? 'reach' : cutout} />
+      {/* 같은 사진을 글자 위에 한 번 더 — 글자 앞으로 나올 자리만 남긴다. 파일은 한 번만 받는다 */}
+      {reach && front && <HeroPicture photo={{ ...object, alt: '' }} className="kit-site-photo kit-site-front" cutout="reach" />}
       {action && (
         <div className="kit-site-hero-act">
           <Act action={action} className="kit-button kit-site-hero-button" />

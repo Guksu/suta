@@ -29,13 +29,13 @@ description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·�
 | 웹 작업 목록·채용 공고 | `screen-kit-desk.css` + `screen-kit-dashboard.css` | `ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [작업 목록·채용 공고](#작업-목록채용-공고) |
 | 가게·브랜드 웹(홈·상세·먹고 쓰는 물건의 소개) | `screen-kit-site.css` + 첫 화면 `screen-kit-site-heroes.css` + 아래 구역·닫는 장면 `screen-kit-site-sections.css` + 상세는 `screen-kit-detail.css` | `ScreenKitSite.tsx`·`ScreenKitSiteHeroes.tsx`·`ScreenKitSiteSections.tsx`·`ScreenKitDetail.tsx` | `fitText.ts`(폭을 채우는 글자)와 래퍼 앞쪽의 순수 함수 | [가게·브랜드 웹](#가게브랜드-웹) |
 | 예약 웹(방·스튜디오·숙소)·예약 완료 | `screen-kit-room.css` + 머리와 바닥글은 `screen-kit-site.css` | `ScreenKitRoom.tsx`·`ScreenKitSite.tsx` | `monthGrid.ts`·`slotRange.ts` | [예약 웹](#예약-웹) |
-| 소프트웨어·앱 소개(먹고 쓰는 물건의 소개에는 쓰지 않는다) | `screen-kit-landing.css` | `ScreenKitLanding.tsx` | `landingPricing.ts` | [랜딩](#랜딩) |
+| 소프트웨어·앱 소개(먹고 쓰는 물건의 소개에는 쓰지 않는다) | `screen-kit-landing.css`(머리·요금·질문) + 첫 화면 `screen-kit-landing-heroes.css`(눈금·판이면 `screen-kit-landing-scale-board.css`도) + 아래 구역·닫는 장면 `screen-kit-landing-sections.css` | `ScreenKitLanding.tsx`·`ScreenKitLandingHeroes.tsx`·`ScreenKitLandingSections.tsx` | `landingPricing.ts`·`trackValue.ts`(눈금 위에서 끌기)·`fitText.ts` | [랜딩](#랜딩) |
 
 - **늘 함께:** `screen-kit.css`(바탕 — 화면 틀·상단 바·탭 줄·버튼·하단 고정 바·사진 틀·구역 띠). 앱·업무 화면이면 `screen-kit-app.css`(회색 바탕·앱 머리·칩 줄·검색칸·흰 구역·상태 칩)도 함께 복사한다. 랜딩과 가게·예약 웹에는 필요 없다.
 - **토큰:** `patterns/layout-principles/assets/`의 `layout-tokens.css`와 `tone-presets.css`, `patterns/motion-principles/assets/motion-tokens.css`. 디자인 기준이 없으면 톤 프리셋 하나를 `<html>`이나 화면 틀에 붙인다(`data-suta-tone="clean-product"`). 붙이지 않으면 강조색이 거의 검정으로 남는다. 새 프로젝트면 서비스의 꼴(스킬의 `scripts/identity.mjs '<서비스 이름>'`)을 토큰 파일 뒤에 두고, 출력 주석의 `data-suta-tabs`를 같은 요소에 붙인다. 아래 예제와 머리 주석의 마크업은 이미 붙은 것으로 보고 적지 않았다. 사진이 주인공이 아닌 화면 대부분은 `clean-product`(맑은 파랑)다.
 - **React 래퍼**는 맨 위 `import`에 적힌 파일을 함께 복사한다. `ScreenKitApp.tsx`는 `categoryRow.ts`를, `ScreenKit.tsx`는 앱·목록·폼 CSS를 부른다.
 - **아래 예제의 약속:** `Icon`은 `patterns/layout-principles/assets/Icon.tsx`, `won`은 프로젝트의 금액 형식 함수다. 상태 변수의 선언은 줄였다.
-- **React가 아니어도 된다.** 래퍼는 같은 클래스 이름을 찍어 낼 뿐이다. 코어(`.ts`)는 의존성이 0이라 타입 표기만 벗겨 쓴다. 머리 주석에 없는 마크업(고객 관리·작업·공고·학습·커뮤니티·랜딩의 세부)은 `references/markup.md`에 있다. 값이나 꼴이 서로 다르면 CSS 파일과 그 머리 주석이 맞다.
+- **React가 아니어도 된다.** 래퍼는 같은 클래스 이름을 찍어 낼 뿐이다. 코어(`.ts`)는 의존성이 0이라 타입 표기만 벗겨 쓴다. 빌드 도구 없이 HTML로 만들면 마크업을 먼저 쓰고 스킬의 `scripts/kit-css.mjs index.html --tokens`로 쓰는 규칙만 뽑는다. 검사 예외 주석도 함께 따라온다. 머리 주석에 없는 마크업(고객 관리·작업·공고·학습·커뮤니티·랜딩의 세부)은 `references/markup.md`에 있다. 값이나 꼴이 서로 다르면 CSS 파일과 그 머리 주석이 맞다.
 
 ## 언제 쓰는가
 
@@ -843,13 +843,14 @@ const jobRow = (
 | 픽업 칩 `pickup` | 머리 안 회색 칩 / 머리 아래 한 줄 44. `options`를 주면 받을 시간 목록이 펼쳐지고, `onClick`을 주면 직접 띄우는 창을 연다. 둘 다 없으면 꺾쇠 없는 글자다 |
 | 담은 알림 `added`·`onAddedClose` | 장바구니 아래 폭 400 / 화면 폭. 사진·이름·담은 수·장바구니 링크. 4초 뒤 접히고, 올려 두거나 초점이 있으면 서 있다 |
 | 첫 화면 `SiteHero` | `photo` 제목 56/700, 폰은 글을 사진 아래로 내리고 26/600. `panel` 제목 64/700, 폰은 색 면을 걷고 38/600. 아래 아홉 꼴에 걸리지 않을 때 쓴다 |
-| 첫 화면 아홉 꼴 `SiteHeroBooking`·`-Shelf`·`-Object`·`-Wordmark`·`-Column`·`-Card`·`-Statement`·`-Scene`·`-Frame` | `site-first-screens.md`의 순서로 고른다. 이름은 40 이하이거나 72 이상, `Wordmark`는 화면 폭을 채운다(처음에는 글자 수로 어림하고 화면이 뜬 뒤 재서 맞춘다) |
-| 얹힌 머리와 붙는 머리 `SiteHeroHeader`·`SitePassBar` | 첫 화면 위에서는 투명하고, 지나가면 64 높이의 흰 줄(이름·메뉴·주 행동)이 붙는다 |
+| 첫 화면 아홉 꼴 `SiteHeroBooking`·`-Shelf`·`-Object`·`-Wordmark`·`-Column`·`-Card`·`-Statement`·`-Scene`·`-Frame` | `site-first-screens.md`의 순서로 고른다. 이름은 40 이하이거나 72 이상, `Wordmark`는 화면 폭을 채운다(처음에는 글자 수로 어림하고 화면이 뜬 뒤 재서 맞춘다). `Object`의 `copy="reach"`는 화면 끝에서 들어온 물건이 "3 \| 분" 같은 짧은 제목 사이를 지나간다. `front`(clip-path)로 글자 앞에 나올 자리를 정한다 |
+| 얹힌 머리와 붙는 머리 `SiteHeroHeader`·`SitePassBar` | 첫 화면 위에서는 투명하고, 지나가면 64 높이의 흰 줄(이름·메뉴·주 행동)이 붙는다. 픽업 칩과 장바구니를 끝까지 들고 가는 가게는 `stick` — 머리가 통째로 따라온다 |
 | 문장·값 `SiteLead`·`SiteValue`·`SitePhoneLine`·`SiteRates` | 문장 34/500 / 24. 큰 값은 글자 수에 따라 190~345 / 29cqi. 값 표는 이름과 값 28/600 / 20·24 |
 | 때 `SiteDates`·`SiteTimeline`·`SiteRack` | 날짜 148·110 / 20cqi. 사진 위 시간표의 시각 60. 선반의 큰 숫자 앞에 배경을 딴 물건 둘 |
+| 메뉴판 `SiteBoard` | 분류가 견줄 수 있는 수일 때(삶는 시간·숙성 일수). 사진의 높이가 그 수에 비례한다. 묶음 둘에서 넷, 나머지 메뉴는 아래 72 행. 담기·품절·행사 값은 `SiteMenu`와 같다 |
 | 고르면 바뀌는 것 `SiteAnswer`·`SiteNames`(`SiteNameLinks`는 가는 곳) | 실제 라디오. 답은 낭독 영역이라 바뀌면 읽힌다 |
 | 사진 짝·지도 `SiteHalves`·`SitePlace` | 사진 둘이나 셋이 틈 없이 붙는다. 지도 717 / 380~480, 주소 74/600 / 12.6cqi |
-| 닫는 장면·큰 이름 바닥글 `SiteClosing`·`SiteEndFooter` | `<main>`의 마지막 자식. 바로 뒤 바닥글이 틈 없이 같은 색으로 이어진다 |
+| 닫는 장면·큰 이름 바닥글 `SiteClosing`·`SiteEndFooter` | `<main>`의 마지막 자식. 바로 뒤 바닥글이 틈 없이 같은 색으로 이어진다. 위가 빈 사진이면 `at="start"`(폰은 제목 위, 버튼 아래) |
 | 분류 탭과 격자 `SiteMenu` | 탭은 큰 글자 26/600 / 20. 격자 4열·사이 16 / 2열·사이 8. 큰 칸 하나가 2×2 / 폭 가득. 이름 400, 값 600 |
 | 사진과 글 `SiteSplit` | 글 440(`copy="wide"`는 12칸 격자) / 사진 위, 글 아래. `flip` 좌우 바꿈, `bleed` 사진을 화면 끝까지, `space="far"` 이야기가 바뀌는 자리 |
 | 사진 셋·사진 띠·요일 줄 `SiteTrio`·`SiteBand`·`SiteWeek` | 큰 사진 + 작은 둘 / 폭 전체 사진 580 + 44/700 두 줄 / 일곱 칸(폰은 마감과 도착만 2열) |
@@ -999,9 +1000,50 @@ const Room = ({ photos, isFull, takenOn }: { photos: RoomPhoto[]; isFull: (day: 
 
 ## 랜딩
 
-상단 내비 → 히어로(메시지 하나 + 제품 화면) → 기능 좌우 교차(`flip`) → 요금제(추천 하나만 강조색 테두리) → 질문(`<details>`) → 마지막 행동 띠 → 푸터. 01·02·03 번호 카드나 색 원 아이콘 격자를 두지 않는다. 요청에 없는 구역은 뺀다.
+**첫 화면의 꼴부터 고른다.** 고르는 차례와 꼴마다의 값은 `patterns/layout-principles/references/landing-shapes.md`에 있다. "가운데 제목 + 버튼 둘 + 아래 화면 → 좌우 교차 → 요금 세 칸"은 소개 페이지 셋 중 하나가 쓰는 틀이라 이름만 바꾼 화면으로 보인다. 01·02·03 번호 카드나 색 원 아이콘 격자를 두지 않는다. 요청에 없는 구역은 뺀다.
 
-값: 히어로 제목 30/600(틀 720 이상 40/700), 구역 제목 24/600(720 이상 30), 리드 16, 요금 30/600, 플랜 이름 20/600, 질문 16/500, 본문 최대 1120, 구역 위아래 48(720 이상 64).
+| 자리 | 고르는 것 |
+|---|---|
+| 머리 | `LandingNav`. 첫 화면 위에 얹으려면 `className="kit-land-nav-over"`, 메뉴를 이름 옆에 붙이려면 `kit-land-nav-start` |
+| 첫 화면 | `LandingHeroJoin`(물건과 폰의 줄이 맞물린다)·`Scale`(눈금 위의 물건을 끈다)·`Board`(시간표·좌석판)·`Answer`(값을 넣으면 답)·`Sheet`(제품 위의 종이)·`Outputs`(만든 것 셋)·`Bleed`(흘려 보낸 화면)·`Top`(작은 제목과 큰 화면)·`Phone`(가운데 선 폰)·`Words`(문장) |
+| 아래 구역(서넛) | `LandingPieces`(조각 칸)·`Steps`(목차와 긴 열)·`Wide`(큰 화면 하나)·`Before`(안 되던 날)·`Line`(조작 한 줄)·`Wall`(결과물 벽)·`Records`(큰 숫자)·`Essay`(긴 글) |
+| 요금(요청에 있을 때) | `LandingFeeTable`(한 값)·`FeeFaces`(두 값이 맞닿은 면)·`FeeSeats`(사람 수로 셈)·`LandingPricing`(세 단계) |
+| 끝 | `LandingClosing`(첫 화면의 물건 + 신청 줄 `LandingSignRow`)이나 `LandingLowClosing`(낮은 띠) → `LandingEndFooter` |
+
+- 제품 화면은 `LandingScreen`(큰 화면, `cut`으로 자른다)과 `LandingPhone`(폰 틀)에 **실제 크기로** 그린다. 줄여 넣지 않는다.
+- 색 면은 화면 틀의 style에 `landPanel({ panel, ink })`로 준다. 첫 화면과 닫는 장면, 두 곳까지다.
+- 여러 구역을 이을 때는 같은 꼴을 한 번만 쓰고, 큰 문장(`loud`)은 한 쪽에 두 번까지다. 확인한 차례: `Wide` → `Before` → `Records`(loud) → `Line`(회색 바탕) → `FeeTable` → `Closing` + 바닥글(같은 색).
+- 닫는 장면에 넣는 물건은 제 글자색을 정한다. 정하지 않으면 색 면의 흰 글자를 물려받는다.
+
+기본 틀(`LandingHero`의 `center`·`split`, `LandingFeature`)은 화면 한 장으로 말할 수 있고 위의 꼴이 모두 맞지 않을 때만 쓴다. 그 값은 히어로 제목 30/600(틀 720 이상 40/700), 구역 제목 24/600(720 이상 30), 리드 16, 요금 30/600, 질문 16/500, 본문 최대 1120, 구역 위아래 48(720 이상 64)이다.
+
+```tsx
+import { LandingHeroAnswer, LandingAsk, landPanel } from './ScreenKitLandingHeroes'
+import { LandingClosing, LandingEndFooter, LandingRecords, LandingSignRow, LandingWide } from './ScreenKitLandingSections'
+
+const Dough = () => {
+  const [bowls, setBowls] = useState('120')
+  const flour = Math.round(Number(bowls) * 1.1) / 10
+  return (
+    <div className="kit-screen" style={landPanel({ panel: '#ff7a30', ink: '#181818' })}>
+      <LandingNav className="kit-land-nav-over" brand="반죽셈" links={[{ label: '요금', href: '#fee' }]} action={<a className="kit-button kit-button-small" href="#start">시작하기</a>} />
+      <main>
+        <LandingHeroAnswer title={'내일 반죽,\n몇 킬로예요?'} lead="팔 그릇만 적으면 밀가루와 소금, 물이 나와요." askLabel="반죽 셈"
+          ask={<LandingAsk label="내일 팔 그릇" value={bowls} onChange={setBowls} unit="그릇" />}
+          actions={<button type="submit" className="kit-button">매일 아침 받아 보기</button>}
+          result={{ label: '밀가루', value: flour.toFixed(1), unit: 'kg', note: '한 그릇에 110g으로 셈했어요.' }} />
+        <LandingWide title={'새벽에 저울 앞에서\n바로 봐요'} viewLabel="재료 다섯 가지의 무게가 적힌 화면" cut="bottom" view={<DoughScreen />} phoneView={<DoughScreenPhone />} />
+        <LandingClosing title={'내일은 몇 그릇인가요?'} fine="성수 국수집은 가상의 가게예요.">
+          <LandingSignRow action="받아 보기" fields={[{ name: 'phone', label: '전화번호', value: '', type: 'tel' }]} done={({ phone }) => `${phone}으로 보냈어요`} />
+        </LandingClosing>
+      </main>
+      <LandingEndFooter brand="반죽셈" face="accent" help={['고객센터 02-000-0000']} policies={[{ label: '이용약관', href: '#terms' }, { label: '개인정보 처리방침', href: '#privacy', strong: true }]} />
+    </div>
+  )
+}
+```
+
+기본 틀의 예:
 
 ```tsx
 import { LandingCtaBand, LandingFaq, LandingFeature, LandingFooter, LandingHero, LandingNav, LandingPricing } from './ScreenKitLanding'

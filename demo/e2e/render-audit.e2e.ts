@@ -34,6 +34,10 @@ const BASE = '<style>body { margin: 0; font: 16px/1.4 sans-serif; color: #111; b
 // 이름 칸이 줄지 않고 가격 밑으로 뻗어 나가는 줄
 const ROW = '<style>.row { display: flex; width: 120px; margin: 16px } .row span { flex: 1 1 0; min-width: 0; white-space: nowrap }</style>'
 
+/** 한 색으로 칠한 사진. streak를 주면 왼쪽에서 60px마다 폭 14px의 밝은 결이 지난다 */
+const photo = (color: string, streak?: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300"><rect width="1200" height="300" fill="${color}"/>${streak ? Array.from({ length: 20 }, (_, i) => `<rect x="${i * 60}" width="14" height="300" fill="${streak}"/>`).join('') : ''}</svg>`)}`
+
 const PAGES: Record<string, string> = {
   // 상자는 작아도 누르는 자리가 넓은 것(cell·row·exact)과 실제로 작은 것(tiny·covered·range)
   '/targets': `${BASE}<style>
@@ -97,6 +101,27 @@ const PAGES: Record<string, string> = {
   // 계산된 색이 rgb()로 바뀌지 않는 화면(Tailwind 4의 기본 색)
   '/oklch': `${BASE}<button style="background: oklch(0.546 0.245 262.881); color: #fff; padding: 14px 20px">주문하기</button>
     <p class="pale" style="color: oklch(0.87 0 0)">읽기 어려운 옅은 글자</p>`,
+  // 사진 위 글자 — 사진은 글자의 조상이 아니라서 DOM만 보면 흰 바탕의 흰 글자다
+  '/photo': `${BASE}<style>
+      .shot { position: relative; height: 300px; margin: 0 0 24px; color: #fff; transition: color 300ms }
+      .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill }
+      .shot p { position: absolute; left: 20px; bottom: 20px; margin: 0; font-size: 20px; transition: color 300ms }
+      .card { position: absolute; left: 20px; top: 20px; padding: 12px; background: #fff; color: #111 }
+      .shade { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.75) }
+      .cover { background: url("${photo('#203040')}") 0 0 / cover; padding: 100px 20px }
+      .head { position: sticky; top: 0; z-index: 5; height: 56px; background: #fff }
+      .foot { position: fixed; inset: auto 0 0; z-index: 5; height: 60px; background: #111 }
+      .foot a { display: block; height: 60px; color: #fff; line-height: 60px }
+    </style>
+    <div class="head">성수 국수집</div>
+    <div class="shot"><img alt="" src="${photo('#203040')}"><p class="on-dark">연무장길 48</p><div class="card">걸어서 8분</div></div>
+    <div class="shot"><img alt="" src="${photo('#e8e0d0')}"><p class="on-light">잔치국수 7,000원</p></div>
+    <div class="shot"><img alt="" src="${photo('#e8e0d0')}"><i class="shade"></i><p class="on-shade">비빔국수 8,000원</p></div>
+    <div class="shot"><img alt="" src="${photo('#203040', '#f4f4f4')}"><p class="on-mixed">칼국수를 새벽에 뽑아 아침 일곱 시까지 보내 드려요</p></div>
+    <div class="shot cover"><p class="on-cover">손만두 6개</p></div>
+    <div class="shot" style="background: none"><i style="position: absolute; inset: 0; background: #203040"></i><p class="on-panel">가게 이름</p></div>
+    <div class="foot"><a href="#order">전화 주문</a></div>
+    <p class="beside" style="color: #fff; margin: 1200px 20px 100px">사진 밖의 흰 글자</p>`,
   '/nothing': '<div id="root"></div>',
   '/canvas': '<canvas width="300" height="300"></canvas>',
   '/lost-style': `<link rel="stylesheet" href="/none.css">${BASE}<p>잔치국수</p>`,
@@ -174,6 +199,11 @@ for (const driver of ['Playwright', 'Chrome만']) {
     test('oklch()로 적은 바탕과 글자의 대비를 잰다', async () => {
       const { findings } = await audit({ path: '/oklch' })
       expect(findings.map(({ rule, selector }) => `${rule} ${selector}`)).toEqual(['low-contrast p.pale'])
+    })
+
+    test('사진 위 글자는 글자 뒤의 픽셀로 대비를 잰다', async () => {
+      const { findings } = await audit({ path: '/photo' })
+      expect(findings.map(({ severity, rule, selector }) => `${severity} ${rule} ${selector}`)).toEqual(['error low-contrast p.on-light', 'warn low-contrast p.on-mixed', 'error low-contrast p.beside'])
     })
 
     test('빈 화면과 빠진 스타일은 실패로, 재지 못하는 화면과 빠진 스크립트는 알리고 통과한다', async () => {

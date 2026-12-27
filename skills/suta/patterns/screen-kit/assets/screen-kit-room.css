@@ -41,7 +41,7 @@
  * 예약 완료는 <main> 안에 .kit-room-done(RoomDone) + .kit-room-visit(RoomVisit) 둘이다.
  *
  * 폭: 화면 틀(.kit-screen)의 폭 900까지가 폰 꼴, 그 위가 웹 꼴이다. 1180·1040에서 열을 다시 나눈다. 화면 폭 단위는 cqi다 — 미리보기 틀 안에서도 맞는다.
- * 공개 변수: --kit-site-gutter(좌우 여백)·--kit-site-max(본문 최대 폭) — 사이트 부품과 공유 · --kit-room-side(예약 패널 폭) · --kit-room-panel-top(패널이 붙는 높이) ·
+ * 공개 변수: --kit-site-gutter(좌우 여백)·--kit-site-max(본문 최대 폭) — 사이트 부품과 공유 · --kit-room-side(예약 패널 폭, 틀 901부터 340 · 1180부터 392) · --kit-room-panel-top(패널이 붙는 높이) ·
  *   --kit-room-panel-shadow · --kit-room-edge(칸·입력 덩어리의 테두리) · --kit-room-line(가는 선) · --kit-room-day-off(못 고르는 날) · --kit-room-turn-off(끝에 닿은 버튼) ·
  *   글자 크기 --kit-room-name-size · -done-size · -when-size · -food-size · -heading-size · -total-size. 읽는 값 --kit-site-head-height(붙어 있는 머리의 높이, 기본 76).
  */
@@ -875,8 +875,11 @@
 }
 
 /* 키보드로 옮긴 초점이 바 뒤에 숨지 않게(WCAG 2.4.11) */
-html:has(.kit-room-bar) {
-  scroll-padding-block-end: calc(73px + env(safe-area-inset-bottom, 0px) + var(--space-4, 16px));
+/* 바는 폰 폭에만 선다. 넓은 틀에도 여백을 남기면 첫 화면 아래 줄에서 방향키를 누를 때 화면이 튀므로, html이 아니라 틀 안의 누를 것에 준다 */
+@container kit (max-width: 900px) {
+  .kit-screen:has(.kit-room-bar:not([hidden])) :is(a, button, input, select, textarea, summary, [tabindex]) {
+    scroll-margin-block-end: calc(73px + env(safe-area-inset-bottom, 0px) + var(--space-4, 16px));
+  }
 }
 
 .kit-room-bar > p {

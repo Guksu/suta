@@ -13,13 +13,18 @@
  *     크기(cqi, 한글 고딕): 웹은 한 줄 전체가 다섯 자 21 · 여섯 자 18 · 일곱 자 15.5 · 여덟 자 13.5. 폰은 낱말마다 한 줄, 가장 긴 줄이 두 자 50 · 세 자 34 · 네 자 26 · 다섯 자 21. 그린 뒤 오른쪽 끝을 여백 선에 맞춘다(React는 재어서 맞춘다).
  *     사진: 물건의 꼭대기가 파일의 위 끝에 닿게, 왼쪽이 낮게(문장 자리). 문장은 세 줄까지. 받침이 가려져 다른 글자로 읽히면 --kit-site-lap을 줄인다. 이름이 세 자 이하면 data-name="short" — 문장이 이름 오른쪽에 선다.
  *   scene (SiteHeroScene) — 그곳에 간다는 것이 전부일 때. data-ink="light"(기본) | "dark". (사진)(글: 제목·설명 두 줄)
- *     <ul class="kit-site-lanes" aria-label="방과 값"><li><a class="kit-site-lane" href>(선 아이콘)<span class="kit-site-lane-name">창가방</span> <span class="kit-site-lane-value"><small>2시간</small> 40,000원</span></a></li>…</ul>   둘에서 넷
+ *     <ul class="kit-site-lanes" aria-label="방과 값"><li><a class="kit-site-lane" href>(선 아이콘)<span class="kit-site-lane-name">창가방</span> <span class="kit-site-lane-value"><small>2시간</small> 40,000원</span>(20px 화살표 .kit-site-lane-go)</a></li>…</ul><a class="kit-button kit-site-scene-act" href>(폰의 버튼 — 넓은 화면은 머리 오른쪽 끝)</a>   줄은 둘에서 넷
+ *     제목은 장소의 이름이면 가늘게(기본 400), 손님이 얻는 답("집에서도 3분")이면 굵게 — --kit-site-hero-weight: 700; --kit-site-hero-track: -0.03em. 사진은 글자가 놓인 위쪽만 어둡고 나머지는 원래 밝기인 것을 쓴다. 통째로 누르면 폭 전체가 검은 면으로 보인다.
  *   object (SiteHeroObject) — 겉모습이 있는 물건 하나. data-copy="split"(제목을 물건 양옆으로, 한쪽에 두 낱말까지) | "stack"(왼쪽에 쌓고 물건은 오른쪽 끝 밖으로 흐른다)
  *     <h1 class="kit-site-hero-title"><span class="kit-site-side"><span>매운</span> <span>비빔</span></span> <span class="kit-site-side"><span>국수</span></span></h1>(설명)<picture class="kit-site-photo" data-cutout="top">…</picture>
  *     <form class="kit-site-strip" aria-label="주문 고르기"><fieldset class="kit-site-strip-cell"><legend>양</legend><div class="kit-site-strip-options"><label><input type="radio" name="size" checked><span>보통</span></label>…</div></fieldset>
  *       <div class="kit-site-strip-cell kit-site-web"><span class="kit-site-strip-label">받는 때</span> <p class="kit-site-strip-value">오늘 12시 40분</p></div><button class="kit-button"><span>8,000원</span> <span>담기</span></button></form>
  *     고르는 묶음은 둘, 값은 셋까지. stack의 제목은 <br>로 두 줄, 고르는 줄 대신 <div class="kit-site-hero-act">(버튼)</div>도 된다. --kit-site-hero-em은 가장 긴 줄이 글자 크기의 몇 배인지다(두 자 1.8 · 세 자 2.7 · 여섯 자 5.2).
  *     배경을 딴 사진은 위에서 본 것 data-cutout="top", 서 있는 것 "stand"(바닥이 파일의 아래 끝에 닿게 자른다). 한 색 장면을 통째로 찍었으면 비우고 바닥색을 사진 가장자리에 맞춘다.
+ *     data-copy="reach" — 화면 왼쪽 끝에서 들어온 물건(젓가락으로 든 면·집게로 든 고기)이 아주 짧은 제목 "3 | 분" 사이를 지나간다. 앞은 숫자 하나둘, 뒤는 짧은 단위.
+ *       <h1 class="kit-site-hero-title"><span class="kit-site-side">3</span> <span class="kit-site-side">분</span></h1>(설명 두 줄)<picture class="kit-site-photo" data-cutout="reach">…</picture><picture class="kit-site-photo kit-site-front" data-cutout="reach">(같은 파일, alt="")</picture>(고르는 줄)
+ *       같은 사진을 글자 앞에 한 번 더 놓고 --kit-site-front(clip-path 값)로 그릇처럼 앞에 나올 자리만 남긴다. 그릇의 테가 글자의 발끝만 가린다(글자 높이의 1/4까지).
+ *       사진은 왼쪽이 파일의 끝까지 이어지게 딴다. 자리는 --kit-site-reach-width+ · -start+ · -drop+(아래 끝에서 내려가는 만큼) · -side(가운데를 비우는 폭).
  *     서 있는 물건이 높이만큼 넓으면(두부 한 모·자전거) split은 --kit-site-object-half: min(19cqi, 310px), stack은 --kit-site-object-bleed: 14cqi; --kit-site-object-bleed-phone: 34cqi로 키운다.
  *   booking (SiteHeroBooking) — 날짜와 인원을 먼저 고를 때. 어디인지 알려 주는 바깥 사진. 칸은 둘까지. (사진)(글: 제목·설명)
  *     <form class="kit-site-book" aria-label="빈 날짜 찾기"><button type="button" class="kit-site-book-cell" aria-haspopup="dialog"><span class="kit-site-book-label">날짜</span> <span class="kit-site-book-value">1월 9일 토요일</span></button>…<button class="kit-button">빈 시간 보기</button></form>
@@ -33,6 +38,7 @@
  *
  * 머리는 <main> 앞의 기존 .kit-site-head에 클래스를 더한다(SiteHeroHeader). statement·column·card·shelf·frame은 흰 머리 그대로다.
  *   kit-site-head-over — 첫 화면 위에 투명하게 얹힌다. 글자색은 첫 화면의 data-ink를 따르고, 사진 위쪽만 밝기가 다르면 첫 화면에 data-head="dark" | "light". 따라오지 않으므로 .kit-site-pass를 함께 둔다.
+ *   kit-site-head-stick — 얹힌 머리가 통째로 따라온다(React는 stick). 픽업 칩·장바구니처럼 끝까지 손에 있어야 하는 것이 머리에 있을 때만. 첫 화면을 지나면 kit-site-head-passed를 붙여 흰 머리로 바꾸고, .kit-site-pass는 두지 않는다. 폰의 픽업 줄은 내려가는 동안 kit-site-head-folded로 접고 위로 올리면 뗀다.
  *   kit-site-head-center — 메뉴(넷까지) | 이름 | 행동. kit-site-place — 이름이 그림일 때 로고 자리의 지역: <a class="kit-site-brand" href="#visit"><span class="kit-site-place">서울 성수동</span></a>
  *   주 행동은 머리로 뗀다. 메뉴 단추는 폰에서 메뉴로 가는 길이라 빼지 않는다(펼치면 .kit-site-drop):
  *     <div class="kit-site-tools"><a class="kit-button kit-site-head-act" href>포장 주문</a><button type="button" class="kit-site-tool kit-site-phone" aria-label="전체 메뉴" aria-expanded="false">(줄 셋 아이콘)</button></div>
@@ -42,7 +48,7 @@
  * 색 한 쌍 --kit-site-panel · --kit-site-on-panel(wordmark·object의 바닥과 글자)은 화면 틀(.kit-screen)에 준다 — 머리도 읽는다. 색은 받은 사진에서 뽑는다.
  * 사진 위 글자는 뒤의 가장 밝은(어두운) 자리에서 4.5:1을 잰다. 모자라면 글의 자리나 사진의 남길 자리(--kit-site-focus)를 옮긴다. 글자 뒤에 그라데이션·반투명 상자·흐림을 깔지 않는다. 렌더 검사는 사진 위 글자를 잘못 읽곤 한다 — 캡처로 잰다.
  * 화면 틀 900까지가 폰, 그 위가 웹이다(wordmark와 split은 600부터 가로 배치).
- * 공개 변수(+는 폰 값 -phone이 따로 있다): --kit-site-hero-size+ · -hero-height+ · -hero-em+ · -wordmark-pull(첫 글자를 당기는 em) · -display-font · -on-photo · -photo-ink(사진 위 밝은·짙은 글자) · -hero-bg(사진이 오기 전 바탕) · -lap(이름을 가리는 깊이, 글자 크기의 0.27배) ·
+ * 공개 변수(+는 폰 값 -phone이 따로 있다): --kit-site-hero-size+ · -hero-height+ · -hero-em+ · -hero-weight · -hero-track(자간) · -wordmark-pull(첫 글자를 당기는 em) · -display-font · -on-photo · -photo-ink(사진 위 밝은·짙은 글자) · -hero-bg(사진이 오기 전 바탕) · -lap(이름을 가리는 깊이, 글자 크기의 0.27배) ·
  *   -cutout-start+ · -object-half(물건의 반폭) · -object-height · -object-bleed+ · -scene-at · -lanes-ink · -frame-inset+ · -column · -card · -over-height · -pass-height · -pass-bg · -pass-ink.
  */
 /* layout-audit-ignore-file: font-size-variety — 한 화면에 서는 것은 첫 화면 아홉 가지 중 하나다 */
@@ -86,9 +92,9 @@
   margin: 0;
   font-family: var(--kit-site-display-font, inherit);
   font-size: var(--_title);
-  font-weight: var(--_weight, var(--weight-semibold, 600));
+  font-weight: var(--kit-site-hero-weight, var(--_weight, var(--weight-semibold, 600)));
   line-height: var(--_leading, 1.25);
-  letter-spacing: var(--_track, -0.04em);
+  letter-spacing: var(--kit-site-hero-track, var(--_track, -0.04em));
   text-wrap: balance;
 }
 
@@ -210,8 +216,84 @@
   color: var(--_paper);
 }
 
-.kit-site-head-over > .kit-site-drop {
+.kit-site-head-over > .kit-site-drop,
+.kit-site-head-over :is(.kit-site-times, .kit-site-added) {
   color: var(--color-text, #181818);
+}
+
+/* 픽업 칩 — 바닥색에 글자색을 조금 섞은 면 */
+.kit-site-head-over .kit-site-pick > svg:last-child {
+  color: inherit;
+}
+
+.kit-site-head-over .kit-site-pick-time {
+  border-inline-start-color: color-mix(in srgb, var(--_ink) 45%, var(--_paper));
+}
+
+.kit-site-head-over .kit-site-pick:focus-visible {
+  outline-color: currentColor;
+}
+
+/* 폰은 머리 아래 한 줄로 이어진다 — 줄이 있는 만큼 첫 화면의 글도 내려온다 */
+@container kit (max-width: 900.98px) {
+  .kit-site-head-over:has(.kit-site-pickup) {
+    --_site-head: calc(var(--kit-site-over-height, 60px) + 45px);
+  }
+
+  .kit-screen:has(.kit-site-head-over .kit-site-pickup) .kit-site-hero {
+    --_over: calc(var(--kit-site-over-height, 60px) + 45px);
+  }
+
+  .kit-site-head-over:has(.kit-site-pickup) .kit-site-head-in {
+    flex-wrap: wrap;
+    align-content: space-between;
+  }
+
+  .kit-site-head-over:has(.kit-site-pickup) .kit-site-brand {
+    min-block-size: calc(var(--_site-head) - 45px);
+  }
+
+  .kit-site-head-over .kit-site-pickup {
+    border-block: 1px solid color-mix(in srgb, var(--_ink) 32%, var(--_paper));
+    border-block-end-width: 0;
+  }
+
+  .kit-site-head-passed .kit-site-pickup {
+    border-block-start-color: var(--_site-line);
+  }
+
+  /* 내려가는 동안 픽업 줄을 접는다 — 줄의 윗선만 남겨 머리의 밑선으로 쓴다. 머리의 높이는 그대로라 쪽이 밀리지 않는다.
+   * 자판으로 머리에 들어왔거나 시간 칸·메뉴를 펼친 동안에는 접지 않는다 */
+  .kit-site-head-passed:has(.kit-site-pickup):not(:has(:focus-visible, [aria-expanded='true'])) {
+    clip-path: inset(0 0 -1px);
+    transition: clip-path var(--motion-duration-release, 220ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .kit-site-head-folded.kit-site-head-passed:has(.kit-site-pickup):not(:has(:focus-visible, [aria-expanded='true'])) {
+    clip-path: inset(0 0 44px);
+  }
+
+  .kit-site-head-folded:not(:has(:focus-visible, [aria-expanded='true'])) .kit-site-pick {
+    visibility: hidden; /* 보이지 않는 단추에 Tab이 서지 않게 */
+    transition: visibility 0s var(--motion-duration-release, 220ms);
+  }
+
+  /* 담은 알림이 머리 아래에 서는 화면 — 아래 바가 대신 말하지 않으면 자르지 않는다 */
+  .kit-screen:not(:has(.kit-site-bar[data-says])) .kit-site-head-passed:has(.kit-site-added) {
+    clip-path: none;
+  }
+}
+
+/* 통째로 따라오는 머리 — 첫 화면을 지나면 흰 면이 된다. 끌어 올린 만큼은 그대로 두어 쪽이 밀리지 않는다 */
+.kit-site-head.kit-site-head-stick {
+  position: sticky;
+}
+
+.kit-site-head-over.kit-site-head-passed {
+  --_ink: var(--color-text, #181818);
+  --_paper: var(--color-surface, #fff);
+  --_head: var(--_paper);
+  box-shadow: inset 0 -1px var(--_site-line);
 }
 
 .kit-site-head-over :is(.kit-site-brand, .kit-site-nav-link, .kit-site-tool, .kit-site-end a):focus-visible {
@@ -414,6 +496,7 @@ html:has(.kit-site-pass) {
 .kit-site-lanes {
   margin: 0;
   padding: 0 var(--_site-gutter);
+  background: var(--color-surface, #fff); /* 폰은 사진 아래의 흰 줄이다 */
   list-style: none;
 }
 
@@ -450,6 +533,12 @@ html:has(.kit-site-pass) {
   margin-inline-end: var(--space-1, 4px);
   font-size: var(--text-name, 15px);
   letter-spacing: 0;
+}
+
+.kit-site-scene-act {
+  --kit-button-height: 54px;
+  inline-size: calc(100% - 2 * var(--_site-gutter));
+  margin: var(--space-4, 16px) var(--_site-gutter) 0;
 }
 
 .kit-site-lane,
@@ -652,6 +741,78 @@ html:has(.kit-site-pass) {
   grid-column: 1 / -1;
   justify-content: space-between;
   letter-spacing: -0.03em;
+}
+
+/* reach — 물건이 화면 왼쪽 끝에서 들어와 제목 사이를 지나간다. 글자의 밑선(--_base)을 정하고 사진을 거기에 건다.
+ * 사진은 두 겹이다: 글자 뒤의 전체, 글자 앞의 잘라 낸 자리(.kit-site-front) */
+.kit-site-hero[data-copy='reach'] {
+  --_t: min(calc((100cqi - 2 * var(--_site-gutter)) / (var(--kit-site-hero-em, 0.6) + 0.92)), calc(var(--_stage) * 0.33));
+  --_unit: min(var(--_title), calc((100cqi - 2 * var(--_site-gutter) - var(--_title) * var(--kit-site-hero-em, 0.6)) / var(--kit-site-hero-em-phone, 0.9)));
+  --_say: 112px; /* 머리와 숫자 사이 — 두 줄 문장이 선다 */
+  --_base: calc(var(--_over) + var(--_say) + var(--_title) * 0.73);
+  --_wide: var(--kit-site-reach-width-phone, 170cqi);
+  --_from: var(--kit-site-reach-start-phone, -19cqi);
+  --_drop: var(--kit-site-reach-drop-phone, calc(var(--_title) * -0.03)); /* 사진의 꼭대기가 밑선에서 얼마나 내려가나 — 폰은 면이 글자의 발끝에 닿는다 */
+  --_leading: 1;
+  --_track: -0.04em;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+[data-copy='reach'] > .kit-site-hero-title {
+  position: absolute;
+  inset-block-start: calc(var(--_base) - var(--_title) * 0.856); /* 줄 높이 1일 때 글자 상자의 위에서 밑선까지 */
+  inset-inline: 0;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 calc(var(--_site-gutter) - var(--_title) * 0.03);
+  padding: 0;
+  white-space: nowrap;
+}
+
+[data-copy='reach'] .kit-site-side + .kit-site-side {
+  margin-inline-end: 0.04em; /* layout-audit-ignore: spacing-off-scale — 끝 글자의 자간이 당긴 만큼 — 획이 여백 선 안에 남는다 */
+  font-size: var(--_unit);
+}
+
+[data-copy='reach'] > .kit-site-hero-lead {
+  --_lead: var(--text-heading, 20px);
+  position: absolute;
+  inset-block-start: calc(var(--_over) + var(--space-5, 20px));
+  inset-inline: 0;
+  z-index: 2;
+  line-height: 1.45;
+}
+
+.kit-site-hero[data-copy='reach'] > .kit-site-photo[data-cutout='reach'] {
+  position: absolute;
+  grid-area: auto; /* 칸에 놓이면 그 칸이 기준이 된다 — 첫 화면의 위 끝에서 잰다 */
+  inset-block-start: calc(var(--_base) + var(--_drop));
+  inset-inline-start: var(--_from);
+  z-index: 1;
+  inline-size: var(--_wide);
+  block-size: auto;
+  margin: 0;
+}
+
+.kit-site-photo[data-cutout='reach'] > img {
+  position: static;
+  block-size: auto;
+}
+
+.kit-site-hero[data-copy='reach'] > .kit-site-front[data-cutout='reach'] {
+  z-index: 3;
+  clip-path: var(--kit-site-front, none);
+}
+
+/* 물건은 고르는 줄 뒤로 들어간다 */
+[data-copy='reach'] > .kit-site-strip {
+  z-index: 4;
+  grid-row: 2;
+  margin: 0;
+  padding-inline: var(--_site-gutter);
+  background: var(--_paper);
 }
 
 /* ---- 예약 띠 ---- */
@@ -866,6 +1027,12 @@ html:has(.kit-site-pass) {
 }
 
 @media (hover: hover) and (pointer: fine) {
+  @container kit (min-width: 901px) {
+    .kit-site-head-over .kit-site-pick:hover {
+      background: color-mix(in srgb, var(--_ink) calc(var(--_chip, 16%) + 8%), var(--_paper));
+    }
+  }
+
   .kit-site-head-over .kit-site-nav-link:hover,
   .kit-site-pass-nav a:hover,
   [data-layout='shelf'] .kit-site-hero-title > a:hover {
@@ -1032,6 +1199,39 @@ html:has(.kit-site-pass) {
   [data-copy='split'] > .kit-site-strip {
     grid-row: 2;
   }
+
+  /* 숫자 | 물건 | 단위. 가운데 32cqi를 물건이 지나간다 */
+  .kit-site-hero[data-copy='reach'] {
+    --_title: var(--kit-site-hero-size, var(--_t));
+    --_height: var(--kit-site-hero-height, var(--_h));
+    --_side: var(--kit-site-reach-side, 34cqi);
+    --_t: min(calc(var(--_side) - 1cqi), calc(var(--_stage) * 0.62));
+    --_unit: min(var(--_title), calc((var(--_side) - var(--_site-gutter)) / var(--kit-site-hero-em-phone, 0.9)));
+    --_h: clamp(600px, calc(100svh - var(--_below)), calc(200px + 74cqi)); /* 더 높으면 사진의 아래 끝이 드러난다 */
+    --_base: min(calc(var(--_stage) * 0.69), calc(var(--_over) + var(--_title) * 1.15));
+    --_wide: var(--kit-site-reach-width, 108cqi);
+    --_from: var(--kit-site-reach-start, 0px);
+    --_drop: var(--kit-site-reach-drop, calc(var(--_wide) * -0.182)); /* 그릇의 테가 글자의 발끝을 살짝 가린다 */
+  }
+
+  [data-copy='reach'] > .kit-site-hero-title {
+    display: grid;
+    grid-template-columns: var(--_side) var(--_side);
+    margin: 0;
+  }
+
+  [data-copy='reach'] .kit-site-side:first-child {
+    text-align: end;
+  }
+
+  /* 물건 바로 위의 빈 하늘 — 두 글자 사이 */
+  [data-copy='reach'] > .kit-site-hero-lead {
+    --_lead: clamp(20px, 2.05cqi, 32px);
+    inset-block: auto calc(100% - var(--_base) - var(--_drop) + var(--space-6, 24px));
+    inset-inline: var(--_side);
+    padding: 0;
+    text-align: center; /* layout-audit-ignore: centered-text-block — 두 글자 사이의 한두 줄이고, 물건의 바로 위가 그 자리다 */
+  }
 }
 
 /* ==== 넓은 화면(틀 901px 이상) ==== */
@@ -1083,6 +1283,15 @@ html:has(.kit-site-pass) {
     margin-inline-start: auto;
   }
 
+  .kit-site-head-over .kit-site-pick {
+    background: color-mix(in srgb, var(--_ink) var(--_chip, 16%), var(--_paper));
+  }
+
+  .kit-site-head-over.kit-site-head-passed {
+    --_site-head: var(--kit-site-head-height, 76px);
+    --_chip: 6%;
+  }
+
   .kit-site-head-over .kit-site-head-in > .kit-site-nav + * {
     margin-inline-start: var(--space-8, 32px);
   }
@@ -1108,7 +1317,7 @@ html:has(.kit-site-pass) {
   }
 
   /* 아래 고르는 줄과 같은 굵기의 선으로 위를 닫는다 */
-  .kit-screen:has(.kit-site-strip) .kit-site-head-over > .kit-site-head-in::after {
+  .kit-screen:has(.kit-site-strip) .kit-site-head-over:not(.kit-site-head-passed) > .kit-site-head-in::after {
     content: '';
     position: absolute;
     inset-block-end: 0;
@@ -1180,6 +1389,7 @@ html:has(.kit-site-pass) {
 
   .kit-site-lanes {
     position: absolute;
+    background: none;
     inset-inline: var(--_site-gutter);
     inset-block-end: 40px;
     display: grid;
@@ -1200,6 +1410,10 @@ html:has(.kit-site-pass) {
 
   .kit-site-lane-value > small {
     font-size: var(--text-body, 16px);
+  }
+
+  .kit-site-scene-act {
+    display: none; /* 넓은 화면의 버튼은 머리 오른쪽 끝에 있다 */
   }
 
   /* 넷이면 이름 아래에 값 — 한 줄이면 이름이 저마다 꺾인다 */
@@ -1226,6 +1440,10 @@ html:has(.kit-site-pass) {
   }
 
   /* 물건은 오른쪽 끝 밖으로 흐른다. 다 보여 주면 상품 사진이 된다 */
+  .kit-site-hero[data-copy='reach'] {
+    --_h: clamp(640px, calc(100svh - var(--_below)), calc(200px + 74cqi));
+  }
+
   .kit-site-hero[data-copy='stack'] {
     --_t: clamp(56px, calc(min(38cqi, 45cqi - var(--_site-gutter)) / var(--kit-site-hero-em, 5.2)), 116px); /* 넓은 화면에서도 글 칸을 넘지 않는다 */
     --_weight: var(--weight-bold, 700);
@@ -1554,7 +1772,9 @@ html:has(.kit-site-pass) {
 
 @media (prefers-reduced-motion: reduce) {
   .kit-site-pass,
-  .kit-site-pass > .kit-site-pass-in {
+  .kit-site-pass > .kit-site-pass-in,
+  .kit-site-head-stick,
+  .kit-site-head-stick .kit-site-pick {
     transition: none !important;
   }
 }

@@ -63,7 +63,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 
 ### 바탕 부품 — 화면 유형으로 파일을 찾는다
 
-폴더는 `patterns/screen-kit/assets/`다. `screen-kit.css`(상단 바·탭·버튼·하단 바·구역 띠)는 늘 옮기고, 앱·업무 화면이면 `screen-kit-app.css`(앱 머리·칩·검색칸·흰 구역·상태)도 함께 옮긴다. **넓은 창에서 여는 가게·브랜드·예약 웹사이트는 앱 화면을 가운데 세우지 않고 사이트 부품으로 만든다.** 파일 머리 주석에 쓰는 법과 마크업 예가 있다. 토큰은 `patterns/layout-principles/assets/`의 `layout-tokens.css`·`tone-presets.css`, `patterns/motion-principles/assets/motion-tokens.css`다. React 래퍼는 같은 폴더의 `ScreenKit*.tsx`.
+폴더는 `patterns/screen-kit/assets/`다. `screen-kit.css`(상단 바·탭·버튼·하단 바·구역 띠)는 늘 옮기고, 앱·업무 화면이면 `screen-kit-app.css`(앱 머리·칩·검색칸·흰 구역·상태)도 함께 옮긴다. **넓은 창에서 여는 가게·브랜드·예약 웹사이트는 앱 화면을 가운데 세우지 않고 사이트 부품으로 만든다.** 파일 머리 주석에 쓰는 법과 마크업 예가 있다. 토큰은 `patterns/layout-principles/assets/`의 `layout-tokens.css`·`tone-presets.css`, `patterns/motion-principles/assets/motion-tokens.css`다. React 래퍼는 같은 폴더의 `ScreenKit*.tsx`. **빌드 도구 없이 HTML로 만들면 파일을 통째로 옮기지 않는다.** 부품의 클래스로 마크업을 먼저 쓰고 `node <스킬 폴더>/scripts/kit-css.mjs index.html --tokens > kit.css`로 쓰는 규칙만 뽑는다.
 
 | 화면 | 파일 |
 |---|---|
@@ -80,7 +80,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 커뮤니티 목록·글·댓글 | `screen-kit-community.css` |
 | 웹 판매 현황·대시보드 | `screen-kit-dashboard.css` + `screen-kit-desk.css`(옆 메뉴 틀) |
 | 웹 팀원·직원·고객 표, 작업 목록, 채용 목록 | `screen-kit-desk.css` + `screen-kit-dashboard.css`(표) |
-| 소프트웨어·앱 소개 랜딩 | `screen-kit-landing.css` — 먹고 쓰는 물건의 소개에는 쓰지 않는다 |
+| 소프트웨어·앱 소개 랜딩 | `screen-kit-landing.css` + 첫 화면 `screen-kit-landing-heroes.css`(눈금·시간표 꼴은 `screen-kit-landing-scale-board.css`) + 아래 구역과 닫는 장면 `screen-kit-landing-sections.css` |
 | 주문 내역·알림처럼 위에 없는 앱 화면 | `screen-kit-app.css`만으로 |
 
 디자인 기준이 없는 화면은 부품을 고치거나 새로 그릴 때도 이 다섯 줄을 지킨다.

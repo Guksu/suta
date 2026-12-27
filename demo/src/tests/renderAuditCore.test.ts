@@ -9,6 +9,7 @@ import {
   normalizeTargetUrl,
   parseRgba,
   parseWidths,
+  readBackdrop,
   type Box,
   type TextProbe,
   type ViewportProbe,
@@ -293,6 +294,28 @@ describe('evaluateViewport — 6가지 렌더 검사 규칙', () => {
     const pale = makeText({ color: 'rgb(180, 180, 180)' })
     expect(evaluateViewport({ ...at, texts: [pale] }).findings.map((f) => f.severity)).toEqual(['error'])
     expect(evaluateViewport({ ...at, texts: [{ ...pale, disabled: true }] }).findings.map((f) => f.severity)).toEqual(['warn'])
+  })
+
+  it('low-contrast: 사진 위 글자는 글자 뒤 픽셀로 잰다 — 가운데 값이 모자라면 error, 밝은 자리에서만 모자라면 warn', () => {
+    const at = { viewport: { width: 1280, height: 800 }, scrollWidth: 1280 }
+    // DOM만 보면 흰 바탕의 흰 글자(1.00:1)다
+    const title = makeText({ text: '연무장길 48', fontSize: 16, color: 'rgb(255, 255, 255)', background: 'rgb(255, 255, 255)' })
+    const judge = (backdrop: TextProbe['backdrop']) => evaluateViewport({ ...at, texts: [{ ...title, backdrop }] }).findings.map((f) => [f.rule, f.severity])
+    expect(judge(undefined)).toEqual([['low-contrast', 'error']])
+    expect(judge({ typical: 'rgb(30, 40, 60)', worst: 'rgb(60, 70, 90)' })).toEqual([])
+    expect(judge({ typical: 'rgb(30, 40, 60)', worst: 'rgb(200, 200, 190)' })).toEqual([['low-contrast', 'warn']])
+    expect(judge({ typical: 'rgb(210, 200, 190)', worst: 'rgb(240, 240, 240)' })).toEqual([['low-contrast', 'error']])
+  })
+
+  it('readBackdrop: 글자색과 견줘 가운데 픽셀과 가장 안 읽히는 10%의 경계 픽셀을 고른다', () => {
+    const dark = Array.from({ length: 80 }, () => [20, 20, 20])
+    const bright = Array.from({ length: 20 }, () => [240, 240, 240])
+    expect(readBackdrop({ pixels: [...bright, ...dark], color: 'rgb(255, 255, 255)' })).toEqual({ typical: 'rgb(20, 20, 20)', worst: 'rgb(240, 240, 240)' })
+    // 같은 사진이라도 검은 글자면 어두운 쪽이 안 읽힌다
+    expect(readBackdrop({ pixels: [...bright, ...dark], color: 'rgb(0, 0, 0)' })).toEqual({ typical: 'rgb(20, 20, 20)', worst: 'rgb(20, 20, 20)' })
+    // 티끌만 한 밝은 점(10% 미만)은 읽는 데 지장이 없다
+    expect(readBackdrop({ pixels: [...bright.slice(0, 5), ...dark], color: 'rgb(255, 255, 255)' })?.worst).toBe('rgb(20, 20, 20)')
+    expect(readBackdrop({ pixels: [], color: 'rgb(255, 255, 255)' })).toBeNull()
   })
 
   it('clipped-text: clip·frame 밖으로 1px 넘게 잘린 글자를 잡고, ellipsis·sr-only·영역 밖 요소는 건너뛴다', () => {

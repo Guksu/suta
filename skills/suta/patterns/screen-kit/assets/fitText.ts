@@ -13,6 +13,8 @@ const UPPER = 0.68
 const LOWER = 0.58
 const DIGIT = 0.6
 const NARROW = 0.3
+/** m·w는 다른 글자의 한 배 반이다 — "min"처럼 짧은 낱말에서는 이 하나가 폭을 정한다 */
+const WIDE = 0.88
 const SPACE = 0.24
 
 const widthOf = (char: string) => {
@@ -21,6 +23,7 @@ const widthOf = (char: string) => {
   if (/[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/.test(char)) return FULL_WIDTH
   if (/[0-9]/.test(char)) return DIGIT
   if (/[Iil.,:;'’!|·\-–()[\]]/.test(char)) return NARROW
+  if (/[mwMW]/.test(char)) return WIDE
   if (/[a-z]/.test(char)) return LOWER
   return UPPER
 }

@@ -13,7 +13,10 @@ const HANGUL = /[가-힣ㄱ-ㅎㅏ-ㅣ]/
 const webpSize = (path: string) => {
   const bytes = readFileSync(path)
   expect(bytes.toString('latin1', 0, 4) + bytes.toString('latin1', 8, 12)).toBe('RIFFWEBP')
-  expect(bytes.toString('latin1', 12, 16)).toBe('VP8 ')
+  const kind = bytes.toString('latin1', 12, 16)
+  // 배경을 딴 사진은 투명 채널이 있는 확장 형식이다 — 크기가 24비트로 적힌다(값은 1 작다)
+  if (kind === 'VP8X') return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 }
+  expect(kind).toBe('VP8 ')
   return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff }
 }
 
