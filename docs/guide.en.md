@@ -480,7 +480,7 @@ Each name links to the pattern's manual, which is written in Korean. The demo li
 The layout principles pattern contains these parts.
 
 - 12 principles for order, hierarchy, grouping, alignment and emphasis.
-- Conventions for 28 screen types, including cart and order form, my bookings, filters and sorting, composers and multi-field forms, dashboards and reports, admin tables and task lists, articles and reviews, chat rooms, notifications, AI chat, shopping apps, banking, stock trading, learning home and gamification, community feeds and posts, plus conventions for store, brand and booking websites and consumer product pages (measured on 50 real websites), for bottom tab bars, mobile webviews, content art and sideways-scrolling rows.
+- Conventions for 28 screen types, including cart and order form, my bookings, filters and sorting, composers and multi-field forms, dashboards and reports, admin tables and task lists, articles and reviews, chat rooms, notifications, AI chat, shopping apps, banking, stock trading, learning home and gamification, community feeds and posts, plus conventions for store, brand and booking websites and consumer product pages (measured on 50 real websites, with ten first-screen shapes, lower sections and closing scenes), for bottom tab bars, mobile webviews, content art and sideways-scrolling rows.
 - One set of line icons for the frame (tab bars, headers, buttons).
 - One set of 57 illustrated icons (`illustrations.ts`) for large content slots such as empty states, banners and benefits (Microsoft Fluent Emoji Flat, MIT). List rows use line icons, and product, menu and store photo slots and category rows never use them.
 - Content art (`content-art.css`): 14 simple scenes, a logo mark and a shortcut tile in 7 palettes for banner, empty-state and logo slots.
@@ -509,6 +509,7 @@ skills/suta/                         The skill that gets installed
 │  ├─ defaults.md                   Defaults for projects without a design standard · layout and motion values
 │  ├─ brownfield.md                 Remodeling procedure for existing screens · project DESIGN.md spec
 │  ├─ checklist.md                  Final checks for no-standard projects and per screen type
+│  ├─ concept.md                    One idea: build a whole website around one fact only this service has
 │  ├─ eye-pass.md                   Fix by eye: how to review captures · what gives a mockup away · choosing photos
 │  ├─ stress-check.md               Stress checklist: worst-case data · interrupted interactions · layout shift
 │  └─ catalog.md                    Pattern catalog (24 core · 34 specialty, one-line summaries, generated)
