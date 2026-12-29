@@ -1428,7 +1428,7 @@
   }
 
   .kit-catalog-scene {
-    grid-column: span var(--kit-scene-span, 2);
+    grid-area: span var(--kit-scene-rows, 1) / span var(--kit-scene-span, 2);
   }
 
   .kit-ware[data-wide] {
@@ -1622,7 +1622,7 @@
     min-inline-size: 0;
   }
 
-  .kit-catalog[data-layout='facets'] > :is(.kit-catalog-head, .kit-catalog-kinds, .kit-catalog-bar, .kit-ware-grid, .kit-facets-none) {
+  .kit-catalog[data-layout='facets'] > :is(.kit-catalog-head, .kit-catalog-kinds, .kit-catalog-bar, .kit-ware-grid, .kit-lineup, .kit-facets-none) {
     padding-inline: 0;
   }
 

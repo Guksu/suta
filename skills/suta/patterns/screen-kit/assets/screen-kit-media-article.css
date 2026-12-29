@@ -355,8 +355,8 @@
   grid-column: text-start / side-end;
 }
 
-.kit-article-leg > p + .kit-article-beside,
-.kit-article-body > p + .kit-article-beside,
+.kit-article-leg > p:not([class]) + .kit-article-beside,
+.kit-article-body > p:not([class]) + .kit-article-beside,
 .kit-article-beside + p:not([class]) {
   margin-block-start: 26px; /* layout-audit-ignore: spacing-off-scale — 문단 사이와 같은 값 */
 }
@@ -366,6 +366,10 @@
   font-family: inherit;
   font-size: var(--text-small, 14px);
   line-height: 1.65;
+}
+
+.kit-article-beside > aside > .kit-media-pic + p {
+  margin-block-start: var(--space-2, 8px);
 }
 
 .kit-article-legs {
@@ -386,6 +390,10 @@
   border-block-end: 1px solid var(--_rule);
   font-weight: var(--weight-regular, 400);
   text-align: end;
+}
+
+.kit-article-legs [data-text] {
+  text-align: start; /* 숫자가 아닌 열 */
 }
 
 .kit-article-legs :is(th, td):first-child {
@@ -730,6 +738,11 @@
     margin-block-end: 96px;
   }
 
+  /* 띠가 바로 오면 머리에 붙는다 — 첫 화면에 띠까지 보인다 */
+  .kit-article-head[data-head='half']:has(+ .kit-article-band) {
+    margin-block-end: 0;
+  }
+
   .kit-article-head[data-head='half'] > .kit-media-pic {
     inline-size: 100%;
     block-size: min(860px, calc(50cqi / (var(--kit-article-head-ratio, 720 / 800)))); /* 넓은 화면에서도 화면 끝에 닿는다 */
@@ -990,8 +1003,8 @@
     padding-block-start: 0.4em; /* layout-audit-ignore: spacing-off-scale — 사진 윗변을 첫 줄의 글자 윗선에 맞춘다 */
   }
 
-  .kit-article-leg > p + .kit-article-beside,
-  .kit-article-body > p + .kit-article-beside,
+  .kit-article-leg > p:not([class]) + .kit-article-beside,
+  .kit-article-body > p:not([class]) + .kit-article-beside,
   .kit-article-beside + p:not([class]) {
     margin-block-start: 28px;
   }

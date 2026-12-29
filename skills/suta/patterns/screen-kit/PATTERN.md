@@ -29,10 +29,10 @@ description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·�
 | 웹 직원 계정·팀원·고객 표 | `screen-kit-desk.css` + `screen-kit-dashboard.css` | `ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [직원 표·고객 표](#직원-표고객-표) |
 | 웹 작업 목록·채용 공고 | `screen-kit-desk.css` + `screen-kit-dashboard.css` | `ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [작업 목록·채용 공고](#작업-목록채용-공고) |
 | 하루 종일 켜 두는 업무 도구의 판(접수·예약판·주방·재고·배차·상담·심사) | `screen-kit-desk.css` → `-desk-frame.css` → `-desk-work.css` → `-desk-work-look.css` → `-desk-board.css` → 쓰는 것만 `-desk-board-list.css`(급한 줄·한 건)·`-desk-board-map.css`(자리·날짜 막대·경로) | `ScreenKitDeskFrame.tsx`·`ScreenKitDeskBoard.tsx`·`-BoardList.tsx`·`-BoardMap.tsx` | `deskBoard.ts`·`deskKeys.ts` | [업무 도구의 판](#업무-도구의-판) |
-| 가게·브랜드 웹(홈·상세·먹고 쓰는 물건의 소개) | `screen-kit-site.css` + 첫 화면 `screen-kit-site-heroes.css` + 아래 구역·닫는 장면 `screen-kit-site-sections.css` + 상세는 `screen-kit-detail.css` | `ScreenKitSite.tsx`·`ScreenKitSiteHeroes.tsx`·`ScreenKitSiteSections.tsx`·`ScreenKitDetail.tsx` | `fitText.ts`(폭을 채우는 글자)와 래퍼 앞쪽의 순수 함수 | [가게·브랜드 웹](#가게브랜드-웹) |
+| 가게·브랜드 웹(홈·상세·먹고 쓰는 물건의 소개) | `screen-kit-site.css` + 첫 화면 `screen-kit-site-heroes.css` + 아래 구역·닫는 장면 `screen-kit-site-sections.css` + 상세는 `screen-kit-detail.css` | `ScreenKitSite.tsx`·`ScreenKitSiteHeroes.tsx`·`ScreenKitSiteSections.tsx`·`ScreenKitDetail.tsx` | `fitText.ts`(폭을 채우는 글자)·`useFitName.ts`(글꼴이 온 뒤 다시 재는 훅)와 래퍼 앞쪽의 순수 함수 | [가게·브랜드 웹](#가게브랜드-웹) |
 | 예약 웹(방·스튜디오·숙소)·예약 완료 | `screen-kit-room.css` + 머리와 바닥글은 `screen-kit-site.css` | `ScreenKitRoom.tsx`·`ScreenKitSite.tsx` | `monthGrid.ts`·`slotRange.ts` | [예약 웹](#예약-웹) |
 | 상품이 서른 개를 넘는 웹 가게의 목록·상세 | `screen-kit-site.css`(머리·바닥글) → 목록 `screen-kit-catalog.css`(실제 크기로 견주는 꼴이면 `-catalog-scale.css`도) · 상세 `screen-kit-catalog-buy.css` | `ScreenKitCatalog.tsx`·`ScreenKitCatalogBuy.tsx`·`ScreenKitSite.tsx` | `catalogBuy.ts`·`catalogScale.ts`(`fitText.ts`) | `references/catalog.md` |
-| 웹진·매거진의 홈·기사·리뷰 | `screen-kit-site.css`(머리·바닥글) → `screen-kit-media.css` → 기사면 `screen-kit-media-article.css` | `ScreenKitMedia.tsx`·`ScreenKitMediaArticle.tsx`·`ScreenKitSite.tsx` | `mediaLine.ts` | `references/media.md` |
+| 웹진·매거진의 홈·기사·리뷰 | `screen-kit-site.css`(머리·바닥글) → `screen-kit-media.css` → 제호가 표지면 `screen-kit-media-cover.css` · 기사면 `screen-kit-media-article.css` | `ScreenKitMedia.tsx`·`ScreenKitMediaCover.tsx`·`ScreenKitMediaArticle.tsx`·`ScreenKitSite.tsx` | `mediaLine.ts`·`fitText.ts`·`useFitName.ts` | `references/media.md` |
 | 소프트웨어·앱 소개(먹고 쓰는 물건의 소개에는 쓰지 않는다) | `screen-kit-landing.css`(머리·요금·질문) + 첫 화면 `screen-kit-landing-heroes.css`(눈금·판이면 `screen-kit-landing-scale-board.css`도) + 아래 구역·닫는 장면 `screen-kit-landing-sections.css` | `ScreenKitLanding.tsx`·`ScreenKitLandingHeroes.tsx`·`ScreenKitLandingSections.tsx` | `landingPricing.ts`·`trackValue.ts`(눈금 위에서 끌기)·`fitText.ts` | [랜딩](#랜딩) |
 
 - **늘 함께:** `screen-kit.css`(바탕 — 화면 틀·상단 바·탭 줄·버튼·하단 고정 바·사진 틀·구역 띠). 앱·업무 화면이면 `screen-kit-app.css`(회색 바탕·앱 머리·칩 줄·검색칸·흰 구역·상태 칩)도 함께 복사한다. 랜딩과 가게·예약 웹에는 필요 없다.
@@ -98,7 +98,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·�
 | `references/app-first.md` | 앱 홈의 첫 덩어리 아홉 꼴과 둘째 구역의 마크업·변수·props 전부 |
 | `references/desk-board.md` | 업무 도구의 바깥 틀 일곱·부속의 꼴 넷·처리하는 자리·판 여덟 꼴·표의 축 넷·단축키·셈의 props와 변수 전부 |
 | `references/catalog.md` | 상품이 많은 가게의 목록 일곱 꼴·상세 세 꼴의 props·마크업·변수·셈·함정 |
-| `references/media.md` | 매체의 홈 일곱 꼴·기사 네 꼴의 조립 순서·props·마크업·변수·함정 |
+| `references/media.md` | 매체의 홈 여덟 꼴·기사 네 꼴의 조립 순서·props·마크업·변수·함정 |
 | `references/markup.md` | React 없이 쓰는 세부 마크업 |
 
 ## 앱 홈의 첫 덩어리

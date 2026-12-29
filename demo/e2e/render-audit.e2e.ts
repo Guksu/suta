@@ -489,8 +489,8 @@ for (const { lang, widths } of [
 ]) {
   for (const slug of ['', 'credits', ...SLUGS]) {
     test(`${slug || '첫 화면'} (${lang}) — ${widths}에서 렌더 검사를 통과한다`, async ({ baseURL }) => {
-      // 화면 바탕 부품은 한 쪽에 화면이 스무 개 넘게 있어 세 폭을 재는 데만 20초를 넘긴다
-      if (slug === 'screen-kit') test.slow()
+      // 화면 바탕 부품은 한 쪽에 화면이 서른 개 넘게 있어 세 폭을 재는 데 1분쯤 걸린다
+      if (slug === 'screen-kit') test.setTimeout(150_000)
       // 들어오는 움직임이 끝난 뒤에 잰다
       const { findings, stderr } = await run({ args: [`${baseURL}?lang=${lang}#/${slug}`, '--widths', widths, '--wait', '1200'] })
       expect(stderr).toBe('')

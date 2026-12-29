@@ -1,10 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import './screen-kit.css'
 import './screen-kit-site.css'
 import './screen-kit-site-heroes.css'
 
-import { longestEm, nameLines, refineFit, sideBearings, textEm, WORDMARK_FIT, WORDMARK_TRACKING, wordmarkSizes } from './fitText'
+import { longestEm, nameLines, textEm, WORDMARK_FIT, WORDMARK_TRACKING, wordmarkSizes } from './fitText'
 import { SiteHeader, type SiteAction, type SiteEdges, type SiteFact, type SiteLink, type SitePhoto } from './ScreenKitSite'
+import { useFitName } from './useFitName'
 
 /* screen-kit 웹사이트 첫 화면 아홉 가지의 얇은 React 래퍼 — 마크업과 접근성 연결, 글자 폭 재기, 붙는 머리의 판정만 한다.
  * 모양과 "언제 이 꼴인가"는 screen-kit-site-heroes.css의 머리 주석에 있다. 문구는 모두 prop이고 낭독 문구의 기본은 한국어다.
@@ -238,79 +239,8 @@ export const SiteHeroHeader = ({ over = true, center = false, stick = false, pla
 
 /* ================ 이름이 그림 ================ */
 
-/** 첫 글자를 당기는 만큼(em)의 처음 값 — CSS의 기본과 같다 */
-const PULL = 0.045
-/** 캔버스에 잡는 글자 크기 — 획의 끝이 정수 px로 돌아오는 브라우저가 있어 크게 잡는다 */
-const PEN = 400
-
-/** 글자 하나의 양옆 여백(em). 화면에 그리지 않고 캔버스로 잰다 */
-const bearingsOf = ({ char, font }: { char: string; font: string }) => {
-  const pen = document.createElement('canvas').getContext('2d')
-  if (!pen) return { start: PULL, end: PULL }
-  pen.font = font
-  const { width, actualBoundingBoxLeft, actualBoundingBoxRight } = pen.measureText(char)
-  return sideBearings({ advance: width, left: actualBoundingBoxLeft, right: actualBoundingBoxRight, size: PEN })
-}
-
-type Wordmark = { name: string; wide: number; phone: number; pull: number }
-
-const guessWordmark = (name: string): Wordmark => ({ name, ...wordmarkSizes(nameLines(name)), pull: PULL })
-
 /** 이름의 크기 — 처음에는 글자 수로 어림하고, 글꼴이 뜬 뒤와 폭이 바뀔 때 획의 양 끝을 재어 여백 선에 맞춘다 */
-const useWordmark = (name: string) => {
-  const nameRef = useRef<HTMLHeadingElement>(null)
-  const [fitted, setFitted] = useState(() => guessWordmark(name))
-  const current = fitted.name === name ? fitted : guessWordmark(name)
-
-  useLayoutEffect(
-    function 이름을화면폭에맞추기() {
-      const heading = nameRef.current
-      const hero = heading?.closest('.kit-site-hero')
-      if (!heading || !hero) return
-      let alive = true
-      const fit = () => {
-        // 테스트 환경에는 폭을 재는 기능이 없다 — 어림값을 그대로 쓴다
-        if (!alive || !hero.clientWidth) return
-        const style = getComputedStyle(heading)
-        const size = parseFloat(style.fontSize)
-        const font = `${style.fontWeight} ${PEN}px ${style.fontFamily}`
-        const spans = [...heading.children] as HTMLElement[]
-        // 폰은 낱말마다 한 줄(블록), 넓은 화면은 한 줄로 잇는다
-        const wide = getComputedStyle(spans[0]).display === 'inline'
-        const widest = spans.reduce((a, b) => (b.offsetWidth > a.offsetWidth ? b : a))
-        const first = wide ? spans.slice(0, 1) : spans
-        const last = wide ? spans[spans.length - 1] : widest
-        const measured = wide ? last.offsetLeft + last.offsetWidth - spans[0].offsetLeft : widest.offsetWidth
-        const pull = Math.min(...first.map((line) => bearingsOf({ char: [...line.innerText][0], font }).start))
-        const end = bearingsOf({ char: [...last.innerText].at(-1) ?? '', font }).end
-        const start = wide ? pull : bearingsOf({ char: [...widest.innerText][0], font }).start
-        const at = wide ? 'wide' : 'phone'
-        // 끝 글자 뒤에는 자간이 남는다(음수라 그만큼 획이 상자 밖으로 나간다)
-        const ink = measured - (WORDMARK_TRACKING + start + end) * size
-        const room = heading.clientWidth - parseFloat(style.getPropertyValue('--kit-site-wordmark-pull') || `${PULL}`) * size
-        const now = (size / hero.clientWidth) * 100
-        const next = refineFit({ size: now, measured: ink, available: room, max: WORDMARK_FIT[at].max })
-        // 이미 맞으면 그대로 둔다 — 고친 크기를 다시 재며 맴돌지 않게
-        setFitted((before) => {
-          const base = before.name === name ? before : guessWordmark(name)
-          const moved = Math.abs(base.pull - pull) > 0.002
-          return next === now && !moved ? before : { ...base, [at]: next, pull: moved ? Math.round(pull * 1000) / 1000 : base.pull }
-        })
-      }
-      fit()
-      document.fonts?.ready.then(fit)
-      const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(fit)
-      observer?.observe(heading)
-      return () => {
-        alive = false
-        observer?.disconnect()
-      }
-    },
-    [name],
-  )
-
-  return { nameRef, ...current }
-}
+const useWordmark = (name: string) => useFitName({ lines: nameLines(name), guess: wordmarkSizes(nameLines(name)), fit: WORDMARK_FIT, tracking: WORDMARK_TRACKING, root: '.kit-site-hero', pullName: '--kit-site-wordmark-pull' })
 
 type SiteHeroWordmarkProps = HeroBase & {
   /** 가게 이름. 띄어쓰기마다 폰의 한 줄이 된다 */

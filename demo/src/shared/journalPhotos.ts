@@ -22,9 +22,19 @@ export const JOURNAL_PHOTOS = {
   half: { width: 1120, height: 540, alt: '반은 갈아 놓은 흙이고 반은 푸른 싹이 난 밭', altEn: 'A field, half plowed soil and half green shoots' },
   ripe: { width: 900, height: 601, alt: '누렇게 익은 밀 이삭 위에 얹은 손', altEn: 'A hand resting on ripe ears of wheat' },
   dough: { width: 1440, height: 960, alt: '밀가루를 뿌린 나무 상 위에서 반죽 덩이를 받쳐 든 두 손', altEn: 'Two hands holding a ball of dough over a floured board' },
+  pot: { width: 2000, height: 1250, alt: '어두운 부엌에서 김이 오르는 냄비', altEn: 'A pot steaming in a dark kitchen' },
 } satisfies Record<string, { width: number; height: number; alt: string; altEn: string }>
 
 export type JournalPhotoId = keyof typeof JOURNAL_PHOTOS
+
+/** 별책의 표지(pot)를 이루는 나머지 세 장 — 폰의 구도와, 글자 앞에 설 냄비와 김만 남긴 투명한 그림. 모두 pot과 같은 사진이다 */
+export const JOURNAL_COVER = {
+  phone: { file: 'pot-phone', width: 780, height: 990 },
+  front: { file: 'pot-front', width: 2000, height: 1250 },
+  phoneFront: { file: 'pot-phone-front', width: 780, height: 990 },
+} as const
+
+export const journalCoverSrc = (part: keyof typeof JOURNAL_COVER) => `${import.meta.env.BASE_URL}photos/journal/${JOURNAL_COVER[part].file}.webp`
 
 export const journalPhotoSrc = (id: JournalPhotoId) => `${import.meta.env.BASE_URL}photos/journal/${id}.webp`
 
@@ -51,4 +61,5 @@ export const JOURNAL_CREDITS: JournalCredit[] = [
   cc0({ photo: 'half', name: '반은 흙, 반은 싹', nameEn: 'Half soil, half shoots', ...pxhere(10712) }),
   cc0({ photo: 'ripe', name: '익은 밀 위의 손', nameEn: 'Hand on ripe wheat', ...pxhere(678136) }),
   cc0({ photo: 'dough', name: '받쳐 든 반죽', nameEn: 'Dough held in two hands', title: 'Homemade Bread Dough', author: 'Matt Bango', source: 'https://negativespace.co/homemade-bread-dough/' }),
+  { ...cc0({ photo: 'pot', name: '별책 표지의 냄비', nameEn: 'Pot on the special issue cover', ...pxhere(917756) }), changes: '자르고 김과 상판의 밝기를 낮춘 뒤 냄비와 김을 배경에서 따로 떼어 냄', changesEn: 'Cropped, steam and stovetop toned down, pot and steam cut out from the background' },
 ]

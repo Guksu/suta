@@ -80,8 +80,8 @@
 
 .kit-buy-path a {
   display: inline-block;
-  min-inline-size: 24px;
-  padding-block: var(--space-1, 4px);
+  margin-inline: calc(-1 * var(--space-2, 8px)); /* 한 글자 갈래("실")도 누르는 폭이 되고, 빗금 앞은 벌어지지 않는다 */
+  padding: var(--space-1, 4px) var(--space-2, 8px);
   color: inherit;
   text-decoration: none;
 }
@@ -990,7 +990,8 @@
   padding-block-start: calc(100% + var(--kit-near-lift, 48px));
 }
 
-.kit-near-photo > img {
+/* 사진 대신 색을 입힌 천처럼 배경으로 그리는 칸도 선다 */
+.kit-near-photo > * {
   position: absolute;
   inset: 0;
   inline-size: 100%;
