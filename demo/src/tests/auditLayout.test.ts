@@ -304,6 +304,14 @@ describe('auditLayout — 강조와 효과 (effect-overuse·gradient-text)', () 
 })
 
 describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing 척도)', () => {
+  it('글꼴 파일이 담은 굵기(@font-face)는 화면에 쓴 굵기로 세지 않는다', () => {
+    const faces = ["@font-face { font-family: 'P'; font-weight: 45 920; }", "@font-face { font-family: 'Q'; font-weight: 700; }"]
+    const weights = [400, 500, 600].map((w, i) => `.w${i} { font-weight: ${w}; }`)
+    expect(rules(audit('a.css', [...faces, ...weights].join('\n')))).not.toContain('font-weight-variety')
+    // 다른 규칙 안에 든 것도 같다
+    expect(rules(audit('b.css', [`@layer base { ${faces[1]} }`, `@supports (color: red) { ${faces[0]} }`, ...weights].join('\n')))).not.toContain('font-weight-variety')
+  })
+
   it('토큰 밖 값이 둘 이상 섞인 글자 크기 9종 이상, 굵기 4종 이상, 토큰 밖 값이 섞인 반경 4종 이상(0·50%·알약 제외)이면 파일마다 한 번 warn — 앱 화면의 굵기는 400·500·600 세 단계다', () => {
     const sizes = [12, 13, 14, 15, 16, 19, 21, 24, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`)
     const weights = [400, 500, 600, 700].map((w, i) => `.w${i} { font-weight: ${w}; }`)

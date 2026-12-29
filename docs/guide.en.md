@@ -507,6 +507,7 @@ The layout principles pattern contains these parts.
 - A guide to choosing the largest block of an app home (`app-first-block.md`). It starts from the question people open the app with and leads to one of nine shapes.
 - A guide to work screens that stay open all day (`desk-boards.md`). It covers eight shapes that turn the largest area into the axis of the work (time, seats, dates) and how each item gets handled.
 - Guides to magazine homes and articles (`media-shapes.md`) and to large catalogs (`catalog-shapes.md`), with values measured on 39 magazines and 48 shops
+- A guide to web sign-in and sign-up, pricing pages, subscription checkout and AI chat (`web-flows.md`), with values measured on 15 sign-in screens and 18 pricing pages
 - One set of line icons for the frame (tab bars, headers, buttons).
 - One set of 57 illustrated icons (`illustrations.ts`) for large content slots such as empty states, banners and benefits (Microsoft Fluent Emoji Flat, MIT). List rows use line icons, and product, menu and store photo slots and category rows never use them.
 - Content art (`content-art.css`): 14 simple scenes, a logo mark and a shortcut tile in 7 palettes for banner, empty-state and logo slots.

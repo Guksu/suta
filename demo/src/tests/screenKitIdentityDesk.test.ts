@@ -95,6 +95,8 @@ const ONE_LINE: Case[] = [
   { file: 'desk', selector: '.kit-desk-toggle', square: 4, soft: 6, round: PILL },
   { file: 'desk', selector: '.kit-desk-page', square: 4, soft: 6, round: PILL },
   { file: 'landing', selector: '.kit-land-nav-link', square: 4, soft: 8, round: PILL },
+  /* 월·연 전환은 옆에 놓이는 수량 단추·세그먼트와 한 벌이다 — 홀로 알약이면 두 회사의 조작처럼 보인다 */
+  { file: 'landing', selector: '.kit-land-billing', square: 4, soft: 8, round: PILL },
 ]
 /** 기본이 알약인 버튼·한 줄 입력 — 각진 벌에서 홀로 둥글게 남지 않는다 */
 const PILL_BY_DEFAULT: Case[] = [
@@ -103,7 +105,6 @@ const PILL_BY_DEFAULT: Case[] = [
   { file: 'community', selector: '.kit-comm-write', square: 4, soft: PILL, round: PILL },
   { file: 'community', selector: '.kit-comm-like', square: 4, soft: PILL, round: PILL },
   { file: 'community', selector: '.kit-comm-composer-input', square: 4, soft: PILL, round: PILL },
-  { file: 'landing', selector: '.kit-land-billing', square: 4, soft: PILL, round: PILL },
 ]
 /** 눌리는 긴 행 — 알약이 되지 않는다(12까지) */
 const LONG_ROWS: Case[] = [
@@ -193,8 +194,8 @@ describe('screen-kit 업무·학습·커뮤니티·랜딩 — 서비스의 모�
   })
 
   it('요금제 결제 주기의 눌린 칸은 통의 안쪽 여백만큼 덜 둥글다', () => {
-    const track = valueOf({ file: 'landing', selector: '.kit-land-billing', square: 4, soft: PILL, round: PILL })
-    const button = valueOf({ file: 'landing', selector: '.kit-land-billing-btn', square: 0, soft: 995, round: 995 })
+    const track = valueOf({ file: 'landing', selector: '.kit-land-billing', square: 4, soft: 8, round: PILL })
+    const button = valueOf({ file: 'landing', selector: '.kit-land-billing-btn', square: 0, soft: 4, round: 995 })
     for (const corner of ['square', 'soft', 'round'] as const) {
       const tokens = cornerTokens(corner)
       expect(toPx(resolveVars({ value: button, tokens }))).toBe(Math.max(0, toPx(resolveVars({ value: track, tokens })) - 4))

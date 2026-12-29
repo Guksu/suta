@@ -85,6 +85,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 상품이 서른 개를 넘는 웹 가게의 목록·상세 | `screen-kit-site.css` + 고른 꼴의 `screen-kit-catalog*.css`와 `screen-kit-shop-head.css`(쓰는 법 `patterns/screen-kit/references/`의 `catalog.md`·`catalog-scene.md`·`catalog-axis.md`·`shop-head.md`) |
 | 웹진·매거진의 홈·기사 | `screen-kit-site.css` + `screen-kit-media.css`·`-media-cover.css`·`-media-article.css`·`-media-peak.css`(쓰는 법 `patterns/screen-kit/references/media.md`·`media-peak.md`). 홈의 지면은 부품보다 이름과 재료가 먼저고, 제목 글꼴은 `identity.mjs`의 것과 따로 고른다 |
 | 소프트웨어·앱 소개 랜딩 | `screen-kit-landing.css` + 첫 화면 `screen-kit-landing-heroes.css`(눈금·시간표 꼴은 `screen-kit-landing-scale-board.css`) + 아래 구역과 닫는 장면 `screen-kit-landing-sections.css` |
+| 웹의 로그인·가입, 요금제, 카드 결제 | `screen-kit-form.css`(칸 묶음) + 약관 동의는 `screen-kit-detail.css`(`.kit-check`), 월·연 전환은 `screen-kit-landing.css` |
 | 주문 내역·알림처럼 위에 없는 앱 화면 | `screen-kit-app.css`만으로 |
 
 디자인 기준이 없는 화면은 부품을 고치거나 새로 그릴 때도 이 다섯 줄을 지킨다.
@@ -111,6 +112,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 소프트웨어·앱 소개 페이지 | `references/concept.md` → `patterns/layout-principles/references/` 아래 `landing-shapes.md`(첫 화면 꼴 열두 가지·제품 화면 그리는 법·아래 구역) · `conventions-work.md`의 "랜딩"(사실 정보·요금·글자) |
 | 앱의 홈, 주문·예약·배송처럼 진행 중인 일의 화면 | `patterns/layout-principles/references/app-first-block.md` — 가장 큰 덩어리 하나를 고르는 순서와 아홉 꼴, 빈 날과 끝난 뒤 → 가게·쇼핑이면 `conventions-commerce.md`, 학습이면 `conventions-learn.md`, 은행이면 `conventions-work.md`. 나머지 앱은 여기까지만 읽는다 |
 | 하루 종일 켜 두는 업무 도구(접수·예약판·주방·재고·배차·상담) | `patterns/layout-principles/references/desk-boards.md` — 가장 큰 면을 그 일의 축으로 세우는 여덟 꼴, 서비스마다 갈리는 바깥 틀(`identity.mjs '이름' --menus <수> --side`), 처리하는 조작 → `conventions-work.md`의 "관리 표" |
+| 웹의 로그인·가입, 요금제 쪽, 구독 결제, AI 채팅(채팅은 부품이 없어 문서의 꼴대로 짠다) | `patterns/layout-principles/references/web-flows.md` — 꼴 고르는 순서, 값, 폰에서 바꾸는 법, 들키는 자리 |
 | 그 밖의 화면 유형의 세부 관례가 필요할 때 | `patterns/layout-principles/references/screen-conventions.md`(공통·안내) → 화면군 파일 1개(`conventions-commerce.md` · `conventions-app.md` · `conventions-work.md` · `conventions-learn.md`) |
 | 색 과학 · 그림자/층 · 문구 상세 · React Native | `patterns/layout-principles/references/tone.md` · `elevation.md` · `copy.md` · `react-native.md` |
 | 만든 화면을 캡처로 열어 볼 때, 사진을 구하거나 고를 때 | `references/eye-pass.md` — 순서·들키는 곳·사진 고르는 법·브라우저가 없을 때 |

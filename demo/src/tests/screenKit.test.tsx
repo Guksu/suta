@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import type { FormEvent } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { Field, FieldGroup, NoPhoto, PageHead, PhotoFrame, ProductCell, SummaryPanel } from '@skills/screen-kit/assets/ScreenKit'
+import { Field, FieldGroup, FieldPair, NoPhoto, PageHead, PasswordField, PhotoFrame, ProductCell, SummaryPanel } from '@skills/screen-kit/assets/ScreenKit'
 
 const assetsDir = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
 
@@ -190,6 +191,119 @@ describe('Field·FieldGroup — 한 면에 쌓은 입력칸', () => {
   it('multiline이면 여러 줄 입력칸이다', () => {
     render(<Field label="요청 사항" multiline rows={3} />)
     expect(screen.getByRole('textbox', { name: '요청 사항' }).tagName).toBe('TEXTAREA')
+  })
+
+  it('한 줄에 두 칸(유효기간·비밀번호)을 놓아도 라벨과 이름이 칸마다 이어진다', () => {
+    const { container } = render(
+      <FieldGroup label="카드">
+        <Field label="카드 번호" />
+        <FieldPair>
+          <Field label="유효기간" />
+          <Field label="비밀번호" error="앞 두 자리를 적어 주세요" />
+        </FieldPair>
+      </FieldGroup>,
+    )
+    const pair = container.querySelector('.kit-fields > .kit-field-pair')
+    expect(pair?.querySelectorAll('.kit-field')).toHaveLength(2)
+    expect(screen.getByRole('textbox', { name: '비밀번호' })).toHaveAccessibleDescription('앞 두 자리를 적어 주세요')
+  })
+
+  it('예시 글자를 주지 않은 칸은 빈칸 하나를 placeholder로 둔다 — CSS가 비었는지 알 수 있게. 준 것은 그대로다', () => {
+    render(
+      <>
+        <Field label="이름" />
+        <Field label="이메일" placeholder="name@example.com" />
+        <Field label="요청 사항" multiline />
+      </>,
+    )
+    expect(screen.getByLabelText('이름')).toHaveAttribute('placeholder', ' ')
+    expect(screen.getByLabelText('이메일')).toHaveAttribute('placeholder', 'name@example.com')
+    expect(screen.getByLabelText('요청 사항')).not.toHaveAttribute('placeholder')
+  })
+
+  it('비밀번호 칸의 보기 단추는 글자를 보였다 숨기고, 폼을 보내지 않는다', () => {
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault())
+    render(
+      <form onSubmit={onSubmit}>
+        <PasswordField label="비밀번호" autoComplete="current-password" defaultValue="noodle12" hint="영문과 숫자를 섞어 8자 이상" />
+      </form>,
+    )
+    const input = screen.getByLabelText('비밀번호')
+    expect(input).toHaveAttribute('type', 'password')
+    expect(input).toHaveAccessibleDescription('영문과 숫자를 섞어 8자 이상')
+    fireEvent.click(screen.getByRole('button', { name: '비밀번호 보기' }))
+    expect(input).toHaveAttribute('type', 'text')
+    expect(input).toHaveValue('noodle12')
+    fireEvent.click(screen.getByRole('button', { name: '비밀번호 숨기기' }))
+    expect(input).toHaveAttribute('type', 'password')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('비밀번호 칸이 둘이면 단추 이름도 라벨을 따라 다르다', () => {
+    render(
+      <>
+        <PasswordField label="새 비밀번호" />
+        <PasswordField label="비밀번호 확인" />
+      </>,
+    )
+    expect(screen.getByRole('button', { name: '새 비밀번호 보기' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '비밀번호 확인 보기' })).toBeInTheDocument()
+  })
+
+  describe('CSS — 좁은 열·다른 전역 규칙·고대비에서', () => {
+    const css = readFileSync(resolve(assetsDir, 'screen-kit-form.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+
+    it('라벨이 옆으로 가는 기준은 화면이 아니라 묶음의 폭이다 — 넓은 창의 폭 400 로그인 열에서 라벨이 위에 남는다', () => {
+      expect(css).toMatch(/\.kit-fields \{[^}]*container: kit-fields \/ inline-size/)
+      const wide = css.slice(css.indexOf('@container kit-fields (min-width: 638px)'))
+      expect(wide).toMatch(/^@container kit-fields \(min-width: 638px\) \{\s*\.kit-field \{\s*grid-template-columns: 120px/)
+      const byScreen = css.slice(css.indexOf('@container kit (min-width: 480px)'), css.indexOf('@container kit-fields'))
+      expect(byScreen).not.toMatch(/\.kit-field\b/)
+    })
+
+    it('전역 :focus-visible이 뒤에 와도 칸의 링과 입력칸의 링이 두 겹이 되지 않는다', () => {
+      expect(css).toMatch(/\.kit-field \.kit-field-input:focus-visible \{\s*outline: none/)
+    })
+
+    it('고대비에서는 그림자로 그린 포커스 링이 지워지므로 외곽선으로 다시 그린다', () => {
+      const forced = css.slice(css.indexOf('@media (forced-colors: active)'))
+      expect(forced).toMatch(/\.kit-field:has\(\.kit-field-input:focus\) \{\s*outline: 2px solid Highlight/)
+      // 칸 사이 선은 바탕이 비친 틈이라 고대비에서 함께 지워진다 — 테두리로 바꾼다
+      expect(forced).toMatch(/\.kit-fields > :is\(\.kit-field, \.kit-field-pair\) ~ :is\(\.kit-field, \.kit-field-pair\) \{\s*border-block-start: 1px solid/)
+    })
+
+    it('오류·포커스 링이 묶음의 바깥선과 칸 사이 선을 덮는다 — 틀린 칸이 이어져도 빨강·회색·빨강 세 줄이 되지 않는다', () => {
+      const rule = (selector: string) => css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? ''
+      expect(rule('.kit-fields')).toMatch(/gap: 1px/)
+      expect(rule('.kit-fields')).not.toMatch(/overflow: hidden/)
+      expect(rule('.kit-field[data-invalid]')).toMatch(/box-shadow: 0 0 0 1px var\(--color-danger/)
+      expect(css).not.toMatch(/\.kit-field \+ \.kit-field \{\s*border-block-start/)
+    })
+
+    it('빈 칸은 라벨이 가운데 앉고, 적기 시작하면 위로 올라간다 — 좁은 묶음에서 예시 글자가 없는 칸만', () => {
+      const narrow = css.match(/@container kit-fields \(max-width: 637\.98px\) \{([\s\S]*?)\n\}/)?.[1] ?? ''
+      expect(narrow).toMatch(/\.kit-field:has\(> \.kit-field-input\[placeholder=' '\]:placeholder-shown:not\(:focus, :autofill\)\) > \.kit-field-label \{\s*transform: translateY\(calc\(var\(--_input\) \/ 2\)\)/)
+      // 명시도가 같아 뒤에 온 규칙이 이긴다 — 동작 줄이기는 전환을 켠 컨테이너 규칙보다 뒤에 있어야 한다
+      const reduced = css.indexOf('@media (prefers-reduced-motion: reduce)')
+      expect(reduced).toBeGreaterThan(css.lastIndexOf('@container kit-fields'))
+      expect(css.slice(reduced)).toMatch(/^@media[^{]*\{[^}]*\.kit-field-label \{\s*transition: none/)
+    })
+
+    it('묶음의 선은 흰 면에서 보이는 회색이다 — 행 구분선(--color-line)이면 칸이 사라져 보인다', () => {
+      expect(css).toMatch(/--_line: var\(--kit-fields-line, color-mix\(in srgb, var\(--color-text, #181818\) 20%, var\(--color-surface, #fff\)\)\)/)
+    })
+
+    it('칸 안 단추에 초점이 가면 단추에만 링이 선다', () => {
+      expect(css).not.toMatch(/^\.kit-field(?:\[data-invalid\])?:focus-within/m)
+      expect(css).toMatch(/\.kit-field-action:focus-visible/)
+    })
+  })
+})
+
+describe('체크 행(.kit-check)', () => {
+  it('숨긴 입력칸은 그 행 안에 놓인다 — 행이 기준이 아니면 누를 때 화면이 입력칸을 찾아 맨 위로 튄다', () => {
+    const css = readFileSync(resolve(assetsDir, 'screen-kit-detail.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css).toMatch(/\.kit-check \{[^}]*position: relative/)
   })
 })
 

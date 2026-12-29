@@ -1115,7 +1115,8 @@ const auditCssFacts = ({ facts, boxRules, isFloating, tally, push, remBase }: { 
         }
       } else if (HEIGHT_PROP.test(prop) && FULL_VIEWPORT.test(value.trim())) {
         if (!dynamicHeights.has(prop)) push(viewportHeightFinding(line))
-      } else if (prop === 'font-weight') {
+      } else if (prop === 'font-weight' && !/@font-face\b/i.test(block.selector)) {
+        // 글꼴 파일이 담은 굵기(@font-face의 45 920)는 화면에 쓴 굵기가 아니다
         const raw = resolveTypeValue({ value, own, locals: typeLocals })?.toLowerCase()
         if (raw != null && !RESET_VALUES.test(raw) && !/^(bolder|lighter)$/.test(raw)) {
           const weight = WEIGHT_NAMES[raw] ?? Number(raw)
