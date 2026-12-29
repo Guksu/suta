@@ -655,6 +655,12 @@
     white-space: nowrap;
   }
 
+  /* 달과 버튼이 한 줄에 서지 못한다 — 버튼은 찾기 아래 한 줄 */
+  .skd-book .skd-book-add {
+    grid-area: 3 / 1 / 4 / -1;
+    justify-content: center;
+  }
+
   .skd-det-paper .skd-slip {
     --hand: 19px;
     padding-inline: 10px;
@@ -694,6 +700,10 @@
 
     dd {
       gap: 6px;
+    }
+
+    dd > span {
+      white-space: normal; /* 오른 값이 다음 줄로 내려가 금액이 여백 안에 선다 */
     }
   }
 }
