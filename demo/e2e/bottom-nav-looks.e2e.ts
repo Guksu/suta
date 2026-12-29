@@ -63,7 +63,7 @@ test('속성마다 정한 아이콘이 보이고, 고른 칸이 나머지보다 
       const name = `${attrs || '속성 없음'} ${theme}`
       await open({ page, attrs: `${attrs} ${theme}` })
       expect.soft(await shown(page), name).toEqual(icons)
-      expect.soft(await page.locator('.bottom-nav-list').evaluate((bar) => bar.getBoundingClientRect().height), `${name} — 높이`).toBe(height)
+      expect.soft(await page.locator('.bottom-nav-list').evaluate((bar) => bar.getBoundingClientRect().height), `${name} — 높이`).toBeCloseTo(height, 1) // 폰 배율의 사파리는 52를 52.00007로 잰다
       const [current, ...rest] = await contrasts(page)
       // 글자가 아닌 그림의 기준은 3:1. 고른 칸은 회색들보다 적어도 두 배 진하다
       for (const other of rest) {
@@ -89,7 +89,7 @@ test('알약은 고른 칸에만 깔리고, 다섯 칸 320px에서도 칸을 넘
   await open({ page, attrs: 'data-suta-nav="pill"' })
   const pills = await page.$$eval('.bottom-nav-icon', (icons) => icons.map((icon) => ({ opacity: getComputedStyle(icon, '::before').opacity, width: icon.getBoundingClientRect().width, height: icon.getBoundingClientRect().height })))
   expect(pills.map((pill) => pill.opacity)).toEqual(['1', '0', '0', '0'])
-  expect(pills[0]).toMatchObject({ width: 56, height: 32 })
+  expect(pills[0]).toMatchObject({ width: expect.closeTo(56, 1), height: expect.closeTo(32, 1) })
   await page.evaluate(() => {
     const list = document.querySelector('.bottom-nav-list')!
     list.append(list.lastElementChild!.cloneNode(true))
