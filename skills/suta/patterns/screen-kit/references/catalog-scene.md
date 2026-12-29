@@ -113,7 +113,7 @@ React가 화면에 뜬 뒤 재서 붙이는 것 — 손으로 마크업을 옮�
 
 순수 함수(`catalogTable.ts`): `settleTags` `crowdedTags` `pressShifts` `frontSpots` `outlinePoints` `sortRows` `shapeUnit` `rowWidth`
 
-### 상세 — `ScreenKitCatalogPoint.tsx` + `screen-kit-catalog-point.css` + `catalogPoint.ts`
+### 상세 — `ScreenKitCatalogPoint.tsx` + `screen-kit-catalog-point.css` + `catalogPoint.ts` + `catalogPointDraw.ts`
 
 **`PointStage`** — 큰 물건 하나에서 선을 뽑아 자리마다 사실을 적는다. `id?` `title` `lead?` `views` `value` `children`(=`PointBuy`)
 - `views`: 고르는 것마다 하나 `{ id, photo, points?, size? }`. 그림의 틀(카메라)이 같아야 바꿀 때 물건이 튀지 않는다.
@@ -135,7 +135,18 @@ React가 화면에 뜬 뒤 재서 붙이는 것 — 손으로 마크업을 옮�
   <div class="kit-point-buy"><p class="kit-point-facts"><span>…</span></p>
     <fieldset class="kit-point-picks"><legend class="kit-sr">세 점 가운데 고르기</legend><label><input type="radio" checked><img alt=""><span><b>1번</b> 620g</span></label></fieldset>
     <div class="kit-point-pay"><p class="kit-point-when">…</p><p class="kit-point-price">68,000원</p><button class="kit-button">1번 담기</button></div></div>
-  <dl class="kit-point-notes"><div class="kit-point-note" data-side="start" style="--top: 190px"><dt>입술</dt><dd class="kit-point-value">4.0mm</dd><dd>…</dd></div></dl></section>
+  <dl class="kit-point-notes"><div class="kit-point-note" data-point="lip" data-side="start" style="--top: 190px"><dt>입술</dt><dd class="kit-point-value">4.0mm</dd><dd>…</dd></div></dl></section>
+```
+
+React가 아니면 선은 비워 두고(`<svg class="kit-point-wires" aria-hidden="true"></svg>`) `createPointLines`가 긋게 한다. 글의 자리와 폰의 이름표도 함께 놓고, 폭이나 글꼴이 바뀌면 다시 잰다.
+
+```js
+import { createPointLines } from './catalogPointDraw.js' // catalogPoint.ts와 함께 옮긴다
+
+const lines = createPointLines({ root: document.querySelector('.kit-point') })
+// x·y는 사진 속 점(비율), thing은 사진 속 물건의 바깥 끝(비율)
+lines.show({ points: [{ id: 'lip', x: 0.21, y: 0.34 }, { id: 'foot', x: 0.62, y: 0.8 }], thing: { left: 0.2, top: 0.24, right: 0.73, bottom: 0.57 } })
+// 다른 것을 고르면 사진의 data-on과 글을 바꾼 뒤 show를 다시 부른다. 화면을 떠날 때 lines.stop()
 ```
 
 공개 변수

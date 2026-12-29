@@ -4,13 +4,13 @@
  *   입거나 놓인 모습이 결정을 만들면 screen-kit-catalog-buy.css의 flow·wall, 읽을 글이 길면 columns다.
  * 왜 — 사진 옆에 세운 사양표는 표의 "바닥 7.4cm"가 어디인지 다시 찾게 한다. 선으로 이으면 물건을 보면서 읽는다.
  *   짚을 자리가 없는 물건은 선을 지어내지 않는다 — 같은 틀에 큰 그림과 치수선(size)만 선다.
- * React는 ScreenKitCatalogPoint.tsx, 선의 셈은 catalogPoint.ts. 함께 불러온다: screen-kit.css.
+ * React는 ScreenKitCatalogPoint.tsx, 순수 HTML은 catalogPointDraw.ts의 createPointLines가 선을 긋는다(셈은 catalogPoint.ts). 함께 불러온다: screen-kit.css.
  *
  *   <section class="kit-point"><div class="kit-point-say"><h1>…</h1><p>…</p></div>
  *     <div class="kit-point-scene" style="--bw; --bx; --by; --photo; --thing">
  *       <img class="kit-point-photo" data-on style="--bw: .526(물건의 폭 ÷ 사진의 폭); --bx: .47; --by: .4(물건의 가운데); --photo: 1.525(사진의 비율); --thing: 1.58(물건의 비율)">…고르는 것마다 하나
  *       (짚을 자리가 없으면 <div class="kit-point-size" aria-hidden="true" style="--level: .3"><span data-for="width">25.2cm</span><span data-for="height">3.0cm</span></div>)</div>
- *     <svg class="kit-point-wires" aria-hidden="true"><g><path d="M280 200H340"/><circle r="3.5"/></g></svg>          선은 화면을 재어 긋는다(catalogPoint.ts)
+ *     <svg class="kit-point-wires" aria-hidden="true"><g><path d="M280 200H340"/><circle r="3.5"/></g></svg>          선은 화면을 재어 긋는다(catalogPointDraw.ts)
  *     <div class="kit-point-tags" aria-hidden="true"><span style="--x: 36px; --y: 254px">입술</span></div>                폰의 짧은 이름표
  *     <div class="kit-point-buy"><p class="kit-point-facts"><span>지름 21.8cm</span></p>
  *       <fieldset class="kit-point-picks"><legend class="kit-sr">세 점 가운데 고르기</legend><label><input type="radio" name checked><img alt=""><span><b>1번</b> 620g</span></label></fieldset>
@@ -22,7 +22,7 @@
  * 공개 변수
  *   --kit-point-size · -phone(물건의 폭 min(51.4cqi, 740px) · 92cqi, 치수선이 서면 min(42cqi, 600px) · 68cqi. 사진 속 물건이 700px보다 작으면 줄인다) · --kit-point-block · -phone(물건의 가장 큰 높이 min(33.4cqi, 480px) · 320px — 세로로 긴 물건은 이 값이 정한다)
  *   --kit-point-top(물건 위의 빈 자리 76px) · --kit-point-foot(물건 아래 사는 줄의 자리 260px) · --kit-point-note(글 폭 clamp(172px, 15.7cqi, 226px))
- *   --push · --more — ScreenKitCatalogPoint.tsx가 재서 넣는다. 긴 제목 아래로 물건을 내리는 만큼과, 짚은 글이 다 서도록 장면을 늘리는 만큼
+ *   --push · --more — catalogPointDraw.ts가 재서 넣는다. 긴 제목 아래로 물건을 내리는 만큼과, 짚은 글이 다 서도록 장면을 늘리는 만큼
  *   --kit-point-space · -phone(구역 사이 96 · 72) · --kit-site-gutter(좌우 여백 20 · 40)
  */
 /* layout-audit-ignore-file: font-size-variety — 첫 장면의 이름(72)·자리의 값(32)·구역 제목(56)이 한 파일에 있다. 나머지는 토큰이다 */

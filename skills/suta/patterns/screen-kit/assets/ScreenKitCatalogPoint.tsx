@@ -1,12 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { phoneLabels, placeNotes, pointSide, wirePath, type PointSide, type Spot } from './catalogPoint'
+import { pointSide } from './catalogPoint'
+import { WHOLE, measurePoint, watchPoint, type PointDrawing, type PointSpec } from './catalogPointDraw'
 import type { PhotoBox } from './catalogScale'
 import './screen-kit.css'
 import './screen-kit-catalog-point.css'
 
 /** 짚는 상세 — 큰 물건 하나에서 선을 뽑아 자리마다 사실을 적는다. 만든 자리(이음매·끝·바닥)가 값을 설명하는 물건(그릇·만년필·조명·공구·신발).
  *  PointStage(제목 + 큰 그림 + 짚은 글) 안에 PointBuy(고르는 그림 · 값 · 버튼) → PointHalf(오린 물건 | 글) → PointCompare(고르는 것들을 크게 나란히)
- *  선의 셈은 catalogPoint.ts, 언제 고르는지와 마크업은 screen-kit-catalog-point.css 머리 주석에 있다. */
+ *  선을 재어 긋는 일은 catalogPointDraw.ts, 언제 고르는지와 마크업은 screen-kit-catalog-point.css 머리 주석에 있다. */
 
 type PointStyle = CSSProperties & Partial<Record<`--${string}`, string | number>>
 
@@ -21,14 +22,7 @@ export type PointPhoto = {
   box?: PhotoBox
 }
 
-export type Point = {
-  /** 고르는 것을 바꿔도 같은 자리면 같은 id */
-  id: string
-  /** 사진 속의 자리(0~1) */
-  x: number
-  y: number
-  /** 글이 설 쪽 — 비우면 가까운 쪽 */
-  side?: PointSide
+export type Point = PointSpec & {
   /** 자리의 이름 — "입술" */
   name: string
   /** 폰의 그림 위에 서는 짧은 이름. 비우면 name */
@@ -36,10 +30,6 @@ export type Point = {
   /** 큰 값 — "4.0mm". 자리마다 있을 필요는 없다 */
   value?: ReactNode
   text?: ReactNode
-  /** 글이 설 높이(사진의 비율) — 선이 물건의 잘 보이는 데를 가로지를 때만 */
-  at?: number
-  /** 폰의 이름표를 점에서 떼는 거리(px). 비우면 물건의 바깥쪽으로 셈한다 */
-  phone?: [number, number]
 }
 
 export type PointView = {
@@ -52,23 +42,13 @@ export type PointView = {
   size?: { width: string; height: string; level?: number }
 }
 
-const WHOLE: PhotoBox = { left: 0, top: 0, right: 1, bottom: 1 }
-
 /** 물건의 상자를 CSS의 수로 — 크기와 자리는 CSS가 정하고, 여기서는 사진 속 비율만 넘긴다 */
 const seat = ({ width, height, box = WHOLE }: PointPhoto) => {
   const [w, h] = [box.right - box.left, box.bottom - box.top]
   return { '--bw': w, '--bx': box.left + w / 2, '--by': box.top + h / 2, '--photo': width / height, '--thing': (w * width) / (h * height) } as CSSProperties
 }
 
-/** 첫 줄의 가운데가 글 상자의 위 끝에서 떨어진 거리와 글끼리의 사이, 글과 선 사이(px) */
-const LEAD = 13
-const NOTE_GAP = 28
-const WIRE_GAP = 14
-/** 긴 제목 아래로 물건을 내릴 때 글과 물건 사이(px) */
-const SAY_GAP = 24
-
-/** push는 긴 제목을 피해 물건을 내리는 만큼, more는 글이 다 서도록 장면을 늘리는 만큼(px) */
-type Drawn = { key: string; wires: { id: string; d: string; dot: Spot }[]; tops: Record<string, number>; labels: Record<string, Spot>; push: number; more: number }
+type Drawn = PointDrawing & { key: string }
 
 /** 화면에 그려진 자리를 재어 선을 긋는다 — 글이 몇 줄이 되는지는 그려 본 뒤에야 안다 */
 const usePointWires = ({ view, drawKey }: { view: PointView | undefined; drawKey: string }) => {
@@ -85,76 +65,11 @@ const usePointWires = ({ view, drawKey }: { view: PointView | undefined; drawKey
       if (!root) return
       const draw = () => {
         const current = viewRef.current
-        const photo = root.querySelector<HTMLElement>('.kit-point-photo[data-on]')
-        const stage = root.getBoundingClientRect()
-        if (!current?.points?.length || !photo || stage.width === 0) return setDrawn(null)
-        const { points } = current
-        const box = photo.getBoundingClientRect()
-        const spots = points.map(({ x, y }) => ({ x: box.left - stage.left + x * box.width, y: box.top - stage.top + y * box.height }))
-        const next: Drawn = { key: drawKey, wires: [], tops: {}, labels: {}, push: 0, more: 0 }
-        if (getComputedStyle(root).getPropertyValue('--_look').trim() !== 'web') {
-          const scene = photo.parentElement?.getBoundingClientRect() ?? stage
-          const from = scene.top - stage.top // 이름표는 그림의 칸 안에서만 움직인다 — 제목이나 사는 줄을 덮지 않게
-          const labels = [...root.querySelectorAll<HTMLElement>('.kit-point-tags > span')]
-          const { left, right, top, bottom } = current.photo.box ?? WHOLE
-          const seats = phoneLabels({
-            points: points.map(({ phone }, index) => ({ x: spots[index].x, y: spots[index].y - from, width: labels[index]?.offsetWidth ?? 0, move: phone })),
-            centre: { x: box.left - stage.left + ((left + right) / 2) * box.width, y: box.top - scene.top + ((top + bottom) / 2) * box.height },
-            inline: stage.width,
-            block: scene.height,
-          }).map(({ x, y }) => ({ x, y: y + from }))
-          points.forEach(({ id }, index) => {
-            next.labels[id] = seats[index]
-            next.wires.push({ id, dot: spots[index], d: `M${spots[index].x} ${spots[index].y}L${seats[index].x} ${seats[index].y}` })
-          })
-          return setDrawn(next)
-        }
-        // 지금 화면에 들어 있는 만큼을 빼고 재야 다시 재어도 같은 값이 나온다
-        const [push, more] = ['--push', '--more'].map((name) => Number.parseFloat(root.style.getPropertyValue(name)) || 0)
-        const say = root.querySelector('.kit-point-say')?.getBoundingClientRect()
-        const thing = current.photo.box ?? WHOLE
-        const [head, middle] = [thing.top, (thing.top + thing.bottom) / 2].map((at) => box.top + at * box.height - push)
-        // 제목 옆으로 물건의 모서리가 지나는 것은 두고, 글이 물건의 가운데까지 내려오면 물건을 글 아래로 내린다
-        if (say && say.right > box.left + thing.left * box.width && say.bottom > middle) next.push = Math.max(0, Math.ceil(say.bottom + SAY_GAP - head))
-        const below = [...(root.querySelector('.kit-point-buy')?.children ?? [])].map((part) => part.getBoundingClientRect())
-        const notes = new Map([...root.querySelectorAll<HTMLElement>('.kit-point-note')].map((note) => [note.dataset.point, note]))
-        for (const side of ['start', 'end'] as const) {
-          const own = points.flatMap((point, index) => {
-            const note = notes.get(point.id)
-            return pointSide(point) === side && note ? [{ point, spot: spots[index], note }] : []
-          })
-          // 글의 아래 끝 — 사는 줄에서 이 글기둥 밑에 놓인 것의 위. 치수 글은 낮고 고르는 그림은 높다
-          const column = own[0]?.note.getBoundingClientRect()
-          const under = below.filter(({ left, right }) => column && left < column.right && right > column.left).map(({ top }) => top - stage.top)
-          const ceiling = Math.min(stage.height, ...under) - NOTE_GAP - more
-          const notesAt = own.map(({ point, spot, note }) => {
-            const at = note.getBoundingClientRect()
-            return {
-              spot,
-              x: at.right - stage.left < spot.x ? at.right - stage.left + WIRE_GAP : at.left - stage.left - WIRE_GAP,
-              y: point.at === undefined ? spot.y : box.top - stage.top + point.at * box.height,
-              height: note.offsetHeight,
-            }
-          })
-          const tops = placeNotes({ notes: notesAt, floor: side === 'start' && say ? say.bottom - stage.top + NOTE_GAP : 0, ceiling, gap: NOTE_GAP, lead: LEAD })
-          next.more = Math.max(next.more, ...notesAt.map(({ height }, index) => Math.ceil(tops[index] + height - ceiling)))
-          own.forEach(({ point }, index) => {
-            const { spot, x } = notesAt[index]
-            next.tops[point.id] = tops[index]
-            next.wires.push({ id: point.id, dot: spot, d: wirePath({ from: { x, y: tops[index] + LEAD }, to: spot }) })
-          })
-        }
-        setDrawn(next)
+        const next = current?.points ? measurePoint({ root, points: current.points, thing: current.photo.box }) : null
+        setDrawn(next && { ...next, key: drawKey })
       }
       draw()
-      let stopped = false
-      void document.fonts?.ready.then(() => !stopped && draw())
-      const watch = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(draw)
-      watch?.observe(root)
-      return () => {
-        stopped = true
-        watch?.disconnect()
-      }
+      return watchPoint({ root, onResize: draw })
     },
     [drawKey],
   )
