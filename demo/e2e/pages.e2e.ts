@@ -12,9 +12,11 @@ test('데모 목록을 읽었다', () => {
 // '' = 첫 화면
 for (const slug of ['', 'credits', ...SLUGS]) {
   test(`${slug || '첫 화면'} — 오류 없이 뜨고, 옆으로 넘치지 않고, 접근성 위반이 없다`, async ({ page }, testInfo) => {
+    // 화면 마흔 개를 한 쪽에 그리는 데모 — 접근성 검사만 10초를 넘어, 바쁜 기계에서는 20초로 모자란다
+    if (slug === 'screen-kit') test.slow()
     const errors = collectErrors(page)
     await openDemo({ page, slug })
-    await expect(page.locator('main.content').getByRole('heading').first()).toBeVisible()
+    await expect(page.locator('main').getByRole('heading').first()).toBeVisible()
     // 글꼴·사진이 자리를 잡은 뒤에 잰다
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(300)

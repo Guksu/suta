@@ -294,7 +294,7 @@ A width under 768 opens as a mobile viewport 844 high. A wider one opens 800 hig
 
 ### What it measures
 
-It measures seven things on the rendered page. All of them are errors, except the contrast of disabled controls, which is a warning.
+It measures seven things on the rendered page. All of them are errors, except two contrast cases that are warnings: disabled controls, and text over a photo that falls short only where the photo is brighter or darker.
 
 | Rule | What it catches |
 |---|---|
@@ -302,7 +302,7 @@ It measures seven things on the rendered page. All of them are errors, except th
 | `tiny-text` | Text under 12px |
 | `small-touch-target` | Buttons, links and form controls under 24px wide or tall. Links inside a paragraph are excluded. Checkboxes and radios are measured by their label. Skip links that stay hidden until focused are excluded. A small box is not reported when the area that takes the press is at least 24px, such as a link stretched over its whole cell |
 | `clipped-text` | Text extends more than 1px past an `overflow: hidden` area or a cell that has a border or background. Text with `text-overflow: ellipsis` is excluded |
-| `occluded-content` | A bar fixed to the bottom, or a floating side panel, covers body text or table cells. For a bottom bar, it checks the overlap with the last content when the page is scrolled to the end. `aria-modal="true"` dialogs and panels that cover 85% or more of the viewport width are excluded |
+| `occluded-content` | A bar fixed to the bottom, or a floating side panel, covers body text or table cells. For a bottom bar, it checks whether any content stays under the bar after the page and its inner scroll areas are scrolled to the end. Text you can still scroll into view, and row or table headers that stick to the side or top, are not reported. `aria-modal="true"` dialogs and panels that cover 85% or more of the viewport width are excluded |
 | `low-contrast` | Text contrast against its background is under 4.5:1. Text 24px or larger, and bold (700 or more) text 18.66px or larger, is caught under 3.0:1. Text in `disabled` controls is exempt in WCAG, so it is reported as a warning |
 | `text-overlap` | Two different pieces of text overlap by 3px or more and both are visible, such as a long name running under its price. Text that is covered or clipped, symbols such as stars, faint decorative text and rotated text are excluded. So are overlaps where only one side is `fixed` or `sticky` |
 
@@ -311,6 +311,7 @@ It also checks that the measured page is the real one.
 | Rule | What it catches |
 |---|---|
 | `empty-page` | A page with no text and nothing to press. This is an error. If only images, canvas, iframes or web components are visible, it is a warning that their contents cannot be measured |
+| `unread-text` | Text whose contrast could not be measured: it stays covered by an open dialog or a bar wherever the page is scrolled, it keeps moving during the capture, the photo behind it never loads, it is rotated in 3D, or the page is too long to reach it. One warning per width gives the count and the reasons |
 | `resource-failed` | A file that did not load. It is an error for a stylesheet from the same place as the page. Scripts, files from elsewhere (such as web fonts) and an error response from the page address itself (such as 404) are warnings |
 
 A build opened as a file cannot find addresses that start with `/assets/`. Start a server (for example `npx vite preview`) and measure that address instead. When a page is opened as a file, its scripts can also read other files on your computer, so do not open HTML you do not trust this way.
@@ -361,7 +362,7 @@ If neither is found, it prints how to install a browser and the static audit com
 |---|---|---|---|
 | [Post-edit check](#post-edit-check) | Every time the agent edits a file, when suta is installed as a plugin | The source lines this edit changed | Errors and usability warns |
 | Combined audit `audit.mjs <path>` | When you run it | The source of whole files | Errors and all warns |
-| Browser check `audit.mjs --url` | When you run it. It needs a browser | The page the browser rendered | The six items above |
+| Browser check `audit.mjs --url` | When you run it. It needs a browser | The page the browser rendered | The items in the table above |
 
 The post-edit hook does not run the browser check. The hook runs the static audit only.
 
@@ -371,7 +372,8 @@ The post-edit hook does not run the browser check. The hook runs the static audi
 - It does not measure hover or focus states. It measures the initial rendered state and the state after `--click`.
 - `--click` clicks one element once. It cannot reach a state that takes several clicks.
 - It does not measure text inside SVG.
-- It does not measure the contrast of text directly over a background image.
+- Text over a photo or a drawing (SVG, canvas) is measured from the pixels behind it, in a screenshot taken with the text hidden. Only the frame on screen at that moment counts, so other frames of a video or a slideshow are not measured. It takes at most 48 screenshots, or 12 seconds, per width.
+- It does not measure text inside an iframe or a web component (shadow DOM). It also misses dark text that sits on a dark panel when that panel is a sibling element, not an ancestor of the text, and the ancestors are white.
 - Side-panel occlusion is checked only for `aside`, `role="dialog"` and `.kit-desk-panel` elements with `position: fixed` or `absolute`.
 - It measures in Chromium only. It does not measure in Safari or Firefox.
 
@@ -466,7 +468,27 @@ Each name links to the pattern's manual, which is written in Korean. The demo li
 | Pattern | What it does | Demo |
 |---|---|---|
 | [Glassmorphism surface](../skills/suta/patterns/glass-surface/PATTERN.md) | Translucent cards, nav and modals that blur what is behind, falling back to an opaque surface where blur is unsupported. Pressable glass renders as a link or button (`as`) | [Demo](https://guksu.github.io/suta/#/glass-surface) |
-| [Screen base kit](../skills/suta/patterns/screen-kit/PATTERN.md) | Parts to lay down first when building a home, list, cart, orders, booking, budget, detail, settings, dashboard, admin table, task list, learning home, community or landing screen without a design system. The values were set by measuring 46 real app screens side by side: body text is 400, and only titles, amounts, the main button and the selected item are 600. App screens get an app bar, a top bar for sub-screens (back and a centered title), gray search field, photo category row (a round photo of a dish from that category, a gray circle with a line icon only where there is no photo, a ring around the chosen one), filled chip row, rounded-photo product cells (rank mark, sold-out pill, a plain gray line for the note; a missing photo is a gray cell with a line icon when at most one in four lacks one, otherwise the list becomes rows with 96px thumbnails, decided once for the whole menu and never a drawing in its place), full-width white sections with gray bands, status chips and progress steps (no dots) and an order bar that carries the count and the amount. The cart (item rows, remove, quantity, totals), my bookings (a date tile, with date and time as the lead line) and the monthly budget (amount spent, budget bar, category colors in one bar and rows, entries grouped by day) have parts that assemble the whole screen. Web screens get a big page title (40), date strip, time slots (with a range-picking core), stacked fields and a summary panel; detail screens a photo header, option sections, check rows and a bottom action bar; settings a profile row and rows in white sections (with a slot for switches); dashboards an answer head, goal bar, metric tiles, a CSS bar row (values only on the highest and current bars) and a table that turns into a list on narrow screens, plus a web sales overview with metrics in one row and a bar chart against the previous period. Desktop work tools get their own density (controls 36, in-row controls 28, rows 48/56, header 40, 16px checkboxes with 32px targets): side nav, status tabs, toolbar, data table (sortable headers, status shown only for exceptions, row menu), a bulk bar that takes the header's place, a side panel (when the screen frame is 1024 or wider it docks beside the content as a third column and does not cover the table: 320 from 1024 to 1439, 400 from 1440; under 1024 it is 400 wide over the table, with no scrim), task groups with outlined status selects, a filter rail with counts, list rows anchored by a deadline tile, and pagination (cores for multi-select, sorting, page ranges and D-day). A table screen keeps its content within 840px so columns don't drift apart on wide windows, and the sample rows you were given come first on page one. The learning home and course detail get a streak flame in the app bar (bronze reward color), a goal ring, a continue card filled with the accent (segment bar, one per screen), a weekday row, course progress rows (covers only where supplied), review chips, weekly bars with a goal line, and unit groups with lesson rows (done, current, not started, locked); the community parts are a boxless popular list, post rows (72 thumbnail with "+2" only on posts with photos), a floating write button, an author line (a gray circle with a person icon when there is no photo), a photo strip ("1/3"), a reaction bar (only your own like is red), comments and replies, and a comment bar that never covers the reaction bar (cores for the ring, streak, weekdays, lesson states, photo counts, like toggle and docking). Landing and service-introduction pages get a top nav, hero, feature sections that alternate sides, pricing (a core that computes monthly and yearly prices, with an accent border on the one recommended plan), FAQ (`<details>`), a closing call-to-action band and a footer. The screen frame sets box sizing for everything inside it, so the parts keep their sizes on a single-file page without a global reset. One CSS file per screen type; wide-screen values follow the screen frame's width (container queries) | [Demo](https://guksu.github.io/suta/#/screen-kit) |
+| [Screen base kit](../skills/suta/patterns/screen-kit/PATTERN.md) | Parts to lay down first when a screen has no design system behind it. There is one CSS file per screen type, from app homes to work tools, store websites and landing pages. See [What is in the screen base kit](#what-is-in-the-screen-base-kit) below the table | [Demo](https://guksu.github.io/suta/#/screen-kit) |
+
+### What is in the screen base kit
+
+Text weights, sizes and spacing were set by measuring real screens of the same kind. Body text is 400; only titles, amounts, the main button and the selected item are 600. Wide-screen values follow the width of the screen frame, not the window.
+
+| Screen | What you get |
+|---|---|
+| App home | Nine shapes for the largest block (one answer, a job in progress, a shelf, what to do now, my one thing, value bands, a physical board, pick up where you left off, a map) and the section under it |
+| App lists and details | App bar and top bar, search field, photo category row, chip row, product cells and rows, option sections, bottom action bar |
+| Cart, my bookings, budget, orders | Parts that assemble the whole screen, with cores that work out totals, dates and budgets |
+| Settings, learning home, community | Profile row and switch rows, goal ring and continue card, post rows and comment bar |
+| Dashboards | Answer head, metrics in one row, bars against the previous period, a table that turns into a list on narrow screens |
+| Work tools | Side nav, status tabs, toolbar, data table, bulk bar, side panel. For screens left open all day, eight shapes that turn the largest area into the axis of the work (time lanes, stages, tickets, seats, urgent queue, date bars, routes, one case) |
+| Large catalogs | Seven listing shapes and three product-page shapes for web shops with more than thirty products: a wall drawn to real size, a swatch board, colour chips, a spec table, a filter column and others. Pick by what shoppers compare |
+| Web magazines | Seven home shapes and four article shapes: a journey, one thing at a time, questions and answers, and picture-led. Pick by how often it publishes and what the piece is made of |
+| Store and brand websites | Eleven first screens, eleven sections, closing scenes, details and sign-up |
+| Booking websites | Photo set, a calendar with hour cells you pick in a row, a booking panel that follows the scroll, a confirmation page |
+| Software and app landing pages | Twelve first screens, eight sections, four pricing layouts, a closing scene |
+
+When at most one item in four has no photo, only that cell becomes a gray cell with a line icon. Beyond that, the grid becomes rows. A drawing never stands in for a photo.
 
 ### Principles and review
 
@@ -480,13 +502,16 @@ Each name links to the pattern's manual, which is written in Korean. The demo li
 The layout principles pattern contains these parts.
 
 - 12 principles for order, hierarchy, grouping, alignment and emphasis.
-- Conventions for 28 screen types, including cart and order form, my bookings, filters and sorting, composers and multi-field forms, dashboards and reports, admin tables and task lists, articles and reviews, chat rooms, notifications, AI chat, shopping apps, banking, stock trading, learning home and gamification, community feeds and posts, plus conventions for bottom tab bars, mobile webviews, content art and sideways-scrolling rows.
+- Conventions for 28 screen types, including cart and order form, my bookings, filters and sorting, composers and multi-field forms, dashboards and reports, admin tables and task lists, articles and reviews, chat rooms, notifications, AI chat, shopping apps, banking, stock trading, learning home and gamification, community feeds and posts, plus conventions for store, brand and booking websites and consumer product pages (measured on 50 real websites, with eleven first-screen shapes, lower sections and closing scenes), for bottom tab bars, mobile webviews, content art and sideways-scrolling rows.
+- A guide to choosing the largest block of an app home (`app-first-block.md`). It starts from the question people open the app with and leads to one of nine shapes.
+- A guide to work screens that stay open all day (`desk-boards.md`). It covers eight shapes that turn the largest area into the axis of the work (time, seats, dates) and how each item gets handled.
+- Guides to magazine homes and articles (`media-shapes.md`) and to large catalogs (`catalog-shapes.md`), with values measured on 39 magazines and 48 shops
 - One set of line icons for the frame (tab bars, headers, buttons).
 - One set of 57 illustrated icons (`illustrations.ts`) for large content slots such as empty states, banners and benefits (Microsoft Fluent Emoji Flat, MIT). List rows use line icons, and product, menu and store photo slots and category rows never use them.
 - Content art (`content-art.css`): 14 simple scenes, a logo mark and a shortcut tile in 7 palettes for banner, empty-state and logo slots.
 - Guidance on type, color and surfaces: neutrals, one accent and four status colors (info, success, warning, danger), plus a separate rise/fall pair for market data and gold, silver and bronze for reward graphics, drawn as a light fill disc with the icon or rank number in a dark ink of the same hue.
 - Three tone presets (`tone-presets.css`, `tonePresets.ts`): a color set to pick for a new screen with no brand color. They are named `clean-product` (clear blue, the default), `editorial-calm` and `crisp-commerce` (near-black, for product screens where photos carry the color), and are applied by putting `data-suta-tone` on the screen frame. Adding `data-theme="dark"` to the same element or an ancestor switches to the dark values. `references/tones.md` explains how to choose.
-- The service's shape (`identity.ts`, `scripts/identity.mjs`): one set of corners (square, soft or round), font (5 Korean, 5 Latin) and tab style (underline or gray track), picked from the service name and printed as CSS. The same name always gets the same set. `--corner`, `--font` and `--tabs` pin what you were given, and `--design` prints the lines for `DESIGN.md`. It does not pick colors. `references/identity.md` has the rules.
+- The service's shape (`identity.ts`, `scripts/identity.mjs`): one set of corners (square, soft or round), font (5 Korean, 5 Latin), tab style (underline or gray track) and bottom bar (outline, filled when selected, always filled, or a pill), picked from the service name and printed as CSS. The same name always gets the same set. `--corner`, `--font`, `--tabs` and `--nav` pin what you were given, and `--design` prints the lines for `DESIGN.md`. It does not pick colors. `references/identity.md` has the rules.
 - Color role tokens: four surface levels (`canvas`, `surface`, `surface-elevated`, `surface-subtle`), three text levels, three line tokens and a muted icon color, hover and pressed colors, and four status colors (each with a soft background and a text color for the filled surface). The token file includes the dark values (`data-theme="dark"`).
 - Color pairing guidance and a tool: a clear accent (the lightness and chroma range of 31 well-made apps), neutrals that match it, and `scripts/palette.mjs '<accent>'`, which prints a full set that keeps 4.5:1 contrast (`--both` prints light and dark sets, `--preset <name>` prints a tone preset's values). `--check` simulates color vision deficiency (Viénot 1999, Brettel 1997) and prints the OKLab distance of meaning pairs (error and success, rise and fall, gold, silver and bronze).
 - Font guidance: one Korean UI font (`--font-sans`), with a display face only for short titles, plus body size, display weight and tracking, serif (`--font-serif`) and monospace (`--font-mono`) chosen by industry and reading conditions (measured on 48 websites in 9 industries).
@@ -503,12 +528,14 @@ skills/suta/                         The skill that gets installed
 ├─ SKILL.md                         Entry document read every time: priorities · usability rules · factual content · which doc to read · final checks · pattern index
 ├─ references/
 │  ├─ tones.md                      3 visual tone presets and how to apply them
-│  ├─ identity.md                   A different shape for each service: one set of corners, font and tabs, and the role token table
+│  ├─ identity.md                   A different shape for each service: one set of corners, font, tabs and bottom bar, and the role token table
 │  ├─ design.md                     Screen design order: derive the skeleton from the screen's job · what to borrow when no screen type fits
 │  ├─ detail.md                     Detail standard: sample data · controls by value type · component states · finish
 │  ├─ defaults.md                   Defaults for projects without a design standard · layout and motion values
 │  ├─ brownfield.md                 Remodeling procedure for existing screens · project DESIGN.md spec
 │  ├─ checklist.md                  Final checks for no-standard projects and per screen type
+│  ├─ concept.md                    One idea: build a whole website around one fact only this service has
+│  ├─ eye-pass.md                   Fix by eye: how to review captures · what gives a mockup away · choosing photos
 │  ├─ stress-check.md               Stress checklist: worst-case data · interrupted interactions · layout shift
 │  └─ catalog.md                    Pattern catalog (24 core · 34 specialty, one-line summaries, generated)
 ├─ scripts/
@@ -516,9 +543,10 @@ skills/suta/                         The skill that gets installed
 │  ├─ audit-render.mjs              Browser check: overflow, text size, touch targets, clipping, occlusion and contrast on the rendered page
 │  ├─ preserve.mjs                  Preservation check: compares links, form fields, handlers and ids before and after a change
 │  ├─ palette.mjs                   Palette tool: a light and dark set from one accent or a tone preset
-│  ├─ identity.mjs                  Service shape tool: one set of corners, font and tabs from the service name
+│  ├─ identity.mjs                  Service shape tool: one set of corners, font, tabs and bottom bar from the service name
+│  ├─ kit-css.mjs                   Kit CSS picker: only the kit rules your markup uses, in one CSS file
 │  ├─ post-edit-hook.mjs            Post-edit check hook (Claude Code and Codex plugins)
-│  └─ *.ts                          Pure logic for the scripts above (auditAll · hookCore · preserveCore · renderAuditCore)
+│  └─ *.ts                          Pure logic for the scripts above (auditAll · hookCore · preserveCore · renderAuditCore · kitCssCore)
 └─ patterns/bottom-sheet/
    ├─ PATTERN.md                    When to use · why it's built this way · usage · options · caveats
    └─ assets/

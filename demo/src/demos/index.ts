@@ -1240,15 +1240,16 @@ import { Icon } from './Icon'
 // 탭의 첫 화면에서만 보인다 — 상세·장바구니·주문에서는 숨는다
 const showTabs = shouldShowBottomNav({ path, tabs: ['/', '/category', '/search', '/wish', '/my'] })
 
+// 서비스의 꼴(선·채움·알약)은 화면 틀에 속성 하나로 — <main data-suta-nav="solid">
 <BottomNav
   path={path}
   hidden={!showTabs}
   items={[
-    { href: '/', label: '홈', icon: <Icon name="home" /> },
-    { href: '/category', label: '카테고리', icon: <Icon name="category" /> },
-    { href: '/search', label: '검색', icon: <Icon name="search" /> },
-    { href: '/wish', label: '찜', icon: <Icon name="heart" />, badge: wishCount },
-    { href: '/my', label: '마이', icon: <Icon name="user" />, badge: 'dot' },
+    { href: '/', label: '홈', icon: <Icon name="home" withSolid /> },
+    { href: '/category', label: '카테고리', icon: <Icon name="category" withSolid /> },
+    { href: '/search', label: '검색', icon: <Icon name="search" withSolid /> },
+    { href: '/wish', label: '찜', icon: <Icon name="heart" withSolid />, badge: wishCount },
+    { href: '/my', label: '마이', icon: <Icon name="user" withSolid />, badge: 'dot' },
   ]}
   onNavigate={({ href, event }) => {
     event.preventDefault()

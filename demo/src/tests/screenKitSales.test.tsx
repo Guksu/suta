@@ -2,8 +2,11 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { CompareBars, CompareLegend, DashHead, Metrics, Panel, Trend, axisScale, chartKey } from '@skills/screen-kit/assets/ScreenKitDashboard'
+import { KitchenScreen } from '../demos/screen-kit/KitchenScreen'
+import { RoomsScreen } from '../demos/screen-kit/RoomsScreen'
 import { SalesScreen } from '../demos/screen-kit/SalesScreen'
-import { DAYS, ORDERS, PRICE, TODAY, TODAY_ORDERS, TODAY_UNTIL, orderAmount, salesSummary } from '../demos/screen-kit/salesData'
+import { daySums, salesStart, settle } from '../demos/screen-kit/salesData'
+import { ORDERS, amountOf, discountOf, inKitchen, listAmount, openOrders } from '../demos/screen-kit/serviceDay'
 import { DemoLangContext } from '../demoLang'
 
 const css = readFileSync(resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets/screen-kit-dashboard.css'), 'utf8')
@@ -242,75 +245,288 @@ describe('웹 판매 현황 CSS', () => {
   })
 })
 
-/* ---------------- 데모 — 견본 숫자가 서로 맞는다 ---------------- */
+/* ---------------- 데모 — 영업 중에 켜 두는 주문 화면 ---------------- */
 
-describe('국수집 본점 판매 현황 — 견본 숫자', () => {
-  const done = DAYS.slice(0, TODAY)
-  const summary = salesSummary()
-
-  it('일별 합이 매출 지표와 같고, 비교 기준도 같은 요일(월~목)끼리다', () => {
-    expect(done).toHaveLength(4)
-    expect(summary.sales.now).toBe(sum(done.map((day) => day.now ?? NaN)))
-    expect(summary.sales.base).toBe(sum(done.map((day) => day.base)))
+describe('daySums — 하루 셈', () => {
+  it('오늘 매출은 한 건 한 건의 합이고, 시간대 막대의 합과 같다', () => {
+    const sums = daySums(salesStart())
+    expect(sums.total).toBe(sum(ORDERS.map(amountOf)))
+    expect(sums.total).toBe(sum(sums.hours.map((hour) => hour.amount ?? 0)))
+    expect(sums.count).toBe(ORDERS.length)
   })
 
-  it('주문당 금액 × 주문 = 매출(반올림 안), 포장 주문은 주문보다 많을 수 없다', () => {
-    for (const side of ['now', 'base'] as const) {
-      expect(Math.abs(summary.average[side] * summary.orders[side] - summary.sales[side])).toBeLessThan(summary.orders[side])
-      expect(summary.pickup[side]).toBeLessThan(summary.orders[side])
-    }
-  })
-
-  it('늘고 준 비율은 두 값에서 계산한다', () => {
-    for (const metric of Object.values(summary)) expect(metric.percent).toBeCloseTo((metric.now / metric.base - 1) * 100, 10)
-  })
-
-  it('오늘 뒤의 요일은 아직 값이 없다(0이 아니라 null)', () => {
-    expect(DAYS[TODAY].now).toBeGreaterThan(0)
-    expect(DAYS.slice(TODAY + 1).map((day) => day.now)).toEqual([null, null])
-  })
-
-  it('최근 주문은 오늘 주문의 맨 뒤 여덟 건이다 — 번호는 하나씩 줄고, 시각은 거꾸로, 합은 오늘 매출 안', () => {
-    expect(ORDERS).toHaveLength(8)
-    expect(ORDERS.map((order) => order.number)).toEqual(ORDERS.map((_, index) => TODAY_ORDERS - index))
-    const times = ORDERS.map((order) => order.time)
-    expect([...times].sort().reverse()).toEqual(times)
-    expect(new Set(times).size).toBe(times.length)
-    expect(times[0] <= TODAY_UNTIL).toBe(true)
-    expect(sum(ORDERS.map(orderAmount))).toBeLessThan(DAYS[TODAY].now ?? 0)
-    // 남은 주문(표에 없는 86건)의 평균도 메뉴 가격 안에 든다
-    const rest = ((DAYS[TODAY].now ?? 0) - sum(ORDERS.map(orderAmount))) / (TODAY_ORDERS - ORDERS.length)
-    expect(rest).toBeGreaterThan(Math.min(...Object.values(PRICE)))
-    expect(rest).toBeLessThan(summary.average.now * 1.2)
+  it('환불한 주문은 매출에서도 건수에서도 빠지고, 건넨 주문은 그대로 센다', () => {
+    const start = salesStart()
+    const before = daySums(start)
+    const cancel = start.rows.find((row) => row.why === 'cancel')!
+    const ready = start.rows.find((row) => row.why === 'ready')!
+    const refunded = daySums(settle({ desk: start, no: cancel.no, did: 'refunded' }))
+    expect(refunded.total).toBe(before.total - amountOf(ORDERS.find((order) => order.no === cancel.no)!))
+    expect(refunded.count).toBe(before.count - 1)
+    expect(daySums(settle({ desk: start, no: ready.no, did: 'handed' })).total).toBe(before.total)
   })
 })
 
-describe('SalesScreen — 화면에 그 숫자가 그대로 보인다', () => {
-  it('매출 지표·그래프 표·주문 표가 같은 값을 보이고, 비교 기준은 한 번만 적는다', () => {
+describe('SalesScreen — 멈춘 주문을 푼다', () => {
+  let clock = 0
+  beforeEach(() => {
+    clock = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => clock)
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  const open = () => {
     const { container } = render(<SalesScreen />)
-    const summary = salesSummary()
-    const values = [...container.querySelectorAll('.kit-metric-value')].map((value) => value.textContent)
-    expect(values).toEqual([won(summary.sales.now), `${summary.orders.now}건`, won(summary.average.now), `${summary.pickup.now}건`])
-    const cells = [...container.querySelectorAll('.kit-compare table tbody tr')].map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent))
-    expect(cells.map(([, base]) => base)).toEqual(DAYS.map((day) => won(day.base)))
-    expect(cells.slice(0, TODAY + 1).map(([now]) => now)).toEqual(DAYS.slice(0, TODAY + 1).map((day) => won(day.now ?? 0)))
-    expect(container.textContent?.match(/지난주 월~목요일/g)).toHaveLength(1)
-    expect(container.querySelectorAll('.kit-panel .kit-table tbody tr')).toHaveLength(ORDERS.length)
+    const todo = () => [...container.querySelectorAll('.kit-work-stack .kit-lines > li')].map((row) => row.textContent ?? '')
+    const total = () => container.querySelector('.kit-work-sums dd')?.textContent
+    const press = (key: string, more = {}) => {
+      clock += 500 // 앞 누름과 떨어진 누름 — 두 번 연달아 누르는 것은 아래에서 따로 본다
+      fireEvent.keyDown(document.activeElement ?? document.body, { key, code: key === 'z' ? 'KeyZ' : key, ...more })
+    }
+    return { container, todo, total, press }
+  }
+  const start = daySums(salesStart())
+
+  it('손댈 줄은 오래 멈춘 차례이고, 하루 셈과 시간표가 같은 자료를 본다', () => {
+    const { container, todo, total } = open()
+    expect(todo().map((row) => Number(row.match(/(\d+)분째/)![1]))).toEqual([19, 3, 2])
+    expect(total()).toBe(won(start.total))
+    expect(container.querySelectorAll('.kit-lane')).toHaveLength(openOrders(ORDERS).length)
   })
 
-  it('취소 요청만 칩이고 나머지 상태는 글자다', () => {
-    const { container } = render(<SalesScreen />)
-    const chips = [...container.querySelectorAll('.kit-status[data-attention]')].map((chip) => chip.textContent)
-    expect(chips).toEqual(['취소 요청'])
+  it('시간표의 줄은 약속이 가까운 차례이고, 줄 머리가 남은 때를 말한다', () => {
+    const { container } = open()
+    const left = [...container.querySelectorAll('.kit-lane-head')].map((head) => head.textContent ?? '')
+    const minutes = left.flatMap((text) => (/분 지남/.test(text) ? [-Number(text.match(/(\d+)분 지남/)![1])] : /분 남음/.test(text) ? [Number(text.match(/(\d+)분 남음/)![1])] : []))
+    expect(minutes).toEqual([...minutes].sort((a, b) => a - b))
+    expect(left.filter((text) => text.includes('다 됐어요'))).toHaveLength(1)
+  })
+
+  it('빨간 글자는 한 줄에 하나 — 막대는 넘긴 만큼의 빗금으로만 말한다', () => {
+    const { container } = open()
+    expect(container.querySelectorAll('.kit-over')).toHaveLength(1)
+    expect(container.querySelector('.kit-lane-late')).toBeNull()
+    expect(container.querySelectorAll('.kit-lane-over')).toHaveLength(1)
+  })
+
+  it('Enter가 고른 줄을 끝내고 다음 줄로 간다. 바로 이은 두 번째 Enter는 다음 줄을 끝내지 않는다', () => {
+    const { todo, press } = open()
+    press('Enter')
+    fireEvent.keyDown(document.body, { key: 'Enter', code: 'Enter' })
+    expect(todo()[0]).toContain('주방에 부탁했어요')
+    expect(todo()[1]).toContain('안 가져갔어요')
+    press('Enter')
+    expect(todo()[1]).toContain('손님에게 건넸어요')
+  })
+
+  it('줄의 처리 버튼을 연달아 두 번 눌러도 끝난 줄이 다시 골라지지 않는다 — 버튼이 사라진 자리의 줄은 400ms 동안 누름을 받지 않는다', () => {
+    const { container, todo } = open()
+    const row = () => container.querySelectorAll<HTMLElement>('.kit-work-stack .kit-lines > li')[0].querySelector<HTMLElement>('button.kit-line')!
+    const picked = () => container.querySelector('.kit-pick-name')?.textContent
+    clock += 500
+    fireEvent.click(screen.getByRole('button', { name: /주방에 부탁하기/ }))
+    clock += 120
+    fireEvent.click(row())
+    expect(todo()[0]).toContain('주방에 부탁했어요')
+    expect(picked()).toContain(String(ORDERS.find((order) => order.out !== undefined && !order.handed)!.no))
+    clock += 500
+    fireEvent.click(row())
+    expect(picked()).toContain('27')
+  })
+
+  it('Enter는 늘 채운 버튼의 것 — 끝난 줄이나 시간표의 다른 주문을 골라도 듣고, 끝난 줄은 고른 색으로 칠하지 않는다', () => {
+    const { container, todo, press } = open()
+    const filled = () => [...container.querySelectorAll('.kit-line-acts .kit-button:not(.kit-button-outline)')]
+    press('Enter')
+    clock += 500
+    fireEvent.click(container.querySelectorAll('.kit-work-stack button.kit-line')[0])
+    expect(container.querySelector('.kit-work-stack .kit-line[aria-current="true"]')).toBeNull()
+    expect(filled()).toHaveLength(1)
+    expect(filled()[0]).toHaveTextContent(/건넸어요.*Enter/)
+    press('Enter')
+    expect(todo()[1]).toContain('손님에게 건넸어요')
+    clock += 500
+    fireEvent.click(container.querySelector('.kit-lane-item[data-id="33"]')!)
+    expect(filled()[0]).toHaveTextContent(/승인하기.*Enter/)
+    press('Enter')
+    expect(todo()[2]).toContain('돌려줄까요?')
+  })
+
+  it('초점이 시간표의 막대나 끝난 줄에 있어도 Enter는 이어서 듣는다 — 처리하면 초점이 다음 손댈 줄로 간다', () => {
+    const { container, todo } = open()
+    const enter = () => {
+      clock += 500
+      fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
+    }
+    const bar = container.querySelector<HTMLElement>('.kit-lane-item[data-id="33"]')!
+    bar.focus()
+    fireEvent.click(bar)
+    enter()
+    expect(todo()[0]).toContain('주방에 부탁했어요')
+    expect(document.activeElement).toBe(container.querySelectorAll('.kit-work-stack button.kit-line')[1])
+    enter()
+    expect(todo()[1]).toContain('손님에게 건넸어요')
+    const done = container.querySelectorAll<HTMLElement>('.kit-work-stack button.kit-line')[0]
+    done.focus()
+    enter()
+    expect(todo()[2]).toContain('돌려줄까요?')
+  })
+
+  it('포장은 메뉴 값과 깎은 값을 따로 적는다 — 줄의 합에서 할인을 빼면 합계다', () => {
+    const { container } = open()
+    const order = ORDERS.find((one) => one.no === 30)!
+    fireEvent.click(container.querySelector('.kit-lane-item[data-id="30"]')!)
+    const receipt = [...container.querySelectorAll('.kit-work-side .kit-lines > li')].map((row) => row.textContent ?? '')
+    expect(receipt[0]).toContain('18,000원')
+    expect(receipt.find((row) => row.includes('포장 할인'))).toContain('−3,600원')
+    expect(receipt.at(-1)).toContain(won(amountOf(order)))
+    expect(sum(order.lines.map((line) => listAmount(line))) - discountOf(order)).toBe(amountOf(order))
+    // 깎인 것이 없는 주문에는 할인 줄이 없다
+    clock += 500
+    fireEvent.click(container.querySelector('.kit-lane-item[data-id="33"]')!)
+    expect(container.querySelector('.kit-work-side')).not.toHaveTextContent('포장 할인')
+  })
+
+  it('시간대 막대는 지금부터 두 시간 뒤까지만 — 아직 멀리 있는 저녁은 그리지 않는다', () => {
+    const { container } = open()
+    expect([...container.querySelectorAll('.kit-compare-label')].map((label) => label.textContent)).toEqual(['11', '12', '13', '14'])
+  })
+
+  it('환불은 한 번 더 묻고, Ctrl+Enter에만 나간다. 되돌리면 셈까지 처음으로 돌아온다', () => {
+    const { todo, total, press } = open()
+    press('Enter')
+    press('Enter')
+    press('Enter')
+    expect(todo()[2]).toContain('돌려줄까요?')
+    expect(total()).toBe(won(start.total))
+    press('Enter', { ctrlKey: true })
+    expect(todo()[2]).toContain('취소했어요')
+    expect(total()).not.toBe(won(start.total))
+    for (let step = 0; step < 3; step++) press('z', { ctrlKey: true })
+    expect(total()).toBe(won(start.total))
+    expect(todo()[0]).toContain('약속보다 늦었어요')
   })
 
   it('영어 화면은 같은 숫자를 영어 꼴로 보인다', () => {
-    render(
+    const { container } = render(
       <DemoLangContext.Provider value="en">
         <SalesScreen />
       </DemoLangContext.Provider>,
     )
-    expect(screen.getByText(`₩${salesSummary().sales.now.toLocaleString('en-US')}`)).toBeInTheDocument()
-    expect(screen.getByText(/compared with Mon–Thu last week/)).toBeInTheDocument()
+    expect(container.querySelector('.kit-work-sums dd')).toHaveTextContent(`₩${start.total.toLocaleString('en-US')}`)
+    expect(screen.getByText('Needs you now 3')).toBeInTheDocument()
+  })
+})
+
+describe('KitchenScreen · RoomsScreen — 같은 순간을 본다', () => {
+  let clock = 0
+  beforeEach(() => {
+    clock = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => clock)
+  })
+  afterEach(() => vi.restoreAllMocks())
+  const press = (key: string, more = {}) => {
+    clock += 500
+    fireEvent.keyDown(document.activeElement ?? document.body, { key, code: key === 'z' ? 'KeyZ' : key, ...more })
+  }
+
+  it('주방 — 전표 번호가 아직 안 나간 주문이고, Enter가 맨 앞 하나만 끝내며 Ctrl+Z가 되부른다', () => {
+    const { container } = render(<KitchenScreen />)
+    const doneOnes = () => container.querySelectorAll('.kit-ticket[data-state="done"]').length
+    const numbers = new Set([...container.querySelectorAll('.kit-ticket')].map((ticket) => Number(ticket.querySelector('.kit-ticket-head')?.textContent?.match(/\d+/)?.[0])))
+    expect(numbers).toEqual(new Set(inKitchen(ORDERS).map((order) => order.no)))
+    press('Enter')
+    fireEvent.keyDown(document.body, { key: 'Enter', code: 'Enter' })
+    expect(doneOnes()).toBe(1)
+    press('z', { ctrlKey: true })
+    expect(doneOnes()).toBe(0)
+  })
+
+  it('별실 — 안에 든 손님의 막대가 같은 주문 번호와 금액을 말하고, Enter가 신청을 넣으며 Ctrl+Z가 돌려놓는다', () => {
+    const { container } = render(<RoomsScreen />)
+    const inside = ORDERS.find((order) => order.place === 'window')!
+    expect(container.querySelector('.kit-desk-board')).toHaveTextContent(`주문 ${inside.no}번, ${won(amountOf(inside))}`)
+    const wants = () => container.querySelectorAll('.kit-lane-item[data-state="booked"]').length
+    const before = wants()
+    press('Enter')
+    expect(wants()).toBe(before + 1)
+    press('z', { ctrlKey: true })
+    expect(wants()).toBe(before)
+  })
+
+  const day = (container: HTMLElement) => container.querySelector('.kit-work-tools .kit-chip[aria-pressed="true"]')?.textContent
+  const place = (container: HTMLElement) => container.querySelector('.kit-work-side .kit-act-main .kit-button:not(.kit-button-outline)')?.textContent
+
+  it('별실 — 다른 날의 신청 차례가 오면 판이 그날로 가고 점선 자리가 보인다. 버튼은 날짜까지 말한다', () => {
+    const { container } = render(<RoomsScreen />)
+    expect(day(container)).toBe('오늘 신청 2건')
+    expect(place(container)).toBe('안쪽방 14:00에 잡기Enter')
+    press('Enter')
+    press('Enter')
+    expect(day(container)).toBe('19일 토 신청 1건')
+    expect(container.querySelectorAll('.kit-lane-item[data-state="want"]')).toHaveLength(1)
+    expect(place(container)).toBe('19일 창가방 12:00에 잡기Enter')
+    press('Enter')
+    expect(day(container)).toBe('22일 화 신청 1건')
+    expect(container.querySelectorAll('.kit-lane-item[data-state="want"]')).toHaveLength(1)
+  })
+
+  it('별실 — 안 온 손님이 방 머리에 이름으로 서고, 전화와 방 비우기가 그 예약 칸 안에 있다', () => {
+    const { container } = render(<RoomsScreen />)
+    const attic = container.querySelectorAll<HTMLElement>('.kit-lane')[2]
+    expect(attic.querySelector('.kit-lane-head')).toHaveTextContent('기다림최윤호 10명 24분째')
+    expect(attic.querySelector('.kit-lane-head .kit-button')).toBeNull()
+    expect(container.querySelectorAll('.kit-over')).toHaveLength(1)
+    const acts = attic.querySelector<HTMLElement>('.kit-lane-acts')!
+    expect([...acts.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['전화하기', '3방 비우기'])
+    clock += 500
+    fireEvent.click(within(acts).getByRole('button', { name: /방 비우기/ }))
+    expect(attic.querySelector('.kit-lane-item[data-state="missing"]')).toBeNull()
+    press('z', { ctrlKey: true })
+    expect(attic.querySelector('.kit-lane-item[data-state="missing"]')).not.toBeNull()
+  })
+
+  it('별실 — 신청을 다 넣으면 안 온 예약이 다음 할 일로 올라온다', () => {
+    const { container } = render(<RoomsScreen />)
+    for (let step = 0; step < 4; step++) press('Enter')
+    expect(day(container)).toBe('오늘')
+    expect(container.querySelector('.kit-pick-name')).toHaveTextContent('최윤호 님')
+    expect(place(container)).toBe('방 비우기Enter')
+    press('Enter')
+    expect(container.querySelector('.kit-pick-name')).toHaveTextContent('들어온 신청을 다 넣었어요')
+  })
+
+  it('별실 — 쇠 번호는 버튼 앞에 선다. 뒤에 서면 "나갔어요 1"이 한 명으로 읽힌다', () => {
+    const { container } = render(<RoomsScreen />)
+    expect([...container.querySelectorAll('.kit-lane-head .kit-button')].map((button) => button.textContent)).toEqual(['1나갔어요', '2나갔어요'])
+    press('1')
+    expect(container.querySelectorAll('.kit-lane-head .kit-button')).toHaveLength(1)
+  })
+
+  it('주방 — 손으로 다른 전표를 끝낸 뒤의 Enter는 되부르기가 아니라 맨 앞 전표의 완료다. Tab으로 온 버튼의 Enter는 그 버튼의 것', () => {
+    const { container } = render(<KitchenScreen />)
+    const end = (no: string) => container.querySelector<HTMLElement>(`article[data-id="${no}"] .kit-ticket-end button`)!
+    const target = end('30')
+    fireEvent.pointerDown(target)
+    target.focus()
+    fireEvent.click(target)
+    clock += 500
+    expect(target).toHaveTextContent('되부르기')
+    fireEvent.keyDown(target, { key: 'Enter' })
+    expect(target).toHaveTextContent('되부르기')
+    expect(end('27')).toHaveTextContent('되부르기')
+    target.blur()
+    end('31').focus()
+    clock += 500
+    fireEvent.keyDown(end('31'), { key: 'Enter' })
+    expect(end('29')).toHaveTextContent('완료')
+  })
+
+  it('주방 — 넣지 않는 것만 꼬리표가 뒤집히고, 솥 칸은 무엇을 몇 개 넣을지가 앞에 선다', () => {
+    const { container } = render(<KitchenScreen />)
+    expect([...container.querySelectorAll('.kit-ticket-line small[data-skip]')].map((tag) => tag.textContent)).toEqual(['지단 빼고', '파 빼고'])
+    const pot = container.querySelectorAll('.kit-desk-frame-pass')[1]
+    expect(pot.querySelector('span')?.textContent).toMatch(/^비빔\s\d+, 잔치\s\d+/)
+    expect(pot.querySelector('small')?.textContent).toMatch(/그릇$/)
   })
 })

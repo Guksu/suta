@@ -1,0 +1,1409 @@
+/* 흙손 — 이 사이트에만 있는 배치. 값은 토큰과 screen-kit 부품에서 온다.
+ * 생각 하나: 가마를 한 달에 두 번만 열어서, 고른 수업 날마다 그릇이 나오는 날이 정해진다. 그래서 두 날짜가 화면에서 가장 크다. */
+/* layout-audit-ignore-file: font-size-variety — 첫 화면의 날짜와 구역 제목이 한 파일에 있다 */
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* 부품은 하단 바가 문서에 있기만 하면 아래를 비워 둔다. 웹 폭과 바가 숨은 동안에는 가릴 것이 없으니 0으로 —
+ * 남겨 두면 첫 화면 아래쪽 줄에서 방향키로 수업을 바꿀 때 화면이 튄다 */
+html:has(.kit-room-bar[hidden]) {
+  scroll-padding-block-end: 0;
+}
+
+@media (min-width: 901px) {
+  html:has(.kit-room-bar) {
+    scroll-padding-block-end: 0;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+.kit-screen {
+  --kit-site-head-height: 72px;
+  --kit-site-panel: #0b1c4a; /* 닫는 사진(파란 유약)의 아래쪽에서 뽑은 남색 — 바닥글이 사진에서 이어진다 */
+  --kit-site-on-panel: #fff;
+  --kit-room-day-off: var(--color-text-tertiary);
+  --_line: var(--color-line-control);
+  overflow-x: clip;
+}
+
+.icon {
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------------- 머리 ---------------- */
+.kit-site-brand {
+  letter-spacing: -0.03em;
+}
+
+.kit-site-head-in > .kit-site-brand + .head-place {
+  margin: 2px 0 0 var(--space-3); /* layout-audit-ignore: spacing-off-scale — 큰 로고 옆 작은 글자의 눈높이 */
+  font-size: var(--text-small);
+  color: var(--color-text-secondary);
+}
+
+.head-end,
+.head-hours {
+  margin: 0;
+}
+
+.head-end {
+  display: none;
+  font-size: var(--text-name);
+  color: var(--color-text-secondary);
+}
+
+.kit-site-tools {
+  margin-inline-start: auto;
+}
+
+.kit-site-tool .icon {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+/* ---------------- 첫 화면 — 빚는 날 | 가마에서 나오는 날 ---------------- */
+.pair {
+  --_gutter: 20px;
+  display: grid;
+}
+
+.pair-title {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  font-weight: var(--weight-regular);
+}
+
+.pair-day {
+  display: block;
+  min-inline-size: 0;
+  padding: var(--space-2) var(--space-2) var(--space-4) var(--_gutter);
+}
+
+.pair-day[data-side='kiln'] {
+  padding-inline-start: var(--space-3);
+}
+
+.pair-label {
+  display: block;
+  max-inline-size: 9em;
+  font-size: var(--text-name);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+}
+
+.pair-date {
+  display: block;
+  margin-block-start: var(--space-3);
+  margin-inline-start: -0.03em; /* layout-audit-ignore: spacing-off-scale — 큰 글자의 왼쪽 빈틈을 라벨과 맞춘다 */
+  font-size: min(20.4cqi, 120px);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+}
+
+.pair-date > span {
+  display: block;
+}
+
+.pair-photos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-block-size: 0;
+}
+
+.pair-photo {
+  position: relative;
+  aspect-ratio: 5 / 6;
+  overflow: hidden;
+  background: var(--color-surface-subtle);
+}
+
+.pair-photo picture {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--motion-duration-page) linear;
+}
+
+.pair-photo picture[data-on] {
+  opacity: 1;
+}
+
+.pair-photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.pair-strip {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--_gutter) var(--space-5);
+}
+
+.pair-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pair-cell-label {
+  float: left;
+  padding: 0;
+  font-size: var(--text-name);
+  color: var(--color-text-secondary);
+}
+
+fieldset.pair-cell > .pair-cell-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.pair-cell > .seg {
+  inline-size: 100%;
+}
+
+.pair-go {
+  --kit-button-height: 54px;
+  --kit-button-size: var(--text-price);
+}
+
+/* 회색 통 — 둘 중 하나 */
+.seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-canvas);
+}
+
+.seg > label {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.seg input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.seg span {
+  display: grid;
+  place-items: center;
+  min-block-size: var(--tap-min);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-button);
+  font-size: var(--text-name);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+.seg input:checked + span {
+  background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-low);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.seg input:focus-visible + span {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset-inset);
+}
+
+/* 앞뒤로 넘기는 값 — 날짜와 인원 */
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.step-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.step-button[aria-disabled] {
+  color: var(--color-line-strong);
+  cursor: default;
+}
+
+.step-button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset-inset);
+}
+
+.step-value {
+  min-inline-size: 128px;
+  font-size: var(--text-price);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ---------------- 수업 두 가지 ---------------- */
+.classes {
+  display: grid;
+  gap: 88px;
+  margin-block-start: 64px;
+}
+
+.class {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.class-photo > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 84cqi;
+  max-block-size: 520px;
+  object-fit: cover;
+  object-position: 52% 60%;
+}
+
+.class-copy {
+  padding-inline: var(--_site-gutter);
+}
+
+.class-name {
+  font-size: 34px;
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.class-copy > .kit-site-mid {
+  margin-block-start: var(--space-3);
+  text-wrap: pretty;
+}
+
+.class-facts {
+  margin-block-start: var(--space-6);
+  border-block-start: 1px solid var(--color-text);
+}
+
+.class-facts > div {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  padding-block: 14px; /* layout-audit-ignore: spacing-off-scale — 행 52를 맞춘다 */
+  border-block-end: 1px solid var(--color-line-control);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+.class-facts dt {
+  color: var(--color-text-secondary);
+}
+
+.class-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  margin-block-start: var(--space-6);
+  font-size: var(--text-name);
+  color: var(--color-text-secondary);
+}
+
+.class-price > b {
+  font-size: 26px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.class-copy > .kit-button {
+  --kit-button-height: 52px;
+  --kit-button-outline: var(--color-text);
+  inline-size: 100%;
+  margin-block-start: var(--space-4);
+}
+
+/* 25cm로 빚은 접시가 22cm로 구워진다 — 바깥 원이 빚은 크기, 접시가 구운 크기(88%) */
+.ring {
+  --_wet: min(100cqi - 40px, 560px);
+  position: relative;
+  inline-size: var(--_wet);
+  margin: 0 auto;
+  padding-block-end: 84px;
+}
+
+.ring-line {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 1;
+  border: 1px dashed var(--color-text);
+  border-radius: var(--radius-full);
+}
+
+.ring-plate {
+  display: block;
+  inline-size: 88%;
+  block-size: auto;
+  margin: 6%;
+  border-radius: var(--radius-full);
+  /* layout-audit-ignore: shadow-variety — 위에서 내려다본 접시가 상 위에 닿은 자리의 그림자 */
+  box-shadow: 0 3px 5px rgb(0 0 0 / 0.22), 0 22px 40px -8px rgb(0 0 0 / 0.26);
+}
+
+/* 치수선 — 양 끝 세로 눈금 사이의 선과 값 */
+.ring-size {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 40px;
+  display: grid;
+  place-items: center;
+  block-size: 20px;
+  border: solid var(--color-text);
+  border-width: 0 1px;
+  font-size: var(--text-name);
+  line-height: 20px;
+  background: linear-gradient(var(--color-text), var(--color-text)) center / 100% 1px no-repeat;
+}
+
+.ring-size[data-size='fired'] {
+  inset-inline: 6%;
+  inset-block-end: 4px;
+  font-weight: var(--weight-semibold);
+}
+
+.ring-size > span {
+  padding-inline: var(--space-3);
+  background: var(--color-surface);
+}
+
+/* ---------------- 예약 ---------------- */
+.book {
+  padding-inline: var(--_site-gutter);
+}
+
+.book-title {
+  font-size: 34px;
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.book-head > .kit-site-mid {
+  max-inline-size: 24em;
+  margin-block-start: var(--space-3);
+  text-wrap: pretty;
+}
+
+.book-bar {
+  display: grid;
+  gap: var(--space-4);
+  margin-block-start: var(--space-8);
+}
+
+.cal-turn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cal-month {
+  white-space: nowrap;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-semibold);
+}
+
+.cal-turn > .kit-room-round:first-child {
+  margin-inline-start: -10px; /* layout-audit-ignore: spacing-off-scale — 화살표 그림이 본문 왼쪽 선에 선다 */
+}
+
+.cal-turn > .kit-room-round:last-child {
+  margin-inline-end: -10px; /* layout-audit-ignore: spacing-off-scale — 같은 까닭 */
+}
+
+.cal {
+  --_head: 36px;
+  --_row: 48px;
+  --_kiln: 92px;
+  position: relative;
+  margin-inline: -6px; /* layout-audit-ignore: spacing-off-scale — 숫자가 아니라 숫자 칸이 여백 밖으로 나간다 */
+}
+
+/* 고른 날이 드는 주들과 그 가마 날짜를 한 덩어리로 묶는 면 */
+.cal-band {
+  position: absolute;
+  inset-inline: calc(var(--skip) * (100% - var(--_kiln)) / 7) 0;
+  inset-block-start: calc(var(--_head) + var(--from) * var(--_row));
+  block-size: calc(var(--span) * var(--_row));
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+}
+
+.cal-table.kit-room-cal {
+  position: relative;
+  display: table;
+  margin: 0;
+}
+
+.cal-table th {
+  block-size: var(--_head);
+  font-weight: var(--weight-regular);
+}
+
+.cal-table .cal-kiln-head {
+  inline-size: var(--_kiln);
+  font-size: 0;
+}
+
+.cal-table tbody tr {
+  block-size: var(--_row);
+}
+
+.cal-table .kit-room-day {
+  block-size: var(--_row);
+  font-size: var(--text-body);
+}
+
+.cal-table .kit-room-day-number {
+  inline-size: 38px;
+  block-size: 38px;
+}
+
+/* 여기서부터 다음 가마다 */
+.cal-table tr[data-turn] > td {
+  box-shadow: inset 0 1px 0 var(--color-line-control);
+}
+
+.cal-kiln {
+  padding: 0;
+  vertical-align: middle;
+  text-align: start;
+}
+
+.cal-kiln > b,
+.cal-kiln > span {
+  display: block;
+  padding-inline-start: var(--space-3);
+}
+
+.cal-kiln > b {
+  font-size: var(--text-price);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+.cal-kiln > span {
+  display: none;
+  font-size: var(--text-small);
+  color: var(--color-text-tertiary);
+}
+
+.cal-kiln[data-on] > b {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.cal-kiln[data-on] > span {
+  color: var(--color-text-secondary);
+}
+
+.when {
+  margin-block-start: var(--space-8);
+}
+
+.when-title {
+  font-size: var(--text-heading);
+  font-weight: var(--weight-semibold);
+  scroll-margin-block-start: 40svh;
+}
+
+.when-title:focus {
+  outline: none;
+}
+
+.times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.time {
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  min-block-size: 64px;
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid color-mix(in srgb, var(--color-text) 20%, var(--color-surface));
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.time > b {
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.time > span {
+  font-size: var(--text-meta);
+  color: var(--color-text-secondary);
+}
+
+.time[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.time[aria-pressed='true'] > b {
+  font-weight: var(--weight-semibold);
+}
+
+.time[aria-pressed='true'] > span {
+  color: inherit;
+}
+
+.time:disabled {
+  border-color: transparent;
+  background: var(--disabled-surface);
+  color: var(--disabled-text);
+  cursor: default;
+}
+
+.time:disabled > * {
+  font-weight: var(--weight-regular);
+  color: inherit;
+}
+
+.time:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.kit-room-people > output {
+  min-inline-size: 60px;
+}
+
+/* 예약 내용과 신청 칸 */
+.book-panel {
+  margin-block-start: 40px;
+  padding-block-start: var(--space-6);
+  border-block-start: 1px solid var(--color-text);
+}
+
+.panel-when > b {
+  display: block;
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.panel-when > span {
+  display: block;
+  margin-block-start: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+.panel-kiln,
+.panel-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.panel-kiln {
+  margin-block-start: var(--space-4) !important;
+  padding-block: var(--space-4) !important;
+  border-block: 1px solid var(--color-line-control) !important;
+  color: var(--color-text-secondary);
+}
+
+.panel-kiln > b {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+  text-align: end;
+}
+
+.field {
+  margin-block-start: var(--space-5);
+}
+
+.field > label {
+  display: block;
+  margin-block-end: var(--space-2);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+
+.field > input {
+  display: block;
+  inline-size: 100%;
+  block-size: 52px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-body);
+}
+
+.field > input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: -1px;
+}
+
+.field > input[aria-invalid] {
+  border-color: var(--color-danger);
+}
+
+.field-error {
+  margin-block-start: var(--space-2) !important;
+  font-size: var(--text-small);
+  color: var(--color-danger);
+}
+
+.panel-total {
+  margin-block-start: var(--space-6) !important;
+  color: var(--color-text-secondary);
+}
+
+.panel-total > b {
+  font-size: 26px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.book-panel > .kit-button {
+  --kit-button-height: 56px;
+  --kit-button-size: var(--text-price);
+  inline-size: 100%;
+  margin-block-start: var(--space-3);
+}
+
+.book-panel > .kit-button[aria-busy] {
+  cursor: progress;
+}
+
+.panel-note {
+  margin-block-start: var(--space-3) !important;
+  font-size: var(--text-small);
+  color: var(--color-text-tertiary);
+}
+
+/* 예약 완료 */
+.done {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.done-title {
+  margin-block-start: var(--space-3) !important;
+  font-size: 40px;
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+
+.done-title:focus {
+  outline: none;
+}
+
+.done-copy > .kit-site-mid {
+  margin-block-start: var(--space-3);
+}
+
+.done .kit-room-done-facts {
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--color-text);
+}
+
+.done .kit-room-done-facts dd {
+  overflow-wrap: anywhere;
+}
+
+.done-photo {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-media);
+}
+
+/* ---------------- 사이에 있는 일 — 하루가 한 칸인 자 ---------------- */
+.ruler {
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+  gap: 1px;
+  block-size: 20px;
+  margin: var(--space-6) var(--_site-gutter) 0;
+}
+
+.ruler > span {
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: var(--color-canvas);
+  font-size: 0;
+}
+
+.ruler > span[data-kind='fire'] {
+  background: color-mix(in srgb, var(--color-text) 28%, var(--color-surface));
+}
+
+.ruler > span[data-kind='end'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.ruler > span:first-child {
+  border-start-start-radius: var(--radius-full);
+  border-end-start-radius: var(--radius-full);
+}
+
+.ruler > span:last-child {
+  border-start-end-radius: var(--radius-full);
+  border-end-end-radius: var(--radius-full);
+}
+
+.kiln-photo > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 74cqi;
+  object-fit: cover;
+}
+
+.kiln-head {
+  padding: 40px var(--_site-gutter) 0;
+}
+
+.kiln-head > .kit-site-mid {
+  margin-block-start: var(--space-3);
+  text-wrap: pretty;
+}
+
+.steps {
+  margin: var(--space-3) var(--_site-gutter) 0 !important;
+}
+
+.steps > li {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-5);
+}
+
+.steps > li + li {
+  border-block-start: 1px solid var(--color-line-control);
+}
+
+.steps time {
+  font-size: 22px;
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.steps h3 {
+  font-size: var(--text-price);
+  font-weight: var(--weight-semibold);
+  line-height: 28px;
+}
+
+.steps p {
+  margin-block-start: var(--space-1);
+  font-size: var(--text-name);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+/* ---------------- 닫는 장면과 바닥글 ---------------- */
+.kit-site-closing {
+  background: var(--kit-site-panel); /* 사진이 늦게 떠도 흰 글자가 읽힌다 */
+  --kit-site-closing-size: min(8cqi, 116px);
+  --kit-site-closing-size-phone: calc((100cqi - 40px) / var(--em, 8));
+}
+
+.kit-site-closing-title {
+  font-weight: var(--weight-bold);
+}
+
+.kit-site-closing-title > span {
+  display: block;
+  white-space: nowrap;
+}
+
+.kit-site-closing .kit-button {
+  --kit-button-radius: var(--radius-cta);
+}
+
+.foot-legal {
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.credits > summary {
+  list-style: none;
+  inline-size: fit-content;
+  padding-block: var(--space-1);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.credits > summary::-webkit-details-marker {
+  display: none;
+}
+
+.credits ul {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.7;
+}
+
+/* ---------------- 마우스 ---------------- */
+@media (hover: hover) and (pointer: fine) {
+  .step-button:not([aria-disabled]):hover {
+    background: var(--color-surface-subtle);
+  }
+
+  .time:not(:disabled, [aria-pressed='true']):hover {
+    border-color: var(--color-text);
+  }
+
+  .seg input:not(:checked):hover + span {
+    color: var(--color-text);
+  }
+}
+
+/* ---------------- 폰 가장 좁은 폭 ---------------- */
+@container kit (max-width: 359.98px) {
+  .cal {
+    --_kiln: 76px;
+  }
+
+  .cal-table .kit-room-day-number {
+    inline-size: 30px;
+    block-size: 30px;
+  }
+
+  .cal-kiln > b {
+    font-size: var(--text-name);
+  }
+
+  .cal-kiln > b,
+  .cal-kiln > span {
+    padding-inline-start: var(--space-2);
+  }
+
+  .seg span {
+    padding-inline: var(--space-2);
+  }
+}
+
+/* ================ 폰과 웹 사이 ================ */
+@container kit (min-width: 601px) {
+  .pair-photo {
+    aspect-ratio: 1.3;
+  }
+
+  .pair-date > span {
+    display: inline;
+  }
+
+  .pair-date {
+    font-size: 10.3cqi;
+  }
+
+  .pair-label {
+    max-inline-size: none;
+  }
+
+  .cal {
+    --_kiln: 210px;
+    --_row: 52px;
+  }
+
+  .cal-kiln > span {
+    display: block;
+  }
+
+  .cal-kiln > b,
+  .cal-kiln > span {
+    padding-inline-start: var(--space-5);
+  }
+
+  .cal-kiln > b {
+    font-size: var(--text-title);
+  }
+
+  .steps > li {
+    grid-template-columns: 160px minmax(0, 1fr);
+  }
+}
+
+/* ================ 웹 ================ */
+@container kit (min-width: 901px) {
+  .head-end {
+    display: block;
+    margin-inline-start: auto;
+  }
+
+  .kit-site-head-in > .kit-site-nav {
+    margin-inline-start: 48px;
+  }
+
+  .kit-site-head-in > .kit-site-nav + .head-end {
+    margin-inline-start: auto;
+  }
+
+  .kit-site-tools {
+    display: none;
+  }
+
+  /* 첫 화면은 창 하나에서 끝난다 — 날짜 두 개, 사진 두 장, 고르는 줄 */
+  .pair {
+    --_gutter: max(40px, calc((100cqi - 1360px) / 2));
+    grid-template-rows: auto minmax(360px, 1fr) auto;
+    block-size: clamp(660px, 100svh - 72px, 1060px);
+  }
+
+  .pair-day {
+    padding: var(--space-3) var(--space-4) 20px var(--_gutter);
+  }
+
+  .pair-day[data-side='kiln'] {
+    padding-inline-start: var(--space-6);
+  }
+
+  .pair-label {
+    font-size: 22px;
+  }
+
+  .pair-date {
+    margin-block-start: var(--space-2);
+    font-size: min(10.6cqi, 162px); /* 가장 긴 '12월 30일'이 자기 칸 안에 선다 */
+  }
+
+  .pair-photo {
+    aspect-ratio: auto;
+  }
+
+  .pair-strip {
+    grid-template-columns: auto auto auto minmax(220px, 1fr);
+    gap: 0;
+    align-items: stretch;
+    padding: 0 var(--_gutter);
+    border-block-end: 1px solid var(--color-text);
+  }
+
+  .pair-cell,
+  fieldset.pair-cell {
+    display: flex;
+    justify-content: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6);
+    border-inline-end: 1px solid var(--color-line-control);
+  }
+
+  .pair-cell:first-child {
+    padding-inline-start: 0;
+  }
+
+  .pair-cell > .seg {
+    inline-size: auto;
+  }
+
+  .pair-go {
+    align-self: center;
+    justify-self: end;
+    inline-size: min(280px, 100% - 24px);
+  }
+
+  .step-value[data-out='people'] {
+    min-inline-size: 48px;
+  }
+
+  /* 수업 */
+  .classes {
+    gap: 136px;
+    margin-block-start: 112px;
+  }
+
+  .class {
+    align-items: center;
+  }
+
+  .class-wheel {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 64px;
+    padding-inline-end: var(--_site-gutter);
+  }
+
+  .class-plate {
+    grid-template-columns: 400px minmax(0, 1fr);
+    padding-inline-start: var(--_site-gutter);
+  }
+
+  .class-plate > .class-copy {
+    order: -1;
+  }
+
+  .class-photo > img {
+    block-size: clamp(600px, 52cqi, 800px);
+    max-block-size: none;
+  }
+
+  .class-copy {
+    padding: 0;
+  }
+
+  .class-name,
+  .book-title {
+    font-size: 44px;
+  }
+
+  .class-copy > .kit-site-mid {
+    font-size: 22px;
+  }
+
+  .class-copy > .kit-button {
+    inline-size: auto;
+  }
+
+  .ring {
+    --_wet: min(44cqi, 640px);
+  }
+
+  .ring-size {
+    font-size: var(--text-body);
+  }
+
+  /* 예약 */
+  .book-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 392px;
+    column-gap: 56px;
+    align-items: end;
+  }
+
+  .book-head > .kit-site-mid {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .book-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 392px;
+    column-gap: 56px;
+    align-items: start;
+    margin-block-start: 40px;
+  }
+
+  .book-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 var(--space-3);
+  }
+
+  .cal-turn {
+    gap: var(--space-2);
+  }
+
+  .cal {
+    --_head: 40px;
+    --_row: 64px;
+    --_kiln: 226px;
+    margin-inline: -14px; /* layout-audit-ignore: spacing-off-scale — 면의 끝이 아니라 숫자가 본문 선에 가깝게 선다 */
+  }
+
+  .cal-band {
+    border-radius: var(--radius-card);
+  }
+
+  .cal-table .cal-kiln-head {
+    padding-inline-start: var(--space-8);
+    font-size: var(--text-meta);
+    text-align: start;
+  }
+
+  .cal-table .kit-room-day {
+    font-size: var(--text-price);
+  }
+
+  .cal-table .kit-room-day-number {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+
+  .cal-kiln > b,
+  .cal-kiln > span {
+    padding-inline-start: var(--space-8);
+  }
+
+  .cal-kiln > b {
+    font-size: 28px;
+  }
+
+  .when {
+    margin-block-start: 40px;
+  }
+
+  .time {
+    min-block-size: 72px;
+  }
+
+  .time > b {
+    font-size: var(--text-price);
+  }
+
+  .book-panel {
+    position: sticky;
+    inset-block-start: calc(var(--kit-site-head-height) + 24px);
+    margin: 0;
+    padding: var(--space-6);
+    border: 1px solid var(--color-line-control);
+    border-radius: var(--radius-panel);
+  }
+
+  .done {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 64px;
+    align-items: center;
+  }
+
+  .done-title {
+    font-size: 52px;
+  }
+
+  /* 사이에 있는 일 */
+  .kiln-photo > img {
+    block-size: clamp(440px, 40cqi, 640px);
+    object-position: 50% 60%;
+  }
+
+  .kiln-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 392px;
+    gap: 56px;
+    align-items: end;
+    padding-block-start: 64px;
+  }
+
+  .kiln-head > .kit-site-mid {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .ruler {
+    gap: 2px;
+    block-size: 64px;
+    margin-block-start: 48px;
+  }
+
+  .ruler > span {
+    font-size: var(--text-small);
+    color: var(--color-text-secondary);
+  }
+
+  .ruler > span[data-kind='end'] {
+    font-weight: var(--weight-semibold);
+    color: var(--color-on-accent);
+  }
+
+  .ruler > span[data-kind='fire'] {
+    color: var(--color-text);
+  }
+
+  .ruler > span[data-month]::before {
+    content: attr(data-month);
+    position: absolute;
+    inset-block-end: calc(100% + 4px);
+    font-size: var(--text-meta);
+    white-space: nowrap;
+  }
+
+  /* 둘째 글은 초벌하는 칸 아래에서 시작한다 — 말리는 날이 길어 셋이 못 서면 거기서 멈춘다 */
+  .steps {
+    display: grid;
+    grid-template-columns: min(var(--dry) * 100%, 100% - 540px) minmax(0, 1fr) 280px;
+    margin-block-start: var(--space-5) !important;
+  }
+
+  .steps > li {
+    display: block;
+    padding: 0 var(--space-5) 0 0;
+  }
+
+  .steps > li + li {
+    border-block-start: 0;
+  }
+
+  .steps > li > div {
+    max-inline-size: 240px;
+  }
+
+  .steps > li:last-child {
+    padding: 0;
+    text-align: end;
+  }
+
+  .steps > li:last-child > div {
+    max-inline-size: none;
+  }
+
+  .steps time {
+    font-size: 40px;
+    line-height: 1.2;
+  }
+
+  .steps h3 {
+    margin-block-start: var(--space-3);
+  }
+
+  .foot-legal {
+    flex-direction: row;
+  }
+}
+
+/* 좁은 웹(가로로 든 태블릿, 반으로 나눈 창) — 고르는 줄의 라벨을 접고 옆 패널과 가마 열을 좁힌다 */
+@container kit (min-width: 901px) and (max-width: 1179.98px) {
+  .pair-strip {
+    grid-template-columns: auto auto auto minmax(140px, 1fr);
+  }
+
+  .pair-cell,
+  fieldset.pair-cell {
+    padding-inline: var(--space-4);
+  }
+
+  /* 라벨은 눈에서만 접는다 — 칸의 이름은 role="group"의 aria-label이 읽는다 */
+  .pair-cell > .pair-cell-label {
+    display: none;
+  }
+
+  .pair-go {
+    inline-size: calc(100% - 16px);
+  }
+
+  .class-wheel {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 48px;
+  }
+
+  .class-plate {
+    grid-template-columns: 360px minmax(0, 1fr);
+  }
+
+  .class-copy > .kit-site-mid {
+    font-size: 20px;
+  }
+
+  .ring {
+    --_wet: 42cqi;
+  }
+
+  .book-head,
+  .book-grid {
+    grid-template-columns: minmax(0, 1fr) 328px;
+    column-gap: 40px;
+  }
+
+  .book-panel {
+    padding: var(--space-5);
+  }
+
+  .cal {
+    --_kiln: 130px;
+  }
+
+  .cal-kiln > span {
+    display: none;
+  }
+
+  .cal-kiln > b,
+  .cal-kiln > span,
+  .cal-table .cal-kiln-head {
+    padding-inline-start: var(--space-5);
+  }
+
+  .cal-kiln > b {
+    font-size: var(--text-title);
+  }
+
+  .kiln-head {
+    grid-template-columns: minmax(0, 1fr) 328px;
+    gap: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .pair-photo picture {
+    transition: none;
+  }
+}

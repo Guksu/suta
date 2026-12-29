@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko" data-suta-tone="crisp-commerce" data-suta-tabs="track">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>낮잠강아지 — 보리는 지금</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/kit.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="statusbar" data-on="photo" aria-hidden="true">
+  <span class="statusbar-time">14:20</span>
+  <svg width="78" height="14" viewBox="0 0 78 14" fill="currentColor"><rect x="0" y="8.5" width="3.2" height="4.5" rx="1"/><rect x="4.9" y="6" width="3.2" height="7" rx="1"/><rect x="9.8" y="3.3" width="3.2" height="9.7" rx="1"/><rect x="14.7" y=".6" width="3.2" height="12.4" rx="1"/><path d="M32 2.6c2.6 0 5 1 6.8 2.7l1.2-1.3A11.6 11.6 0 0 0 32 .8c-3 0-5.8 1.2-8 3.2l1.2 1.3A9.8 9.8 0 0 1 32 2.6Zm0 4.1c1.5 0 2.9.6 3.9 1.5l1.3-1.3A7.6 7.6 0 0 0 32 4.9c-2 0-3.8.8-5.2 2l1.3 1.3c1-.9 2.4-1.5 3.9-1.5Zm2.4 3-2.4 2.5-2.4-2.5a3.6 3.6 0 0 1 4.8 0Z"/><rect x="47.5" y="1.1" width="24" height="11.8" rx="3.6" fill="none" stroke="currentColor" opacity=".45"/><rect x="49.2" y="2.8" width="17" height="8.4" rx="2.1"/><path d="M73 5v4c.9-.3 1.5-1.1 1.5-2S73.900 5.300 73 5Z" opacity=".5"/></svg>
+</div>
+
+<main class="kit-screen kit-app home">
+  <header class="wordmark"><h1>낮잠강아지</h1><p class="wordmark-dog">보리, 다섯 살 믹스견 8.2kg</p></header>
+
+  <!-- 지금 — 가장 자주 묻는 것 하나. 방 불을 끈 사진이 그대로 바탕이다 -->
+  <section class="kit-first now" data-layout="status" aria-labelledby="now-title">
+    <img class="now-photo" src="photos/nap-room.webp" width="1170" height="1260" alt="불 끈 방에서 쿠션에 코를 박고 자는 보리">
+    <div class="now-text">
+      <p class="kit-first-label">보리는 지금</p>
+      <h2 class="kit-first-value" id="now-title" style="--kit-first-em: 6.4"><a class="kit-first-open" href="detail.html#nap">40분째 낮잠</a></h2>
+      <p class="now-note">쿠션에 코 박고 자요. 불은 꺼 뒀어요.</p>
+      <p class="now-by">유나 선생님, 14:12</p>
+    </div>
+  </section>
+
+  <!-- 밥과 놀이 — 답이 사진이다. 비운 그릇, 뛰는 보리 -->
+  <ul class="did" aria-label="오늘 밥과 놀이">
+    <li class="did-item"><img src="photos/bowl-home.webp" width="800" height="560" alt="부스러기만 남은 보리 밥그릇">
+      <div class="did-text"><p class="did-label">밥</p><p class="did-value"><a class="kit-first-open" href="detail.html#meal">다 먹음</a></p><p class="did-sub">점심 80g, 12분 만에</p></div></li>
+    <li class="did-item"><img src="photos/run-home.webp" width="800" height="560" alt="분홍 하네스를 하고 콩떡이와 나란히 뛰는 보리">
+      <div class="did-text"><p class="did-label">놀이</p><p class="did-value"><a class="kit-first-open" href="detail.html#play">52분</a></p><p class="did-sub">콩떡이랑 네 바퀴</p></div></li>
+  </ul>
+
+  <ul class="lines">
+    <li class="line"><a class="kit-first-open line-name" href="detail.html">오늘 하루 보기</a><span class="line-value">사진 7장</span>
+      <svg class="line-go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></li>
+    <li class="line"><span class="line-name">저녁 7시까지 데리러 가기</span><span class="line-value">4시간 40분 남음</span></li>
+  </ul>
+
+  <!-- 다음에 맡길 날 — 출석부. 맡기는 날에 보리 얼굴이 붙는다 -->
+  <section class="kit-next book" id="book" data-edge="band" aria-labelledby="book-title" tabindex="-1">
+    <div class="kit-next-head"><h2 class="kit-next-title" id="book-title">다음에 맡길 날</h2><p class="book-month">10월</p></div>
+    <div class="book-week" aria-hidden="true"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span></div>
+    <ul class="book-days" id="days"></ul>
+    <p class="book-time"><span><b>8:30</b> 데려다주기</span><span><b>19:00</b>까지 데리러 가기</span></p>
+    <button class="kit-button book-go" id="go" type="button">19일 월요일 맡기기</button>
+    <div class="book-done"><p role="status" id="done"></p><button type="button" class="book-undo" id="undo" hidden>되돌리기</button></div>
+  </section>
+
+  <footer class="fine">
+    <p>견본 화면이에요. 낮잠강아지는 실제 유치원이 아니에요.</p>
+    <details><summary>사진 출처</summary>
+      <p>보리 사진은 Nicki Mannix(CC BY 2.0), 밥그릇 사진은 PxHere의 CC0 사진이에요. 밝기와 자르기를 고쳤고, 빈 그릇은 그 사진에 그려 넣었어요.</p></details>
+  </footer>
+</main>
+
+<nav class="bottom-nav" aria-label="메뉴">
+  <ul class="bottom-nav-list">
+    <li><a class="bottom-nav-link" href="home.html" aria-current="page"><span class="bottom-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="currentColor"/><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" stroke="var(--icon-cutout)"/></svg></span><span class="bottom-nav-label">지금</span></a></li>
+    <li><a class="bottom-nav-link" href="detail.html"><span class="bottom-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></span><span class="bottom-nav-label">알림장</span></a></li>
+    <li><a class="bottom-nav-link" href="#book"><span class="bottom-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></span><span class="bottom-nav-label">예약</span></a></li>
+  </ul>
+  <span class="homebar" aria-hidden="true"></span>
+</nav>
+<script src="js/home.js"></script>
+</body>
+</html>

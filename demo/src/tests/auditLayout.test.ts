@@ -160,6 +160,76 @@ describe('auditLayout — 상자 안 상자 (nested-card)', () => {
     expect(audit('C.tsx', tsx).filter((f) => f.rule === 'nested-card').map((f) => f.line)).toEqual([3])
   })
 
+  // 업무 화면 시험(12월)에서 도구 줄의 버튼·셀렉트와 창 안의 입력칸까지 상자 안 상자로 세던 것
+  const nestedLines = (html: string[]) => audit('index.html', html.join('\n')).filter((f) => f.rule === 'nested-card').map((f) => f.line)
+
+  it('자손 선택자의 태그 이름은 그 자리에서만 상자다 — .seg span이 상자라고 다른 곳의 span까지 상자는 아니다', () => {
+    const css = '<style>.seg span { background: #fff; border: 1px solid #ddd; border-radius: 8px } .photo form { background: #fff; border-radius: 12px } .card { background: #fff; border-radius: 16px }</style>'
+    expect(nestedLines([css, '<header><span class="brand">국수집 <span class="place">성수점</span></span></header>', '<section class="card"><p><span>합계</span></p><form><p>주문 내용</p></form></section>'])).toEqual([])
+    // 그 자리에 있으면 잡는다
+    expect(nestedLines([css, '<section class="card"><div class="seg">', '<span>육수를 넉넉히 드려요</span>', '</div></section>'])).toEqual([3])
+  })
+
+  it(':is()로 묶은 선택자도 풀어서 자리를 견주고, 자식 결합자(>)는 바로 아래만 본다', () => {
+    const css = '<style>:is(.a, .b) > div { background: #f5f5f5; border-radius: 8px } .card { background: #fff; border-radius: 16px }</style>'
+    expect(nestedLines([css, '<section class="card"><div class="a">', '<div>', '<div>국물</div>', '</div></div></section>'])).toEqual([3])
+  })
+
+  it('다른 자리에서만 상자가 되는 클래스는 그 자리에서만 센다 — 창 안에서만 회색 면이 깔리는 예약 요약', () => {
+    const css = '<style>dialog .rows { background: #f5f5f5; border-radius: 10px } .summary, dialog { border: 1px solid #ddd; border-radius: 16px }</style>'
+    expect(nestedLines([css, '<aside class="summary">', '<dl class="rows"><dt>인원</dt></dl>', '</aside>', '<dialog>', '<dl class="rows"><dt>인원</dt></dl>', '</dialog>'])).toEqual([1, 6])
+    // 1줄은 그 선택자 자신(dialog .rows)이다. 조상이 이 파일에 없으면(컴포넌트를 나눈 프로젝트) 알 수 없으니 상자로 본다
+    const parts = auditLayout([
+      { file: 'a.css', text: '.page .rows { background: #f5f5f5; border-radius: 10px }\n.summary { border: 1px solid #ddd; border-radius: 16px }' },
+      { file: 'S.tsx', text: 'export const S = () => (\n  <aside className="summary">\n    <dl className="rows"><dt>인원</dt></dl>\n  </aside>\n)' },
+    ])
+    expect(parts.filter((f) => f.rule === 'nested-card').map((f) => f.line)).toEqual([3])
+  })
+
+  it('조작은 상자가 아니다 — 버튼·셀렉트·라디오 칸·역할을 붙인 요소와 그 안쪽 면', () => {
+    const css = '<style>.bar, .pick { background: #fff; border: 1px solid #ddd; border-radius: 12px } .face { background: #f5f5f5; border-radius: 8px }</style>'
+    expect(
+      nestedLines([
+        css,
+        '<div class="bar">',
+        '<button class="face">담기</button><select class="face"><option>포장</option></select>',
+        '<label><input type="radio" name="via"><span class="face">전화</span></label>',
+        '<div class="face" role="button" tabindex="0">정렬</div><li class="face" role="option">매장</li><div class="face" role="tab">포장</div>',
+        '<button><span class="face">합계</span></button><details><summary><span class="face">더 보기</span></summary></details>',
+        '</div>',
+      ]),
+    ).toEqual([])
+    expect(nestedLines([css, '<div class="bar">', '<div class="face">오늘은 멸치 육수예요</div>', '</div>'])).toEqual([3])
+  })
+
+  it('입력칸을 감싼 테두리는 입력칸이다 — 검색칸·입력칸 묶음. 제목이나 목록이 있으면 카드다', () => {
+    const css = '<style>.panel { background: #fff; border-radius: 16px } .shell { border: 1px solid #ccc; border-radius: 8px }</style>'
+    expect(nestedLines([css, '<aside class="panel">', '<div class="shell"><svg></svg><input type="search" placeholder="메뉴 찾기"></div>', '<div class="shell" role="group"><label>받는 분<input></label><label>전화<input type="tel"></label></div>', '<div class="shell"><textarea></textarea><p>200자까지</p></div>', '</aside>'])).toEqual([])
+    expect(nestedLines([css, '<aside class="panel">', '<div class="shell"><h3>받는 곳</h3><input></div>', '<div class="shell"><p>연무장길 48</p></div>', '<div class="shell"><input type="hidden"><p>연무장길 48</p></div>', '</aside>'])).toEqual([3, 4, 5])
+    const tsx = 'const A = () => (\n  <div className="rounded-2xl bg-white p-5">\n    <div className="rounded-lg border px-3"><SearchIcon /><TextInput /></div>\n    <div className="rounded-lg border px-3"><Price /></div>\n  </div>\n)'
+    expect(audit('A.tsx', tsx).filter((f) => f.rule === 'nested-card').map((f) => f.line)).toEqual([4])
+  })
+
+  it('글자 옆에 놓이는 칩(inline-flex, 얇은 위아래 여백)은 상자가 아니다 — 카드 안의 단어 칩', () => {
+    const css = (rule: string) => `.card { border-radius: 16px; background: #fff; }\n.card li { ${rule} border-radius: 10px; background: #f5f5f5; }`
+    expect(rules(audit('a.css', css('display: inline-flex; padding: 7px 11px;')))).not.toContain('nested-card')
+    expect(rules(audit('b.css', css('display: inline-block; padding-block: 8px;')))).not.toContain('nested-card')
+    expect(rules(audit('c.css', css('display: inline-flex; padding: 20px;')))).toContain('nested-card')
+    expect(rules(audit('d.css', css('padding: 7px 11px;')))).toContain('nested-card')
+  })
+
+  it('위에 뜬 것(절대·고정 위치, dialog)은 안에 든 상자가 아니다 — 사진 위의 닫기 묶음. 뜬 창 안의 카드는 센다', () => {
+    const css = '.photo { border-radius: 16px; background: #eee; }\n.photo .close { position: absolute; border-radius: 8px; background: #fff; }\n.photo .note { border-radius: 8px; background: #fff; }\n.photo .close .row { border-radius: 8px; border: 1px solid #ddd; }'
+    expect(audit('a.css', css).filter((f) => f.rule === 'nested-card').map((f) => f.line)).toEqual([3, 4])
+    const tsx = 'const A = () => (\n  <div className="relative rounded-2xl bg-white p-5">\n    <div className="absolute top-2 right-2 rounded-lg bg-white shadow">할인</div>\n    <dialog className="rounded-2xl bg-white">\n      <div className="rounded-lg bg-gray-100 p-4">합계</div>\n    </dialog>\n  </div>\n)'
+    expect(audit('A.tsx', tsx).filter((f) => f.rule === 'nested-card').map((f) => f.line)).toEqual([5])
+  })
+
+  it('안이 빈 모양(그래프 막대)은 상자가 아니고, 스크립트가 채우는 빈 자리(id)는 센다', () => {
+    const css = '<style>.panel { background: #fff; border-radius: 16px } .bar { background: #0270ef; border-radius: 4px } .list { border: 1px solid #ddd; border-radius: 8px } .panel form { position: absolute; background: #fff; border-radius: 8px }</style>'
+    expect(nestedLines([css, '<section class="panel">', '<i class="bar" style="--v: 21"></i>', '<div class="list" id="list"></div>', '<form><p>닫기</p></form>', '</section>'])).toEqual([4])
+  })
+
   it('형제 상자와 한 겹 카드는 조용하다', () => {
     const text = `const L = () => (\n  <ul className="flex flex-col gap-4">\n    <li className="rounded-xl border p-4">하나</li>\n    <li className="rounded-xl border p-4">둘</li>\n  </ul>\n)`
     expect(rules(audit('L.tsx', text))).not.toContain('nested-card')

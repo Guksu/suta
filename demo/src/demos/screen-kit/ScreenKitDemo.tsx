@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type FormEvent } from 'react'
+import { Fragment, useState, type ComponentType, type CSSProperties, type FormEvent } from 'react'
 import { Field, FieldGroup, PageHead, SummaryPanel } from '@skills/screen-kit/assets/ScreenKit'
 import { inSlotRange, pickSlotRange, slotRangeTime, timeSlots, type SlotRange } from '@skills/screen-kit/assets/slotRange'
 import '@skills/layout-principles/assets/content-art.css'
@@ -14,6 +14,8 @@ import { DetailScreen } from './DetailScreen'
 import { SettingsScreen } from './SettingsScreen'
 import { DashboardScreen } from './DashboardScreen'
 import { SalesScreen } from './SalesScreen'
+import { KitchenScreen } from './KitchenScreen'
+import { RoomsScreen } from './RoomsScreen'
 import { MembersScreen } from './MembersScreen'
 import { CustomersScreen } from './CustomersScreen'
 import { TasksScreen } from './TasksScreen'
@@ -23,7 +25,20 @@ import { CourseScreen } from './CourseScreen'
 import { CommunityScreen } from './CommunityScreen'
 import { PostScreen } from './PostScreen'
 import { LandingScreen } from './LandingScreen'
-import { ServiceShapeControl, useServiceShape } from './ServiceShape'
+import { StoreScreen } from './StoreScreen'
+import { DishScreen } from './DishScreen'
+import { RoomScreen } from './RoomScreen'
+import { BookedScreen } from './BookedScreen'
+import { SubscribeScreen } from './SubscribeScreen'
+import { JournalScreen } from './JournalScreen'
+import { StoryScreen } from './StoryScreen'
+import type { JournalScreenId } from './journalShell'
+import { NoodleScreen } from './NoodleScreen'
+import { NoodlesScreen } from './NoodlesScreen'
+import { NoodleShopProvider, type NoodleScreenId } from './noodleShell'
+import { SiteCartProvider, type SiteFrame } from './siteShell'
+import type { SiteScreenId } from './siteData'
+import { CLASS_APP_SHAPE, ServiceShapeControl, useServiceShape } from './ServiceShape'
 import './screen-kit-demo.css'
 
 /* ---------------- 데이터 — 언어와 무관한 값(사진·가격·분류·칸 번호)은 밖에, 보이는 문구는 COPY 두 벌에 ---------------- */
@@ -63,6 +78,31 @@ const COPY = defineCopy({
     themeLabel: '화면 밝기',
     themeLight: '라이트',
     themeDark: '다크',
+    webTitle: '소비자용 웹',
+    webNote: '한 가게의 다섯 화면이 이어집니다. 메뉴 줄과 버튼으로 화면을 오가고, 담은 것은 모든 화면의 장바구니에 함께 쌓입니다. 넓은 틀은 1440까지 넓어집니다.',
+    webWidths: { store: '가게 홈(웹) 틀', dish: '메뉴 상세(웹) 틀', room: '별실 예약(웹) 틀', booked: '예약 완료(웹) 틀', subscribe: '생면 정기배송(웹) 틀' },
+    webCaptions: {
+      store: '가게 홈(웹) — "삶는 시간" 하나로 이은 쪽. 그릇이 큰 "3분"을 걸치는 첫 화면 · 사진의 높이가 삶는 시간인 메뉴판 · 받는 시각에서 거꾸로 센 시간표 · 세트 이름 두 줄 · 지도 위의 큰 주소 · 면을 건지는 장면 · 가게 이름이 폭을 채우는 바닥글',
+      dish: '메뉴 상세(웹) — 사진 묶음(휴대폰은 옆으로 넘기기) · 따라오는 구매 열(고른 칸은 진한 테두리, 합계는 버튼 안) · 재료와 보관 두 열 · 왼쪽 끝까지 붙은 사진',
+      room: '별실 예약(웹) — 사진 묶음 · 방 고르기 · 달력과 시간 칸 · 따라오는 예약 내용. 휴대폰은 날짜 띠와 아래 고정 바',
+      booked: '예약 완료(웹) — 언제 만나는지가 제목 · 예약 내용 · 차린 식탁 사진 · 오시는 길 지도',
+      subscribe: '생면 정기배송(웹) — 면을 뽑는 손 위의 "집에서도 3분" · 고르면 사진이 바뀌는 상자 구성 · 0:00에서 3:00까지 삶는 법 · 신청하는 요일을 고르면 도착하는 새벽 · 신청 칸 · 접는 질문 · 집 식탁에서 닫는 장면',
+    },
+    mediaTitle: '달마다 내는 읽을거리',
+    mediaNote: '같은 국수집의 매체입니다. 홈의 첫 글을 누르면 기사가 열립니다.',
+    mediaWidths: { journal: '매체 홈(웹) 틀', story: '기사(웹) 틀' },
+    mediaCaptions: {
+      journal: '매체 홈(웹) — 면 삶는 시간이 8분·6분·3분이라서 차례의 단과 사진과 숫자가 8 : 6 : 3 · 지난 호는 사진 없는 날짜 행 · 다음 달의 사진 한 장으로 닫기',
+      story: '기사(웹) — 손만두가 나올 때까지 8분짜리 글 · 화면 위 끝까지 올라간 세로 사진 · 3분·6분·8분 자리에서 음식 사진이 같은 비로 커지며 나온다',
+    },
+    mallTitle: '상품이 많은 가게',
+    mallNote: '같은 국수집이 말린 면만 파는 가게입니다. 목록에서 아무 면이나 누르면 그 면의 상세가 열립니다.',
+    mallWidths: { noodles: '면 목록(웹) 틀', noodle: '면 상세(웹) 틀' },
+    mallCaptions: {
+      noodles: '면 목록(웹) — 면을 굵기로 고르는 가게라서 서른 장을 모두 같은 거리에서 찍었다. 아래로 갈수록 선이 굵어지고, 가게 이름의 획도 같은 차례로 굵어진다 · 갈래를 고르면 여섯 가지와 그 음식만 남는다',
+      noodle: '면 상세(웹) — 굵기가 적힌 띠, 같은 거리의 면발, 자른 끝 · 봉지를 고르면 값과 받는 날이 함께 바뀐다 · 굵기가 이웃한 다섯을 붙여 견주기 · 먹는 법에 맞춘 삶는 차례',
+    },
+    appTitle: '앱과 업무 도구',
     homeWidth: '홈·메뉴 목록 틀',
     ordersWidth: '주문 내역 틀',
     cartWidth: '장바구니 틀',
@@ -72,7 +112,9 @@ const COPY = defineCopy({
     detailWidth: '메뉴 상세 틀',
     settingsWidth: '설정 틀',
     dashboardWidth: '매출 대시보드 틀',
-    salesWidth: '판매 현황(웹) 틀',
+    salesWidth: '오늘 주문(업무) 틀',
+    kitchenWidth: '주방 전표(업무) 틀',
+    roomsWidth: '별실 예약판(업무) 틀',
     membersWidth: '직원 계정 틀',
     customersWidth: '고객 관리 틀',
     tasksWidth: '내 작업 틀',
@@ -83,26 +125,30 @@ const COPY = defineCopy({
     postWidth: '글 상세 틀',
     landingWidth: '랜딩(서비스 소개) 틀',
     widths: { phone: '휴대폰 390', wide: '넓게' },
-    note: '열아홉 화면 모두 이 패턴의 CSS만으로 그렸습니다(스위치는 switch, 수량은 quantity-stepper, 하단 탭 바는 bottom-nav 패턴). 같은 종류의 실제 앱 화면과 나란히 재서 고친 꼴입니다 — 글자는 400이 바탕이고 제목·금액·주 버튼·고른 것만 600입니다. 묶음은 띄운 카드가 아니라 폭 가득한 흰 구역을 8px 회색 띠로 가르고, 하위 화면은 뒤로 + 가운데 제목의 상단 바를 씁니다. 강조색은 맑은 파랑이고, 음식 사진이 색을 채우는 홈·메뉴 상세만 거의 검정입니다. 분류 줄의 칸은 그 분류에서 가장 많이 팔린 메뉴의 사진이고, 사진이 없는 음료 칸만 회색 원 + 선 아이콘입니다. 목록에서 사진이 없는 메뉴(김치만두·유자차)는 회색 칸 + 선 아이콘입니다 — 격자인지 행 목록인지는 가게 전체 메뉴로 한 번 정해, 만두·음료를 골라도 격자 그대로입니다. 업무 도구 화면(판매 현황·직원 계정·고객 관리·내 작업·채용 공고)은 밀도·정렬·글자 위계로 가르고, 빨강은 손봐야 할 한 자리에만 씁니다. 틀 폭을 바꾸면 격자 열·입력칸·표가 창이 아니라 틀의 폭을 따라 바뀝니다(컨테이너 쿼리). 네 화면(학습 홈·코스 상세·커뮤니티 목록·글 상세)은 학습·커뮤니티 부품입니다 — 강조색으로 채우는 덩어리는 이어서 하기 카드 하나, 연속 기록 불꽃은 동 보상 색, 아바타는 받은 사진이 없어 회색 원 + 사람 선 아이콘, 빨강은 내가 누른 공감에만 씁니다. 마지막 화면(랜딩)은 서비스 소개 페이지 부품입니다.',
-    homeCaption: '홈·메뉴 목록 — 앱 머리 · 검색칸 · 사진 분류 줄 · 목록 머리(개수와 글자 정렬) · 모서리 6 사진 상품 칸(순위 표, 담은 메뉴는 수량 알약, 특징은 회색 한 줄) · 주문 바 · 하단 탭 바',
-    ordersCaption: '주문 내역 — 칩 줄 · 폭 가득한 흰 구역 + 8px 회색 띠 · 상태 글자 · 진행 단계 막대 · 사진 줄 · 상태 칩 · 작은 윤곽선 버튼',
-    cartCaption: '장바구니 — 상단 바(뒤로 + 가운데 제목) · 가게 줄 · 구역 띠 · 담은 메뉴 행(옵션 변경, 수량, 빼기) · 합계 · 하단 주문 바(담은 수 + 결제할 금액)',
-    bookingsCaption: '내 예약 — 상단 바 · 두 칸 탭 · 폭 가득한 흰 구역 · 날짜 칸(월·일) · 날짜와 시간이 앞줄 · 윤곽선 버튼 두 개(시간 변경만 강조색)',
-    ledgerCaption: '이번 달 장부 — 월 이동 · 쓴 돈 큰 숫자 · 예산 막대 · 번 돈 회색 상자 · 답이 되는 제목 · 분류별 한 줄 막대 · 분류 행(넘은 것만 빨강) · 날짜로 묶은 최근 내역',
+    note: '서른 화면 모두 이 패턴의 CSS만으로 그렸습니다(스위치는 switch, 수량은 quantity-stepper, 하단 탭 바는 bottom-nav 패턴). 같은 종류의 실제 앱 화면과 나란히 재서 고친 꼴입니다 — 글자는 400이 바탕이고 제목·금액·주 버튼·고른 것만 600입니다. 묶음은 띄운 카드가 아니라 폭 가득한 흰 구역을 8px 회색 띠로 가르고, 하위 화면은 뒤로 + 가운데 제목의 상단 바를 씁니다. 강조색은 맑은 파랑이고, 사진이 색을 채우는 소비자용 웹 다섯과 매체 둘, 상품이 많은 가게 둘, 손님 앱 다섯(홈·주문 내역·장바구니·내 예약·메뉴 상세)만 거의 검정입니다. 손님 앱은 화면마다 손님이 가장 자주 묻는 것 하나를 가장 크게 세웁니다 — 홈은 주문 전과 끓이는 중을 바꿔 볼 수 있습니다. 업무 도구 화면(오늘 주문·주방 전표·별실 예약판·직원 계정·고객 관리·내 작업·채용 공고)은 밀도·정렬·글자 위계로 가르고, 빨강은 손봐야 할 한 자리에만 씁니다. 틀 폭을 바꾸면 격자 열·입력칸·표가 창이 아니라 틀의 폭을 따라 바뀝니다(컨테이너 쿼리). 네 화면(학습 홈·코스 상세·커뮤니티 목록·글 상세)은 학습·커뮤니티 부품입니다 — 강조색으로 채우는 덩어리는 이어서 하기 카드 하나, 연속 기록 불꽃은 동 보상 색, 아바타는 받은 사진이 없어 회색 원 + 사람 선 아이콘, 빨강은 내가 누른 공감에만 씁니다. 마지막 화면(랜딩)은 서비스 소개 페이지 부품입니다.',
+    homeState: '홈의 때',
+    homeStates: { menu: '주문 전', cooking: '끓이는 중' },
+    homeCaption: '홈 — 가게 이름 아래 "지금 주문하면 18:57", 칼국수 사진 한 장과 두 열 메뉴. 담기는 모두 같은 원이고 누른 칸 하나만 잠깐 펼쳐진다. 끓이는 중에는 그 한 줄이 "18:57에 가져가세요"로 바뀐다',
+    ordersCaption: '주문 내역 — 가져갈 때(56) · 시킨 셋을 한 판에 모은 사진 · 길 안내와 전화 · 사진으로 알아보는 지난 주문(다시 담기). 내리면 18:57이 머리에 남는다',
+    cartCaption: '장바구니 — 받는 때 · 사진이 앞선 행(옵션, 수량, 1개에서 −가 휴지통) · 다 팔린 메뉴 한 줄 · 내는 돈 · 결제 · 하단 주문 바',
+    bookingsCaption: '내 예약 — 가장 가까운 예약의 날과 시각, 옆에 작은 사진 · 장소, 인원, 금액 · 길 안내와 시간 변경 · 그다음 예약 한 줄 · 지난 예약',
+    ledgerCaption: '이번 달 장부 — 어디서 샜는지 문장 하나 · 쓴 돈 34 · 예산 막대 한 줄 · 넘은 분류가 앞이고 그 행에만 넘은 몫이 빨강인 가는 막대 · 번 돈 한 줄 · 날짜로 묶은 최근 내역',
     formCaption: '예약 폼 — 사진 카드 · 날짜 띠 · 시간 칸 · 입력칸 묶음 · 요약 패널',
-    detailCaption: '메뉴 상세 — 사진 머리 · 이름 묶음 · 옵션 구역 · 하나 고르는 칸 · 체크 행 · 수량 줄 · 하단 고정 바',
-    settingsCaption: '설정 — 상단 바(뒤로 + 가운데 제목) · 프로필 줄 · 묶음마다 폭 가득한 흰 구역 + 8px 회색 띠(스위치·현재 값, 행 사이 선 없음) · 글자 링크',
-    dashboardCaption: '매출 대시보드 — 앱 머리 · 기간 칩 · 답 머리 · 목표 막대 · 회색 상자 하나를 나눈 지표 넷 · 막대 줄(값은 가장 높은 막대와 지금만) · 순위 목록 · 상자 없는 표',
-    salesCaption: '판매 현황(웹) — 옆 메뉴 · 비교 기준은 제목 줄에 한 번 · 지표 네 칸 한 줄 · 지난주와 견주는 막대 그래프(끝나지 않은 오늘은 옅게) · 최근 주문 표',
+    detailCaption: '메뉴 상세 — 화면 폭 사진 · 이름과 값 · 면 양(g) · 더 넣기 · 수량 · 하단 담기 바. 뒤로와 공유는 위에 붙어 있고, 내리면 머리에 메뉴 이름이 선다',
+    settingsCaption: '사장님 앱 설정 — 가게 줄 · 가장 큰 스위치 "주문 받기"(끄면 배달·포장·예약 주문이 함께 잠기고, 다시 켜면 앞의 값이 살아난다) · 띠 한 번 · 주문 방식·알림·가게·앱 묶음',
+    dashboardCaption: '오늘 매출 — 바로 받는 새 주문과 가장 오래 기다린 주문 두 줄 · 56px 금액과 시간대 막대, 기간은 라벨 줄 오른쪽의 글자 탭 · 상자 없는 지표 행 · 많이 팔린 메뉴 · 최근 주문. 넓게 두면 두 열 판',
+    salesCaption: '오늘 주문(계산대) — 지금 손댈 것 셋을 그 줄에서 처리하고, 가장 큰 면은 주문마다 약속까지 남은 시간입니다. 매출은 한 줄, 그래프는 옆 칸. 승인·환불처럼 돈이 나가는 일은 두 번에 나눠 묻습니다',
+    kitchenCaption: '주방 전표 — 위의 어두운 띠가 솥(3분·6분·8분·팬)마다 함께 넣을 그릇을 세고, 누르면 그 솥의 전표만 남습니다. 위의 주문 화면과 같은 번호입니다. Enter로 맨 앞 전표를 끝내고 Ctrl+Z로 되부릅니다',
+    roomsCaption: '별실 예약판 — 신청을 고르면 판이 그 날로 가고 들어갈 자리가 점선으로 먼저 보입니다. 20분이 지나도 안 온 예약만 빨간 빗금입니다. 예약 막대는 끌거나 Shift+화살표로 옮깁니다',
     membersCaption: '직원 계정 — 옆 메뉴 · 제목 + 인원수 · 초대 버튼 하나 · 폭을 정한 표(이름만 500, 초대된 사람만 칩). 휴대폰 틀이면 두 줄 행',
     customersCaption: '고객 관리 — 옆 메뉴 · 상태 탭(개수) · 도구 줄 · 데이터 표(체크·두 줄 이름·정렬 머리·예외만 표시하는 상태·행 메뉴) · 일괄 처리 줄 · 옆 패널 · 쪽 넘김. 이름을 누르면 옆 패널, 체크하면 머리 줄이 일괄 처리 줄로',
     tasksCaption: '내 작업 — 프로젝트 탭 · 묶음 머리(접기·개수·더하기) · 작업 행(완료 원 · 이름 글자 · 우선순위 글자 · N일 지남 · 윤곽선 상태 선택, 숫자 키 1~4)',
     jobsCaption: '채용 공고 — 거르기 옆 칸(조건마다 개수·접기) · 고른 조건 칩 · 정렬 글자 · 마감 칸이 닻인 공고 행(D-3 이하 빨강) · 쪽 넘김',
-    learnCaption: '학습 홈(국수 요리 교실) — 머리의 연속 기록 불꽃(동 채움) · 오늘 목표 링 · 강조색으로 채운 이어서 하기(칸 막대, 받은 표지) · 요일 줄 · 강의 진도 행(표지는 받은 코스만) · 복습 칩 · 최근 7일 막대 + 목표선. 넓게 두면 본문 | 360 두 열',
-    courseCaption: '코스 상세 — 진도 줄 · 단원 묶음(번호 칸, 접고 펴기) · 레슨 행(완료·지금·남음·잠김) · 하단 고정 "레슨 3 이어서 하기"',
-    communityCaption: '커뮤니티 목록(망원동 이웃) — 분류 칩 · 상자 없는 인기 글 순위 · 글 행(분류 글자, 사진이 있는 글만 72 썸네일 + "+2", 회색 반응 수) · 떠 있는 글쓰기',
-    postCaption: '글 상세 — 작성자 줄(사진이 없어 회색 원 + 사람 선 아이콘) · 사진 줄("1/3", 화살표 키) · 반응 막대(내가 누른 공감만 빨강) · 댓글과 답글(글쓴이 칩) · 댓글 입력 바(끝에서 제자리 — 반응 막대를 가리지 않는다)',
-    landingCaption: '랜딩(서비스 소개 · 성수면옥 정기배송·단체 주문) — 상단 내비 · 히어로(제품 화면 프리뷰 + 모바일 한 열 요약) · 기능 교차 구역 · 요금제(월간/연간 토글 · 절약률 · 추천 1개 테두리) · 자주 묻는 질문 · 마지막 행동 띠 · 푸터(예시 안내)',
+    learnCaption: '학습 홈(국수 요리 교실) — 강조색 덩어리 하나에 이어서 할 레슨과 112px 사진 · 오늘 목표는 글자 한 줄 · 이 단원의 레슨 다섯 · 내 코스(진행 막대는 여기에만) · 복습 · 최근 7일 막대. 넓게 두면 본문 | 360 두 열',
+    courseCaption: '코스 상세 — 차례 안에서 지금 레슨에만 이름 줄에 맞춘 사진과 재생 표시 · 끝낸 단원과 잠긴 단원은 접힌 머리 줄 · 하단 고정 "레슨 3 이어서 하기"',
+    communityCaption: '커뮤니티 목록(망원동 이웃) — 분류 글자 탭 · 공감이 가장 많은 글 하나를 350×168 사진과 함께 · 이번 주 인기 글 세 줄 · 글 행(사진이 있는 글만 72 썸네일) · 내리면 원으로 접히는 글쓰기',
+    postCaption: '글 상세 — 제목 · 작성자 줄 · 본문보다 먼저 오는 큰 사진 줄("1/3", 화살표 키) · 본문 · 반응 막대(내가 누른 공감만 빨강) · 댓글과 답글(글쓴이 칩) · 댓글 입력 바',
+    landingCaption: '랜딩(소프트웨어 소개 · 명세서를 찍으면 장부가 되는 프로그램) — 종이와 폰의 줄이 맞물리는 첫 화면 · 글씨 확인 · 영수증 찍기 · 눌러 보는 장부 · 오려 낸 줄로 보는 단가 · 명세서 한 줄로 된 신청서',
     shop: '성수 국수집',
     price: (n: number) => `${n.toLocaleString('ko-KR')}원`,
     site: { home: '메뉴', booking: '단체 예약', map: '오시는 길' },
@@ -148,6 +194,31 @@ const COPY = defineCopy({
     themeLabel: 'Appearance',
     themeLight: 'Light',
     themeDark: 'Dark',
+    webTitle: 'Consumer website',
+    webNote: 'Five connected screens of one shop. Move between them with the menu and the buttons; whatever you add shows up in the cart on every screen. The wide frame grows up to 1440.',
+    webWidths: { store: 'Shop home (web) frame', dish: 'Dish detail (web) frame', room: 'Room booking (web) frame', booked: 'Booking confirmed (web) frame', subscribe: 'Noodle delivery (web) frame' },
+    webCaptions: {
+      store: 'Shop home (web): one idea, cooking time. A bowl reaching across a huge "3 min", a menu board where each photo is as tall as its cooking time, a timetable counted back from pickup, two sets by name, a large address on the map, noodles being lifted out, a footer filled by the shop name',
+      dish: 'Dish detail (web): photo group (swipe on a phone), a buy column that follows along (a dark outline marks the choice, the total sits inside the button), ingredients and storage in two columns, a photo that runs to the left edge',
+      room: 'Room booking (web): photo group, room picker, calendar and time slots, a booking summary that follows along. On a phone, a date strip and a sticky bottom bar',
+      booked: 'Booking confirmed (web): the title says when you meet, booking details, a photo of the set table, a map with directions',
+      subscribe: 'Noodle delivery (web): "3 minutes, at home" over hands pulling noodles, what is in the box with a photo that follows your pick, cooking from 0:00 to 3:00, a weekday picker that answers when it arrives, the order form, common questions, a closing scene at the table at home',
+    },
+    mediaTitle: 'A monthly read',
+    mediaNote: 'Published by the same noodle shop. Pick the first story on the home screen to open the article.',
+    mediaWidths: { journal: 'Magazine home (web) frame', story: 'Article (web) frame' },
+    mediaCaptions: {
+      journal: 'Magazine home (web): our noodles take 8, 6 or 3 minutes, so the columns, photos and numerals run 8 : 6 : 3. Past issues are dated rows without photos, and one photo of next month closes the page',
+      story: 'Article (web): an eight-minute read while the dumplings cook. A tall photo runs to the top edge, and at 3, 6 and 8 minutes the dishes arrive, each photo as wide as its cooking time',
+    },
+    mallTitle: 'A shop with many products',
+    mallNote: 'The same noodle house sells its dried noodles here. Pick any noodle in the list to open its page.',
+    mallWidths: { noodles: 'Noodle list (web) frame', noodle: 'Noodle detail (web) frame' },
+    mallCaptions: {
+      noodles: 'Noodle list (web): people here choose by width, so all thirty are photographed from one distance and the strands get wider as you scroll. The shop name thickens in the same order. Pick a way of eating and only its six noodles and that dish remain',
+      noodle: 'Noodle detail (web): the band with the width printed on it, the strands from that same distance, the cut end. Choosing bags changes the price and the arrival date together. Five neighboring widths sit edge to edge, and the last section is how to cook it for that dish',
+    },
+    appTitle: 'Apps and work tools',
     homeWidth: 'Home and menu frame',
     ordersWidth: 'Orders frame',
     cartWidth: 'Cart frame',
@@ -157,7 +228,9 @@ const COPY = defineCopy({
     detailWidth: 'Dish detail frame',
     settingsWidth: 'Settings frame',
     dashboardWidth: 'Sales dashboard frame',
-    salesWidth: 'Sales overview (web) frame',
+    salesWidth: 'Open orders (work tool) frame',
+    kitchenWidth: 'Kitchen tickets (work tool) frame',
+    roomsWidth: 'Room bookings (work tool) frame',
     membersWidth: 'Staff accounts frame',
     customersWidth: 'Customers frame',
     tasksWidth: 'My tasks frame',
@@ -168,26 +241,30 @@ const COPY = defineCopy({
     postWidth: 'Post detail frame',
     landingWidth: 'Landing page frame',
     widths: { phone: 'Phone 390', wide: 'Wide' },
-    note: 'All nineteen screens are drawn with this pattern’s CSS alone (the switch, the stepper and the tab bar come from the switch, quantity-stepper and bottom-nav patterns). The shape was corrected by measuring it side by side with real app screens of the same kind: text is 400 by default, and only titles, amounts, the main button and the selected item are 600. Groups are full-width white sections separated by 8px gray bands instead of floating cards, and sub-screens use a top bar with a back button and a centered title. The accent is a clear blue; only the home and dish detail screens, where food photos carry the color, stay near-black. Each category cell shows the photo of that category’s best-selling dish; only the drinks cell, which has no photo, is a gray circle with a line icon. In the grid, dishes without a photo (kimchi dumplings, yuja tea) get a gray box with a line icon; grid or row list is decided once from the whole menu, so picking dumplings or drinks keeps the grid. The work-tool screens (sales overview, staff accounts, customers, my tasks, jobs) separate things by density, alignment and type, and red appears only where something needs attention. Change the frame width and the grid columns, fields and table follow the frame, not the window (container queries). Four screens (learning home, course detail, community list, post detail) use the learning and community parts: the continue card is the only block filled with the accent, the streak flame uses the bronze reward color, avatars without a photo are a gray circle with a person icon, and red is only for your own like. The final screen is a landing page.',
-    homeCaption: 'Home and menu: app bar, search field, photo category row, list head (count and text sort), product cells with 6px photo corners (rank mark, a quantity pill once added, traits as one gray line), order bar, tab bar',
-    ordersCaption: 'Orders: chip row, full-width white sections with 8px gray bands, status text, progress steps, photo row, status chips, small outline buttons',
-    cartCaption: 'Cart: top bar (back and centered title), shop line, section bands, item rows (change options, quantity, remove), totals, sticky order bar (count and amount due)',
-    bookingsCaption: 'My bookings: top bar, two equal tabs, full-width white sections, date tile, date and time as the lead line, two outline buttons (only “Change time” in the accent)',
-    ledgerCaption: 'Monthly books: month switcher, big spent amount, budget bar, gray income box, a heading that states the answer, one stacked bar, category rows (red only when over), recent entries grouped by day',
+    note: 'All thirty screens are drawn with this pattern’s CSS alone (the switch, the stepper and the tab bar come from the switch, quantity-stepper and bottom-nav patterns). The shape was corrected by measuring it side by side with real app screens of the same kind: text is 400 by default, and only titles, amounts, the main button and the selected item are 600. Groups are full-width white sections separated by 8px gray bands instead of floating cards, and sub-screens use a top bar with a back button and a centered title. The accent is a clear blue; only the screens where photos carry the color (the five website screens, the two magazine screens, the two noodle shop screens and the five customer app screens: home, orders, cart, bookings and dish detail) stay near-black. Each customer app screen makes the one thing people ask there the largest; on the home screen you can switch between before ordering and while the food cooks. The work-tool screens (open orders, kitchen tickets, room bookings, staff accounts, customers, my tasks, jobs) separate things by density, alignment and type, and red appears only where something needs attention. Change the frame width and the grid columns, fields and table follow the frame, not the window (container queries). Four screens (learning home, course detail, community list, post detail) use the learning and community parts: the continue card is the only block filled with the accent, the streak flame uses the bronze reward color, avatars without a photo are a gray circle with a person icon, and red is only for your own like. The final screen is a landing page.',
+    homeState: 'Moment on the home screen',
+    homeStates: { menu: 'Before ordering', cooking: 'While it cooks' },
+    homeCaption: 'Home: “Order now for 18:57” under the shop name, one photo of knife-cut noodles, a two-column menu. Every add button is the same circle, and only the one you press opens for a moment. While the food cooks, that line becomes “Pick up at 18:57”',
+    ordersCaption: 'Orders: pickup time at 56px, one mosaic of the three dishes you ordered, directions and call, past orders by photo (add again). Scroll down and the pickup time stays in the header',
+    cartCaption: 'Cart: pickup time, photo-led rows (options, quantity, the minus turns into a bin at 1), one line for the sold-out dish, total, payment, sticky order bar',
+    bookingsCaption: 'My bookings: day and time of the nearest booking with a small photo beside it, place, guests and amount, directions and change time, one row for the next one, past bookings',
+    ledgerCaption: 'Monthly books: one sentence says where the money leaked, the amount spent at 34px, one budget bar, overspent categories first with a thin bar whose extra part is red, income in one line, recent entries by day',
     formCaption: 'Booking form: photo cards, date strip, time slots, field group, summary panel',
-    detailCaption: 'Dish detail: photo header, name block, option sections, single-choice cells, check rows, quantity row, bottom action bar',
-    settingsCaption: 'Settings: top bar (back and centered title), profile row, one full-width white section per group with 8px gray bands (switches, current values, no row lines), text links',
-    dashboardCaption: 'Sales dashboard: app bar, period chips, answer head, goal bar, four metrics in one gray box, bar row (values only on the highest and current bars), ranked list, boxless table',
-    salesCaption: 'Sales overview (web): side nav, comparison basis stated once by the title, four metrics in one row, bar chart against last week (today is lighter because it is not over), recent orders table',
+    detailCaption: 'Dish detail: full-width photo, name and price, noodle size in grams, extras, quantity, bottom add bar. Back and share stay at the top, and the dish name moves into the header as you scroll',
+    settingsCaption: 'Shop owner settings: shop row, the largest switch is “Taking orders” (turning it off locks delivery, pickup and pre-orders, turning it on brings their values back), one gray band, then order types, notifications, shop and app groups',
+    dashboardCaption: 'Today’s sales: a new order you can accept on the spot and the order that has waited longest, a 56px amount with hourly bars and the period as text tabs beside its label, boxless metric rows, best sellers, recent orders. Wide frame: two-column board',
+    salesCaption: 'Open orders at the register: three things to handle are settled right in their rows, and the largest area shows the time each order has left. Sales take one line and the chart sits in the side column. Anything that pays money out asks twice',
+    kitchenCaption: 'Kitchen tickets: the dark band counts how many bowls go into each pot together (3, 6 and 8 minutes, and the pan), and picking one leaves only its tickets. The numbers match the orders screen above. Enter finishes the first ticket and Ctrl+Z brings it back',
+    roomsCaption: 'Room bookings: pick a request and the board goes to that day with a dashed bar where it fits. Only a party more than 20 minutes late gets red hatching. Drag a booking, or press Shift and an arrow key, to move it',
     membersCaption: 'Staff accounts: side nav, title with head count, one invite button, a table with a set width (only names at 500, only invited people get a chip). Two-line rows in the phone frame',
     customersCaption: 'Customers: side nav, status tabs with counts, toolbar, data table (checkboxes, two-line names, sortable headers, status shown only for exceptions, row menu), bulk bar, side panel, pagination. Click a name for the side panel; tick rows and the header turns into the bulk bar',
     tasksCaption: 'My tasks: project tabs, group heads (collapse, count, add), task rows (done circle, names as text, priority as text, days overdue, outlined status select with number keys 1–4)',
     jobsCaption: 'Jobs: filter rail (counts per option, collapsible), chosen filter chips, text sort, rows anchored by the deadline tile (red at three days or less), pagination',
-    learnCaption: 'Learning home (noodle cooking class): streak flame in the app bar (bronze), today’s goal ring, a continue card filled with the accent (segment bar, supplied cover), weekday row, course progress rows (covers only where supplied), review chips, last-7-days bars with a goal line. Wide frame: main | 360 columns',
-    courseCaption: 'Course detail: progress line, unit groups (number tile, collapsible), lesson rows (done, current, not started, locked), sticky “Continue lesson 3” bar',
-    communityCaption: 'Community list (Mangwon Neighbors): category chips, boxless popular ranking, post rows (category as text, 72 thumbnail with “+2” only on posts with photos, gray reaction counts), floating write button',
-    postCaption: 'Post detail: author line (no photo, so a gray circle with a person icon), photo strip (“1/3”, arrow keys), reaction bar (only your own like is red), comments and replies (author chip), comment bar (settles at the end, never covers the reaction bar)',
-    landingCaption: 'Landing page (Seongsu Noodle House Subscriptions & Catering): top nav, hero (product preview with mobile summary), alternating features, pricing (monthly/annual toggle, savings badge, one featured border), FAQ, CTA band, footer (sample notice)',
+    learnCaption: 'Learning home (noodle cooking class): one accent block with the lesson to continue and a 112px photo, today’s goal as one line of text, the five lessons of this unit, my courses (the only progress bars), review, last 7 days. Wide frame: main | 360 columns',
+    courseCaption: 'Course detail: only the current lesson carries a photo, aligned with the lesson names and marked with a play sign, finished and locked units stay as folded heads, sticky “Continue lesson 3” bar',
+    communityCaption: 'Community list (Mangwon Neighbors): category text tabs, the most liked post with a 350×168 photo, three popular posts this week, post rows (72 thumbnail only on posts with photos), a write button that folds into a circle as you scroll down',
+    postCaption: 'Post detail: title, author line, a large photo strip before the text (“1/3”, arrow keys), body, reaction bar (only your own like is red), comments and replies (author chip), comment bar',
+    landingCaption: 'Landing page (software that turns paper delivery notes into books): paper and phone share the same rows, a handwriting check, snapping a receipt, books you can press, prices as cut-out strips, sign-up as one line on a bill',
     shop: 'Seongsu Noodle House',
     price: (n: number) => `₩${n.toLocaleString('en-US')}`,
     site: { home: 'Menu', booking: 'Group booking', map: 'Directions' },
@@ -429,28 +506,60 @@ const BookingForm = () => {
 type ToneMode = 'recommended' | TonePresetId
 const PRESET_IDS: TonePresetId[] = ['clean-product', 'editorial-calm', 'crisp-commerce']
 
-/** 화면 성격과 사진 유무에 맞춘 추천 톤 — 사진이 주인공인 홈·상세만 거의 검정, 학습은 차분한 파랑, 나머지는 맑은 파랑 */
+/** 화면 성격과 사진 유무에 맞춘 추천 톤 — 음식 사진이 색을 채우는 소비자용 웹과 손님 앱(다섯 화면이 한 앱이라 색도 하나)은 거의 검정, 나머지는 맑은 파랑 */
 const RECOMMENDED_TONE = {
+  store: 'crisp-commerce',
+  dish: 'crisp-commerce',
+  room: 'crisp-commerce',
+  booked: 'crisp-commerce',
+  subscribe: 'crisp-commerce',
+  journal: 'crisp-commerce',
+  story: 'crisp-commerce',
+  noodles: 'crisp-commerce',
+  noodle: 'crisp-commerce',
   home: 'crisp-commerce',
-  orders: 'clean-product',
-  cart: 'clean-product',
-  bookings: 'clean-product',
+  orders: 'crisp-commerce',
+  cart: 'crisp-commerce',
+  bookings: 'crisp-commerce',
   ledger: 'clean-product',
   form: 'clean-product',
   detail: 'crisp-commerce',
   settings: 'clean-product',
   dashboard: 'clean-product',
   sales: 'clean-product',
+  kitchen: 'clean-product',
+  rooms: 'clean-product',
   members: 'clean-product',
   customers: 'clean-product',
   tasks: 'clean-product',
   jobs: 'clean-product',
-  learn: 'editorial-calm',
-  course: 'editorial-calm',
+  learn: 'clean-product',
+  course: 'clean-product',
   community: 'clean-product',
   post: 'clean-product',
   landing: 'clean-product',
 } as const satisfies Record<string, TonePresetId>
+
+/** 소비자용 웹 다섯 화면 — 화면 이름(id)은 siteShell이 주소를 옮길 때 찾는 data-screen이다 */
+const WEB_SCREENS: { id: SiteScreenId; Screen: ComponentType<{ frame: SiteFrame }> }[] = [
+  { id: 'store', Screen: StoreScreen },
+  { id: 'dish', Screen: DishScreen },
+  { id: 'room', Screen: RoomScreen },
+  { id: 'booked', Screen: BookedScreen },
+  { id: 'subscribe', Screen: SubscribeScreen },
+]
+
+/** 국수집이 달마다 내는 읽을거리 — 홈에서 첫 글을 누르면 기사로 간다 */
+const MEDIA_SCREENS: { id: JournalScreenId; Screen: ComponentType<{ frame: SiteFrame }> }[] = [
+  { id: 'journal', Screen: JournalScreen },
+  { id: 'story', Screen: StoryScreen },
+]
+
+/** 국수집이 말린 면을 파는 가게 — 목록에서 누른 면이 상세에 열린다 */
+const MALL_SCREENS: { id: NoodleScreenId; Screen: ComponentType<{ frame: SiteFrame }> }[] = [
+  { id: 'noodles', Screen: NoodlesScreen },
+  { id: 'noodle', Screen: NoodleScreen },
+]
 
 export const ScreenKitDemo = () => {
   const lang = useDemoLang()
@@ -458,6 +567,11 @@ export const ScreenKitDemo = () => {
   const [toneMode, setToneMode] = useState<ToneMode>('recommended')
   const [surfaceTheme, setSurfaceTheme] = useState<'light' | 'dark'>('light')
   const shape = useServiceShape()
+  const classShape = shape.service ? {} : CLASS_APP_SHAPE
+  const [webWidths, setWebWidths] = useState<Record<SiteScreenId, FrameWidth>>({ store: 'wide', dish: 'wide', room: 'wide', booked: 'wide', subscribe: 'wide' })
+  const [mediaWidths, setMediaWidths] = useState<Record<JournalScreenId, FrameWidth>>({ journal: 'wide', story: 'wide' })
+  const [mallWidths, setMallWidths] = useState<Record<NoodleScreenId, FrameWidth>>({ noodles: 'wide', noodle: 'wide' })
+  const [cooking, setCooking] = useState(false)
   const [homeWidth, setHomeWidth] = useState<FrameWidth>('phone')
   const [ordersWidth, setOrdersWidth] = useState<FrameWidth>('phone')
   const [cartWidth, setCartWidth] = useState<FrameWidth>('phone')
@@ -468,6 +582,8 @@ export const ScreenKitDemo = () => {
   const [settingsWidth, setSettingsWidth] = useState<FrameWidth>('phone')
   const [dashboardWidth, setDashboardWidth] = useState<FrameWidth>('phone')
   const [salesWidth, setSalesWidth] = useState<FrameWidth>('wide')
+  const [kitchenWidth, setKitchenWidth] = useState<FrameWidth>('wide')
+  const [roomsWidth, setRoomsWidth] = useState<FrameWidth>('wide')
   const [membersWidth, setMembersWidth] = useState<FrameWidth>('wide')
   const [customersWidth, setCustomersWidth] = useState<FrameWidth>('wide')
   const [tasksWidth, setTasksWidth] = useState<FrameWidth>('wide')
@@ -537,6 +653,21 @@ export const ScreenKitDemo = () => {
         </div>
         <ServiceShapeControl service={shape.service} setService={shape.setService} identity={shape.identity} />
 
+        {WEB_SCREENS.map(({ id }) => (
+          <Fragment key={id}>
+            {widthControl({ legend: t.webWidths[id], name: `skd-${id}-width`, value: webWidths[id], onChange: (next) => setWebWidths((now) => ({ ...now, [id]: next })) })}
+          </Fragment>
+        ))}
+        {MEDIA_SCREENS.map(({ id }) => (
+          <Fragment key={id}>
+            {widthControl({ legend: t.mediaWidths[id], name: `skd-${id}-width`, value: mediaWidths[id], onChange: (next) => setMediaWidths((now) => ({ ...now, [id]: next })) })}
+          </Fragment>
+        ))}
+        {MALL_SCREENS.map(({ id }) => (
+          <Fragment key={id}>
+            {widthControl({ legend: t.mallWidths[id], name: `skd-${id}-width`, value: mallWidths[id], onChange: (next) => setMallWidths((now) => ({ ...now, [id]: next })) })}
+          </Fragment>
+        ))}
         {widthControl({ legend: t.homeWidth, name: 'skd-home-width', value: homeWidth, onChange: setHomeWidth })}
         {widthControl({ legend: t.ordersWidth, name: 'skd-orders-width', value: ordersWidth, onChange: setOrdersWidth })}
         {widthControl({ legend: t.cartWidth, name: 'skd-cart-width', value: cartWidth, onChange: setCartWidth })}
@@ -547,6 +678,8 @@ export const ScreenKitDemo = () => {
         {widthControl({ legend: t.settingsWidth, name: 'skd-settings-width', value: settingsWidth, onChange: setSettingsWidth })}
         {widthControl({ legend: t.dashboardWidth, name: 'skd-dashboard-width', value: dashboardWidth, onChange: setDashboardWidth })}
         {widthControl({ legend: t.salesWidth, name: 'skd-sales-width', value: salesWidth, onChange: setSalesWidth })}
+        {widthControl({ legend: t.kitchenWidth, name: 'skd-kitchen-width', value: kitchenWidth, onChange: setKitchenWidth })}
+        {widthControl({ legend: t.roomsWidth, name: 'skd-rooms-width', value: roomsWidth, onChange: setRoomsWidth })}
         {widthControl({ legend: t.membersWidth, name: 'skd-members-width', value: membersWidth, onChange: setMembersWidth })}
         {widthControl({ legend: t.customersWidth, name: 'skd-customers-width', value: customersWidth, onChange: setCustomersWidth })}
         {widthControl({ legend: t.tasksWidth, name: 'skd-tasks-width', value: tasksWidth, onChange: setTasksWidth })}
@@ -559,14 +692,84 @@ export const ScreenKitDemo = () => {
         <p className="controls-note">{t.note}</p>
       </section>
 
-      <div className="skd-frames" data-theme={surfaceTheme === 'dark' ? 'dark' : undefined} {...shape.frameProps}>
+      {/* 고른 탭만 채운 아이콘 — 서비스 이름을 고르면 그 이름이 정한 탭 바의 꼴이 이 값을 덮는다 */}
+      <div className="skd-frames" data-suta-nav="fill" data-theme={surfaceTheme === 'dark' ? 'dark' : undefined} {...shape.frameProps}>
+      <SiteCartProvider>
+        <section className="skd-group" aria-labelledby="skd-web-title">
+          <div className="skd-group-head">
+            <h2 id="skd-web-title">{t.webTitle}</h2>
+            <p>{t.webNote}</p>
+          </div>
+          {WEB_SCREENS.map(({ id, Screen }) => (
+            <figure key={id} className="skd-figure">
+              <figcaption>
+                {t.webCaptions[id]}
+                {toneTag(id)}
+              </figcaption>
+              <div className="skd-frame" data-width={webWidths[id]} data-site="" data-screen={id} data-suta-tone={toneFor(id)}>
+                <Screen frame={webWidths[id]} />
+              </div>
+            </figure>
+          ))}
+        </section>
+      </SiteCartProvider>
+
+      <section className="skd-group" aria-labelledby="skd-media-title">
+        <div className="skd-group-head">
+          <h2 id="skd-media-title">{t.mediaTitle}</h2>
+          <p>{t.mediaNote}</p>
+        </div>
+        {MEDIA_SCREENS.map(({ id, Screen }) => (
+          <figure key={id} className="skd-figure">
+            <figcaption>
+              {t.mediaCaptions[id]}
+              {toneTag(id)}
+            </figcaption>
+            <div className="skd-frame" data-width={mediaWidths[id]} data-site="" data-screen={id} data-suta-tone={toneFor(id)}>
+              <Screen frame={mediaWidths[id]} />
+            </div>
+          </figure>
+        ))}
+      </section>
+
+      <NoodleShopProvider>
+        <section className="skd-group" aria-labelledby="skd-mall-title">
+          <div className="skd-group-head">
+            <h2 id="skd-mall-title">{t.mallTitle}</h2>
+            <p>{t.mallNote}</p>
+          </div>
+          {MALL_SCREENS.map(({ id, Screen }) => (
+            <figure key={id} className="skd-figure">
+              <figcaption>
+                {t.mallCaptions[id]}
+                {toneTag(id)}
+              </figcaption>
+              <div className="skd-frame" data-width={mallWidths[id]} data-site="" data-screen={id} data-suta-tone={toneFor(id)}>
+                <Screen frame={mallWidths[id]} />
+              </div>
+            </figure>
+          ))}
+        </section>
+      </NoodleShopProvider>
+
+      <div className="skd-group-head">
+        <h2>{t.appTitle}</h2>
+      </div>
       <figure className="skd-figure">
         <figcaption>
           {t.homeCaption}
           {toneTag('home')}
         </figcaption>
+        {/* 같은 앱의 두 때 — 앱 안의 조작이 아니라 데모의 장치라 화면 틀 밖에 둔다 */}
+        <div className="skd-tone-bar skd-home-state" role="group" aria-label={t.homeState}>
+          {([false, true] as const).map((on) => (
+            <button key={String(on)} type="button" className="skd-tone-btn" aria-pressed={cooking === on} onClick={() => setCooking(on)}>
+              {on ? t.homeStates.cooking : t.homeStates.menu}
+            </button>
+          ))}
+        </div>
         <div className="skd-frame" data-width={homeWidth} data-screen="home" data-suta-tone={toneFor('home')}>
-          <HomeScreen />
+          <HomeScreen key={String(cooking)} cooking={cooking} />
         </div>
       </figure>
 
@@ -662,6 +865,26 @@ export const ScreenKitDemo = () => {
 
       <figure className="skd-figure">
         <figcaption>
+          {t.kitchenCaption}
+          {toneTag('kitchen')}
+        </figcaption>
+        <div className="skd-frame" data-width={kitchenWidth} data-desk="" data-screen="kitchen" data-suta-tone={toneFor('kitchen')}>
+          <KitchenScreen />
+        </div>
+      </figure>
+
+      <figure className="skd-figure">
+        <figcaption>
+          {t.roomsCaption}
+          {toneTag('rooms')}
+        </figcaption>
+        <div className="skd-frame" data-width={roomsWidth} data-desk="" data-screen="rooms" data-suta-tone={toneFor('rooms')}>
+          <RoomsScreen />
+        </div>
+      </figure>
+
+      <figure className="skd-figure">
+        <figcaption>
           {t.membersCaption}
           {toneTag('members')}
         </figcaption>
@@ -705,7 +928,7 @@ export const ScreenKitDemo = () => {
           {t.learnCaption}
           {toneTag('learn')}
         </figcaption>
-        <div className="skd-frame" data-width={learnWidth} data-learn="" data-screen="learn" data-suta-tone={toneFor('learn')}>
+        <div className="skd-frame" data-width={learnWidth} data-learn="" data-screen="learn" data-suta-tone={toneFor('learn')} {...classShape}>
           <LearnScreen />
         </div>
       </figure>
@@ -715,7 +938,7 @@ export const ScreenKitDemo = () => {
           {t.courseCaption}
           {toneTag('course')}
         </figcaption>
-        <div className="skd-frame" data-width={courseWidth} data-screen="course" data-suta-tone={toneFor('course')}>
+        <div className="skd-frame" data-width={courseWidth} data-screen="course" data-suta-tone={toneFor('course')} {...classShape}>
           <CourseScreen />
         </div>
       </figure>

@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import './screen-kit.css'
 import './screen-kit-app.css'
 import './screen-kit-list.css'
 import './screen-kit-form.css'
+
+import { watchFold } from './takeFold'
 
 /* screen-kit의 얇은 React 래퍼 — 마크업과 접근성 연결(라벨·설명·낭독 문구)만 한다. 모양은 모두 CSS가 정한다.
  * 쪽 머리·사진 틀·목록 머리(개수 + 정렬)·상품 칸·하단 고정 바(홈의 주문 바·상세의 담기 바)·입력칸·요약 패널.
@@ -124,11 +126,13 @@ const MinusIcon = () => (
 /** 화면 낭독기가 읽는 문구 — 기본은 한국어. 다른 언어 화면이면 바꾼다 */
 type ProductCellLabels = {
   add: (name: string) => string
-  /** 수량 알약의 이름과 두 버튼의 이름 */
+  /** 상세로 가는 원(pickHref)의 이름 */
+  pick: (name: string) => string
+  /** 수량 조절의 이름과 두 버튼의 이름 */
   quantity: (name: string) => string
   more: (name: string) => string
   less: (name: string) => string
-  /** 담은 수 배지 앞뒤의 낭독 글자 — 보이는 숫자가 버튼 이름 안에 낱말로 들어간다("잔치국수 담기, 담은 수 1개") */
+  /** 담은 수 앞뒤의 낭독 글자 — 보이는 숫자가 버튼 이름 안에 낱말로 들어간다("잔치국수 담기, 담은 수 1개") */
   inCart: { before: string; after: string }
   soldOut: string
   discount: string
@@ -139,6 +143,7 @@ type ProductCellLabels = {
 
 const DEFAULT_CELL_LABELS: ProductCellLabels = {
   add: (name) => `${name} 담기`,
+  pick: (name) => `${name} 옵션 고르기`,
   quantity: (name) => `${name} 담은 수`,
   more: (name) => `${name} 하나 더 담기`,
   less: (name) => `${name} 하나 빼기`,
@@ -172,10 +177,12 @@ type ProductCellProps = {
   soldOut?: boolean
   /** 담기 — 없으면 버튼을 두지 않는다 */
   onAdd?: () => void
-  /** 하나 빼기 — 주면 담은 메뉴의 담기 원이 − 수 + 알약이 된다(옵션 없이 바로 담는 목록).
-   * 옵션을 고르는 메뉴는 주지 않는다 — 어느 옵션을 뺄지 알 수 없어, 개수 배지만 보이고 고치는 일은 장바구니가 맡는다 */
+  /** 하나 빼기 — 주면 누른 칸이 − 수 + 로 펼쳐지고, 3초 뒤나 다른 곳을 누르면 담은 수가 든 검은 원으로 접힌다(takeFold.ts).
+   * 옵션을 고르는 메뉴는 주지 않는다 — 어느 옵션을 뺄지 알 수 없다. onAdd에서 옵션 시트를 열거나 pickHref로 상세를 연다 */
   onRemove?: () => void
-  /** 장바구니에 담은 수 — onRemove가 있으면 알약의 수, 없으면 담기 원 위 개수 배지(숫자는 버튼 이름 안에 낱말로 들어간다) */
+  /** 옵션을 골라야 담기는 메뉴의 상세 주소 — 원이 담지 않고 상세를 연다(링크). 고치는 일도 상세나 장바구니가 맡는다 */
+  pickHref?: string
+  /** 장바구니에 담은 수 — 1 이상이면 원이 검게 차고 숫자가 선다(숫자는 버튼 이름 안에 낱말로 들어간다) */
   count?: number
   /** 담기 아이콘 — aria-hidden을 단다(이름은 낭독 글자가 맡는다) */
   addIcon?: ReactNode
@@ -186,24 +193,33 @@ type ProductCellProps = {
 }
 
 /** ul.kit-grid(격자)나 ul.kit-list(행 목록) 안의 li 하나 */
-export const ProductCell = ({ name, price, discount, originalPrice, meta, note, rank, media, layout = 'grid', soldOut = false, onAdd, onRemove, count = 0, addIcon, href, labels, className }: ProductCellProps) => {
+export const ProductCell = ({ name, price, discount, originalPrice, meta, note, rank, media, layout = 'grid', soldOut = false, onAdd, onRemove, pickHref, count = 0, addIcon, href, labels, className }: ProductCellProps) => {
   const text = { ...DEFAULT_CELL_LABELS, ...labels }
   const rows = layout === 'rows'
   const classes = ['kit-cell', soldOut && 'kit-cell-soldout', className].filter(Boolean).join(' ')
   // 행 목록에서 사진이 없으면 썸네일 자리를 두지 않는다. 격자는 늘 사진 자리가 있다(사진이 없으면 NoPhoto)
   const hasMedia = rows ? media != null : true
 
-  const stepper = onRemove !== undefined && count > 0
-  const plusRef = useRef<HTMLButtonElement>(null)
-  const pressed = useRef(false)
+  const [open, setOpen] = useState(false)
+  const stepping = open && onRemove !== undefined && count > 0
+  const boxRef = useRef<HTMLSpanElement>(null)
+  const follow = useRef(false)
 
-  // 담기 원 ↔ 수량 알약이 바뀌면 방금 누른 버튼이 사라진다 — 초점이 페이지 맨 앞으로 튀지 않게 새 + 버튼으로 옮긴다
+  // 원 ↔ 수량 조절이 바뀌면 방금 누른 버튼이 사라진다 — 초점이 페이지 맨 앞으로 튀지 않게 그 자리의 새 버튼으로 옮긴다
   useEffect(
-    function 초점지키기() {
-      if (pressed.current) plusRef.current?.focus({ preventScroll: true })
-      pressed.current = false
+    function followFocus() {
+      if (follow.current) boxRef.current?.querySelector<HTMLElement>('[data-take-focus]')?.focus({ preventScroll: true })
+      follow.current = false
+      if (!stepping || !boxRef.current) return
+      return watchFold({
+        box: boxRef.current,
+        onFold: ({ focused }) => {
+          follow.current = focused
+          setOpen(false)
+        },
+      })
     },
-    [stepper],
+    [stepping],
   )
 
   const rankMark = rank !== undefined && (
@@ -212,46 +228,62 @@ export const ProductCell = ({ name, price, discount, originalPrice, meta, note, 
       {text.rank.mark(rank)}
     </span>
   )
-  // 이름은 aria-label이 아니라 낭독 글자로 쓴다 — 배지의 보이는 숫자가 이름 안에 낱말로 들어가야
+  // 이름은 aria-label이 아니라 낭독 글자로 쓴다 — 보이는 숫자가 이름 안에 낱말로 들어가야
   // 음성 명령·낭독이 화면과 맞는다(WCAG 2.5.3, axe label-content-name-mismatch)
-  const addButton = (
-    <button
-      ref={plusRef}
-      type="button"
-      className="kit-cell-add"
-      onClick={() => {
-        pressed.current = onRemove !== undefined
-        onAdd?.()
-      }}
-    >
-      {addIcon ?? <PlusIcon />}
-      <span className="kit-sr">
-        {text.add(name)}
-        {count > 0 && text.inCart.before}
-      </span>
-      {count > 0 && <span className="kit-count">{count}</span>}
-      {count > 0 && text.inCart.after && <span className="kit-sr">{text.inCart.after}</span>}
-    </button>
-  )
+  const circle = {
+    className: 'kit-cell-add',
+    'data-count': count > 0 ? '' : undefined,
+    'data-take-focus': '',
+    children: (
+      <>
+        {count === 0 && (addIcon ?? <PlusIcon />)}
+        <span className="kit-sr">
+          {pickHref ? text.pick(name) : text.add(name)}
+          {count > 0 && text.inCart.before}
+        </span>
+        {count > 0 && <span>{count}</span>}
+        {count > 0 && text.inCart.after && <span className="kit-sr">{text.inCart.after}</span>}
+      </>
+    ),
+  }
   const quantity = (
-    <div className="kit-cell-qty" role="group" aria-label={text.quantity(name)}>
+    <span className="kit-cell-qty" role="group" aria-label={text.quantity(name)}>
       <button
         type="button"
         aria-label={text.less(name)}
         onClick={() => {
-          pressed.current = count === 1
+          follow.current = count === 1
           onRemove?.()
         }}
       >
         <MinusIcon />
       </button>
       <span role="status">{count}</span>
-      <button ref={plusRef} type="button" aria-label={text.more(name)} onClick={onAdd}>
+      <button type="button" data-take-focus="" aria-label={text.more(name)} onClick={onAdd}>
         <PlusIcon size={16} />
       </button>
-    </div>
+    </span>
   )
-  const control = !soldOut && onAdd && (stepper ? quantity : addButton)
+  const control = !soldOut && (onAdd || pickHref) && (
+    <span ref={boxRef} className="kit-cell-take">
+      {stepping ? (
+        quantity
+      ) : pickHref ? (
+        <a href={pickHref} {...circle} />
+      ) : (
+        <button
+          type="button"
+          {...circle}
+          onClick={() => {
+            follow.current = onRemove !== undefined
+            setOpen(onRemove !== undefined)
+            // 담은 수가 든 원은 펼치기만 한다 — 숫자를 누를 때마다 하나씩 늘면 고치려던 사람이 놀란다
+            if (count === 0 || !onRemove) onAdd?.()
+          }}
+        />
+      )}
+    </span>
+  )
   const mediaBox = hasMedia && (
     <div className="kit-cell-media">
       {media ?? <NoPhoto />}

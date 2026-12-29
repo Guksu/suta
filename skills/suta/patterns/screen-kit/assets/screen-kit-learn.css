@@ -3,7 +3,7 @@
  * screen-kit.css(바탕)·screen-kit-app.css(앱 머리·흰 구역·구역 머리)와 함께 쓴다. 주간 막대는 screen-kit-dashboard.css의 .kit-chart다.
  *
  * 화면 하나를 조립하는 최소 마크업 — 학습 홈(탭의 첫 화면). 아이콘 자리 (flame 20)은 layout-principles icons.ts의 선 아이콘이다:
- *   <main data-suta-tone="editorial-calm" class="kit-screen kit-app kit-canvas"><div class="kit-learn">
+ *   <main data-suta-tone="clean-product" class="kit-screen kit-app kit-canvas"><div class="kit-learn">
  *     <header class="kit-appbar"><h1 class="kit-appbar-title">오늘의 수업</h1>
  *       <button class="kit-learn-streak">(flame 20, 채움)<span class="kit-sr">연속 학습 23일, 이번 주 보기</span><span class="kit-learn-streak-days" aria-hidden="true">23</span><span class="kit-learn-streak-unit" aria-hidden="true">일</span></button></header>
  *     <div class="kit-learn-board">
@@ -19,7 +19,7 @@
  *         <section class="kit-card" data-order="3"><div class="kit-block-head"><h2 class="kit-block-title">연속 23일째</h2></div><ol class="kit-learn-week">…</ol></section>
  *       </div></div></div></main>
  * 코스 상세(하위 화면) — 큰 제목은 코스 이름 자체라 본문에 두고, 상단 바에는 제목을 넣지 않는다(같은 말을 두 번 쓰지 않는다):
- *   <main data-suta-tone="editorial-calm" class="kit-screen kit-app"><div class="kit-column">
+ *   <main data-suta-tone="clean-product" class="kit-screen kit-app"><div class="kit-column">
  *     <nav class="kit-topbar" aria-label="코스"><a class="kit-icon-button" href=".." aria-label="뒤로">(chevron-left 24)</a></nav>
  *     <header class="kit-head"><h1 class="kit-head-title">기초 코스</h1><p class="kit-head-sub">단원 3개 · 레슨 13개 · 1시간 50분</p></header>
  *     <div class="kit-learn-head-progress"><div class="kit-learn-progress"><b class="kit-learn-progress-value">46%</b><span class="kit-learn-bar" style="--kit-learn-value: 0.46" aria-hidden="true"></span></div><p class="kit-learn-head-note">레슨 13개 중 6개 끝냄</p></div>
@@ -239,6 +239,70 @@
   line-height: var(--leading-tight, 1.3);
   letter-spacing: -0.01em;
   text-wrap: balance;
+}
+
+/* 지금 레슨의 사진이 있는 꼴 — 왼쪽에 제목 22/600과 "레슨 3/5, 8분", 오른쪽에 사진 112, 아래에 버튼. 카드 하나가 208이라 이 단원의 레슨 행이
+ * 첫 화면에 이어진다. 화면 폭 사진 + 색 면(422)이던 꼴은 앱 마켓의 홍보 배너로 읽혔고, "다음에 무엇을 하나"가 첫 화면 밖으로 밀렸다.
+ * 진행은 메타 줄의 글자가 말하므로 칸 막대를 함께 두지 않는다. 사진은 레슨이 다루는 것만 남게 당겨 자른다(zoom) */
+.kit-learn-continue[data-photo] {
+  --kit-learn-title-size: 22px;
+  padding: var(--space-4, 16px);
+}
+
+.kit-learn-continue[data-photo] .kit-learn-continue-text {
+  flex: 1;
+}
+
+.kit-learn-continue[data-photo] .kit-learn-continue-meta {
+  margin-block-start: var(--space-2, 8px);
+}
+
+.kit-learn-continue[data-photo] .kit-learn-go {
+  margin-block-start: var(--space-4, 16px);
+}
+
+/* 당겨 자른 사진 — 칸이 모서리를 맡고 그림은 그 안에서만 커진다 */
+.kit-learn-scene {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background-color: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
+}
+
+.kit-learn-scene > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  transform: scale(var(--kit-learn-zoom, 1));
+}
+
+.kit-learn-photo {
+  flex: none;
+  inline-size: var(--kit-learn-photo, 112px);
+  block-size: var(--kit-learn-photo, 112px);
+  border-radius: min(var(--radius-card, 12px), 16px);
+}
+
+/* 오늘 목표를 글자 한 줄로 — 링을 그리지 않는 화면에서 이어서 하기 바로 아래. 왼쪽은 한 것, 오른쪽은 남은 것 */
+.kit-learn-goal-line-text {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-4, 16px);
+  margin: 0;
+  padding: var(--space-4, 16px) var(--kit-inline, var(--page-inline, 16px)) 0;
+  font-size: var(--text-name, 15px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-learn-goal-line-text b {
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text, #181818);
+}
+
+.kit-learn-lead:has(> .kit-learn-goal-line-text) {
+  padding-block-end: var(--space-5, 20px);
 }
 
 /* 칸 막대 — 레슨 수만큼, 높이 6·사이 4. 지난 칸 흰색, 지금 칸 절반, 남은 칸 흰 25%. 값을 말하는 그림(role="img") */
@@ -530,6 +594,32 @@
   color: var(--color-text-secondary, #575757);
 }
 
+/* 상자 없는 글자 꼴 — 쉼표로 잇고, "외 6개" 앞에는 쉼표를 두지 않는다 */
+.kit-learn-terms[data-look='line'] {
+  display: block;
+  font-size: var(--text-name, 15px);
+  line-height: var(--leading-body, 1.45);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-learn-terms[data-look='line'] > li {
+  display: inline;
+  min-block-size: 0;
+  padding: 0;
+  background: none;
+  font-size: inherit;
+  font-weight: var(--weight-regular, 400);
+  white-space: normal;
+}
+
+.kit-learn-terms[data-look='line'] > .kit-learn-term:not(:last-child, :has(+ .kit-learn-term-more))::after {
+  content: ', ';
+}
+
+.kit-learn-terms[data-look='line'] > .kit-learn-term-more::before {
+  content: ' ';
+}
+
 .kit-learn-review-action {
   inline-size: 100%;
   margin-block-start: var(--space-5, 20px);
@@ -568,7 +658,7 @@
 
 /* ---------------- L6 코스 상세 — 진도 머리·단원 묶음·레슨 행 ----------------
  * 진도 머리와 단원 목록 사이는 구역 띠(.kit-band), 단원과 단원 사이는 1px 선이다.
- * 단원 머리 68: 번호 칸 24(모서리 6, 회색 채움, 13/500) + 이름 16/600 + 아래 "레슨 5개 · 38분" 13 + 꺾쇠 44(접고 편다).
+ * 단원 머리 60: 번호 칸 24(모서리 6, 회색 채움, 13/500) + 이름 16/600 + 아래 "레슨 5개 · 38분" 13 + 꺾쇠 44(접고 편다).
  * 레슨 행 48: 상태 원 20(완료 강조색 채움 + 체크 / 지금 고리 + 점 / 남음 회색 테두리 / 잠김 자물쇠) + "01 이름" 15/400(지금 레슨만 600) + 시간 13.
  * 상태 원은 24 칸 가운데라 단원 번호 칸과 같은 세로선에 서고, 레슨 이름은 단원 이름과 같은 선(왼쪽 56)에서 시작한다 */
 .kit-learn-head-progress {
@@ -605,9 +695,9 @@
   align-items: center;
   gap: var(--space-3, 12px);
   inline-size: 100%;
-  min-block-size: 68px;
+  min-block-size: 60px;
   margin: 0;
-  padding-block: 0;
+  padding-block: var(--space-2, 8px);
   padding-inline: var(--_inline) max(0px, calc(var(--_inline) - 10px));
   border: 0;
   border-radius: 0;
@@ -680,9 +770,14 @@
   color: var(--color-text-secondary, #575757);
 }
 
+/* 코스 이름 바로 아래가 단원이면 단원 머리의 위 여백(16)이 이미 자리를 벌린다 — 두 번 띄우면 다음 단원이 첫 화면 밖으로 밀린다 */
+.kit-head:has(+ .kit-learn-unit) {
+  padding-block-end: var(--space-2, 8px);
+}
+
 .kit-learn-lessons {
   margin: 0;
-  padding: 0 0 var(--space-3, 12px);
+  padding: 0 0 var(--space-1, 4px);
   list-style: none;
 }
 
@@ -691,7 +786,7 @@
   align-items: center;
   gap: var(--space-3, 12px);
   min-block-size: 48px;
-  padding-inline: var(--_inline);
+  padding: var(--space-1, 4px) var(--_inline); /* 이름이 두 줄이어도 이웃 행과 붙지 않게 */
   color: inherit;
   text-decoration: none;
 }
@@ -737,8 +832,56 @@ a.kit-learn-lesson:focus-visible {
 
 /* 지금 레슨 — 2px 고리 + 가운데 점 8 */
 .kit-learn-lesson[data-state='now'] .kit-learn-state::before {
-  background: radial-gradient(circle, var(--color-accent, #181818) 4px, transparent 4.5px);
+  box-sizing: border-box;
+  padding: calc((100% - var(--space-3, 12px)) / 2); /* 칸 24의 비율로 6 — 20 원 안에 점 8이 남는다 */
+  background: var(--color-accent, #181818);
+  background-clip: content-box;
   box-shadow: inset 0 0 0 2px var(--color-accent, #181818);
+}
+
+/* 지금 레슨을 펼친 꼴 — 상태 원·이름 17/600·시간이 먼저, 사진은 그 아래 이름과 같은 선(원 24 + 12 + 번호 28)에서 오른쪽 끝까지. 사진이 위에 오면
+ * 원과 번호의 줄이 끊기고 바로 위 레슨의 사진으로 읽힌다. 폭을 다 쓰면 목록에서 튀어나와 배너로 읽힌다. 가운데 재생 원은 "여기서 시작한다"다 */
+.kit-learn-lesson[data-photo] {
+  flex-wrap: wrap;
+  row-gap: var(--space-3, 12px);
+  padding-block: 0 var(--space-2, 8px);
+}
+
+/* 줄이 둘이 되어도 이름 줄은 다른 레슨과 같은 48이다 */
+.kit-learn-lesson[data-photo] > :not(.kit-learn-lesson-photo) {
+  margin-block-start: var(--space-3, 12px);
+}
+
+.kit-learn-lesson-photo {
+  flex: 1 0 calc(100% - 64px);
+  margin-inline-start: 64px;
+  aspect-ratio: var(--kit-learn-lesson-photo-ratio, 2);
+  border-radius: min(var(--radius-card, 12px), 16px);
+}
+
+.kit-learn-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  margin: auto;
+  border-radius: var(--radius-full, 999px);
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+}
+
+.kit-learn-play svg {
+  display: block;
+  margin-inline-start: 2px; /* 세모의 무게가 왼쪽에 있어 눈으로 가운데가 되게 */
+  fill: currentColor;
+}
+
+.kit-learn-lesson[data-photo] .kit-learn-lesson-name {
+  font-size: var(--text-price, 17px);
+  line-height: var(--leading-tight, 1.3);
+  letter-spacing: -0.01em;
 }
 
 .kit-learn-lesson[data-state='locked'] .kit-learn-state::before {
@@ -826,6 +969,30 @@ a.kit-learn-lesson:focus-visible {
 
 .kit-learn > .kit-appbar {
   order: 0;
+}
+
+/* 이어서 하기 아래에 이 단원의 레슨이 붙은 꼴(.kit-learn-next) — 카드와 레슨은 한 흰 구역이고 띠는 그 뒤 한 번뿐이다. 나머지 구역은 간격으로 가른다 */
+.kit-learn:has(.kit-learn-next) {
+  background: var(--color-surface, #fff);
+}
+
+.kit-learn-board:has(.kit-learn-next) {
+  --kit-card-gap: 0px;
+}
+
+.kit-learn-lead:has(+ .kit-learn-next) {
+  margin-block-end: 0;
+  padding-block-start: var(--space-2, 8px);
+}
+
+.kit-learn-next {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  border-block-end: var(--band, 8px) solid var(--color-canvas, #f4f4f4);
+  background: var(--color-surface, #fff);
+}
+
+.kit-learn-next > .kit-block-head {
+  margin: 0 var(--_inline) var(--space-1, 4px);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -933,6 +1100,47 @@ a.kit-learn-lesson:focus-visible {
     --kit-learn-title-size: var(--text-title, 24px);
   }
 
+  /* 넓은 판 — 사진은 오른쪽에 크게(두 줄에 걸쳐), 버튼은 글 아래 왼쪽 */
+  .kit-learn-board .kit-learn-continue[data-photo] {
+    --kit-learn-photo: 200px;
+    --kit-learn-title-size: var(--text-display, 30px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--space-8, 32px);
+  }
+
+  .kit-learn-continue[data-photo] > .kit-learn-continue-top {
+    display: contents;
+  }
+
+  .kit-learn-continue[data-photo] .kit-learn-photo {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .kit-learn-continue[data-photo] > .kit-learn-continue-row {
+    align-items: flex-end;
+    justify-content: flex-start;
+  }
+
+  .kit-learn-goal-line-text {
+    padding: var(--space-4, 16px) 0 0;
+  }
+
+  .kit-learn:has(.kit-learn-next) {
+    background: none;
+  }
+
+  .kit-learn-lead:has(+ .kit-learn-next) {
+    padding: 0;
+  }
+
+  .kit-learn-next {
+    --kit-inline: var(--space-8, 32px);
+    padding: var(--space-8, 32px) 0 var(--space-4, 16px);
+    border-block-end: 0;
+    border-radius: var(--_card-wide);
+  }
+
   /* 넓으면 칸 막대·메타는 왼쪽, 버튼은 오른쪽 끝 */
   .kit-learn-continue-row {
     display: flex;
@@ -941,7 +1149,7 @@ a.kit-learn-lesson:focus-visible {
     gap: var(--space-6, 24px);
   }
 
-  .kit-learn-continue-row > :first-child {
+  .kit-learn-continue-row > div:first-child {
     flex: 1;
     max-inline-size: 420px;
   }

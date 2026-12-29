@@ -231,13 +231,17 @@ type DeskTableHeadProps = {
   onClear: () => void
   /** 체크 칸을 뺀 열의 수(일괄 처리 줄이 덮는 칸) */
   span: number
+  /** span 가운데 좁은 창에서 빠지는 열(data-spare)의 수. 비우면 그 폭에서 없는 열까지 덮어 표 오른쪽이 빈다 */
+  spare?: number
+  /** 그 열이 data-spare="early"면 true — 덮는 칸도 같은 폭에서 빠진다 */
+  spareEarly?: boolean
   /** 열 머리 칸(th) — SortHeader나 th */
   children: ReactNode
 }
 
 /** 고른 행이 생기면 머리 줄이 같은 자리에서 "N명 선택 · 행동 · 선택 해제"로 바뀐다. 머리 체크는 두 줄에서 같은 요소라 포커스가 그대로다.
  * "선택 해제"를 누르면 그 버튼이 사라지므로 포커스를 머리 체크로 옮긴다 */
-export const DeskTableHead = ({ checkState, onToggleAll, allLabel, checkLabel = allLabel, selectedCount, selectedText, actions, clearLabel, onClear, span, children }: DeskTableHeadProps) => {
+export const DeskTableHead = ({ checkState, onToggleAll, allLabel, checkLabel = allLabel, selectedCount, selectedText, actions, clearLabel, onClear, span, spare = 0, spareEarly, children }: DeskTableHeadProps) => {
   const checkRef = useRef<HTMLInputElement>(null)
   const refocus = useRef(false)
 
@@ -262,7 +266,7 @@ export const DeskTableHead = ({ checkState, onToggleAll, allLabel, checkLabel = 
       {selectedCount > 0 ? (
         <tr className="kit-desk-bulk">
           {check}
-          <th colSpan={span} scope="colgroup">
+          <th colSpan={span - spare} scope="colgroup">
             <div className="kit-desk-bulk-inner">
               <span className="kit-desk-bulk-count" role="status">
                 {selectedText}
@@ -280,6 +284,8 @@ export const DeskTableHead = ({ checkState, onToggleAll, allLabel, checkLabel = 
               </button>
             </div>
           </th>
+          {/* 빠지는 열과 함께 사라지는 빈 칸 — 줄의 칸 수가 어느 폭에서나 보이는 열 수와 같다 */}
+          {spare > 0 && <td data-spare={spareEarly ? 'early' : ''} colSpan={spare} />}
         </tr>
       ) : (
         <tr>
@@ -301,12 +307,14 @@ type SortHeaderProps = {
   /** 이 열의 첫 방향 — 이름은 오름차순, 날짜·금액은 내림차순 */
   first?: SortDirection
   numeric?: boolean
+  /** 창이 좁으면 빠지는 열 — 그 열의 td·col의 data-spare와 짝이다. 'early'는 한 단 넓은 창에서부터 빠진다 */
+  spare?: boolean | 'early'
 }
 
 /** th에 aria-sort(정렬한 열에만), 안에 버튼. 정렬된 열만 주 글자색 + 화살표.
  * 틀 600 미만에서는 버튼이 사라지고 .kit-table-head-name만 낭독된다(정렬은 도구 줄의 메뉴로) */
-export const SortHeader = ({ label, sortKey, sort, onSort, first = 'descending', numeric }: SortHeaderProps) => (
-  <th scope="col" className={numeric ? 'kit-table-num' : undefined} aria-sort={ariaSortOf({ sort, key: sortKey })}>
+export const SortHeader = ({ label, sortKey, sort, onSort, first = 'descending', numeric, spare }: SortHeaderProps) => (
+  <th scope="col" data-spare={spare === 'early' ? spare : spare ? '' : undefined} className={numeric ? 'kit-table-num' : undefined} aria-sort={ariaSortOf({ sort, key: sortKey })}>
     <span className="kit-table-head-name">{label}</span>
     <button type="button" className="kit-desk-sort" onClick={() => onSort(nextSort({ sort, key: sortKey, first }))}>
       {label}
@@ -434,7 +442,7 @@ type ChoiceMenuProps = {
   srLabel?: boolean
   /** 메뉴를 버튼의 어느 끝에 맞출까 — 기본은 오른쪽 끝 */
   prefer?: 'end' | 'start'
-  buttonProps?: { 'data-done'?: true }
+  buttonProps?: { 'data-done'?: true; 'data-blank'?: true }
 }
 
 /** 고른 값에 체크, 나머지는 숫자 키 1~N. 고르면 닫고 버튼으로 포커스가 돌아온다. 지금 값을 다시 고르면 닫기만 한다(바뀐 것이 없다) */
@@ -576,16 +584,19 @@ type DeskPanelProps = {
   returnFocus?: () => HTMLElement | null
   /** 창에 고정(position: fixed) — 앱 셸처럼 본문이 창 높이를 넘지 않을 때 */
   fixed?: boolean
+  /** 화면과 함께 열린 채 시작한 패널(가장 급한 첫 줄) — 초점을 옮기지 않는다. 사용자가 다른 줄을 누른 뒤에는 뺀다 */
+  startsOpen?: boolean
   children: ReactNode
 }
 
 /** 열려 있는 동안만 그린다(조건부 렌더). 열면 패널 본문으로 포커스, Esc·닫기로 닫으면 연 요소로 되돌린다.
  * 모달이 아니다(aria-modal="false") — 표는 계속 눌리고, 다른 행을 누르면 패널 내용만 바뀐다 */
-export const DeskPanel = ({ title, onClose, closeLabel, onPrev, onNext, prevLabel = '', nextLabel = '', actions, returnFocus, fixed, children }: DeskPanelProps) => {
+export const DeskPanel = ({ title, onClose, closeLabel, onPrev, onNext, prevLabel = '', nextLabel = '', actions, returnFocus, fixed, startsOpen, children }: DeskPanelProps) => {
   const titleId = useId()
   const bodyRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
   const returnRef = useRef(returnFocus)
+  const stayRef = useRef(startsOpen)
 
   // 닫을 때 쓸 되돌릴 곳 — 패널이 열린 채 다른 행을 누르면 그 행으로 바뀐다
   useEffect(function 되돌릴곳갱신() {
@@ -594,7 +605,7 @@ export const DeskPanel = ({ title, onClose, closeLabel, onPrev, onNext, prevLabe
 
   useEffect(function 열고닫을때포커스() {
     openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    bodyRef.current?.focus()
+    if (!stayRef.current) bodyRef.current?.focus()
     return () => {
       const target = returnRef.current?.() ?? openerRef.current
       if (target?.isConnected) target.focus()
@@ -895,11 +906,13 @@ type TaskGroupProps = {
   foldLabel: string
   addLabel?: string
   onAdd?: () => void
+  /** 첫 열이 마감 칸 — 날이 답인 목록(screen-kit-desk-table.css). 함께 쓰는 열 폭은 --kit-desk-task-columns */
+  lead?: 'due'
   children: ReactNode
 }
 
 /** 묶음 머리 40(접기 · 제목 15/600 · 개수 · 오른쪽 더하기) + 작업 행 목록. 접으면 목록을 숨긴다(hidden) */
-export const TaskGroup = ({ title, count, foldLabel, addLabel, onAdd, children }: TaskGroupProps) => {
+export const TaskGroup = ({ title, count, foldLabel, addLabel, onAdd, lead, children }: TaskGroupProps) => {
   const [open, setOpen] = useState(true)
   const titleId = useId()
   const listId = useId()
@@ -918,7 +931,7 @@ export const TaskGroup = ({ title, count, foldLabel, addLabel, onAdd, children }
           </button>
         )}
       </div>
-      <ul id={listId} className="kit-desk-tasks" hidden={!open}>
+      <ul id={listId} className="kit-desk-tasks" data-lead={lead} hidden={!open}>
         {children}
       </ul>
     </section>

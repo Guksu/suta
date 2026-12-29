@@ -13,7 +13,7 @@ export type CompareCase = {
   id: CaseId
   /** 조건마다 화면을 꺼낼 묶음 — evals/benchmark/artifacts/<이름>.json.gz */
   archives: Record<Condition, string>
-  /** 요청문이 데스크톱을 말한 화면 — 1280 폭으로도 볼 수 있게 한다 */
+  /** 요청문이 데스크톱을 말한 화면 — 자리가 넓으면 만든 폭 그대로 한 장씩 보인다 */
   desktop: boolean
 }
 
@@ -21,13 +21,14 @@ const REMADE = { baseline: 'interaction-v0350', suta: 'interaction-v0360' }
 const REAL_APP = { baseline: 'product-hero', suta: 'real-app-v0360' }
 
 export const CASES: CompareCase[] = [
+  { id: 'noodle-home-full', archives: REAL_APP, desktop: false },
   { id: 'cart-edit', archives: REMADE, desktop: false },
   { id: 'my-bookings', archives: REMADE, desktop: false },
   { id: 'team-members', archives: REMADE, desktop: true },
-  { id: 'noodle-home-full', archives: REAL_APP, desktop: false },
   { id: 'budget-month', archives: REAL_APP, desktop: false },
   { id: 'dashboard', archives: REAL_APP, desktop: true },
 ]
+export const isCaseId = (id: unknown): id is CaseId => CASES.some((entry) => entry.id === id)
 
 /** 사이트 뿌리에 둔다 — 화면이 부르는 photos/…가 demo/public/photos와 같은 자리를 가리켜 사진을 또 복사하지 않아도 된다 */
 export const runFileName = ({ id, condition }: { id: CaseId; condition: Condition }) => `run-${id}-${condition}.html`

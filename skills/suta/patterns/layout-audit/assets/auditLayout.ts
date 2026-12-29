@@ -37,6 +37,7 @@
  *  cvd-pair            warn — 뜻이 반대인 색 짝(오류↔완료·상승↔하락·금·은·동, 이름으로만 짝짓는다, 이름에 ink가 든 잉크·--color-on-* 전경 잉크·-soft 배경 면 변수는 뺀다)이 정상 시각(정의)이나 색각 이상(한 요소의 두 상태를 면·선 색으로 가를 때)에서 가깝다   tone·접근성
  *  status-dot          warn — 글자 앞의 작은 유채색 원(4~10px, ::before나 빈 요소·Tailwind w-2 h-2 rounded-full bg-색)으로 상태를 표시했다. 페이지 점·안 읽음 배지·스위치·라디오·타임라인·범례·글머리·떠 있는 점은 뺀다   tone
  *  filled-status       warn — 이름이 상태·등급(status·state·grade·tier·level·vip·membership)이거나 select인 요소를 거의 검정·강조색 변수로 채우고 흰 글자를 얹었다. 고른 것(aria-pressed·selected·current·:checked·is-active)은 뺀다   tone
+ *  unknown-token       warn — suta 토큰의 앞머리(--space-·--radius-·--color-…)를 단 이름을 대체값 없이 썼는데 토큰 파일에도, 어느 선언에도 없다. 브라우저가 그 선언을 통째로 버린다. 판단은 tokenNames.ts   토큰
  *  hidden-text-escape  error — 화면 높이(100dvh) 틀에서 숨김 글자(.sr-only, absolute)를 쓰는데 세로 스크롤 칸에 position이 없다(글자가 칸 밖으로 새어 페이지가 늘어난다)  렌더
  *
  * 콘텐츠 그림: `.art`·`.art--장면` 선택자(layout-principles/assets/content-art.css의 사진 대역)와 `--art-*` 변수는 사진처럼 내용이라
@@ -52,6 +53,7 @@
 import { cvdPairCheck, CVD_MIN_DISTANCE, CVD_MIN_LIGHTNESS, NORMAL_MIN_DISTANCE } from './cvd.ts'
 import { blank, blankComments, callsOf, codeWithoutComments, cssBlocks, declarationsOf, ignoredLines, lineOf, matchingClose, sortFindings, splitTopLevelCode, type CssBlock, type Finding, type Severity, type Source } from './auditCore.ts'
 import { CHART, CHART_OTHER, RADIUS, RADIUS_ROLE, TEXT, WEIGHT, isOnGrid, nearestSpace, toPx } from './layoutTokens.ts'
+import { SUTA_TOKENS, missingTokens, nearTokens, type ProjectTokens } from './tokenNames.ts'
 
 // 결과 형식은 공통 코어(auditCore.ts)가 정본이다 — motion-audit와 결과를 합칠 수 있게 같은 형식을 쓴다
 export type { Finding, Severity } from './auditCore.ts'
@@ -107,6 +109,13 @@ const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}️/gu
 
 const STYLE_BLOCK = /(<style\b[^>]*>)([\s\S]*?)<\/style>/gi
 const SCRIPT_BLOCK = /<script\b[^>]*>[\s\S]*?<\/script>/gi
+
+/** pattern에 맞는 부분만 남기고 나머지는 공백으로 — 줄 번호가 그대로다 */
+const keepOnly = ({ text, pattern }: { text: string; pattern: RegExp }) => {
+  let out = blank(text)
+  for (const match of text.matchAll(pattern)) out = out.slice(0, match.index) + match[0] + out.slice(match.index + match[0].length)
+  return out
+}
 
 /** style 블록 안만 남기고 나머지는 공백으로 */
 const styleOnly = (text: string) => {
@@ -473,6 +482,75 @@ const isArtSelector = (selector: string) => anatomyOf(selector).last.classes.som
 const keysOf = (compound: Compound) => [...compound.classes.map((c) => `.${c}`), ...(compound.tag ? [compound.tag] : [])]
 const isExcludedCompound = (compound: Compound) => (compound.tag != null && EXCLUDED_NAME.test(compound.tag)) || compound.classes.some((c) => EXCLUDED_CLASS.test(c) || ART_CLASS.test(c))
 
+/* ---------------- 상자 규칙 — 어느 선택자가 어느 자리에서 상자를 만드는가 ---------------- */
+
+/** 조상 하나 — direct는 바로 아래 요소와 자식 결합자(>)로 이어졌다는 뜻이다 */
+type Step = Compound & { direct: boolean }
+/** floating은 그 규칙이 요소를 위에 띄운다는 뜻이다(절대·고정 위치) */
+type BoxRule = { last: Compound; above: Step[]; floating: boolean }
+type BoxRules = Map<string, BoxRule[]>
+/** 견줄 요소 — above는 가까운 조상부터 */
+type Place = { node: Compound; above: Compound[] }
+
+const MAX_ALTERNATIVES = 24
+
+/** :is(.a, .b)·:where()를 풀어 쓴 선택자들. :not()·:has()와 속성 값은 자리를 정하지 않아 지운다 */
+const expandSelector = (selector: string): string[] => {
+  const plain = selector.replace(/\[[^\]]*\]/g, '')
+  const match = /:(?:-webkit-any|-moz-any|matches|is|where|not|has)\(/i.exec(plain)
+  if (!match) return [plain]
+  const open = match.index + match[0].length - 1
+  const close = matchingClose(plain, open)
+  if (close < 0) return [plain]
+  const before = plain.slice(0, match.index)
+  const after = plain.slice(close + 1)
+  const parts = /^:(?:not|has)/i.test(match[0]) ? [''] : splitTopLevel(plain.slice(open + 1, close)).map((part) => part.trim())
+  return parts.flatMap((part) => expandSelector(`${before}${part}${after}`)).slice(0, MAX_ALTERNATIVES)
+}
+
+const boxRuleOf = ({ selector, floating = false }: { selector: string; floating?: boolean }): BoxRule => {
+  const tokens = selector.replace(/\s*([>+~])\s*/g, ' $1 ').trim().split(/\s+/)
+  const above: Step[] = []
+  let sibling = false
+  let direct = false
+  for (const token of tokens.slice(0, -1).reverse()) {
+    if (token === '+' || token === '~') sibling = true
+    else if (token === '>') direct = true
+    else {
+      if (!sibling) above.push({ ...compoundOf(token), direct })
+      sibling = false
+      direct = false
+    }
+  }
+  return { last: compoundOf(tokens.at(-1) ?? ''), above, floating }
+}
+
+const isElementTag = (tag: string | null) => tag != null && tag === tag.toLowerCase()
+const fits = ({ step, node }: { step: Compound; node: Compound }) =>
+  (step.tag != null || step.classes.length > 0) && (step.tag == null || node.tag === step.tag || (step.classes.length > 0 && !isElementTag(node.tag))) && step.classes.every((c) => node.classes.includes(c))
+
+/** 조상들이 이 자리에 차례로 있는가. skips가 참인 조상은 알 수 없는 것이라 있다고 친다 */
+const standsUnder = ({ steps, above, skips }: { steps: Step[]; above: Compound[]; skips: (step: Compound) => boolean }): boolean => {
+  if (steps.length === 0) return true
+  const [step, ...rest] = steps
+  if (skips(step)) return standsUnder({ steps: rest.map((next, i) => (i === 0 ? { ...next, direct: false } : next)), above, skips })
+  return (step.direct ? above.slice(0, 1) : above).some((node, i) => fits({ step, node }) && standsUnder({ steps: rest, above: above.slice(i + 1), skips }))
+}
+
+/**
+ * 이 자리의 요소를 상자로 만드는 CSS 규칙들.
+ *  - 태그 이름만 남는 규칙(.seg span)은 조상까지 맞아야 한다. 태그 이름만 견주면 화면의 모든 span이 상자가 된다.
+ *  - 클래스로 끝나는 규칙(dialog .rows)은, 그 조상이 이 파일에 있는데 이 요소 위에는 없을 때만 다른 자리의 규칙으로 본다.
+ *    조상이 이 파일에 없으면(컴포넌트를 나눈 프로젝트·상태 클래스) 알 수 없어 상자로 본다. known이 없으면 늘 그렇다(CSS만 볼 때)
+ */
+const boxRulesAt = ({ place: { node, above }, rules, known = null }: { place: Place; rules: BoxRules; known?: { classes: ReadonlySet<string>; tags: ReadonlySet<string> } | null }): BoxRule[] => {
+  const isUnknown = (step: Compound) =>
+    known == null || (step.classes.length > 0 ? step.classes.some((c) => !known.classes.has(c)) : step.tag == null || !known.tags.has(step.tag))
+  const byClass = node.classes.flatMap((c) => rules.get(`.${c}`) ?? []).filter((rule) => standsUnder({ steps: rule.above, above, skips: isUnknown }))
+  const byTag = (node.tag == null ? [] : (rules.get(node.tag) ?? [])).filter((rule) => standsUnder({ steps: rule.above, above, skips: () => false }))
+  return [...byClass, ...byTag]
+}
+
 /* ---------------- CSS 블록 판정 ---------------- */
 
 type Block = { block: CssBlock; decls: ReturnType<typeof declarationsOf> }
@@ -622,6 +700,22 @@ const markShapeOf = ({ decls, radii: radiusFacts }: Pick<BlockFacts, 'decls' | '
   return { small, thin, pill }
 }
 
+/** 누르는 것의 모양 — 손가락 커서에 낮은 높이(56 이하), 또는 글자 옆에 놓이는 얇은 칩(inline-*에 위아래 여백 12 이하) */
+const CONTROL_HEIGHT_PX = 56
+const CHIP_PADDING_PX = 12
+const isControlShape = (decls: { prop: string; value: string }[]) => {
+  const { fixed, min } = blockHeightOf(decls)
+  const height = fixed ?? min
+  if (height != null && height <= CONTROL_HEIGHT_PX && decls.some((d) => d.prop === 'cursor' && /^pointer$/i.test(d.value.trim()))) return true
+  if (!decls.some((d) => d.prop === 'display' && /^inline-(?:flex|block|grid)$/i.test(d.value.trim()))) return false
+  const pads = decls.filter((d) => /^padding(-(block|top|bottom)(-(start|end))?)?$/.test(d.prop)).map((d) => {
+    const first = splitValues(d.value)[0] ?? ''
+    const step = first.match(/^var\(\s*--space-(\d+)/)?.[1]
+    return step ? Number(step) * 4 : toPx(unwrapVar(first).toLowerCase())
+  })
+  return pads.length > 0 && pads.every((px) => px != null && px <= CHIP_PADDING_PX) && (height == null || height <= CONTROL_HEIGHT_PX)
+}
+
 const factsOf = ({ block, decls, vars }: Block & { vars: RadiusVars }): BlockFacts => {
   const own = new Map(decls.filter((d) => d.prop.startsWith('--')).map((d) => [d.prop, d.value] as const))
   const radii = decls.filter((d) => RADIUS_PROP.test(d.prop)).map(({ prop, value, line }) => ({ prop, line, parts: splitValues(value).map((part) => resolveRadius({ value: part, own, vars })) }))
@@ -633,8 +727,11 @@ const factsOf = ({ block, decls, vars }: Block & { vars: RadiusVars }): BlockFac
   const mark = markShapeOf({ decls, radii })
   // content를 변수로 켜고 끄는 가상 요소(넓은 화면에서만 뜨는 흰 판) — 그려지는지 정적 검사로는 알 수 없어 상자로 세지 않는다
   const switched = decls.some((d) => d.prop === 'content' && /^var\(/i.test(d.value.trim()))
-  return { block, decls, radii, isBox: rounded && (bordered || shadowed || filled) && !mark.small && !mark.pill && !switched }
+  return { block, decls, radii, isBox: rounded && (bordered || shadowed || filled) && !mark.small && !mark.pill && !switched && !isControlShape(decls) }
 }
+
+/** 위에 뜬 블록 — 안에 든 상자가 아니라 다른 층이다 */
+const isFloatingBlock = ({ decls }: BlockFacts) => decls.some((d) => d.prop === 'position' && /^(absolute|fixed)$/i.test(d.value.trim()))
 
 const isVisuallyHidden = (facts: BlockFacts) =>
   /sr-only|visually-?hidden|screen-reader/i.test(facts.block.fullSelector) || facts.decls.some((d) => d.prop === 'clip' || (d.prop === 'clip-path' && /inset\(\s*50%/.test(d.value)))
@@ -948,7 +1045,7 @@ const resolveTypeValue = ({ value, own, locals, depth = 0 }: { value: string; ow
   return fallback == null ? typeTokenOf(name) : resolveTypeValue({ value: fallback, own, locals, depth: depth + 1 })
 }
 
-const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockFacts[]; boxKeys: Set<string>; tally: Tally; push: Push; remBase: number }) => {
+const auditCssFacts = ({ facts, boxRules, isFloating, tally, push, remBase }: { facts: BlockFacts[]; boxRules: BoxRules; isFloating: (compound: Compound) => boolean; tally: Tally; push: Push; remBase: number }) => {
   // 글자 크기·굵기용 — 파일 안에서 다른 값으로 두 번 이상 정의한 변수는 null(어느 값인지 블록마다 다르다)
   const typeLocals = new Map<string, string | null>()
   for (const fact of facts) {
@@ -1071,18 +1168,18 @@ const auditCssFacts = ({ facts, boxKeys, tally, push, remBase }: { facts: BlockF
     }
 
     // 상자 안 상자 — 이 블록이 상자이고, 선택자의 조상 중에 상자가 있다
-    if (fact.isBox) {
-      const nested = splitTopLevel(block.fullSelector).some((selector) => {
-        const { last, ancestors } = anatomyOf(selector)
-        if (isExcludedCompound(last)) return false
-        return ancestors.some((ancestor) => keysOf(ancestor).some((key) => boxKeys.has(key)))
+    if (fact.isBox && !isFloatingBlock(fact)) {
+      const nested = splitTopLevel(block.fullSelector).flatMap(expandSelector).some((selector) => {
+        const { last, above } = boxRuleOf({ selector })
+        if (isExcludedCompound(last) || isFloating(last) || above.some(isControlCompound)) return false
+        return above.some((node, i) => boxRulesAt({ place: { node, above: above.slice(i + 1) }, rules: boxRules }).length > 0)
       })
       if (nested) push({ line: block.line, rule: 'nested-card', severity: 'warn', message: '상자 안에 상자 — 테두리·배경·그림자가 있는 상자 안에 같은 상자가 또 있다', fix: '안쪽 상자를 걷어 내고 간격·얇은 선·정렬로 나눈다. 카드는 독립 단위에 한 겹만 (P5)' })
     }
   }
 }
 
-type Element = { name: string; line: number; isBox: boolean; align: 'center' | 'start' | null; centerReported: boolean; picture: 'img' | 'hidden' | null }
+type Element = Compound & { name: string; line: number; isBox: boolean; isControl: boolean; align: 'center' | 'start' | null; centerReported: boolean; picture: 'img' | 'hidden' | null }
 
 /** 그림으로 표시한 영역 — role="img"(설명 하나로 읽히는 제품 화면 그림)와 aria-hidden="true"(장식). 그 안은 페이지 구조가 아니다 */
 const pictureOf = (attrs: string): 'img' | 'hidden' | null => {
@@ -1099,13 +1196,54 @@ const isInteractive = ({ name, attrs }: { name: string; attrs: string }) => {
   return focusable && !/(?:^|\s)tabindex\s*=\s*["']?\{?\s*-1\b/.test(attrs)
 }
 
-const auditMarkup = ({ markup, boxKeys, tally, push, remBase, radiusVars }: { markup: string; boxKeys: Set<string>; tally: Tally; push: Push; remBase: number; radiusVars: RadiusVars }) => {
+/** 누르거나 고르거나 적는 역할 */
+const CONTROL_ROLE = /(?:^|\s)role\s*=\s*["'](?:button|link|checkbox|switch|tab|menuitem(?:checkbox|radio)?|radio|option|slider|spinbutton|combobox|textbox|searchbox|treeitem|gridcell)["']/
+/** 이 안의 면은 조작의 부속이다 — 링크(a)는 카드 전체를 감싸는 일이 많아 넣지 않는다 */
+const CONTROL_TAG = /^(?:button|label|select|option|summary)$/
+const isControlCompound = ({ tag }: Compound) => tag != null && CONTROL_TAG.test(tag)
+
+const FIELD_NAME = /^(?:input|select|textarea)$|(?:Input|Select|Textarea|TextField|Combobox|Picker)$/
+const HIDDEN_INPUT = /(?:^|\s)type\s*=\s*["'{\s]*hidden\b/
+/** 입력칸 묶음에는 없고 카드에는 있는 것 — 제목·목록·표·사진·구역 */
+const CARD_CONTENT = /^(?:h[1-6]|ul|ol|dl|table|img|picture|video|article|section)$|(?:Card|List|Table|Image|Photo|Title|Heading)$/
+const MAX_FIELD_TAGS = 120
+
+/** 입력칸을 감싼 테두리인가 — 안에 입력칸이 있고 카드의 내용은 없다. 돋보기와 입력칸을 묶은 검색칸, 줄로 나눈 입력칸 묶음 */
+const isFieldShell = ({ tags, index }: { tags: Tag[]; index: number }) => {
+  const { name, selfClosing } = tags[index]
+  if (selfClosing) return false
+  let depth = 0
+  let fields = 0
+  for (const tag of tags.slice(index + 1, index + 1 + MAX_FIELD_TAGS)) {
+    if (tag.name === name && tag.closing) {
+      if (depth === 0) return fields > 0
+      depth -= 1
+    } else if (!tag.closing) {
+      if (tag.name === name && !tag.selfClosing) depth += 1
+      if (CARD_CONTENT.test(tag.name)) return false
+      if (FIELD_NAME.test(tag.name) && !HIDDEN_INPUT.test(tag.attrs)) fields += 1
+    }
+  }
+  return false
+}
+
+/** 안이 빈 요소 — 그래프 막대나 장식 모양이다. id가 있으면 스크립트가 내용을 채우는 자리일 수 있다 */
+const isBareShape = ({ markup, tags, index }: { markup: string; tags: Tag[]; index: number }) => {
+  const tag = tags[index]
+  const next = tags[index + 1]
+  return !/^[A-Z]/.test(tag.name) && !/(?:^|\s)id\s*=/.test(tag.attrs) && (tag.selfClosing || (next?.closing === true && next.name === tag.name && markup.slice(tag.end, next.start).trim() === ''))
+}
+
+const auditMarkup = ({ markup, boxRules, isFloating, tally, push, remBase, radiusVars }: { markup: string; boxRules: BoxRules; isFloating: (compound: Compound) => boolean; tally: Tally; push: Push; remBase: number; radiusVars: RadiusVars }) => {
   const stack: Element[] = []
-  for (const tag of scanTags(markup)) {
+  const tags = scanTags(markup)
+  const opened = tags.filter((tag) => !tag.closing)
+  const known = { classes: new Set(opened.flatMap((tag) => classTokensOf(tag.attrs))), tags: new Set(opened.map((tag) => tag.name)) }
+  for (const [index, tag] of tags.entries()) {
     if (tag.closing) {
       // 같은 이름의 가장 가까운 열린 태그까지 닫는다 — 닫히지 않은 것(제네릭 <T> 등)은 함께 버린다
-      const index = stack.map((el) => el.name).lastIndexOf(tag.name)
-      if (index >= 0) stack.length = index
+      const from = stack.map((el) => el.name).lastIndexOf(tag.name)
+      if (from >= 0) stack.length = from
       continue
     }
     const line = lineOf(markup, tag.start)
@@ -1220,10 +1358,16 @@ const auditMarkup = ({ markup, boxKeys, tally, push, remBase, radiusVars }: { ma
       const px = h == null ? null : h.startsWith('[') ? twArbitraryPx(h.slice(1, -1)) : Number(h) * 4
       return px != null && px > 0 && px <= SMALL_MARK_PX
     })
-    const twBox = !twSmall && plain.some((base) => twIsBoxCorner({ base, vars: radiusVars })) && plain.some((c) => twIsBordered(c) || twIsShadowed(c) || twIsFilled(c))
-    const cssBox = [...plain.map((c) => `.${c}`), lowerName].some((key) => boxKeys.has(key))
+    // 글자 옆에 놓이는 얇은 칩(inline-flex·py-1.5)과 낮은 누르는 칸(h-11·cursor-pointer)
+    const twStep = (pattern: RegExp) => plain.map((c) => c.match(pattern)?.[1]).filter((n) => n != null).map(Number).at(-1) ?? null
+    const twPad = twStep(/^py-(\d+(?:\.\d+)?)$/) ?? twStep(/^p-(\d+(?:\.\d+)?)$/)
+    const twControl = (plain.some((c) => /^inline-(?:flex|block|grid)$/.test(c)) && twPad != null && twPad * 4 <= CHIP_PADDING_PX) || (plain.includes('cursor-pointer') && (twStep(/^h-(\d+(?:\.\d+)?)$/) ?? Infinity) * 4 <= CONTROL_HEIGHT_PX)
+    const twBox = !twSmall && !twControl && plain.some((base) => twIsBoxCorner({ base, vars: radiusVars })) && plain.some((c) => twIsBordered(c) || twIsShadowed(c) || twIsFilled(c))
+    const node: Compound = { tag: name, classes: plain }
+    const boxedBy = boxRulesAt({ place: { node, above: [...stack].reverse() }, rules: boxRules, known })
     const namedCard = CARD_COMPONENT.test(name) || plain.some((c) => CARD_CLASS.test(c))
-    const isBox = !excluded && (twBox || cssBox || namedCard)
+    const isControl = CONTROL_TAG.test(name) || CONTROL_ROLE.test(tag.attrs)
+    const isBox = !excluded && !isControl && (twBox || boxedBy.length > 0 || namedCard)
 
     // 그림 안(제품 화면을 본뜬 그림)은 상자가 겹쳐도 페이지 구조가 아니다. 그 안의 컨트롤은 접근성 오류다
     const ownPicture = pictureOf(tag.attrs)
@@ -1234,14 +1378,16 @@ const auditMarkup = ({ markup, boxKeys, tally, push, remBase, radiusVars }: { ma
       push({ line, rule: 'interactive-in-picture', severity: 'error', message: `${where} 안에 키보드가 닿는 컨트롤(<${name}>) — 스크린 리더는 그림을 설명 한 줄로 읽는데 Tab은 안의 컨트롤에 닿는다(axe nested-interactive·aria-hidden-focus)`, fix: '제품 화면 그림 안의 버튼·링크·입력칸은 모양만 같은 span·div로 그린다. 실제로 누르게 할 거면 role="img"·aria-hidden을 빼고 진짜 UI로 둔다 (screen-conventions.md 랜딩)' })
     }
 
-    if (isBox && !picture) {
+    // 위에 뜬 것(절대·고정 위치, 창)은 안에 든 상자가 아니라 다른 층이다. 뜬 것 안의 상자는 그것을 바깥 상자로 센다
+    const floats = lowerName === 'dialog' || plain.some((c) => c === 'absolute' || c === 'fixed') || /position\s*:\s*["']?(?:absolute|fixed)/.test(style) || isFloating(node) || (boxedBy.length > 0 && boxedBy.every((rule) => rule.floating))
+    if (isBox && !picture && !floats) {
       const outer = [...stack].reverse().find((el) => el.isBox && !el.picture)
-      if (outer) push({ line, rule: 'nested-card', severity: 'warn', message: `상자 안에 상자 — 바깥 상자(${outer.line}줄) 안에 테두리·배경·그림자가 있는 상자가 또 있다`, fix: '안쪽 상자를 걷어 내고 간격·얇은 선·정렬로 나눈다. 카드는 독립 단위에 한 겹만 (P5)' })
+      if (outer && !stack.some((el) => el.isControl) && (namedCard || (!isFieldShell({ tags, index }) && !isBareShape({ markup, tags, index })))) push({ line, rule: 'nested-card', severity: 'warn', message: `상자 안에 상자 — 바깥 상자(${outer.line}줄) 안에 테두리·배경·그림자가 있는 상자가 또 있다`, fix: '안쪽 상자를 걷어 내고 간격·얇은 선·정렬로 나눈다. 카드는 독립 단위에 한 겹만 (P5)' })
     }
 
     // 정렬 — text-center는 자식에게 이어진다. 가운데 정렬 안의 긴 문단을 잡는다
     const classAlign = plain.includes('text-center') ? 'center' : plain.some((c) => /^text-(left|start|right|end|justify)$/.test(c)) ? 'start' : null
-    const element: Element = { name, line, isBox, align: inlineAlign ?? classAlign, centerReported: false, picture }
+    const element: Element = { ...node, name, line, isBox, isControl, align: inlineAlign ?? classAlign, centerReported: false, picture }
     if (lowerName === 'p') {
       const source = [element, ...[...stack].reverse()].find((el) => el.align != null)
       if (source?.align === 'center' && !source.centerReported) {
@@ -2408,23 +2554,112 @@ const auditFilledStatus = ({ facts, push }: { facts: BlockFacts[]; push: Push })
   }
 }
 
-const collectBoxKeys = (factsByFile: BlockFacts[][]) => {
-  const keys = new Set<string>()
-  for (const facts of factsByFile) {
-    for (const fact of facts) {
-      if (!fact.isBox) continue
-      for (const selector of splitTopLevel(fact.block.fullSelector)) {
-        const { last } = anatomyOf(selector)
-        if (isExcludedCompound(last)) continue
-        const key = last.classes[0] ? `.${last.classes[0]}` : last.tag
-        if (key) keys.add(key)
+/* ---------------- 없는 토큰 (unknown-token) ---------------- */
+
+const BARE_VAR = /var\(\s*(--[A-Za-z_][\w-]*)\s*\)/g
+/** 값을 받는 CSS 속성 — 스크립트의 글이 스타일 값인지 볼 때 쓴다(안내 문구의 객체 키는 여기 없다) */
+const STYLE_PROP =
+  /^(?:--[\w-]+|(?:padding|margin|inset|border|background|outline|font|text|grid|flex|transition|animation|scroll|column|line|letter|word|stop|caret|accent|flood|mask|clip|overflow)(?:-[a-z-]+)?|(?:min-|max-)?(?:width|height|inline-size|block-size)|top|right|bottom|left|(?:row-|column-)?gap|color|fill|stroke(?:-width)?|box-shadow|filter|backdrop-filter|transform|translate|scale|rotate|z-index|opacity|perspective|aspect-ratio)$/
+/** 값 바로 앞의 속성 이름 — `padding: 4px var(`, `style.padding = 'var(`, `setProperty('padding', 'var(` */
+const PROP_BEFORE = /(?:^|[^\w-])(--[\w-]+|[A-Za-z][\w-]*)(['"`]?)\]?\s*[:=,]\s*['"`]?[^;:{}<>'"`=]*$/
+const TW_VALUE_BEFORE = /[\w-]-\[[^\s\]'"`]*$/
+const TW_SHORT_VAR = /[\w-]-\((--[A-Za-z_][\w-]*)\)/g
+/** 색·모양을 바로 받는 SVG 속성 */
+const SVG_VALUE_ATTR = /(?:^|\s)(?:fill|stroke|stop-?[cC]olor|color)\s*=\s*/
+
+type TokenUse = { name: string; line: number; prop: string | null }
+
+const kebabOf = (prop: string) => (prop.startsWith('--') ? prop : prop.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`))
+const stylePropBefore = (before: string) => {
+  const prop = kebabOf(before.match(PROP_BEFORE)?.[1] ?? '')
+  return STYLE_PROP.test(prop) ? prop : null
+}
+
+/** 대체값 없이 쓴 이름과 그 줄 — CSS는 선언에서, 마크업은 style·class·SVG 속성에서, 스크립트는 스타일 값으로 적은 문자열에서만 본다(설명 글은 쓴 것이 아니다) */
+const tokenUsesOf = ({ file, text, css, markup }: Source & { css: string; markup: string }): TokenUse[] => {
+  const uses = new Map<number, TokenUse>()
+  const add = ({ code, index, name, prop }: { code: string; index: number; name: string; prop: string | null }) => {
+    if (!uses.has(index)) uses.set(index, { name, line: lineOf(code, index), prop })
+  }
+  if (CSS_FILE.test(file) || SFC_FILE.test(file)) {
+    const code = blankComments(css).split('\n').map((line) => (/^\s*\/\//.test(line) ? blank(line) : line)).join('\n')
+    for (const match of code.matchAll(BARE_VAR)) {
+      const before = code.slice(Math.max(0, match.index - 400), match.index)
+      add({ code, index: match.index, name: match[1], prop: before.slice(Math.max(before.lastIndexOf(';'), before.lastIndexOf('{'), before.lastIndexOf('}')) + 1).match(/^\s*([\w-]+)\s*:/)?.[1] ?? null })
+    }
+  }
+  if (markup) {
+    for (const tag of scanTags(markup)) {
+      if (tag.closing || !tag.attrs.includes('--')) continue
+      const start = tag.end - 1 - tag.attrs.length
+      const valueAt = (name: RegExp) => {
+        const value = attrValue({ attrs: tag.attrs, name })
+        return value == null ? null : { value, from: start + tag.attrs.indexOf(value, tag.attrs.search(name)) }
+      }
+      for (const found of [valueAt(/(?:^|\s):?style\s*=\s*/), valueAt(SVG_VALUE_ATTR)]) {
+        for (const match of found?.value.matchAll(BARE_VAR) ?? []) add({ code: markup, index: (found?.from ?? 0) + match.index, name: match[1], prop: stylePropBefore(found?.value.slice(0, match.index) ?? '') })
+      }
+      const classes = valueAt(/(?:^|\s)(?:className|class|:class)\s*=\s*/)
+      for (const match of classes?.value.matchAll(BARE_VAR) ?? []) if (TW_VALUE_BEFORE.test(classes?.value.slice(0, match.index) ?? '')) add({ code: markup, index: (classes?.from ?? 0) + match.index, name: match[1], prop: null })
+      for (const match of classes?.value.matchAll(TW_SHORT_VAR) ?? []) add({ code: markup, index: (classes?.from ?? 0) + match.index, name: match[1], prop: null })
+    }
+  }
+  // 스크립트 — 문자열 안의 값만. JSX의 style·class는 위에서 이미 보았고 자리가 같아 두 번 세지 않는다
+  const scripts = SFC_FILE.test(file) ? keepOnly({ text, pattern: SCRIPT_BLOCK }) : JSX_FILE.test(file) || (SCRIPT_FILE.test(file) && !DECLARATION_FILE.test(file)) ? text : ''
+  if (scripts.includes('var(')) {
+    const code = codeWithoutComments(scripts)
+    for (const literal of code.matchAll(STRING_LITERAL)) {
+      for (const match of literal[0].matchAll(BARE_VAR)) {
+        const index = literal.index + match.index
+        // 이름 뒤에 바로 글자가 이어지면 문장이다("var(--space-10)을 쓰면")
+        if (/[\p{L}\d]/u.test(code[index + match[0].length] ?? '')) continue
+        const before = code.slice(Math.max(0, index - 200), index)
+        const prop = stylePropBefore(before)
+        if (prop || TW_VALUE_BEFORE.test(before)) add({ code, index, name: match[1], prop })
       }
     }
   }
-  return keys
+  return [...uses.values()].sort((a, b) => a.line - b.line)
 }
 
-export const auditLayout = (sources: Source[]): Finding[] => {
+/** 없는 이름마다 파일에 한 번 — 나온 줄을 모두 적는다 */
+const auditUnknownTokens = ({ uses, missing, names, ignored, push }: { uses: TokenUse[]; missing: ReadonlySet<string>; names: ReadonlySet<string>; ignored: ReadonlySet<number>; push: Push }) => {
+  const byName = new Map<string, TokenUse[]>()
+  for (const use of uses) if (missing.has(use.name) && !ignored.has(use.line)) byName.set(use.name, [...(byName.get(use.name) ?? []), use])
+  for (const [name, places] of byName) {
+    const lines = [...new Set(places.map((use) => use.line))]
+    const props = [...new Set(places.flatMap((use) => use.prop ?? []))].slice(0, 3)
+    const near = nearTokens({ name, names })
+    const where = lines.length > 1 ? `(${lines.length}곳: ${lines.slice(0, 8).join('·')}${lines.length > 8 ? '…' : ''}줄)` : ''
+    const step = name.match(/^--space-(\d+)$/)?.[1]
+    push({
+      line: lines[0],
+      lines,
+      rule: 'unknown-token',
+      severity: 'warn',
+      message: `var(${name}) — 어디에도 선언이 없는 토큰이다. 대체값도 없어 브라우저가 이 선언${props.length > 0 ? `(${props.join('·')})` : ''}을 통째로 버린다(여백은 0, 색·글자는 물려받은 값)${where}${near.length > 0 ? `. 가까운 이름은 ${near.join('이나 ')}` : ''}`,
+      fix: `${near.length > 0 ? `있는 이름으로 바꾼다 — ${near.join('이나 ')}` : '토큰 파일(layout-tokens.css·motion-tokens.css)에 있는 이름으로 바꾼다'}. 이 값이 꼭 필요하면 :root에 선언하거나 대체값을 함께 적는다 — var(${name}, ${step ? `${Number(step) * 4}px` : '값'})`,
+    })
+  }
+}
+
+/** 상자를 만드는 선택자들 — 마지막 요소의 첫 클래스(없으면 태그)로 찾는다 */
+const collectBoxRules = (factsByFile: BlockFacts[][]): BoxRules => {
+  const rules: BoxRules = new Map()
+  for (const fact of factsByFile.flat()) {
+    if (!fact.isBox) continue
+    for (const selector of splitTopLevel(fact.block.fullSelector).flatMap(expandSelector)) {
+      const rule = boxRuleOf({ selector, floating: isFloatingBlock(fact) })
+      if (isExcludedCompound(rule.last)) continue
+      const key = rule.last.classes[0] ? `.${rule.last.classes[0]}` : rule.last.tag
+      if (key) rules.set(key, [...(rules.get(key) ?? []), rule])
+    }
+  }
+  return rules
+}
+
+/** project는 검사 범위 밖(같은 프로젝트의 다른 파일)에서 찾은 토큰 선언이다. 파일 하나만 검사할 때 없는 토큰을 가리는 데 쓴다 */
+export const auditLayout = (sources: Source[], { project = null }: { project?: ProjectTokens | null } = {}): Finding[] => {
   const findings: Finding[] = []
   const parsed = sources.map((source) => {
     const parts = partsOf(source)
@@ -2438,12 +2673,17 @@ export const auditLayout = (sources: Source[]): Finding[] => {
     const radiusVars: RadiusVars = { locals: own.locals, roles: mergeRoles({ own: own.roles, shared: sharedRoles }) }
     return { ...p, radiusVars, facts: p.blocks.map((block) => factsOf({ ...block, vars: radiusVars })) }
   })
-  const boxKeys = collectBoxKeys(prepared.map((p) => p.facts))
+  const boxRules = collectBoxRules(prepared.map((p) => p.facts))
   const displayRules = collectDisplayRules(prepared.map((p) => p.facts))
+  // 위치는 상자와 다른 블록에 적는 일이 많다(.close { position: absolute }) — 클래스가 맞는 규칙만 본다
+  const floating = displayRules.filter(({ compound, position }) => compound.classes.length > 0 && position != null && /^(absolute|fixed)$/.test(position)).map(({ compound }) => compound)
+  const isFloating = (compound: Compound) => floating.some(({ classes }) => classes.every((c) => compound.classes.includes(c)))
   const remBase = remBaseOf(prepared.flatMap((p) => p.facts))
   const allFacts = prepared.flatMap((p) => p.facts)
   const dots = indexDots(allFacts)
   const markupClasses = new Set(prepared.flatMap((p) => (p.parts.markup ? scanTags(p.parts.markup).flatMap((tag) => (tag.closing ? [] : classTokensOf(tag.attrs))) : [])))
+  const { missing, declared } = missingTokens({ texts: sources.map(({ text }) => text), project })
+  const tokenNames = [...declared].some((name) => SUTA_TOKENS.has(name)) ? declared : SUTA_TOKENS
 
   for (const { source, parts, tally, facts, radiusVars } of prepared) {
     const script = (JSX_FILE.test(source.file) || SCRIPT_FILE.test(source.file)) && !DECLARATION_FILE.test(source.file)
@@ -2454,13 +2694,14 @@ export const auditLayout = (sources: Source[]): Finding[] => {
     const push: Push = (finding) => {
       if (!ignored.has(finding.line) && !fileIgnored.has(finding.rule)) findings.push({ file: source.file, ...finding })
     }
-    auditCssFacts({ facts, boxKeys, tally, push, remBase })
+    if (missing.size > 0) auditUnknownTokens({ uses: tokenUsesOf({ ...source, ...parts }), missing, names: tokenNames, ignored, push })
+    auditCssFacts({ facts, boxRules, isFloating, tally, push, remBase })
     auditStatusDotCss({ facts, dots, markupClasses, push })
     auditFilledStatus({ facts, push })
     const scriptText = SFC_FILE.test(source.file) ? [...source.text.matchAll(SCRIPT_BLOCK)].map((m) => m[0]).join('\n') : ''
     auditFrameOverflow({ facts, allFacts, text: source.text, markup: parts.markup, script: scriptText, push })
     if (parts.markup) {
-      auditMarkup({ markup: parts.markup, boxKeys, tally, push, remBase, radiusVars })
+      auditMarkup({ markup: parts.markup, boxRules, isFloating, tally, push, remBase, radiusVars })
       auditStackedButtons({ markup: parts.markup, rules: displayRules, push })
       auditLegendOnBorder({ markup: parts.markup, facts: allFacts, push })
       auditTableSqueeze({ markup: parts.markup, facts: allFacts, push })

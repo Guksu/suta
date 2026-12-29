@@ -1,11 +1,10 @@
 import { useId, useState } from 'react'
 import {
   answerOf,
-  BudgetBar,
   budgetedSpent,
+  BudgetBar,
   budgetState,
   categoryRows,
-  CategoryStack,
   compareLastMonth,
   DayGroup,
   dayLabel,
@@ -18,29 +17,34 @@ import {
   monthLabel,
   monthNav,
   MoreButton,
+  overFirst,
   shares,
-  slotOf,
   spentIn,
-  SpentSummary,
   totalBudget,
   withParticle,
   type CategoryRow,
   type LedgerEntry,
   type MonthCompare,
 } from '@skills/screen-kit/assets/ScreenKitLedger'
+import { FirstAnswer } from '@skills/screen-kit/assets/ScreenKitAppFirst'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import type { IconName } from '@skills/layout-principles/assets/icons'
 import { defineCopy, useDemoLang } from '../../demoLang'
 import { OwnerTabs } from './AppTabs'
 
-/* 이번 달 장부 — 달 옮기기 · 쓴 돈 큰 숫자 · 예산 막대 · 번 돈 상자 · 답이 되는 제목 + 한 줄 막대 + 분류 행 · 날짜로 묶은 내역 · 하단 탭 바.
+/* 이번 달 장부 — 사장님이 가장 자주 묻는 것은 "돈이 어디서 샜나"다. 그 답이 문장으로 가장 크게 선다.
+ * 달 옮기기 → 답 문장(22) → 쓴 돈(34, 가장 큰 글자) → 예산 막대 한 줄 → 분류 행(넘은 것 먼저, 넘은 행에만 넘은 몫이 빨강인 막대, 색 원 없이) →
+ * 번 돈 한 줄 → 띠 한 번 → 날짜로 묶은 내역(이름과 금액만) → 하단 탭 바.
  * 숫자는 모두 아래 내역에서 센다(ledgerMath) — 총액·분류 합·몫·지난달 비교가 서로 맞는다.
+ * 12월에 번 돈은 매출 화면의 1~21일 매출(18,080,000원)과 같다 — 22일부터 판 돈은 다음 주에 들어온다.
  * 세 달이 저마다 다른 상태다: 12월은 두 분류가 예산을 넘었고, 11월은 모두 예산 안, 10월은 장부를 쓰기 시작한 달이라 견줄 달도 예산도 없다 */
 
 type CategoryId = 'food' | 'wage' | 'rent' | 'utility' | 'delivery' | 'card' | 'supply' | 'other'
 type PlaceId = 'produce' | 'flour' | 'meat' | 'dried' | 'cook' | 'weekend' | 'rent' | 'power' | 'gas' | 'water' | 'app' | 'cardFee' | 'bowls' | 'soap' | 'purifier' | 'insurance' | 'cardIn' | 'appIn'
 
-const TODAY = '2026-12-18'
+const TODAY = '2026-12-24'
+/** 이번 달 입금이 어느 날 판 돈까지인가 — 매출 화면과 견줄 때 나는 차이를 이 한마디가 푼다 */
+const SETTLED_UNTIL = '2026-12-21'
 
 /** 분류의 색 자리 순서 — 한 번 정해 두고 달마다 순위가 바뀌어도 그대로 쓴다. 기타는 늘 회색이다 */
 const ORDER: CategoryId[] = ['food', 'wage', 'rent', 'utility', 'delivery', 'card', 'supply', 'other']
@@ -57,11 +61,11 @@ const BUDGET_FROM = '2026-11'
 /** 내역 — [날, 곳, 금액]. 새 날짜부터 */
 const BOOK: Record<string, [number, PlaceId, number][]> = {
   '2026-12': [
-    [18, 'produce', 186000], [17, 'cardIn', 5126000], [17, 'flour', 540000], [17, 'cardFee', 40900], [16, 'appIn', 1414000], [16, 'app', 141400], [15, 'power', 286400],
-    [14, 'meat', 468000], [13, 'weekend', 216000], [13, 'produce', 214000], [12, 'gas', 148700], [11, 'dried', 632000], [10, 'cook', 2300000], [10, 'cardIn', 4918000],
-    [10, 'flour', 540000], [10, 'cardFee', 41600], [9, 'appIn', 1324000], [9, 'app', 132400], [9, 'water', 42300], [7, 'produce', 178000], [7, 'bowls', 68000], [6, 'weekend', 216000],
-    [6, 'meat', 452000], [5, 'rent', 1800000], [4, 'dried', 386000], [4, 'soap', 24500], [3, 'cardIn', 4552000], [3, 'flour', 405000], [3, 'cardFee', 38200],
-    [3, 'purifier', 32900], [2, 'appIn', 1186000], [2, 'app', 118600], [2, 'produce', 192000], [2, 'insurance', 28000],
+    [24, 'produce', 186000], [23, 'appIn', 1414000], [23, 'app', 141400], [23, 'flour', 540000], [22, 'cardIn', 4616000], [22, 'cardFee', 38200], [21, 'meat', 468000],
+    [20, 'weekend', 144000], [19, 'produce', 214000], [18, 'dried', 632000], [18, 'gas', 148700], [17, 'power', 286400], [16, 'appIn', 1186000], [16, 'app', 118600],
+    [15, 'cardIn', 4654000], [15, 'cardFee', 40900], [14, 'produce', 178000], [13, 'weekend', 144000], [12, 'meat', 452000], [11, 'flour', 540000], [10, 'cook', 2300000],
+    [10, 'water', 42300], [9, 'appIn', 1324000], [9, 'app', 132400], [9, 'bowls', 68000], [8, 'cardIn', 4886000], [8, 'cardFee', 41600], [7, 'dried', 386000], [6, 'weekend', 144000],
+    [5, 'rent', 1800000], [4, 'flour', 405000], [4, 'soap', 24500], [3, 'purifier', 32900], [2, 'produce', 192000], [2, 'insurance', 28000],
   ],
   '2026-11': [
     [29, 'weekend', 216000], [28, 'produce', 202000], [26, 'cardIn', 4478000], [26, 'cardFee', 41000], [25, 'appIn', 849000], [25, 'app', 84900], [23, 'produce', 156000],
@@ -98,17 +102,19 @@ const COPY = defineCopy({
     show: (month: string) => `${month} 보기`,
     noPrev: '이전 달 없음',
     noNext: '다음 달 없음',
-    spent: (month: string | null) => (month ? `${month}에 쓴 돈` : '이번 달 쓴 돈'),
+    /** 큰 금액의 뒷말 — "9,868,900원 썼어요" */
+    spent: ' 썼어요',
     compare: ({ kind, basis, amount, lastMonth }: { kind: MonthCompare['kind']; basis: MonthCompare['basis']; amount: string; lastMonth: string }) => {
       const than = basis === 'sofar' ? '지난달 이맘때' : lastMonth
-      return kind === 'same' ? `${than}만큼 썼어요` : <>{than}보다 <b>{amount}</b> {kind === 'more' ? '더' : '덜'} 썼어요</>
+      return kind === 'same' ? `${than}과 같음` : `${than}보다 ${amount} ${kind === 'more' ? '더' : '덜'}`
     },
-    firstMonth: '장부를 쓰기 시작한 달이에요',
-    budgetLabel: (percent: number) => `예산의 ${percent}%를 썼어요`,
-    budget: (amount: string) => `예산 ${amount}`,
-    rest: { none: () => '', under: (amount: string) => `${amount} 남음`, exact: () => '딱 맞게 썼어요', over: (amount: string) => `${amount} 넘었어요` },
+    firstMonth: '장부를 쓰기 시작한 달',
+    budget: ({ amount, percent }: { amount: string; percent: number }) => `${amount} 중 ${percent}%`,
+    /** 막대 오른쪽 — 위 문장이 분류의 초과를 말하므로 무엇이 남았는지까지 적는다 */
+    total: { none: () => '', under: (amount: string) => `전체 예산은 ${amount} 남음`, exact: () => '전체 예산에 딱 맞음', over: (amount: string) => `전체 예산을 ${amount} 넘음` },
+    over: (amount: string) => `${amount} 초과`,
     earned: '번 돈',
-    earnedSub: (count: number) => `매출 입금 ${count}번`,
+    earnedSub: ({ count, until }: { count: number; until?: string }) => (until ? `매출 입금 ${count}번, ${until} 매출까지` : `매출 입금 ${count}번`),
     answer: ({ kind, names }: { kind: ReturnType<typeof answerOf>['kind']; names: string[] }) => {
       if (kind === 'empty') return '아직 쓴 돈이 없어요'
       if (kind === 'within') return '모든 분류가 예산 안이에요'
@@ -117,7 +123,8 @@ const COPY = defineCopy({
       const subject = names.length === 2 ? `${withParticle({ word: names[0], pair: ['과', '와'] })} ${names[1]}` : names.length === 1 ? names[0] : `${names[0]} 외 ${names.length - 1}개 분류`
       return `${withParticle({ word: subject, pair: ['이', '가'] })} 예산을 넘었어요`
     },
-    stack: (list: string) => `분류별 쓴 돈: ${list}`,
+    categories: '분류별 쓴 돈',
+    bar: (percent: number) => `전체 예산의 ${percent}%를 썼어요`,
     ofBudget: (percent: number) => `예산의 ${percent}%`,
     ofSpent: (percent: number) => `쓴 돈의 ${percent}%`,
     moreCategories: (count: number) => `분류 ${count}개 더 보기`,
@@ -141,17 +148,17 @@ const COPY = defineCopy({
     show: (month: string) => `Show ${month}`,
     noPrev: 'No earlier month',
     noNext: 'No later month',
-    spent: (month: string | null) => (month ? `Spent in ${month}` : 'Spent this month'),
+    spent: ' spent',
     compare: ({ kind, basis, amount, lastMonth }: { kind: MonthCompare['kind']; basis: MonthCompare['basis']; amount: string; lastMonth: string }) => {
       const than = basis === 'sofar' ? 'this time last month' : lastMonth
-      return kind === 'same' ? `Same as ${than}` : <><b>{amount}</b> {kind === 'more' ? 'more' : 'less'} than {than}</>
+      return kind === 'same' ? `Same as ${than}` : `${amount} ${kind === 'more' ? 'more' : 'less'} than ${than}`
     },
-    firstMonth: 'This is the first month in your books',
-    budgetLabel: (percent: number) => `${percent}% of budget spent`,
-    budget: (amount: string) => `Budget ${amount}`,
-    rest: { none: () => '', under: (amount: string) => `${amount} left`, exact: () => 'Right on budget', over: (amount: string) => `${amount} over` },
+    firstMonth: 'First month in your books',
+    budget: ({ amount, percent }: { amount: string; percent: number }) => `${percent}% of ${amount}`,
+    total: { none: () => '', under: (amount: string) => `${amount} left overall`, exact: () => 'Right on budget overall', over: (amount: string) => `${amount} over overall` },
+    over: (amount: string) => `${amount} over`,
     earned: 'Money in',
-    earnedSub: (count: number) => `${count} sales deposits`,
+    earnedSub: ({ count, until }: { count: number; until?: string }) => (until ? `${count} deposits, sales through ${until}` : `${count} sales deposits`),
     answer: ({ kind, names }: { kind: ReturnType<typeof answerOf>['kind']; names: string[] }) => {
       if (kind === 'empty') return 'Nothing spent yet'
       if (kind === 'within') return 'Every category is within budget'
@@ -159,7 +166,8 @@ const COPY = defineCopy({
       if (kind === 'most') return `${names[0]} cost the most`
       return names.length === 1 ? `${names[0]} went over budget` : names.length === 2 ? `${names[0]} and ${names[1].toLowerCase()} went over budget` : `${names[0]} and ${names.length - 1} more went over budget`
     },
-    stack: (list: string) => `Spending by category: ${list}`,
+    categories: 'Spending by category',
+    bar: (percent: number) => `${percent}% of the whole budget spent`,
     ofBudget: (percent: number) => `${percent}% of budget`,
     ofSpent: (percent: number) => `${percent}% of spending`,
     moreCategories: (count: number) => `Show ${count} more categories`,
@@ -178,8 +186,6 @@ const COPY = defineCopy({
   },
 })
 
-/** 분류 원의 아이콘 — 분류 행과 내역 행이 같은 것을 쓴다 */
-const iconOf = (id: string) => <Icon name={ICON[id as CategoryId]} size={20} strokeWidth={2} />
 
 const LedgerMonth = ({ month }: { month: string }) => {
   const t = COPY[useDemoLang()]
@@ -190,6 +196,7 @@ const LedgerMonth = ({ month }: { month: string }) => {
   const entries = ENTRIES.filter((entry) => entry.date.startsWith(month))
   const label = (value: string) => monthLabel({ month: value, today: TODAY, locale: t.locale })
   const current = TODAY.startsWith(month)
+  const dayOf = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString(t.locale, { day: 'numeric', month: t.locale === 'en-US' ? 'short' : undefined, timeZone: 'UTC' })
   const budgets = month >= BUDGET_FROM ? BUDGET : undefined
 
   const spent = spentIn({ entries, month })
@@ -201,13 +208,13 @@ const LedgerMonth = ({ month }: { month: string }) => {
   const compare = compareLastMonth({ entries: ENTRIES, month, today: TODAY, startedOn: FIRST })
   const lastMonth = monthNav({ month, today: TODAY, first: FIRST }).prev
 
-  const rows = categoryRows({ entries, order: ORDER, budgets })
+  const rows = overFirst(categoryRows({ entries, order: ORDER, budgets }))
   const parts = shares(rows.map((row) => row.amount))
   const nameOf = (id: string) => t.category[id as CategoryId]
   const answer = answerOf(rows)
   const hidden = rows.length - SHOWN_CATEGORIES
   const subOf = (row: CategoryRow, index: number) =>
-    row.state.kind === 'none' ? t.ofSpent(parts[index]) : row.state.kind === 'over' ? t.rest.over(t.won(row.state.diff)) : t.ofBudget(row.state.percent)
+    row.state.kind === 'none' ? t.ofSpent(parts[index]) : row.state.kind === 'over' ? t.over(t.won(row.state.diff)) : t.ofBudget(row.state.percent)
 
   const days = groupByDay(entries)
   const shownDays = allEntries ? days : firstDays({ days, count: SHOWN_ENTRIES })
@@ -215,24 +222,39 @@ const LedgerMonth = ({ month }: { month: string }) => {
 
   return (
     <>
-      <SpentSummary
-        label={t.spent(current ? null : label(month))}
-        amount={t.won(spent)}
-        compare={compare && lastMonth ? t.compare({ kind: compare.kind, basis: compare.basis, amount: t.won(compare.diff), lastMonth: label(lastMonth) }) : t.firstMonth}
-      >
-        <BudgetBar spent={budgeted} budget={budget} label={t.budgetLabel(state.percent ?? 0)} budgetText={t.budget(t.won(budget ?? 0))} restText={t.rest[state.kind](t.won(state.diff))} />
-      </SpentSummary>
-      <IncomeBox title={t.earned} sub={t.earnedSub(entries.filter((entry) => entry.category == null).length)} amount={`+${t.won(earned)}`} />
+      <FirstAnswer sentence={t.answer({ kind: answer.kind, names: answer.ids.map(nameOf) })}>
+        <p className="kit-ledger-spend">
+          <span className="kit-ledger-amount">{t.won(spent)}</span>
+          {t.spent}
+        </p>
+        <p className="kit-ledger-compare">
+          {compare && lastMonth ? t.compare({ kind: compare.kind, basis: compare.basis, amount: t.won(compare.diff), lastMonth: label(lastMonth) }) : t.firstMonth}
+        </p>
+        {state.kind !== 'none' && budget !== null && (
+          <BudgetBar
+            look="ink"
+            spent={budgeted}
+            budget={budget}
+            label={t.bar(state.percent)}
+            budgetText={t.budget({ amount: t.won(budget), percent: state.percent })}
+            restText={t.total[state.kind](t.won(state.diff))}
+          />
+        )}
+      </FirstAnswer>
 
-      <div className="kit-band" />
-      <section className="kit-ledger-section" aria-labelledby={`${ids}-answer`}>
-        <h2 id={`${ids}-answer`} className="kit-block-title" data-size="answer">
-          {t.answer({ kind: answer.kind, names: answer.ids.map(nameOf) })}
-        </h2>
-        <CategoryStack label={t.stack(rows.map((row, index) => `${nameOf(row.id)} ${parts[index]}%`).join(', '))} parts={rows} />
-        <ul id={`${ids}-categories`} className="kit-ledger-rows" data-list="categories">
+      <section className="kit-ledger-section" aria-label={t.categories}>
+        <ul id={`${ids}-categories`} className="kit-ledger-rows" data-list="categories" data-marks="plain">
           {rows.slice(0, allCategories ? undefined : SHOWN_CATEGORIES).map((row, index) => (
-            <LedgerRow key={row.id} slot={row.slot} icon={iconOf(row.id)} name={nameOf(row.id)} sub={subOf(row, index)} subTone={row.state.kind === 'over' ? 'over' : undefined} value={t.won(row.amount)} />
+            <LedgerRow
+              key={row.id}
+              slot={row.slot}
+              icon={<Icon name={ICON[row.id as CategoryId]} />}
+              name={nameOf(row.id)}
+              sub={subOf(row, index)}
+              subTone={row.state.kind === 'over' ? 'over' : undefined}
+              state={row.state}
+              value={t.won(row.amount)}
+            />
           ))}
         </ul>
         {hidden > 0 && (
@@ -241,6 +263,7 @@ const LedgerMonth = ({ month }: { month: string }) => {
           </MoreButton>
         )}
       </section>
+      <IncomeBox look="row" title={t.earned} sub={t.earnedSub({ count: entries.filter((entry) => entry.category == null).length, until: current ? dayOf(SETTLED_UNTIL) : undefined })} amount={`+${t.won(earned)}`} />
 
       <div className="kit-band" />
       <section className="kit-ledger-section" aria-labelledby={`${ids}-recent`}>
@@ -255,11 +278,8 @@ const LedgerMonth = ({ month }: { month: string }) => {
                 const kind = entry.category == null ? t.sales : nameOf(entry.category)
                 // 이름이 분류와 같은 말이면("카드 수수료") 보조 줄은 덧붙는 말만 남긴다
                 const sub = [kind === name ? '' : kind, note].filter(Boolean).join(' · ')
-                return entry.category == null ? (
-                  <LedgerRow key={entry.id} slot="income" icon={<Icon name="wallet" size={20} strokeWidth={2} />} name={name} sub={sub} value={`+${t.won(entry.amount)}`} valueTone="in" />
-                ) : (
-                  <LedgerRow key={entry.id} slot={slotOf({ id: entry.category, order: ORDER })} icon={iconOf(entry.category)} name={name} sub={sub} value={t.won(entry.amount)} />
-                )
+                const income = entry.category == null
+                return <LedgerRow key={entry.id} name={name} sub={sub} value={`${income ? '+' : ''}${t.won(entry.amount)}`} valueTone={income ? 'in' : undefined} />
               })}
             </DayGroup>
           ))}

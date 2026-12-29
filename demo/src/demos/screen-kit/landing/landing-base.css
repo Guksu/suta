@@ -1,0 +1,124 @@
+/* 소프트웨어 소개 — 구역이 함께 쓰는 것. 폭은 창이 아니라 화면 틀(kit)을 보고 바뀐다 */
+
+.skd-land {
+  --kit-land-nav-floor: var(--color-accent, #0270ef);
+  --kit-land-button-ink: #1b1d1f; /* 파란 면 위 흰 버튼의 글자 — 면의 색을 되비추면 링크처럼 보인다 */
+  overflow: clip;
+  letter-spacing: -0.01em;
+
+  em {
+    font-style: normal;
+  }
+}
+
+/* 화면 틀(.kit-screen)은 제 폭을 물을 수 없다 — 여백은 그 아래 구역이 갖는다 */
+.skd-land > * {
+  --gut: 20px;
+  --quiet: #4d545d;
+  --soft: #5b626c;
+  --firm: #3b4149;
+  --edge: #c9ced5;
+  --tint: #f7f8fa;
+  --tint-on: #e9ecf0;
+  --picked: #e2effe;
+  --alert: #fdeeed;
+}
+
+/* 어두운 화면에서는 버튼 바닥이 검정이라 글자가 다시 바닥의 파랑이다 */
+[data-theme='dark'] .skd-land {
+  --kit-land-button-ink: var(--color-accent, #699dff);
+}
+
+/* 어두운 화면 — 종이는 그대로 희고, 화면의 면과 보조 글자만 토큰을 따라간다 */
+[data-theme='dark'] .skd-land > * {
+  --quiet: var(--color-text-secondary, #bdbdbd);
+  --soft: var(--color-text-tertiary, #9b9b9b);
+  --firm: var(--color-text, #f3f3f3);
+  --edge: var(--color-line-strong, #747474);
+  --tint: var(--color-surface-hover, #262626);
+  --tint-on: var(--color-surface-subtle, #292929);
+  --picked: color-mix(in srgb, var(--color-accent, #699dff) 12%, var(--color-surface, #1c1c1c));
+  --alert: var(--color-danger-soft, #3b1f1e);
+}
+
+/* 요소 하나의 힘 — 칸마다 제 클래스로 준 여백을 이기지 않게 */
+:where(.skd-land) :is(h2, p, ol, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skd-land :is(button, a):focus-visible {
+  outline: 3px solid var(--focus-ring-color, #0f1216);
+  outline-offset: 3px;
+}
+
+/* 가운뎃점에서 줄이 갈리지 않게 */
+.skd-keep {
+  white-space: nowrap;
+}
+
+/* 뜻이 이어진 말은 한 덩어리로 줄이 바뀐다 */
+.skd-part {
+  display: inline-block;
+}
+
+/* 폰과 웹에서 다른 말 — 폰의 머리에는 긴 버튼이 들어갈 자리가 없다 */
+.skd-on-web {
+  display: none;
+}
+
+/* 구역 제목 — 줄은 문구가 정한다 */
+.skd-big {
+  font-size: 44px;
+  font-weight: var(--weight-bold, 700);
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+
+  > span {
+    display: block;
+  }
+}
+
+.skd-why {
+  color: var(--quiet);
+  font-size: 17px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* ================ 웹 ================ */
+
+@container kit (min-width: 901px) {
+  .skd-land > * {
+    --gut: max(40px, calc((100cqi - 1360px) / 2));
+  }
+
+  .skd-big {
+    font-size: clamp(38px, 4.4cqi, 60px);
+  }
+
+  .skd-why {
+    font-size: 18px;
+  }
+
+  .skd-on-web {
+    display: inline;
+  }
+
+  .skd-on-phone {
+    display: none;
+  }
+
+  .skd-land > .kit-land-nav {
+    --kit-button-small-size: 15px;
+
+    .kit-land-nav-links {
+      gap: 6px; /* 링크마다 안쪽 여백이 12씩이라 글자 사이는 30이다 */
+    }
+
+    .kit-land-nav-link {
+      font-size: 16px;
+    }
+  }
+}

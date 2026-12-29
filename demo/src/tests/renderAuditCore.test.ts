@@ -9,6 +9,7 @@ import {
   normalizeTargetUrl,
   parseRgba,
   parseWidths,
+  readBackdrop,
   type Box,
   type TextProbe,
   type ViewportProbe,
@@ -295,6 +296,49 @@ describe('evaluateViewport — 6가지 렌더 검사 규칙', () => {
     expect(evaluateViewport({ ...at, texts: [{ ...pale, disabled: true }] }).findings.map((f) => f.severity)).toEqual(['warn'])
   })
 
+  it('low-contrast: 사진 위 글자는 글자 뒤 픽셀로 잰다 — 가운데 값이 모자라면 error, 밝은 자리에서만 모자라면 warn', () => {
+    const at = { viewport: { width: 1280, height: 800 }, scrollWidth: 1280 }
+    // DOM만 보면 흰 바탕의 흰 글자(1.00:1)다
+    const title = makeText({ text: '연무장길 48', fontSize: 16, color: 'rgb(255, 255, 255)', background: 'rgb(255, 255, 255)' })
+    const judge = (backdrop: TextProbe['backdrop']) => evaluateViewport({ ...at, texts: [{ ...title, backdrop }] }).findings.map((f) => [f.rule, f.severity])
+    expect(judge(undefined)).toEqual([['low-contrast', 'error']])
+    expect(judge({ typical: 'rgb(30, 40, 60)', worst: 'rgb(60, 70, 90)' })).toEqual([])
+    expect(judge({ typical: 'rgb(30, 40, 60)', worst: 'rgb(200, 200, 190)' })).toEqual([['low-contrast', 'warn']])
+    expect(judge({ typical: 'rgb(210, 200, 190)', worst: 'rgb(240, 240, 240)' })).toEqual([['low-contrast', 'error']])
+  })
+
+  it('low-contrast: 흐린 층(opacity) 안의 사진 위 글자는 층의 불투명도까지 곱한 색으로 잰다', () => {
+    const at = { viewport: { width: 390, height: 844 }, scrollWidth: 390 }
+    const note = makeText({ color: 'rgb(255, 255, 255)', background: '', backdrop: { typical: 'rgb(102, 102, 102)', worst: 'rgb(102, 102, 102)' } })
+    expect(evaluateViewport({ ...at, texts: [note] }).findings).toEqual([])
+    expect(evaluateViewport({ ...at, texts: [{ ...note, parentOpacity: 0.35 }] }).findings.map((f) => [f.rule, f.severity])).toEqual([['low-contrast', 'error']])
+  })
+
+  it('unread-text: 대비를 재지 못한 글자를 폭마다 한 줄로 묶어 수와 까닭을 warn으로 알린다', () => {
+    const unread = [
+      { selector: 'p.a', text: '잔치국수 7,000원', reason: 'covered' as const },
+      { selector: 'p.b', text: '비빔국수 8,000원', reason: 'limit' as const },
+      { selector: 'p.c', text: '칼국수 8,500원', reason: 'limit' as const },
+    ]
+    const { findings, errors, warnings } = evaluateViewport({ viewport: { width: 390, height: 844 }, scrollWidth: 390, texts: [], unread })
+    expect([errors, warnings, findings.map(({ rule }) => rule)]).toEqual([0, 1, ['unread-text']])
+    expect(findings[0].message).toContain('글자 3곳')
+    expect(findings[0].message).toMatch(/덮.* 1곳.*남.* 2곳/)
+    expect(findings[0].detail).toContain('p.a "잔치국수 7,000원"')
+    expect(evaluateViewport({ viewport: { width: 390, height: 844 }, scrollWidth: 390, texts: [], unread: [] }).findings).toEqual([])
+  })
+
+  it('readBackdrop: 글자색과 견줘 가운데 픽셀과 가장 안 읽히는 10%의 경계 픽셀을 고른다', () => {
+    const dark = Array.from({ length: 80 }, () => [20, 20, 20])
+    const bright = Array.from({ length: 20 }, () => [240, 240, 240])
+    expect(readBackdrop({ pixels: [...bright, ...dark], color: 'rgb(255, 255, 255)' })).toEqual({ typical: 'rgb(20, 20, 20)', worst: 'rgb(240, 240, 240)' })
+    // 같은 사진이라도 검은 글자면 어두운 쪽이 안 읽힌다
+    expect(readBackdrop({ pixels: [...bright, ...dark], color: 'rgb(0, 0, 0)' })).toEqual({ typical: 'rgb(20, 20, 20)', worst: 'rgb(20, 20, 20)' })
+    // 티끌만 한 밝은 점(10% 미만)은 읽는 데 지장이 없다
+    expect(readBackdrop({ pixels: [...bright.slice(0, 5), ...dark], color: 'rgb(255, 255, 255)' })?.worst).toBe('rgb(20, 20, 20)')
+    expect(readBackdrop({ pixels: [], color: 'rgb(255, 255, 255)' })).toBeNull()
+  })
+
   it('clipped-text: clip·frame 밖으로 1px 넘게 잘린 글자를 잡고, ellipsis·sr-only·영역 밖 요소는 건너뛴다', () => {
     const result = evaluateViewport({
       viewport: { width: 390, height: 844 },
@@ -405,6 +449,36 @@ describe('evaluateViewport — 6가지 렌더 검사 규칙', () => {
       ],
     })
     expect(docked.findings.filter((f) => f.rule === 'occluded-content')).toHaveLength(0)
+  })
+
+  it('occluded-content: 본문을 잰 때가 다르면(바는 끝까지 스크롤한 자리, 옆 패널은 처음 자리) 짝이 맞는 것끼리만 견준다', () => {
+    const at = box({ left: 24, top: 752, width: 260, height: 24 })
+    const judge = (seenWith?: 'fixed-bar' | 'side-panel') =>
+      evaluateViewport({
+        viewport: { width: 390, height: 800 },
+        scrollWidth: 390,
+        occluders: [{ selector: 'nav.tabs', kind: 'fixed-bar', box: box({ left: 0, top: 740, width: 390, height: 60 }) }],
+        contentBoxes: [{ selector: 'p.note', kind: 'text', text: '성수동 직영점 안내', box: at, seenWith }],
+      }).findings.map((f) => f.rule)
+    expect(judge()).toEqual(['occluded-content'])
+    expect(judge('fixed-bar')).toEqual(['occluded-content'])
+    expect(judge('side-panel')).toEqual([])
+  })
+
+  it('low-contrast: 도형 위 글자는 사진이 아니라 그림이라 하고, 다른 사진 대신 글자색이나 바탕을 바꾸라고 한다', () => {
+    const judge = (kind?: 'photo' | 'drawing') => {
+      const text = makeText({ color: 'rgb(255, 255, 255)', background: '', backdrop: { typical: 'rgb(230, 230, 230)', worst: 'rgb(230, 230, 230)', kind } })
+      const [finding] = evaluateViewport({ viewport: { width: 390, height: 844 }, scrollWidth: 390, texts: [text] }).findings
+      return finding
+    }
+    expect(judge('drawing').message).toMatch(/^그림 위 글자/)
+    expect(judge('drawing').fix).toMatch(/글자색/)
+    expect(judge('drawing').fix).toMatch(/바탕/)
+    expect(judge('drawing').message + judge('drawing').fix).not.toMatch(/사진/)
+    for (const kind of ['photo', undefined] as const) {
+      expect(judge(kind).message).toMatch(/^사진 위 글자/)
+      expect(judge(kind).fix).toMatch(/다른 사진/)
+    }
   })
 
   it('low-contrast: 일반 글자는 4.5:1, 큰 글자(24px 이상 또는 18.66px·700 이상)는 3.0:1 기준으로 판정한다', () => {

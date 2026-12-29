@@ -8,7 +8,7 @@ import {
 } from '@skills/layout-principles/assets/identity'
 import { defineCopy, useDemoLang } from '../../demoLang'
 
-/* 서비스의 꼴 — 이름을 고르거나 적으면 아래 모든 화면의 모서리·글꼴·탭이 한 벌로 바뀐다.
+/* 서비스의 꼴 — 이름을 고르거나 적으면 아래 모든 화면의 모서리·글꼴·탭·하단 탭 바가 한 벌로 바뀐다.
  * 색·글자 크기·간격은 그대로다. 기본값(정하지 않음)에서는 글꼴 파일을 하나도 받지 않는다 */
 
 /** 고른 글꼴만 받는다 — 화면에 쓰인 글자의 조각 파일만 내려온다 */
@@ -46,7 +46,8 @@ const COPY = defineCopy({
     apply: '적용',
     corners: { square: '각진 모서리', soft: '중간 모서리', round: '둥근 모서리' },
     tabs: { line: '밑줄 탭', track: '회색 통 탭' },
-    idle: '이름을 고르거나 적으면 모든 화면의 모서리·글꼴·탭이 한 벌로 바뀐다. 색과 크기는 그대로다.',
+    navs: { line: '선 아이콘', fill: '고른 칸만 채운 아이콘', solid: '채운 아이콘', pill: '고른 칸 뒤에 옅은 알약' },
+    idle: '이름을 고르거나 적으면 모든 화면의 모서리·글꼴·탭·하단 탭 바가 한 벌로 바뀐다. 색과 크기는 그대로다.',
   },
   en: {
     label: 'Service shape',
@@ -56,9 +57,18 @@ const COPY = defineCopy({
     apply: 'Apply',
     corners: { square: 'Square corners', soft: 'Soft corners', round: 'Round corners' },
     tabs: { line: 'underline tabs', track: 'gray track tabs' },
-    idle: 'Pick or type a name and the corners, font and tabs of every screen change as one set. Colors and sizes stay the same.',
+    navs: { line: 'outline icons', fill: 'selected icon filled', solid: 'filled icons', pill: 'soft pill behind the selected icon' },
+    idle: 'Pick or type a name and the corners, font, tabs and bottom bar of every screen change as one set. Colors and sizes stay the same.',
   },
 })
+
+/** 이름을 정하지 않은 처음 모습에서도 다른 앱은 다른 꼴이다 — 수업 앱은 그 서비스 이름("성수 면공방")이 정한 둥근 벌을 쓴다.
+ * 글꼴은 바꾸지 않는다: 처음 모습에서는 글꼴 파일을 받지 않기로 했다. 이름을 고르면 그 벌이 모든 화면을 덮는다 */
+const CLASS_APP = pickIdentity({ name: '성수 면공방' })
+export const CLASS_APP_SHAPE = {
+  style: Object.fromEntries(Object.entries(identityTokens(CLASS_APP)).filter(([token]) => token.startsWith('--radius-'))),
+  ...identityAttributes(CLASS_APP),
+}
 
 /** 이름 → 화면 틀에 붙일 속성. 이름이 비면 토큰 기본값 그대로다 */
 export const useServiceShape = () => {
@@ -114,7 +124,7 @@ export const ServiceShapeControl = ({ service, setService, identity }: { service
         </button>
       </form>
       <p className="skd-shape-note" role="status">
-        {identity ? `${service} — ${t.corners[identity.corner]} · ${FONTS[lang][identity.font].label} · ${t.tabs[identity.tabs]}` : t.idle}
+        {identity ? `${service} — ${t.corners[identity.corner]} · ${FONTS[lang][identity.font].label} · ${t.tabs[identity.tabs]} · ${t.navs[identity.nav]}` : t.idle}
       </p>
     </div>
   )

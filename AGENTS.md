@@ -9,7 +9,7 @@ suta — AI 슬롭(AI가 만든 티가 나는 UI)을 없애는 설치형 에이�
 | 무엇 | 경로 | 내용 |
 |---|---|---|
 | 진입 스킬 | `skills/suta/SKILL.md` | UI 요청마다 읽힌다. description + 우선순위(요구 → 기존 디자인 체계 → 사용 문제 → suta 기본값)·사용 문제의 선·사실 정보·읽을 문서 표·끝내기 전 확인·패턴 색인(자동 생성 — `npm run catalog`) |
-| 진입 스킬 참조 문서 | `skills/suta/references/` | 특정 작업에서만 읽는다. `defaults.md`(디자인 기준이 없을 때의 기본값·값 표)·`checklist.md`(기준이 없을 때·화면 유형별 확인)·`catalog.md`(패턴 한 줄 설명, 자동 생성). SKILL.md의 "읽을 문서" 표가 언제 읽는지 정한다 |
+| 진입 스킬 참조 문서 | `skills/suta/references/` | 특정 작업에서만 읽는다. `defaults.md`(디자인 기준이 없을 때의 기본값·값 표)·`eye-pass.md`(캡처를 열어 보고 고치는 절차·사진 고르는 법)·`checklist.md`(기준이 없을 때·화면 유형별 확인)·`catalog.md`(패턴 한 줄 설명, 자동 생성). SKILL.md의 "읽을 문서" 표가 언제 읽는지 정한다 |
 | 통합 검사·훅 | `skills/suta/scripts/` | `audit.mjs`(레이아웃·모션 검사를 한 번에) + `post-edit-hook.mjs`(편집 후 검사 훅) + 순수 로직(`auditAll.ts`·`hookCore.ts`) |
 | 패턴 58종 | `skills/suta/patterns/{패턴}/` | `PATTERN.md`(설명서) + `assets/`(바닐라 코어 .ts 의존성 0 + React 래퍼 .tsx + CSS) + `references/`(상세) |
 
@@ -59,6 +59,15 @@ node scripts/benchmark/run.mjs --out <폴더>   # 퍼블리싱 벤치마크(일�
 ```
 
 알려진 제약: `npm run lint`는 `skills/**/assets`를 실제로 검사하지 않는다(ESLint flat config가 `demo/` 밖 파일을 무시). assets 코드는 `npm run build`의 타입 검사와 테스트로 검증된다. `scripts/lib/*.ts`는 Node 22.18 이상이 그대로 실행한다(타입 표기만 벗겨 실행).
+
+## 무엇이 먼저인가 — 눈에 보이는 완성도
+
+suta가 뽑는 화면은 **10년차 이상 디자이너가 실무에서 낸 시안처럼 보여야 한다**(사용자 결정, 2026-12-26). 접근성·검사 규칙·측정값은 지켜야 할 바닥이고, 그 자체가 목표는 아니다.
+
+- 무엇을 고칠지 고를 때 화면의 완성도(배치·위계·사진·글자·여백·리듬)를 높이는 일을 검사 도구를 다듬는 일보다 먼저 한다.
+- 결과는 숫자로 끝내지 않고 캡처를 직접 열어 본다. 같은 유형의 실제 서비스 화면 옆에 놓고, 섞어 놓아도 시안이라고 들키지 않는지 본다.
+- 검사를 통과했지만 밋밋하거나 화면 유형에 맞지 않으면 끝난 것이 아니다.
+- 이미 있는 바닥(글자 대비 4.5:1, 키보드 조작, 동작 줄이기)은 낮추지 않는다. 완성도와 부딪히면 둘 다 되는 꼴을 찾는다.
 
 ## 작업 규칙 (요약 — 전문은 `docs/harness-rules.md`)
 

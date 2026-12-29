@@ -1,11 +1,43 @@
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import './screen-kit.css'
 import './screen-kit-detail.css'
+
+import { watchHead } from './stickyHead'
 
 /* screen-kit 상세 부품의 얇은 React 래퍼 — 마크업과 접근성 연결(이름·묶음·상태)만 한다. 모양은 CSS가 정한다.
  * 사진 머리·이름 묶음·수량 줄은 마크업이 짧고 프로젝트마다 버튼·아이콘이 달라 래퍼 없이 클래스로 쓴다(PATTERN.md).
  * 수량 스테퍼는 quantity-stepper 패턴이다 — 이 파일은 그것을 import하지 않는다(패턴은 따로 복사한다).
  * 하단 고정 바(ActionBar)는 홈의 주문 바와 같은 부품이라 ScreenKit.tsx(바탕)에 있다. */
+
+/* ---------------- 사진 위 머리 ---------------- */
+
+type HeroHeadProps = {
+  /** 뒤로 — .kit-hero-button 하나(링크나 버튼) */
+  back: ReactNode
+  /** 화면의 이름 — 본문의 이름(.kit-info-name)이 지나간 뒤 가운데 17/600으로 선다. 본문에 이미 있는 이름이라 낭독기는 읽지 않는다 */
+  title: ReactNode
+  /** 오른쪽 .kit-hero-button 하나 — 공유. 없어도 이름은 가운데다 */
+  action?: ReactNode
+  className?: string
+}
+
+/** 사진 머리(.kit-hero) 바로 앞에 둔다 — 사진 위에 떠 있다가 사진이 지나가면 흰 머리 52가 된다 */
+export const HeroHead = ({ back, title, action, className }: HeroHeadProps) => {
+  const headRef = useRef<HTMLElement>(null)
+  useEffect(function followPhoto() {
+    const head = headRef.current
+    if (head) return watchHead({ head, photo: head.parentElement?.querySelector('.kit-hero'), marks: ['.kit-info-name'] })
+  }, [])
+  return (
+    <header ref={headRef} className={className ? `kit-hero-head ${className}` : 'kit-hero-head'}>
+      {back}
+      <p className="kit-hero-title" aria-hidden="true">
+        {title}
+      </p>
+      {action}
+    </header>
+  )
+}
 
 /* ---------------- 옵션 구역 ---------------- */
 
@@ -57,12 +89,14 @@ type PickGroupProps = {
   /** 묶음의 이름 — 보이는 구역 제목이 있으면 그 id를 labelledBy로 */
   label?: string
   labelledBy?: string
+  /** 둘째 글자를 아랫줄에 — 칸마다 둘째 글자가 있을 때("보통" 아래 "200g", "곱빼기" 아래 "300g, +1,500원"). 한 칸만 두 줄이 되는 일을 막는다 */
+  stacked?: boolean
   className?: string
 }
 
 /** 숨긴 네이티브 라디오 + 회색 채움 칸 — 화살표 키로 옮기고, 고른 칸은 강조색 채움 + 600 */
-export const PickGroup = ({ name, options, value, onChange, label, labelledBy, className }: PickGroupProps) => (
-  <div className={className ? `kit-picks ${className}` : 'kit-picks'} role="radiogroup" aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy}>
+export const PickGroup = ({ name, options, value, onChange, label, labelledBy, stacked, className }: PickGroupProps) => (
+  <div className={className ? `kit-picks ${className}` : 'kit-picks'} data-stacked={stacked ? '' : undefined} role="radiogroup" aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy}>
     {options.map((option) => (
       <label key={option.value} className="kit-pick">
         <input

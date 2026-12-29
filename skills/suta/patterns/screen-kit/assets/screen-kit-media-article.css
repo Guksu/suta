@@ -1,0 +1,1230 @@
+/* screen-kit — 매체의 기사. screen-kit-media.css 뒤에 부른다(여백·사진·밑줄 글자가 그 파일에 있다). React는 ScreenKitMediaArticle.tsx(괄호 안이 그 이름).
+ *
+ * 왜 네 가지인가 — 길을 걷는 글, 여러 개를 하나씩 보이는 글, 묻고 답하는 글, 그림이 말하는 글은 읽는 방법이 다르다. 모두 같은 뼈대(가운데 제목 → 넓은 사진 → 한 열)면 무엇을 읽든 한 매체의 같은 쪽이다.
+ *
+ * <article class="kit-article" data-layout="path|items|talk|plates">(머리)(몸)(끝)</article>   사진이 대부분 어두운 plates는 화면 틀 kit-screen에 data-theme="dark"를 준다(어두운 토큰은 layout-tokens.css) — 머리와 바닥글까지 한 바탕이어야 사진이 떠 보이지 않는다.
+ *   머리(ArticleHead) <header class="kit-article-head" data-head="half|column" data-side="start|end">(사진 .kit-media-pic)<div class="kit-article-head-copy"><h1 class="kit-article-title">제목</h1><p class="kit-article-say">앞글</p><p class="kit-media-credits">글 윤해솔, 사진 배도겸</p></div></header>
+ *     half는 세로 사진과 제목이 반씩, column은 제목이 본문 열에 선다. 홈에서 크게 쓴 사진과 제목을 그대로 되풀이하지 않는다.
+ *     half에 data-side="end" data-top을 주면 사진이 화면 위 끝까지 올라가고 머리(SiteHeader)가 글 쪽 반에 앉는다.
+ *   몸 <div class="kit-article-body"> 안에 <p>, <h2>, 사진을 순서대로 놓는다. 칸은 CSS가 정한다.
+ *     사진(MediaPhoto·MediaPair) <figure class="kit-media-photo" data-width="text|wide|full|pair">(사진 1~2장)<figcaption>설명</figcaption></figure>
+ *       크기가 뜻이면 data-width="text" data-share="part|most|whole" style="--share: 0.375"와 <figcaption><b>3분</b> 잔치국수 나왔어요</figcaption>
+ *     인용 <blockquote class="kit-article-quote"> — 그 글에 실제로 있는 말만
+ *   path (ArticleBand + ArticleLeg) — 위에 붙는 띠 <div class="kit-article-band">, 구간마다 <section class="kit-article-leg"><h2>문장</h2><p class="kit-article-leg-note">0.6km, 18분</p><p>…</p></section>
+ *     곁글(ArticleBeside) <div class="kit-article-beside"><div>(문단)</div><aside data-bleed>(사진·곁글)</aside></div> data-bleed는 곁 사진이 화면 끝까지   구간의 셈(ArticleLegs) <table class="kit-article-legs">
+ *   items — 사진 색인(ArticleIndex) <ol class="kit-article-index">. 넷을 넘으면 맨 위에 둔다
+ *     data-kind="place" <section class="kit-article-place"> 이름 | 사진·글   "gear" <div class="kit-article-gear"> 고르는 기준 | 물건 행   "step" <div class="kit-article-cook"> 재료 | 단계
+ *   talk (ArticleTalk) — <h2 class="kit-article-ask">질문</h2><p>답</p>. 말하는 사람은 첫 답에 한 번 <b class="kit-article-who">
+ *   plates — 사진 폭을 text · wide · full · pair로 번갈아. 전폭은 한 편에 두 장에서 넷
+ *   끝(ArticleNext) <nav class="kit-article-next">같은 묶음의 앞뒤 글 두 행 <a href><span>앞 글</span><span>제목</span></a>. 사진이 있으면 data-photos와 폭이 다른 두 칸 <a>(사진)<span>지난달 버들내</span><span>제목</span><span>4.6km, 1시간 10분</span></a>
+ *
+ * 공개 변수(+는 폰 값 -phone이 따로 있다): --kit-article-title-size+ · --kit-media-measure(본문 폭 — 640, path 620, talk 700, plates 680) · --kit-article-next-columns(끝의 두 칸 비) · --kit-media-body-font · -body-size+ · -body-leading · --kit-article-head-ratio(반반 사진의 비율).
+ */
+/* layout-audit-ignore-file: font-size-variety — 한 화면에 서는 것은 기사 네 가지 중 하나다 */
+
+.kit-article {
+  --_text: min(var(--kit-media-measure, 640px), var(--_page));
+  --_wide: min(1030px, var(--_page));
+  color: var(--color-text, #181818);
+  word-break: keep-all;
+}
+
+/* ---------------- 머리 ---------------- */
+.kit-article-head > .kit-media-pic {
+  aspect-ratio: 390 / 440;
+  border-radius: 0;
+}
+
+.kit-article-head[data-head='column'] > .kit-media-pic {
+  aspect-ratio: 390 / 280;
+}
+
+/* 화면 위 끝까지 올리는 사진은 폰에서 제목 뒤에 온다 — 홈과 달리 글자로 열려 같은 표지가 되풀이되지 않는다 */
+.kit-article-head[data-top] {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+/* 폰에서 사진 바로 아래에 본문이 붙지 않게 — 웹에서는 머리의 여백이 더 커서 겹쳐 사라진다 */
+.kit-article-head[data-top] + .kit-article-body {
+  margin-block-start: var(--space-10, 40px);
+}
+
+.kit-article-head-copy {
+  padding: var(--space-6, 24px) var(--_gutter) var(--space-8, 32px);
+}
+
+.kit-article-title {
+  margin: 0;
+  font-family: var(--_article-title-font, var(--kit-media-title-font, inherit));
+  font-size: var(--kit-article-title-size-phone, 30px);
+  font-weight: var(--kit-media-title-weight, var(--weight-semibold, 600));
+  line-height: 1.3;
+  letter-spacing: var(--kit-media-title-track, -0.025em);
+  text-wrap: balance;
+}
+
+.kit-article-say {
+  margin: var(--space-3, 12px) 0 0;
+  font-size: var(--text-price, 17px);
+  line-height: 1.65;
+}
+
+.kit-media-credits {
+  margin: var(--space-4, 16px) 0 0;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-small, 14px);
+  line-height: 22px;
+}
+
+/* ---------------- 몸의 칸 ---------------- 화면 끝 | 여백 선 | 넓은 사진 | 본문. 자식을 순서대로 놓으면 칸이 정해진다 */
+.kit-article-body,
+.kit-article-leg {
+  display: grid;
+  grid-template-columns: [full-start] var(--_gutter) [page-start wide-start text-start side-start] minmax(0, 1fr) [text-end wide-end side-end page-end] var(--_gutter) [full-end];
+}
+
+.kit-article-body > *,
+.kit-article-leg > * {
+  grid-column: text;
+  min-inline-size: 0;
+  margin-block: 0;
+}
+
+.kit-article-body p:not([class]),
+.kit-article-leg p:not([class]) {
+  margin: 0;
+  font-family: var(--kit-media-body-font, inherit);
+  font-size: var(--kit-media-body-size-phone, var(--text-price, 17px));
+  line-height: var(--kit-media-body-leading, 1.8);
+  text-wrap: pretty;
+}
+
+.kit-article p:not([class]) + p:not([class]) {
+  margin-block-start: 26px; /* layout-audit-ignore: spacing-off-scale — 본문 한 줄(30)보다 조금 좁은 문단 사이 */
+}
+
+.kit-article-body > h2,
+.kit-article-leg > h2 {
+  margin-block: 56px var(--space-4, 16px);
+  font-family: var(--kit-media-title-font, inherit);
+  font-size: 22px; /* 토큰 밖: 20과 24 사이 — 폰의 소제목 */
+  font-weight: var(--kit-media-name-weight, var(--weight-semibold, 600));
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.kit-article-body > :first-child {
+  margin-block-start: 0;
+}
+
+.kit-article-quote {
+  margin: var(--space-10, 40px) 0;
+  font-family: var(--kit-media-title-font, inherit);
+  font-size: var(--text-title, 24px);
+  font-weight: var(--kit-media-name-weight, var(--weight-semibold, 600));
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+}
+
+.kit-article-body > .kit-article-quote {
+  margin-block: var(--space-10, 40px);
+}
+
+.kit-article .kit-article-quote > p:not([class]) {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-wrap: balance;
+}
+
+/* ---- 사진 ---- */
+.kit-media-photo {
+  margin: 0;
+}
+
+.kit-article-body > .kit-media-photo,
+.kit-article-leg > .kit-media-photo {
+  margin-block: var(--space-10, 40px);
+}
+
+.kit-article-body > .kit-media-photo:first-child,
+.kit-article-leg > .kit-article-leg-note + .kit-media-photo {
+  margin-block-start: 0;
+}
+
+/* 구간과 구간 사이의 넓은 사진 */
+.kit-article > .kit-media-photo {
+  margin-block-start: 56px;
+}
+
+.kit-media-photo > .kit-media-pic > img {
+  block-size: auto;
+}
+
+/* 비율을 준 사진만 자른다 */
+.kit-media-photo[style*='--crop'] > .kit-media-pic > img {
+  aspect-ratio: var(--crop);
+}
+
+.kit-media-photo[data-width='wide'] {
+  grid-column: wide;
+}
+
+.kit-media-photo[data-width='full'] {
+  grid-column: full;
+}
+
+.kit-media-photo[data-width='full'] > .kit-media-pic {
+  border-radius: 0;
+}
+
+.kit-media-photo[data-width='pair'] {
+  display: grid;
+  grid-column: wide;
+  gap: var(--space-2, 8px);
+}
+
+/* 세로 사진 두 장은 폰에서도 나란히 — 화면 끝까지 써서 한 장의 폭을 지킨다 */
+.kit-media-photo[data-width='pair'][data-tall] {
+  grid-column: full;
+  grid-template-columns: var(--pair, minmax(0, 1fr) minmax(0, 1fr));
+  gap: var(--space-1, 4px);
+}
+
+.kit-media-photo[data-tall] > .kit-media-pic {
+  border-radius: 0;
+}
+
+.kit-media-photo[data-tall] > figcaption {
+  grid-column: 1 / -1;
+  margin-inline: var(--_gutter);
+}
+
+.kit-media-photo > figcaption {
+  margin-block-start: var(--space-2, 8px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  line-height: 20px;
+}
+
+.kit-media-photo[data-width='full'] > figcaption {
+  margin-inline: var(--_gutter);
+}
+
+/* 크기가 뜻인 사진 — 본문 폭의 --share만큼 쓰고 남은 자리의 아래에 설명이 선다. 홈의 IssueShares와 같은 비를 준다 */
+.kit-media-photo[data-share='part'] {
+  display: grid;
+  grid-template-columns: calc(var(--share) * 100%) minmax(0, 1fr);
+  gap: var(--space-4, 16px);
+  align-items: end;
+}
+
+.kit-media-photo[data-share] > figcaption {
+  color: inherit;
+  font-size: var(--text-name, 15px);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.kit-media-photo[data-share='part'] > figcaption {
+  margin: 0;
+}
+
+/* 본문의 반을 넘는 사진은 폰에서 곁에 글자 앉을 자리가 없다 — 설명이 아래로 내려간다 */
+@container kit (max-width: 900px) {
+  .kit-media-photo[data-share='most'] > .kit-media-pic {
+    inline-size: calc(var(--share) * 100%);
+  }
+}
+
+.kit-media-photo[data-share] > figcaption > b {
+  display: block;
+  font: var(--kit-media-title-weight, 600) calc(var(--share) * 56px) / 1.15 var(--_title-font);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+/* ---------------- 길 글 ---------------- */
+.kit-article[data-layout='path'] {
+  --_text: min(var(--kit-media-measure, 620px), var(--_page));
+}
+
+.kit-article-band {
+  position: sticky;
+  z-index: var(--z-sticky, 30);
+  inset-block-start: var(--kit-article-band-top, 0px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-4, 16px);
+  block-size: 64px;
+  padding-inline: var(--_gutter);
+  border-block-end: 1px solid var(--_rule);
+  background: var(--color-surface, #fff);
+}
+
+.kit-article-band-line {
+  display: block;
+  inline-size: 100%;
+  block-size: 32px;
+  overflow: visible;
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-article-band-line path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 지나온 쪽 — 굵기가 두 배 반이라 색을 구별하지 못해도 갈린다 */
+.kit-article-band-line .kit-article-band-done {
+  stroke: var(--_line);
+  stroke-width: 2.5px;
+  clip-path: inset(-8px calc(100% - var(--read, 0) * 100%) -8px 0);
+}
+
+.kit-article-band-now {
+  margin: 0;
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.kit-article-band-legs {
+  display: flex;
+  gap: var(--space-5, 20px);
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.kit-article-band-legs a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min, 44px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-small, 14px);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.kit-article-band-legs a[aria-current] {
+  color: var(--color-text, #181818);
+  font-weight: var(--weight-semibold, 600);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}
+
+.kit-article-leg {
+  padding-block-start: 56px;
+  scroll-margin-block-start: 64px;
+}
+
+.kit-article-leg > h2 {
+  margin-block: 0;
+}
+
+.kit-article-leg-note {
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-medium, 500);
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+}
+
+.kit-article-leg > .kit-article-leg-note {
+  margin-block: var(--space-1, 4px) var(--space-5, 20px);
+}
+
+.kit-article-beside {
+  display: grid;
+  gap: var(--space-6, 24px);
+}
+
+.kit-article-body > .kit-article-beside,
+.kit-article-leg > .kit-article-beside {
+  grid-column: text-start / side-end;
+}
+
+.kit-article-leg > p + .kit-article-beside,
+.kit-article-body > p + .kit-article-beside,
+.kit-article-beside + p:not([class]) {
+  margin-block-start: 26px; /* layout-audit-ignore: spacing-off-scale — 문단 사이와 같은 값 */
+}
+
+.kit-article-beside > aside > p:not([class]) {
+  color: var(--color-text-secondary, #575757);
+  font-family: inherit;
+  font-size: var(--text-small, 14px);
+  line-height: 1.65;
+}
+
+.kit-article-legs {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-name, 15px);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-article-body > .kit-article-legs,
+.kit-article-leg > .kit-article-legs {
+  margin-block: 56px 0;
+}
+
+.kit-article-legs :is(th, td) {
+  block-size: 48px;
+  padding: 0 0 0 var(--space-3, 12px);
+  border-block-end: 1px solid var(--_rule);
+  font-weight: var(--weight-regular, 400);
+  text-align: end;
+}
+
+.kit-article-legs :is(th, td):first-child {
+  padding: 0;
+  text-align: start;
+}
+
+.kit-article-legs thead th {
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+.kit-article-legs tfoot :is(th, td) {
+  border: 0;
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* ---------------- 여러 개를 하나씩 ---------------- */
+.kit-article-index {
+  display: grid;
+  grid-column: page;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4, 16px) var(--space-2, 8px);
+  margin: 0 0 var(--space-10, 40px);
+  padding: 0;
+  list-style: none;
+}
+
+.kit-article-index a {
+  display: block;
+  color: inherit;
+  font-size: var(--text-meta, 13px);
+  line-height: 20px;
+  text-decoration: none;
+}
+
+.kit-article-index .kit-media-pic {
+  aspect-ratio: 3 / 2;
+  margin-block-end: var(--space-1, 4px);
+}
+
+.kit-article-thing-name {
+  margin: 0;
+  font-family: var(--kit-media-title-font, inherit);
+  font-size: 22px; /* 토큰 밖: 20과 24 사이 */
+  font-weight: var(--kit-media-name-weight, var(--weight-semibold, 600));
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+.kit-article-fact {
+  margin: var(--space-3, 12px) 0 0;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-name, 15px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+.kit-article-body > .kit-article-place {
+  grid-column: page;
+}
+
+.kit-article-place {
+  padding-block: var(--space-10, 40px) var(--space-6, 24px);
+  border-block-start: 1px solid var(--_rule);
+  scroll-margin-block-start: var(--space-4, 16px);
+}
+
+.kit-article-place-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3, 12px);
+  margin-block-end: var(--space-4, 16px);
+}
+
+.kit-article-no {
+  font-size: var(--text-heading, 20px);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-article-place .kit-media-pic {
+  aspect-ratio: 350 / 230;
+  margin-block-end: var(--space-4, 16px);
+}
+
+/* 물건 */
+.kit-article-body > :is(.kit-article-gear, .kit-article-cook) {
+  grid-column: page;
+}
+
+.kit-article-criteria p:not([class]) {
+  font-family: inherit;
+  font-size: var(--text-body, 16px);
+  line-height: 1.7;
+}
+
+.kit-article-criteria > h2,
+.kit-article-needs > h2 {
+  margin: 0 0 var(--space-3, 12px);
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.4;
+}
+
+.kit-article-criteria ul {
+  margin: var(--space-4, 16px) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-name, 15px);
+  line-height: 1.6;
+}
+
+.kit-article-criteria li {
+  padding-block: var(--space-3, 12px);
+  border-block-start: 1px solid var(--_rule);
+}
+
+.kit-article-things {
+  margin: var(--space-6, 24px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-article-thing {
+  padding-block: var(--space-6, 24px) var(--space-8, 32px);
+  border-block-start: 1px solid var(--_rule);
+  scroll-margin-block-start: var(--space-4, 16px);
+}
+
+.kit-article-thing > :is(.kit-media-pic, .kit-issue-art) {
+  aspect-ratio: 1;
+  margin-block-end: var(--space-4, 16px);
+}
+
+.kit-article-thing p:not([class]) {
+  margin-block-start: var(--space-2, 8px);
+  font-family: inherit;
+  font-size: var(--text-body, 16px);
+  line-height: 1.7;
+}
+
+/* 조리 */
+.kit-article-amounts {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0 0 var(--space-8, 32px);
+}
+
+.kit-article-amounts > div + div {
+  padding-inline-start: var(--space-4, 16px);
+  border-inline-start: 1px solid var(--_rule);
+}
+
+.kit-article-amounts dt {
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  line-height: 20px;
+}
+
+.kit-article-amounts dd {
+  margin: 0;
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  line-height: 28px;
+}
+
+.kit-article-need-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-body, 16px);
+}
+
+.kit-article-need-list > li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4, 16px);
+  padding-block: 10px; /* layout-audit-ignore: spacing-off-scale — 재료 행 44(글 24) */
+  border-block-end: 1px solid var(--_rule);
+  line-height: 24px;
+}
+
+.kit-article-need-list > li > span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-article-need-group {
+  margin: var(--space-6, 24px) 0 0;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-small, 14px);
+  line-height: 24px;
+}
+
+.kit-article-steps {
+  display: grid;
+  gap: var(--space-10, 40px);
+  margin: var(--space-10, 40px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-article-steps .kit-media-pic {
+  aspect-ratio: 3 / 2;
+  margin-block-end: var(--space-4, 16px);
+}
+
+.kit-article-steps p:not([class]) {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  font-size: var(--kit-media-body-size-phone, var(--text-price, 17px));
+  line-height: 1.7;
+}
+
+.kit-article-steps b {
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-article-step-no {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 문답 ---------------- */
+.kit-article[data-layout='talk'] {
+  --_text: min(var(--kit-media-measure, 700px), var(--_page));
+}
+
+.kit-article-body > .kit-article-ask {
+  margin-block: 56px var(--space-3, 12px);
+}
+
+.kit-article-body > .kit-article-ask:first-child {
+  margin-block-start: 0;
+}
+
+.kit-article-who {
+  margin-inline-end: var(--space-2, 8px);
+  font-family: var(--font-sans, inherit);
+  font-size: 0.94em;
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* ---------------- 그림이 말하는 글 ---------------- */
+.kit-article[data-layout='plates'] {
+  --_text: min(var(--kit-media-measure, 680px), var(--_page));
+}
+
+/* ---------------- 끝 ---------------- */
+.kit-article-next {
+  margin: 72px var(--_gutter) 0;
+  border-block-start: 1px solid var(--_rule);
+}
+
+.kit-article-next > a {
+  display: grid;
+  gap: 0 var(--space-4, 16px);
+  padding-block: var(--space-4, 16px);
+  border-block-end: 1px solid var(--_rule);
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-article-next-mark {
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  line-height: 20px;
+}
+
+.kit-article-next-name {
+  text-wrap: balance;
+  font-family: var(--kit-media-title-font, inherit);
+  font-size: var(--text-section, 18px);
+  font-weight: var(--kit-media-name-weight, var(--weight-semibold, 600));
+  line-height: 1.45;
+}
+
+/* 사진이 있는 두 편 — 폭이 달라 어느 쪽이 먼저인지 보인다 */
+.kit-article-next[data-photos] {
+  display: grid;
+  gap: var(--space-10, 40px);
+  border: 0;
+}
+
+.kit-article-next[data-photos] > a {
+  display: block;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kit-article-next[data-photos] .kit-media-pic {
+  aspect-ratio: 3 / 2;
+  margin-block-end: var(--space-3, 12px);
+}
+
+.kit-article-next[data-photos] > a > span {
+  display: block;
+}
+
+.kit-article-next[data-photos] > a > .kit-article-next-mark {
+  color: var(--color-text, #181818);
+  font-size: var(--text-small, 14px);
+}
+
+.kit-article-next[data-photos] > a > .kit-article-next-name {
+  font-family: var(--kit-media-title-font, inherit);
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--kit-media-name-weight, var(--weight-semibold, 600));
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+}
+
+.kit-article-next[data-photos] > a > .kit-issue-by {
+  margin-block-start: var(--space-1, 4px);
+}
+
+/* ================ 웹 ================ */
+@container kit (min-width: 901px) {
+  .kit-article-title {
+    font-size: var(--kit-article-title-size, clamp(38px, 3.2cqi, 46px)); /* 토큰 밖: 38~48 — 한국어 기사 제목 24편의 폭 */
+    line-height: 1.28;
+  }
+
+  .kit-article-say {
+    max-inline-size: 560px;
+    text-wrap: pretty;
+    margin-block-start: var(--space-5, 20px);
+    font-size: 19px; /* 토큰 밖: 18과 20 사이 — 본문보다 한 단계 */
+    line-height: 1.7;
+  }
+
+  .kit-media-credits {
+    margin-block-start: var(--space-6, 24px);
+    font-size: var(--text-name, 15px);
+  }
+
+  /* 반반 — 사진은 화면 끝까지, 제목은 아래를 맞춘다 */
+  .kit-article-head[data-head='half'] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-block-end: 96px;
+  }
+
+  .kit-article-head[data-head='half'] > .kit-media-pic {
+    inline-size: 100%;
+    block-size: min(860px, calc(50cqi / (var(--kit-article-head-ratio, 720 / 800)))); /* 넓은 화면에서도 화면 끝에 닿는다 */
+    aspect-ratio: auto;
+  }
+
+  .kit-article-head[data-head='half'] > .kit-article-head-copy {
+    align-self: end;
+    padding: var(--space-10, 40px) var(--_gutter) 0 var(--space-16, 64px);
+  }
+
+  .kit-article-head[data-head='half'][data-side='end'] > .kit-media-pic {
+    order: 1;
+  }
+
+  .kit-article-head[data-head='half'][data-side='end'] > .kit-article-head-copy {
+    padding-inline: var(--_gutter) var(--space-16, 64px);
+  }
+
+  /* 사진이 화면 위 끝까지 — 머리는 글 쪽 반에 앉고, 따라오지 않는다(길 글은 띠가 그 자리를 맡는다) */
+  .kit-article-head[data-head='half'][data-top] {
+    flex-direction: initial;
+    margin-block-start: calc(-1 * var(--kit-site-head-height, 76px));
+  }
+
+  .kit-article-head[data-head='half'][data-top] > .kit-article-head-copy {
+    padding-block-start: calc(var(--kit-site-head-height, 76px) + var(--space-8, 32px));
+  }
+
+  .kit-screen:has(.kit-article-head[data-head='half'][data-top]) .kit-site-head {
+    position: relative;
+    inline-size: 50%;
+    border: 0;
+    background: none;
+  }
+
+  .kit-screen:has(.kit-article-head[data-head='half'][data-top]) .kit-site-head-in {
+    padding-inline-end: var(--space-8, 32px);
+  }
+
+  .kit-article-head[data-head='half'] .kit-article-title {
+    font-size: var(--kit-article-title-size, clamp(40px, 3.9cqi, 56px)); /* 토큰 밖: 반반 머리만 52~84 */
+    line-height: 1.2;
+  }
+
+  /* 한 열 — 제목이 본문의 시작선에 선다. 사진은 제목 아래에서 넓게 */
+  .kit-article-head[data-head='column'] {
+    display: flex;
+    flex-direction: column-reverse;
+    margin-block-end: var(--space-16, 64px);
+  }
+
+  .kit-article-head[data-head='column'] > .kit-article-head-copy {
+    inline-size: min(calc(var(--_text) + 180px), calc(100cqi - var(--_gutter) - var(--_start)));
+    margin-inline-start: var(--_start);
+    padding: 72px 0 var(--space-12, 48px);
+  }
+
+  .kit-article-head[data-head='column'] > .kit-media-pic {
+    inline-size: var(--_page);
+    aspect-ratio: 1328 / 680;
+    margin-inline: var(--_gutter);
+    border-radius: var(--_radius);
+  }
+
+  .kit-article {
+    --_start: calc(50cqi - var(--_text) / 2);
+  }
+
+  /* 여러 개를 하나씩 — 제목이 그 아래 목록의 왼쪽 선에서 시작한다 */
+  .kit-article[data-layout='items'] {
+    --_index: min(960px, var(--_page));
+    --_start: calc(50cqi - var(--_index) / 2);
+  }
+
+  .kit-article[data-kind='gear'] {
+    --_start: var(--_gutter);
+  }
+
+  .kit-article[data-kind='step'] {
+    --_cook-gap: min(120px, 8cqi);
+    --_start: max(var(--_gutter), calc(50cqi - (960px + var(--_cook-gap)) / 2));
+  }
+
+  /* 칸 — 가운데 본문, 좌우로 같은 만큼 넓어지는 사진 */
+  .kit-article-body,
+  .kit-article-leg {
+    grid-template-columns:
+      [full-start] var(--_gutter) [page-start] minmax(0, 1fr) [wide-start] calc((var(--_wide) - var(--_text)) / 2) [text-start side-start] var(--_text) [text-end side-end]
+      calc((var(--_wide) - var(--_text)) / 2) [wide-end] minmax(0, 1fr) [page-end] var(--_gutter) [full-end];
+  }
+
+  /* 길 글 — 본문이 왼쪽으로 물러나고 오른쪽 여백을 곁글이 쓴다 */
+  .kit-article[data-layout='path'] {
+    --_side: min(360px, 25cqi);
+    --_aisle: min(80px, 5cqi);
+    --_text: min(var(--kit-media-measure, 620px), calc(var(--_page) - var(--_side) - var(--_aisle)));
+    --_start: calc(100cqi - var(--_gutter) - var(--_side) - var(--_aisle) - var(--_text));
+  }
+
+  .kit-article[data-layout='path'] :is(.kit-article-body, .kit-article-leg) {
+    grid-template-columns:
+      [full-start] var(--_gutter) [page-start] minmax(0, 1fr) [text-start wide-start] var(--_text) [text-end] var(--_aisle) [side-start] var(--_side) [side-end wide-end page-end]
+      var(--_gutter) [full-end];
+  }
+
+  .kit-article-body p:not([class]),
+  .kit-article-leg p:not([class]) {
+    font-size: var(--kit-media-body-size, 17px);
+    line-height: var(--kit-media-body-leading, 1.85);
+  }
+
+  .kit-article p:not([class]) + p:not([class]) {
+    margin-block-start: 28px;
+  }
+
+  .kit-article-body > h2 {
+    margin-block: 72px var(--space-5, 20px);
+    font-size: 26px; /* 토큰 밖: 24와 30 사이 */
+  }
+
+  .kit-article-quote {
+    font-size: var(--text-display, 30px);
+    line-height: 1.45;
+  }
+
+  .kit-article-body > .kit-article-quote {
+    margin-block: 64px;
+  }
+
+  .kit-article-body > .kit-media-photo,
+  .kit-article-leg > .kit-media-photo {
+    margin-block: 64px;
+  }
+
+  .kit-article-body > .kit-media-photo[data-width='full'],
+  .kit-article-leg > .kit-media-photo[data-width='full'] {
+    margin-block: 96px;
+  }
+
+  .kit-article-body > .kit-media-photo:first-child,
+  .kit-article-leg > .kit-article-leg-note + .kit-media-photo {
+    margin-block-start: 0;
+  }
+
+  .kit-media-photo[data-width='pair'],
+  .kit-media-photo[data-width='pair'][data-tall] {
+    grid-column: wide;
+    grid-template-columns: var(--pair, minmax(0, 1fr) minmax(0, 1fr));
+    gap: var(--space-3, 12px);
+  }
+
+  .kit-media-photo[data-tall] > .kit-media-pic {
+    border-radius: var(--_radius);
+  }
+
+  .kit-media-photo[data-width='pair'] > figcaption {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .kit-media-photo > figcaption {
+    margin-block-start: var(--space-3, 12px);
+    font-size: var(--text-small, 14px);
+    line-height: 22px;
+  }
+
+  .kit-media-photo[data-share='most'] {
+    display: grid;
+    grid-template-columns: calc(var(--share) * 100%) minmax(0, 1fr);
+    gap: var(--space-4, 16px);
+    align-items: end;
+  }
+
+  .kit-media-photo[data-share='most'] > figcaption {
+    margin: 0;
+  }
+
+  .kit-media-photo[data-share] > figcaption {
+    font-size: var(--text-body, 16px);
+  }
+
+  .kit-media-photo[data-share] > figcaption > b {
+    font-size: calc(var(--share) * 72px);
+  }
+
+  /* ---- 길 글 ---- */
+  .kit-article-band {
+    column-gap: var(--space-10, 40px);
+    block-size: 84px;
+  }
+
+  .kit-article-band-line {
+    block-size: 48px;
+  }
+
+  .kit-article-band-now {
+    min-inline-size: 88px;
+    font-size: var(--text-name, 15px);
+    text-align: end;
+  }
+
+  .kit-article-band-legs {
+    gap: var(--space-8, 32px);
+  }
+
+  .kit-article-band-legs a {
+    font-size: var(--text-name, 15px);
+  }
+
+  .kit-article-leg {
+    padding-block-start: 96px;
+    scroll-margin-block-start: 84px;
+  }
+
+  .kit-article > .kit-media-photo {
+    margin-block-start: 112px;
+  }
+
+  .kit-article-leg > h2 {
+    font-size: 28px; /* 토큰 밖: 24와 30 사이 */
+  }
+
+  .kit-article-leg-note {
+    font-size: var(--text-name, 15px);
+  }
+
+  .kit-article-leg > .kit-article-leg-note {
+    margin-block: var(--space-2, 8px) var(--space-8, 32px);
+  }
+
+  .kit-article-beside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kit-article[data-layout='path'] .kit-article-beside {
+    grid-template-columns: var(--_text) var(--_side);
+    column-gap: var(--_aisle);
+    align-items: start;
+  }
+
+  /* 넓은 사진과 곁 사진은 화면 오른쪽 끝까지 갈 수 있다 — 본문이 왼쪽으로 물러난 만큼 오른쪽이 산다 */
+  .kit-article[data-layout='path'] .kit-media-photo[data-width='wide'] {
+    grid-column: text-start / full-end;
+  }
+
+  .kit-article[data-layout='path'] .kit-media-photo[data-width='wide'] > .kit-media-pic,
+  .kit-article-beside > aside[data-bleed] .kit-media-pic {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .kit-article[data-layout='path'] .kit-article-beside > aside[data-bleed] {
+    margin-inline-end: calc(-1 * var(--_gutter));
+  }
+
+  .kit-article-beside > aside {
+    padding-block-start: 0.4em; /* layout-audit-ignore: spacing-off-scale — 사진 윗변을 첫 줄의 글자 윗선에 맞춘다 */
+  }
+
+  .kit-article-leg > p + .kit-article-beside,
+  .kit-article-body > p + .kit-article-beside,
+  .kit-article-beside + p:not([class]) {
+    margin-block-start: 28px;
+  }
+
+  .kit-article-legs :is(th, td) {
+    block-size: 52px;
+  }
+
+  /* ---- 여러 개를 하나씩 ---- */
+  .kit-article-body > .kit-article-index {
+    grid-column: page;
+    grid-template-columns: repeat(var(--count, 3), minmax(0, 1fr));
+    inline-size: var(--_index, 960px);
+    margin: 0 auto;
+    gap: var(--space-6, 24px) var(--space-3, 12px);
+  }
+
+  .kit-article-index a {
+    font-size: var(--text-name, 15px);
+    line-height: 24px;
+  }
+
+  .kit-article-index .kit-media-pic {
+    margin-block-end: var(--space-2, 8px);
+  }
+
+  .kit-article-body > .kit-article-place {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 640px);
+    column-gap: 40px;
+    justify-self: center;
+    inline-size: var(--_index, 960px);
+    margin-block-start: 80px;
+    padding-block: var(--space-6, 24px) 0;
+  }
+
+  .kit-article-place-head {
+    display: block;
+    margin: 0;
+  }
+
+  .kit-article-no {
+    display: block;
+    font-size: var(--text-title, 24px);
+    font-weight: var(--weight-regular, 400);
+    line-height: 32px;
+  }
+
+  .kit-article-place .kit-article-thing-name {
+    font-size: 30px;
+    line-height: 1.3;
+  }
+
+  .kit-article-place .kit-media-pic {
+    aspect-ratio: 640 / 420;
+    margin-block-end: var(--space-6, 24px);
+  }
+
+  .kit-article-gear {
+    display: grid;
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    column-gap: min(120px, 6cqi);
+    align-items: start;
+  }
+
+  .kit-article-criteria {
+    position: sticky;
+    inset-block-start: var(--space-8, 32px);
+  }
+
+  .kit-article-things {
+    margin: 0;
+  }
+
+  .kit-article-thing {
+    display: grid;
+    grid-template-columns: min(320px, 24cqi) minmax(0, 1fr);
+    column-gap: var(--space-10, 40px);
+    align-items: center;
+    padding-block: var(--space-8, 32px);
+  }
+
+  .kit-article-thing:first-child {
+    padding-block-start: 0;
+    border: 0;
+  }
+
+  .kit-article-thing:not(:has(> :is(.kit-media-pic, .kit-issue-art))) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kit-article-thing > :is(.kit-media-pic, .kit-issue-art) {
+    margin: 0;
+  }
+
+  .kit-article-thing-name {
+    font-size: var(--text-title, 24px);
+  }
+
+  .kit-article-cook {
+    display: grid;
+    grid-template-columns: minmax(0, 340px) minmax(0, 620px);
+    column-gap: var(--_cook-gap, 120px);
+    justify-content: center;
+    align-items: start;
+  }
+
+  .kit-article-needs {
+    position: sticky;
+    inset-block-start: var(--space-8, 32px);
+  }
+
+  .kit-article-steps {
+    gap: 56px;
+    margin: 0;
+  }
+
+  .kit-article-steps p:not([class]) {
+    grid-template-columns: 40px minmax(0, 1fr);
+    font-size: var(--text-section, 18px);
+  }
+
+  /* ---- 문답 ---- */
+  .kit-article-body > .kit-article-ask {
+    margin-block: 72px var(--space-5, 20px);
+    font-size: var(--text-title, 24px);
+  }
+
+  .kit-article-body > .kit-media-photo + .kit-article-ask {
+    margin-block-start: 0;
+  }
+
+  /* ---- 끝 ---- */
+  .kit-article-next {
+    margin-block-start: 120px;
+  }
+
+  .kit-article-next > a {
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+    min-block-size: 80px;
+  }
+
+  .kit-article-next-mark {
+    font-size: var(--text-small, 14px);
+  }
+
+  .kit-article-next-name {
+    font-size: var(--text-heading, 20px);
+  }
+
+  .kit-article-next[data-photos] {
+    grid-template-columns: var(--kit-article-next-columns, minmax(0, 830fr) minmax(0, 450fr));
+    gap: 0 min(80px, 5cqi);
+  }
+
+  /* 본문이 가운데에 선 기사는 끝도 그 넓은 사진의 폭에 맞춘다 */
+  .kit-article[data-layout='plates'] .kit-article-next[data-photos] {
+    max-inline-size: var(--_wide);
+    margin-inline: auto;
+    column-gap: var(--space-10, 40px);
+  }
+
+  .kit-article[data-layout='plates'] .kit-article-next[data-photos] .kit-media-pic {
+    block-size: clamp(240px, 25cqi, 360px);
+  }
+
+  .kit-article-next[data-photos] > a:only-child {
+    grid-column: 1;
+  }
+
+  .kit-article-next[data-photos] .kit-media-pic {
+    block-size: clamp(300px, 36cqi, 520px);
+    aspect-ratio: auto;
+    margin-block-end: var(--space-4, 16px);
+  }
+
+  .kit-article-next[data-photos] > a > .kit-article-next-name {
+    font-size: var(--text-title, 24px);
+  }
+}
+
+/* 머리가 화면의 반쪽에 앉을 때는 날짜보다 차림이 먼저다 */
+@container kit (min-width: 901px) and (max-width: 1359.98px) {
+  .kit-screen:has(.kit-article-head[data-top]) .kit-media-date {
+    display: none;
+  }
+}
+
+/* 좁은 웹 — 재료와 기준이 본문을 밀지 않게 */
+@container kit (min-width: 901px) and (max-width: 1159.98px) {
+  .kit-article-cook,
+  .kit-article-gear {
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+    column-gap: var(--space-12, 48px);
+  }
+
+  .kit-article-body > .kit-article-place {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+
+/* ================ 상태 ================ */
+.kit-article a:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit-article-band-legs a:hover {
+    color: var(--color-text, #181818);
+  }
+
+  .kit-article-next > a:hover > .kit-article-next-name,
+  .kit-article-index a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-article * {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .kit-article-band-line path {
+    stroke: GrayText;
+  }
+
+  .kit-article-band-line .kit-article-band-done {
+    stroke: CanvasText;
+  }
+}

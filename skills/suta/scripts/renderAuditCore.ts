@@ -33,6 +33,7 @@ export type RenderRule =
   | 'occluded-content'
   | 'low-contrast'
   | 'text-overlap'
+  | 'unread-text'
   | 'empty-page'
   | 'resource-failed'
 
@@ -65,7 +66,26 @@ export type TextProbe = {
   pinned?: boolean
   /** 조상의 불투명도를 모두 곱한 값(글자 자신의 불투명도는 color에 들어 있다) */
   parentOpacity?: number
+  /** 사진·동영상·캔버스 위에 놓인 글자 — 글자를 지우고 찍은 화면에서 읽은 색. 있으면 background 대신 쓴다 */
+  backdrop?: Backdrop | null
 }
+
+export type Backdrop = {
+  /** 글자 뒤 픽셀의 가운데 값 */
+  typical: string
+  /** 가장 안 읽히는 10%의 경계에 있는 픽셀 */
+  worst: string
+  /** 글자 뒤가 사진인가 도형(SVG·캔버스)인가 — 고칠 방법이 다르다. 없으면 사진으로 본다 */
+  kind?: 'photo' | 'drawing'
+}
+
+/**
+ * 글자 뒤의 픽셀을 끝내 읽지 못한 까닭 — covered: 어느 자리로 옮겨도 다른 층(열린 창·바)에 덮인다, moving: 찍는 사이 계속 움직인다,
+ * photo: 뒤의 사진이 뜨지 않았다, turned: 입체로 돌았거나 45°쯤 기울어 글자의 자리를 모른다, limit: 쪽이 길어 차례가 오지 않았다
+ */
+export type UnreadReason = 'covered' | 'moving' | 'photo' | 'turned' | 'limit'
+
+export type UnreadProbe = { selector: string; text: string; reason: UnreadReason }
 
 export type TargetProbe = {
   selector: string
@@ -105,6 +125,8 @@ export type ContentBoxProbe = {
   box: Box
   insideOccluder?: boolean
   occluderSelector?: string | null
+  /** 이 자리를 잰 때에 맞는 가림 — 하단 바는 끝까지 내린 화면에서, 옆 패널은 처음 화면에서 잰 본문과 견준다. 없으면 모두와 견준다 */
+  seenWith?: OccluderKind
 }
 
 /** 받지 못한 것(문서는 오류 응답) — 빠지면 잰 화면이 실제 화면이 아닐 수 있다 */
@@ -127,6 +149,8 @@ export type ViewportProbe = {
   failedResources?: FailedResource[]
   /** 서로 겹쳐 둘 다 보이는 글자 짝 */
   overlaps?: OverlapProbe[]
+  /** 대비를 재지 못한 글자 */
+  unread?: UnreadProbe[]
   /** 글자·누를 것이 없을 때, 재지 못하는 것(그림·캔버스·iframe·웹 컴포넌트)은 보이는가 */
   hasUnmeasurable?: boolean
 }
@@ -167,6 +191,14 @@ const LARGE_CONTRAST_MIN = 3.0
 const LARGE_TEXT_PX = 24
 const LARGE_BOLD_TEXT_PX = 18.66
 const LARGE_BOLD_WEIGHT = 700
+
+const UNREAD_REASONS: [UnreadReason, string][] = [
+  ['covered', '다른 층에 덮임'],
+  ['moving', '찍는 동안 움직임'],
+  ['photo', '사진이 뜨지 않음'],
+  ['turned', '입체로 돌거나 크게 기욺'],
+  ['limit', '쪽이 길어 남음'],
+]
 
 const OPAQUE_WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 }
 
@@ -310,6 +342,15 @@ export const contrastRatio = ({
   return (lighter + 0.05) / (darker + 0.05)
 }
 
+/** 글자 뒤에서 읽은 픽셀([r, g, b])을 이 글자색으로 읽기 쉬운 순서로 세워 가운데와 아래 10%를 고른다 */
+export const readBackdrop = ({ pixels, color }: { pixels: number[][]; color: string }): Backdrop | null => {
+  const seen = pixels
+    .map(([r, g, b]) => ({ css: `rgb(${r}, ${g}, ${b})`, ratio: contrastRatio({ foreground: color, background: { r, g, b, a: 1 } }) ?? 0 }))
+    .sort((a, b) => a.ratio - b.ratio)
+  if (seen.length === 0) return null
+  return { typical: seen[Math.floor(seen.length / 2)].css, worst: seen[Math.floor(seen.length / 10)].css }
+}
+
 /**
  * 검사 대상 문자열을 브라우저가 열 수 있는 URL로 정규화한다.
  * http(s)://·file:// URL은 그대로 두고, 상대·절대 로컬 HTML 파일 경로만 file:// URL로 바꾼다.
@@ -353,13 +394,13 @@ const MIN_READABLE_RATIO = 1.5
 const SAME_TEXT_SHIFT_PX = 6
 
 /** 겹치면 읽기 어려워지는 글자인가 — 따옴표·별표 같은 기호뿐이거나 바탕에 묻히는 장식은 아니다 */
-const isReadableText = ({ text, color, background, parentOpacity = 1 }: TextProbe): boolean => {
+const isReadableText = ({ text, color, background, backdrop, parentOpacity = 1 }: TextProbe): boolean => {
   if (!/[\p{L}\p{N}]/u.test(text)) return false
   const ink = parseRgba(color)
   if (!ink) return true
   const seen = { ...ink, a: ink.a * parentOpacity }
   // 바탕이 사진이면 대비를 모른다 — 거의 투명한 글자만 뺀다
-  return (contrastRatio({ foreground: seen, background }) ?? (seen.a > 0.15 ? Infinity : 0)) >= MIN_READABLE_RATIO
+  return (contrastRatio({ foreground: seen, background: backdrop?.typical ?? background }) ?? (seen.a > 0.15 ? Infinity : 0)) >= MIN_READABLE_RATIO
 }
 
 /**
@@ -447,12 +488,18 @@ const horizontalSpill = ({ box, bound }: { box: Box; bound: Box | null | undefin
   return spill > SUBPIXEL_TOLERANCE ? spill : 0
 }
 
+/** 이 바탕색이면 기준에 못 미치는가 — 못 미치면 바탕을 잘못 짚었을 수 있어 화면의 픽셀로 한 번 더 본다 */
+export const isTooPale = ({ color, background, fontSize, fontWeight }: TextProbe): boolean => {
+  const ratio = contrastRatio({ foreground: color, background })
+  return ratio !== null && ratio < (isLargeText({ fontSize, fontWeight }) ? LARGE_CONTRAST_MIN : NORMAL_CONTRAST_MIN)
+}
+
 const isLargeText = ({ fontSize, fontWeight = 400 }: { fontSize: number; fontWeight?: number }): boolean =>
   fontSize >= LARGE_TEXT_PX || (fontSize >= LARGE_BOLD_TEXT_PX && fontWeight >= LARGE_BOLD_WEIGHT)
 
-/** 단일 뷰포트 탐침 데이터에서 6가지 렌더 결함과, 잰 화면이 실제 화면인지(빈 화면·받지 못한 파일)를 판정한다 */
+/** 단일 뷰포트 탐침 데이터에서 렌더 결함 일곱 가지와, 잰 화면이 실제 화면인지(빈 화면·받지 못한 파일)·재지 못한 글자가 있는지를 판정한다 */
 export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
-  const { viewport, scrollWidth, texts = [], targets = [], occluders = [], contentBoxes = [], failedResources = [], overlaps = [], hasUnmeasurable = false } = probe
+  const { viewport, scrollWidth, texts = [], targets = [], occluders = [], contentBoxes = [], failedResources = [], overlaps = [], unread = [], hasUnmeasurable = false } = probe
   const findings: RenderFinding[] = []
 
   // 0. 잰 화면이 실제 화면인가 — 스크립트가 막혀 비어 버린 화면은 아래 규칙에 걸릴 것이 없어 통과로 읽힌다
@@ -544,10 +591,35 @@ export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
 
     const parsedFg = parseRgba(item.color)
     if (parsedFg && parsedFg.a > 0) {
+      const large = isLargeText({ fontSize: item.fontSize, fontWeight: item.fontWeight })
+      const threshold = large ? LARGE_CONTRAST_MIN : NORMAL_CONTRAST_MIN
+      const size = item.disabled ? '잠긴 요소' : large ? '큰 글자' : '일반 글자'
+      if (item.backdrop) {
+        // 흐린 층(opacity) 안의 글자는 사진이 그만큼 비쳐 보인다
+        const ink = { ...parsedFg, a: parsedFg.a * (item.parentOpacity ?? 1) }
+        const typical = contrastRatio({ foreground: ink, background: item.backdrop.typical }) ?? Infinity
+        const worst = contrastRatio({ foreground: ink, background: item.backdrop.worst }) ?? Infinity
+        if (worst < threshold) {
+          // 글자 뒤 절반이 넘게 모자라면 못 읽는다. 밝은 결 몇 줄이 지나는 것은 눈으로 보고 정한다
+          const lost = typical < threshold
+          const isDrawing = item.backdrop.kind === 'drawing'
+          findings.push({
+            viewport: viewport.width,
+            rule: 'low-contrast',
+            severity: lost && !item.disabled ? 'error' : 'warn',
+            selector: item.selector,
+            message: `${isDrawing ? '그림' : '사진'} 위 글자의 명도 대비가 ${lost ? '' : '밝거나 어두운 자리에서 '}${(lost ? typical : worst).toFixed(2)}:1 — 기준 ${threshold.toFixed(1)}:1 미만(${size})`,
+            // 도형의 색은 화면이 정한 것이라 바꿀 수 있다. 사진은 그럴 수 없어 자리나 사진을 고른다
+            fix: isDrawing
+              ? '글자색을 바꾸거나, 글자가 지나는 자리의 바탕(도형의 색)을 바꾼다'
+              : '글자를 사진의 고른 쪽으로 옮기거나 다른 사진을 쓴다. 자리가 맞으면 글자가 지나는 곳의 결만 누른다(사진 전체를 어둡게 하거나 그라데이션으로 덮지 않는다)',
+            detail: `text="${previewText(cleanText)}", ratio=${typical.toFixed(2)}, worst=${worst.toFixed(2)}, threshold=${threshold.toFixed(1)}, fg=${item.color}, behind=${item.backdrop.typical}, worstBehind=${item.backdrop.worst}`,
+          })
+        }
+        continue
+      }
       const ratio = contrastRatio({ foreground: parsedFg, background: item.background })
       if (ratio !== null) {
-        const large = isLargeText({ fontSize: item.fontSize, fontWeight: item.fontWeight })
-        const threshold = large ? LARGE_CONTRAST_MIN : NORMAL_CONTRAST_MIN
         if (ratio < threshold) {
           findings.push({
             viewport: viewport.width,
@@ -555,7 +627,7 @@ export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
             // 잠긴 요소는 WCAG 예외다. 그래도 무엇이 잠겼는지는 읽혀야 하므로 알리기는 한다
             severity: item.disabled ? 'warn' : 'error',
             selector: item.selector,
-            message: `글자 명도 대비 ${ratio.toFixed(2)}:1 — 기준 ${threshold.toFixed(1)}:1 미만(${item.disabled ? '잠긴 요소' : large ? '큰 글자' : '일반 글자'})`,
+            message: `글자 명도 대비 ${ratio.toFixed(2)}:1 — 기준 ${threshold.toFixed(1)}:1 미만(${size})`,
             fix: '글자색·바탕색 대비를 WCAG AA 기준(일반 4.5:1, 큰 글자 3.0:1) 이상으로 맞춘다',
             detail: `text="${previewText(cleanText)}", ratio=${ratio.toFixed(2)}, threshold=${threshold.toFixed(1)}, fg=${item.color}, bg=${item.background}`,
           })
@@ -574,6 +646,24 @@ export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
       message: `글자가 "${previewText(overlap.otherText)}"와 겹쳐 읽히지 않는다(${round1(overlap.width)}×${round1(overlap.height)}px)`,
       fix: '자리가 모자라면 아래 줄로 내려가게(flex-wrap: wrap) 하거나, 줄어드는 쪽에 줄바꿈·말줄임을 준다',
       detail: `text="${previewText(overlap.text)}", other=${overlap.otherSelector}`,
+    })
+  }
+
+  // 8. 재지 못한 글자 — 통과로 읽히지 않게 알리되, 한 줄로 묶는다
+  if (unread.length > 0) {
+    const reasons = UNREAD_REASONS.flatMap(([reason, label]) => {
+      const count = unread.filter((item) => item.reason === reason).length
+      return count > 0 ? [`${label} ${count}곳`] : []
+    })
+    const samples = unread.slice(0, 3).map(({ selector, text }) => `${selector} "${previewText(text)}"`)
+    findings.push({
+      viewport: viewport.width,
+      rule: 'unread-text',
+      severity: 'warn',
+      selector: 'document',
+      message: `글자 ${unread.length}곳의 대비를 재지 못했다(${reasons.join(', ')})`,
+      fix: unread.some(({ reason }) => reason === 'limit') ? '남은 글자는 캡처로 보거나, 구역을 나눈 화면에서 다시 잰다' : '그 글자가 보이는 상태에서 캡처로 보거나 다시 잰다(예: 창을 닫고, --wait를 늘려서)',
+      detail: `${samples.join(', ')}${unread.length > samples.length ? ` 외 ${unread.length - samples.length}곳` : ''}`,
     })
   }
 
@@ -603,6 +693,7 @@ export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
     const hits: Array<{ selector: string; x: number; y: number }> = []
     for (const content of contentBoxes) {
       if (content.insideOccluder) continue
+      if (content.seenWith && content.seenWith !== occluder.kind) continue
       if (content.occluderSelector && content.occluderSelector === occluder.selector) continue
       if (!hasPositiveArea(content.box)) continue
       const { x, y } = overlapSize({ a: occluder.box, b: content.box })

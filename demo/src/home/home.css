@@ -1,0 +1,369 @@
+/* 데모 사이트의 첫 화면 — 요청문이 곧 제목이고, 바로 아래가 그 요청으로 나온 화면이다.
+ * 색은 셸(styles.css)의 어두운 색을 그대로 잇는다. 규칙은 모두 .home 안에 가둬 패턴 페이지에 새지 않는다.
+ * "같은 요청, 두 결과" 구역은 compare/compare.css에 있다 */
+/* 설치 명령만 고정폭. IBM Plex Mono, SIL Open Font License 1.1, Copyright 2017 IBM Corp. */
+@font-face { font-family: 'IBM Plex Mono'; src: url('/fonts/ibm-plex-mono-latin-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+.home {
+  --dim: var(--text-dim);
+  --line: var(--border);
+  /* 누르는 것의 테두리. 바탕과 3:1이 넘는다 */
+  --line-strong: #5b6375;
+  /* 글자 크기는 일곱 단계뿐이다(첫 화면의 큰 제목 58은 .ask). 같은 일을 하는 글은 같은 크기를 쓴다 */
+  --t-s: 14px;
+  --t-m: 16px;
+  --t-l: 20px;
+  --t-xl: 28px;
+  --t-2xl: 36px;
+  --t-3xl: 44px;
+  /* 좌우 여백은 폭의 1/36이다. 1440 폭으로 찍은 결과 화면의 여백이 40이라, 어느 폭으로 줄이고 늘려도 그림 속 글과 위의 글이 같은 선에 선다 */
+  --edge: clamp(20px, 2.778vw, 56px);
+  /* 아래 구역의 글도 같은 선에서 시작한다. 1920보다 넓은 창에서만 가운데로 모은다 */
+  --pad: max(var(--edge), calc((100vw - 1808px) / 2));
+  --bar: 56px;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* 옆으로 넘치는 것은 저마다 제 칸 안에서 넘긴다 */
+  overflow-x: clip;
+  font: 400 var(--t-m)/1.6 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  -webkit-text-size-adjust: 100%;
+}
+@media (prefers-reduced-motion: no-preference) { html:has(.home) { scroll-behavior: smooth; } }
+/* 거꾸로 넘기는 초점(Shift+Tab)이 위에 붙은 메뉴(56px) 밑에 숨지 않는다 */
+html:has(.home) { scroll-padding-top: 68px; }
+.home :is(h1, h2, h3, p, blockquote, pre, ul) { margin: 0; padding: 0; }
+.home ul { list-style: none; }
+.home :is(img, video) { display: block; max-width: 100%; height: auto; }
+.home a { color: inherit; text-decoration: none; }
+.home :is(button, input, textarea) { font: inherit; color: inherit; }
+.home button { align-self: auto; background: none; border: 0; border-radius: 0; padding: 0; cursor: pointer; text-align: start; }
+/* 셸(styles.css)의 단추가 눌릴 때 깔리는 옅은 파랑을 걷는다 */
+.home button:hover { background: none; }
+.home :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.home mark { background: none; color: var(--text); }
+.home .nb { white-space: nowrap; }
+/* 긴 글의 마지막 줄에 낱말 하나만 남기지 않는다 */
+.home .ask-rest, .home .hero-made, .home .install-note, .home .pat-say { text-wrap: pretty; }
+.home .skip { position: absolute; left: 12px; top: -60px; background: var(--text); color: var(--bg); padding: 10px 16px; z-index: 9; }
+.home .skip:focus { top: 12px; }
+.home .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.home .link { color: var(--dim); font-size: var(--t-m); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-strong); transition: color var(--motion-duration-fast) var(--motion-ease-out); }
+.home .link:hover { color: var(--text); }
+.home .btn { flex: none; height: 48px; padding: 0 20px; border-radius: 8px; border: 1px solid var(--line-strong); font-weight: 600; font-size: var(--t-m); text-align: center; white-space: nowrap; transition: background var(--motion-duration-fast) var(--motion-ease-out), border-color var(--motion-duration-fast) var(--motion-ease-out); }
+.home .btn:hover { border-color: var(--dim); }
+.home .btn-fill { background: var(--text); color: var(--bg); border-color: var(--text); }
+.home .btn-fill:hover { background: #fff; border-color: #fff; }
+/* 위의 68에서 메뉴 아래 틈 12를 뺀다. 만든 화면·패턴으로 건너오면 제목 위의 빈자리도 덜어 내고 선다 */
+.home section[id] { scroll-margin-top: -12px; }
+.home :is(.works, .patterns)[id] { scroll-margin-top: -88px; }
+
+/* 머리 — 로고가 문장의 첫 낱말이다. 이 문장 다음 줄이 곧 제목이다 */
+.home .top { display: flex; align-items: center; justify-content: space-between; gap: 32px; height: 72px; padding-inline: var(--edge); }
+/* 1440에서 20px. 좁아지면 오른쪽 메뉴와 부딪히지 않게 줄인다 */
+.home .top-say { font-size: clamp(var(--t-m), calc(16px + (100vw - 1280px) / 40), var(--t-l)); color: #c5cad6; letter-spacing: -.012em; white-space: nowrap; }
+.home .logo { font-size: var(--t-xl); font-weight: 700; letter-spacing: -.02em; line-height: 1; padding-block: 10px; color: var(--text); }
+.home .top-nav { display: flex; align-items: center; gap: 24px; font-size: var(--t-s); }
+.home .top-nav :is(a, button):not(.btn) { color: var(--dim); padding-block: 10px; transition: color var(--motion-duration-fast) var(--motion-ease-out); white-space: nowrap; }
+.home .top-nav :is(a, button):not(.btn):hover { color: var(--text); }
+.home .top-copy { height: 40px; padding-inline: 16px; font-size: var(--t-s); }
+.home .top-go { display: none; }
+
+/* 위에 붙는 메뉴 — 결과 화면을 지난 뒤에만 */
+.home .bar {
+  position: fixed; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; gap: 36px; height: var(--bar); padding-inline: var(--edge);
+  background: var(--bg); border-bottom: 1px solid var(--line); visibility: hidden; transform: translateY(-100%); transition: transform var(--motion-duration-base) var(--motion-ease-out), visibility 0s var(--motion-duration-base);
+}
+.home .bar.is-on { visibility: visible; transform: none; transition: transform var(--motion-duration-base) var(--motion-ease-out), visibility 0s; }
+.home .bar .logo { font-size: var(--t-l); }
+.home .bar-links { display: flex; gap: 28px; font-size: var(--t-s); }
+.home .bar .lang { margin-inline-start: auto; font-size: var(--t-s); }
+.home :is(.bar-links a, .bar .lang) { padding-block: 14px; color: var(--dim); transition: color var(--motion-duration-fast) var(--motion-ease-out); }
+.home :is(.bar-links a, .bar .lang):hover, .home .bar-links a[aria-current] { color: var(--text); }
+.home .bar .btn { margin-inline-start: -12px; height: 36px; padding-inline: 14px; font-size: var(--t-s); }
+
+/* 첫 화면. 요청을 바꿔도 결과 화면이 제자리에 있게, 제목은 모두 한 줄로 서고 나머지 글은 가장 긴 요청의 줄 수만큼 자리를 잡아 둔다(--rest) */
+.home .hero-words { padding: 0 var(--edge) 22px; }
+.home .ask { font-size: clamp(29px, 4.03vw, 64px); font-weight: 700; line-height: 1.22; letter-spacing: -.028em; color: var(--text); min-height: 1.22em; text-wrap: balance; }
+/* 긴 요청도 한 줄에 선다 */
+@media (min-width: 721px) { .home .ask.is-long { font-size: clamp(26px, 3.66vw, 58px); line-height: 1.345; } }
+.home .ask [lang='ko'] { white-space: nowrap; }
+/* 커서는 마지막에 친 글자에 붙는다. 자리를 차지하지 않아 줄이 바뀌지 않는다 */
+.home .caret { position: relative; font-style: normal; }
+.home .caret::after { content: ''; position: absolute; left: calc(100% + .06em); top: .1em; width: .06em; height: .96em; background: var(--accent); }
+.home .yet { visibility: hidden; }
+.home .phone-note { display: none; }
+.home .hero-row { display: flex; justify-content: space-between; align-items: start; gap: 28px; margin-top: 16px; }
+.home .ask-rest { text-wrap: pretty; max-width: 730px; min-height: var(--rest); font-size: var(--t-m); line-height: 1.55; letter-spacing: -.016em; color: var(--dim); }
+.home .ask-rest:focus { outline: 0; }
+/* 네 줄짜리 요청도 고르는 줄보다 길어지지 않는다. 요청을 바꿔도 결과 화면이 제자리에 있다 */
+@media (min-width: 1280px) { .home .ask-rest.is-long { font-size: var(--t-s); line-height: 21px; } }
+.home .picks { position: relative; display: flex; gap: 10px; flex: none; margin-top: 4px; }
+.home .pick { width: 92px; color: var(--dim); font-size: var(--t-s); line-height: 1.3; white-space: nowrap; transition: color var(--motion-duration-fast) var(--motion-ease-out); }
+.home .pick img { width: 92px; height: 60px; object-fit: cover; border-radius: 6px; margin-bottom: 7px; }
+.home .pick:hover, .home .pick[aria-pressed='true'] { color: var(--text); }
+.home .pick[aria-pressed='true'] { font-weight: 600; }
+.home .pick[aria-pressed='true'] img { outline: 2px solid var(--text); outline-offset: 2px; }
+
+.home .hero-stage { position: relative; overflow: clip; background: var(--surface); }
+/* 제 비율 그대로 창 폭을 채운다. 낮은 창에서도 위를 자르지 않는다 — 가게의 머리가 보여야 홈페이지로 읽힌다 */
+.home .stage-web img { width: 100%; }
+.home .stage-app { display: flex; justify-content: center; gap: min(4.4vw, 64px); padding: 40px 40px 0; height: min(740px, 60vw); }
+.home .stage-app img { width: min(390px, 27.1vw); height: auto; border-radius: min(40px, 2.8vw); align-self: flex-start; }
+.home .layer.is-old { position: absolute; inset: 0 0 auto; }
+.home .layer.is-wait { position: absolute; inset: 0 0 auto; visibility: hidden; }
+/* 새 화면이 위에서부터 펼쳐진다. 상자가 내려오는 만큼 안의 그림이 거꾸로 올라가, 그림은 제자리에 있고 드러나는 끝만 움직인다 */
+.home .layer.is-in { position: relative; overflow: clip; background: var(--surface); animation: home-unroll 620ms var(--motion-ease-out) both; }
+.home .layer.is-in > * { animation: home-unroll-in 620ms var(--motion-ease-out) both; }
+@keyframes home-unroll { from { transform: translateY(-100%); } }
+@keyframes home-unroll-in { from { transform: translateY(100%); } }
+.home .hero-note { display: flex; justify-content: space-between; align-items: start; gap: 56px; padding: 20px var(--edge) 0; }
+.home .hero-made { max-width: 760px; font-size: var(--t-s); line-height: 1.65; color: var(--dim); }
+.home .stage-say { margin-bottom: 6px; font-size: var(--t-m); }
+.home .stage-say a { display: inline-block; padding-block: 3px; margin-block: -3px; color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; margin-inline-end: 14px; }
+.home .stage-say span:empty { display: none; }
+.home .hero-cmd { flex: none; overflow-x: auto; max-width: 100%; padding: 14px 20px; background: var(--surface); border-radius: 8px; font: 400 var(--t-s)/26px var(--mono); }
+.home code { font: inherit; }
+
+/* ① 만든 화면 */
+.home .h-sec { text-wrap: balance; font-size: clamp(var(--t-xl), 2.5vw, var(--t-2xl)); font-weight: 700; line-height: 1.3; letter-spacing: -.024em; }
+/* 폭 전체 그림 안의 글과 그 위의 글이 같은 선에 선다 */
+.home .works { --pad: var(--edge); padding-top: 120px; }
+/* 이 구역의 주인공은 적은 말이다. 제목은 그 말이 무엇인지만 알린다 */
+.home .works-head { padding: 0 var(--pad) 40px; }
+.home .works-head h2 { font-size: var(--t-l); font-weight: 500; line-height: 1.4; letter-spacing: -.012em; color: var(--dim); }
+.home .works-head .said-text { margin-top: 12px; font-size: clamp(var(--t-xl), 2.5vw, var(--t-2xl)); font-weight: 600; line-height: 1.36; letter-spacing: -.024em; }
+/* 커진 문장은 가운데에서 끊지 않는다 */
+.home .works-head mark { display: inline-block; }
+.home .said-text { text-wrap: pretty; font-size: clamp(var(--t-l), 1.95vw, var(--t-xl)); font-weight: 500; line-height: 1.42; letter-spacing: -.02em; color: var(--dim); }
+.home .bleed { width: 100%; }
+/* 어느 요청에서 나왔는지, 그리고 그 화면을 여는 길 */
+.home .from { position: relative; display: flex; align-items: baseline; gap: 14px; color: var(--dim); font-size: var(--t-s); font-weight: 500; line-height: 24px; }
+.home .from a { flex: none; margin-block: -4px; padding-block: 4px; color: var(--text); font-size: var(--t-m); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-strong); transition: text-decoration-color var(--motion-duration-fast) var(--motion-ease-out); }
+.home .from a:hover { text-decoration-color: var(--text); }
+/* 두 조각은 화면 끝까지 닿는다. 폭은 다르고 높이는 같다. 이름·인용문·그림이 두 칸에서 같은 줄에 선다 */
+.home .pair { display: grid; grid-template-columns: minmax(0, 1.7073fr) minmax(0, 1fr); grid-template-rows: repeat(3, auto); column-gap: 24px; margin-top: 120px; }
+.home .pair article { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+.home .pair .said-text { margin: 6px 0 26px; }
+.home .pair article:first-child :is(.from, .said-text) { padding-inline-start: var(--pad); }
+.home .pair article:last-child :is(.from, .said-text) { padding-inline-end: var(--pad); }
+.home .pair img { width: 100%; }
+
+.home .apps { margin-top: 120px; }
+.home .apps-head { display: flex; align-items: center; justify-content: space-between; padding-inline: var(--pad); }
+.home .arrows { display: flex; gap: 8px; }
+.home .arrows button { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line-strong); transition: border-color var(--motion-duration-fast) var(--motion-ease-out), opacity var(--motion-duration-fast) var(--motion-ease-out); }
+.home .arrows button:hover { border-color: var(--dim); }
+.home .arrows button[aria-disabled='true'] { opacity: .38; cursor: default; }
+.home .apps-row { display: grid; grid-auto-flow: column; grid-auto-columns: 728px; grid-template-rows: repeat(3, auto); column-gap: 56px; margin-top: 20px; padding-inline: var(--pad); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--pad); }
+.home .apps-row::-webkit-scrollbar { display: none; }
+.home .apps-row article { display: grid; grid-row: span 3; grid-template-rows: subgrid; scroll-snap-align: start; }
+.home .apps-row .said-text { margin: 6px 0 26px; }
+.home .two-up { display: flex; gap: 8px; }
+.home .two-up img { width: 360px; border-radius: 36px; }
+.home .two-up img, .home .stage-app img { box-shadow: 0 0 0 1px var(--line); }
+
+.home .desk { margin-top: 150px; }
+/* 견본이라는 사실은 제목과 같은 줄에서 읽힌다 */
+.home .desk-head { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; align-items: baseline; padding-inline: var(--pad); }
+.home .desk-head p { color: var(--dim); }
+.home .desk-tabs { display: flex; gap: 28px; padding: 18px var(--pad) 14px; }
+.home .text-tab { flex: none; white-space: nowrap; color: var(--dim); font-size: var(--t-m); font-weight: 500; line-height: 1.5; padding: 6px 0; border-bottom: 2px solid transparent; transition: color var(--motion-duration-fast) var(--motion-ease-out); }
+.home .text-tab:hover { color: var(--text); }
+.home .text-tab[aria-pressed='true'] { color: var(--text); font-weight: 600; border-color: var(--text); }
+.home .desk-img { width: 100%; }
+
+/* ③ 설치 */
+.home .install { margin-top: 150px; padding: 104px var(--pad); background: var(--surface); }
+.home .install-lead { display: block; font-size: var(--t-l); font-weight: 400; line-height: 1.4; letter-spacing: 0; color: var(--dim); }
+.home .cmd { display: flex; align-items: end; justify-content: space-between; gap: 32px; margin: 14px 0 76px; }
+.home .cmd pre { overflow-x: auto; font: 400 clamp(var(--t-l), 1.95vw, var(--t-xl))/1.6 var(--mono); letter-spacing: -.02em; }
+.home .mine { display: flex; align-items: end; justify-content: space-between; gap: 32px; }
+.home .mine textarea {
+  flex: 1; min-width: 0; margin: 8px 0 0; padding: 0 0 8px; background: none; border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; resize: none; overflow: hidden;
+  caret-color: var(--accent); field-sizing: content; font-size: clamp(var(--t-xl), 3.06vw, var(--t-3xl)); font-weight: 700; line-height: 1.3; letter-spacing: -.026em;
+}
+.home .mine textarea:focus { outline: 0; border-color: var(--accent); }
+.home .install-note { margin-top: 36px; max-width: 760px; color: var(--dim); }
+.home .install-note a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ④ 패턴 */
+.home .patterns { padding: 130px var(--pad) 0; }
+.home .pat-head { display: flex; align-items: end; justify-content: space-between; gap: 40px; }
+.home .pat-say { margin-top: 10px; color: var(--dim); }
+.home .pat-find { display: flex; align-items: center; gap: 28px; }
+.home .pat-q { width: 300px; height: 48px; padding: 0 16px; background: var(--surface); border: 1px solid #6b7488; border-radius: 8px; font-size: var(--t-m); }
+.home .pat-q::placeholder { color: var(--dim); opacity: 1; }
+.home .tier { display: flex; gap: 20px; white-space: nowrap; }
+.home .pat-body { display: grid; grid-template-columns: minmax(0, 1fr) 480px; gap: 72px; margin-top: 48px; }
+.home .pat-index { columns: 3; column-gap: 32px; }
+.home .pat-group { break-inside: avoid; margin-bottom: 30px; }
+.home .pat-group h3 { font-size: var(--t-s); font-weight: 500; color: var(--dim); margin-bottom: 6px; }
+.home .pat-group h3 span { margin-inline-start: 6px; font-variant-numeric: tabular-nums; }
+.home .pat-index a { display: block; padding: 6px 0; font-size: var(--t-m); line-height: 1.45; font-weight: 400; color: var(--dim); }
+.home .pat-index a.is-core { font-weight: 600; }
+.home .pat-index a:is(.is-core, :hover) { color: var(--text); }
+/* 파란 이름은 미리 보기에 뜬 것 하나뿐이다 */
+.home .pat-index a.is-on { color: var(--accent); }
+.home .pat-view { position: sticky; top: calc(var(--bar) + 24px); align-self: start; }
+/* 미리 보기는 테두리 없이 부품만. 바탕은 부품이 놓인 면의 색 그대로다 */
+.home .pat-play { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; background: var(--surface); }
+.home .pat-play > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.home .pat-name { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-top: 18px; }
+.home .pat-name h3 { font-size: var(--t-l); font-weight: 600; }
+.home .pat-name .link { padding-block: 5px; font-size: var(--t-s); }
+.home .pat-view p { margin-top: 4px; color: var(--dim); }
+.home .pat-none { margin-top: 40px; color: var(--dim); }
+
+.home .foot { display: flex; align-items: center; justify-content: space-between; gap: 32px; margin-top: 130px; padding: 32px var(--pad) 40px; border-top: 1px solid var(--line); }
+.home .foot .logo { padding-block: 8px; }
+.home .foot ul { display: flex; gap: 28px; }
+.home .foot li > * { display: inline-block; color: var(--dim); font-size: var(--t-s); line-height: 22px; padding-block: 8px; }
+.home .foot li > :hover { color: var(--text); }
+
+/* 영어는 같은 말이 1.4배 길다. 글자를 줄여 한 줄로 화면을 가로지르게 하고, 1000부터는 두 줄로 세운다 */
+.home:lang(en) { word-break: normal; }
+.home:lang(en) .top-nav { gap: 20px; }
+@media (min-width: 721px) {
+  .home:lang(en) .ask, .home:lang(en) .ask.is-long { font-size: 32px; line-height: 1.16; min-height: 2.32em; max-width: 25em; letter-spacing: -.026em; }
+  .home:lang(en) .hero-row { margin-top: 12px; }
+  .home:lang(en) .hero-words { padding-bottom: 18px; }
+  .home:lang(en) .ask-rest, .home:lang(en) .ask-rest.is-long { font-size: var(--t-s); line-height: 21px; letter-spacing: -.006em; }
+}
+@media (min-width: 1000px) {
+  .home:lang(en) .ask, .home:lang(en) .ask.is-long { font-size: min(2.639vw, 54px); line-height: 1.22; min-height: 1.22em; max-width: none; white-space: nowrap; }
+}
+@media (max-width: 1439px) { .home:lang(en) { --rest: 105px; } }
+
+/* 좁은 노트북과 태블릿 — 고르는 줄을 줄여 요청문 옆에 그대로 둔다 */
+@media (max-width: 1279px) {
+  .home { --rest: 105px; }
+  .home .top-nav a:not(.btn) { display: none; }
+  .home .hero-row { gap: 24px; }
+  .home .ask-rest { flex: 1; font-size: var(--t-s); line-height: 21px; }
+  .home .picks { gap: 8px; margin-top: 2px; }
+  .home .pick, .home .pick img { width: 72px; }
+  .home .pick img { height: 48px; margin-bottom: 6px; }
+}
+@media (max-width: 1240px) {
+  .home .pat-body { grid-template-columns: minmax(0, 1fr) 340px; gap: 48px; }
+  .home .pat-index { columns: 2; }
+  .home .pat-head { flex-direction: column; align-items: stretch; gap: 20px; }
+  .home .pat-find { justify-content: space-between; }
+}
+@media (max-width: 1140px) { .home:lang(en) { --rest: 126px; } }
+@media (max-width: 1060px) { .home:lang(en) { --rest: 147px; } }
+@media (max-width: 1000px) {
+  .home { --rest: 126px; }
+  /* 1440으로 만든 화면을 이 폭에 맞춰 줄이면 글자가 7px이 된다. 읽히는 크기로 두고 옆으로 넘긴다 */
+  .home .desk-view { overflow-x: auto; scrollbar-width: none; }
+  .home .desk-img { width: 1040px; max-width: none; }
+}
+@media (max-width: 980px) {
+  .home:lang(en) { --rest: 168px; }
+  .home .top { height: auto; padding-block: 14px; }
+  .home .top-say { white-space: normal; }
+  .home .bar :is(.btn, .lang) { display: none; }
+  .home .hero-note { flex-direction: column; gap: 20px; }
+  .home .desk-tabs { gap: 22px; overflow-x: auto; scrollbar-width: none; }
+}
+@media (max-width: 899px) {
+  .home { --rest: 99px; }
+  .home:lang(en) { --rest: 105px; }
+  .home .hero-row { flex-direction: column; gap: 20px; }
+  .home .ask-rest { max-width: none; font-size: var(--t-m); line-height: 1.55; }
+  .home .picks { gap: 10px; }
+  .home .pick, .home .pick img { width: 104px; }
+  .home .pick img { height: 68px; margin-bottom: 7px; }
+}
+
+/* 폰: 요청문, 고르기, 결과 화면 순서로 다시 놓는다. 나머지 요청문은 화면을 본 다음에 읽는다 */
+@media (max-width: 720px) {
+  .home, .home:lang(en) { --rest: 0; }
+  .home { --pad: 20px; --edge: 20px; --bar: 52px; --t-2xl: 28px; }
+  html:has(.home) { scroll-padding-top: 64px; }
+  /* 첫 줄에 로고와 단추, 그다음 줄에 소개. 단추가 문장 끝에 걸리지 않는다 */
+  .home .top { position: relative; display: block; padding-block: 8px 0; }
+  .home .top-say { font-size: var(--t-m); line-height: 22px; letter-spacing: -.02em; }
+  .home:lang(en) .top-say { letter-spacing: -.012em; }
+  .home .top .logo { display: block; width: fit-content; padding-block: 6px; line-height: 28px; }
+  .home .say { display: block; }
+  .home .say::first-letter { text-transform: uppercase; }
+  .home .say-join, .home .top-copy { display: none; }
+  .home .top-nav, .home:lang(en) .top-nav { position: absolute; right: 20px; top: 6px; gap: 16px; }
+  .home .top-nav .lang { padding-block: 11px; line-height: 22px; }
+  .home .top-go { display: grid; place-items: center; height: 36px; padding-inline: 16px; }
+  .home .bar { gap: 0; justify-content: space-between; }
+  .home .bar .logo { padding-block: 14px; }
+  .home .bar-links { gap: clamp(12px, 4.6vw, 20px); white-space: nowrap; }
+  .home .bar-links a[href^="https"] { display: none; }
+
+  .home .hero { display: flex; flex-direction: column; }
+  .home .hero-words { display: contents; }
+  .home .hero-ask { margin: 8px 20px 0; }
+  /* 요청은 모두 두 줄이다. 긴 요청은 글자를 줄이고 자리는 그대로 두어, 고르는 줄이 손가락 밑에서 움직이지 않는다 */
+  .home .hero .ask { --one: min(32px, calc((100vw - 40px) * .0914)); font-size: var(--one); line-height: 1.24; letter-spacing: -.03em; min-height: calc(var(--one) * 2.48); }
+  .home .hero .ask.is-long { font-size: min(27px, calc((100vw - 40px) * .0768)); line-height: 1.3; }
+  .home .hero .ask.is-book { font-size: min(29px, calc((100vw - 40px) * .0826)); line-height: 1.3; }
+  /* 영어 요청은 모두 세 줄이다. 결과 화면이 한국어 화면과 거의 같은 높이에서 시작한다 */
+  .home:lang(en) .hero .ask, .home:lang(en) .hero .ask:is(.is-long, .is-book) { --one: min(25px, 6.4vw); font-size: var(--one); line-height: 1.2; letter-spacing: -.026em; min-height: calc(var(--one) * 3.6); }
+  .home .phone-note { display: block; margin: 8px 0 0; font-size: var(--t-s); line-height: 1.5; letter-spacing: -.02em; color: var(--dim); }
+  .home .phone-note a { display: inline-block; padding-block: 6px; margin-block: -6px; color: var(--text); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+  .home .hero-row { display: contents; }
+  .home .picks { order: 1; gap: 12px; margin: 12px 0 0; padding: 4px 20px 14px; overflow-x: auto; scrollbar-width: none; }
+  .home .pick { flex: none; }
+  .home .pick, .home .pick img { width: 84px; }
+  .home .pick img { height: 56px; }
+  .home .hero-stage { order: 2; }
+  .home .ask-rest { order: 3; margin: 24px 20px 0; line-height: 1.66; scroll-margin-top: 12px; }
+  .home .hero-note { order: 4; padding-top: 18px; }
+  .home .hero-cmd { display: none; }
+  .home .stage-say a { padding-block: 10px; margin-block: 0; }
+  .home .stage-app { justify-content: flex-start; gap: 12px; height: auto; padding: 20px 20px 24px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; }
+  .home .stage-app img { flex: none; width: 306px; border-radius: 32px; scroll-snap-align: start; }
+
+  .home .works { padding-top: 80px; }
+  .home .works-head { padding-bottom: 24px; }
+  .home .works-head h2 { font-size: var(--t-m); }
+  .home .works-head .said-text { margin-top: 8px; }
+  .home .said-text { line-height: 1.5; }
+  .home .pair { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: 64px; margin-top: 64px; }
+  .home .pair article { display: block; }
+  .home .pair .said-text, .home .apps-row .said-text { margin: 4px 0 20px; }
+  .home .pair article :is(.from, .said-text) { padding-inline: 20px; }
+  .home .apps { margin-top: 64px; }
+  .home .arrows button { width: 44px; height: 44px; }
+  .home .apps-row { grid-auto-columns: 608px; column-gap: 28px; margin-top: 16px; scroll-snap-type: x mandatory; }
+  .home .apps-row article { scroll-snap-align: none; }
+  /* 글은 첫 화면 한 장의 폭 안에 선다. 넘기지 않아도 다 읽힌다 */
+  .home .apps-row :is(.from, .said-text) { max-width: 300px; }
+  .home .two-up img { width: 300px; border-radius: 32px; scroll-snap-align: start; }
+
+  .home .desk { margin-top: 80px; }
+  .home .desk-head { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
+  .home .desk-tabs { padding-top: 14px; }
+  .home .text-tab { padding: 10px 0; }
+
+  .home .install { margin-top: 88px; padding-block: 60px; }
+  .home .cmd { flex-direction: column; align-items: stretch; gap: 18px; margin: 12px 0 56px; }
+  .home .cmd pre { font-size: clamp(var(--t-s), 4.1vw, var(--t-m)); line-height: 1.8; }
+  .home .mine { flex-direction: column; align-items: stretch; gap: 20px; }
+  .home .install-note { margin-top: 28px; }
+
+  .home .patterns { padding-top: 80px; }
+  .home .pat-find { flex-direction: column; align-items: stretch; gap: 10px; }
+  .home .pat-q { width: 100%; }
+  .home .pat-body { display: block; margin-top: 24px; }
+  .home .pat-view { position: static; margin-bottom: 28px; }
+  .home .pat-index { columns: auto; }
+  .home .pat-flat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+  .home .pat-flat a { display: flex; align-items: center; min-height: 44px; line-height: 1.35; }
+  .home .pat-more { width: 100%; margin-top: 20px; }
+  .home .pat-rest { margin-top: 28px; font-size: var(--t-s); font-weight: 500; color: var(--dim); }
+  .home .pat-rest:focus { outline: 0; }
+  .home .foot { flex-direction: column; align-items: flex-start; gap: 18px; margin-top: 64px; }
+  .home .foot ul { flex-wrap: wrap; gap: 4px 22px; }
+  .home .foot li > * { padding-block: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home :is(*, *::before, *::after) { animation: none; transition: none; }
+}

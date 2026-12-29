@@ -1,0 +1,41 @@
+/* 색 — 강조색은 레인 줄의 남색(사진에서 잰 값)에서 뽑았다: palette.mjs '#1f3fa8' */
+:root {
+  --color-accent: #1f3fa8;
+  --color-on-accent: #ffffff;
+  --color-accent-text: #1f3fa8;
+  --color-accent-soft: #e6eeff;
+  --color-accent-hover: #132d96;
+  --color-accent-active: #0b2089;
+  --color-text: #181818;
+  --color-text-secondary: #575757;
+  --color-text-tertiary: #6a6a6a;
+  --color-line: #ededed;
+  --color-line-control: #e0e0e0;
+  --color-line-elevated: transparent;
+  --color-line-strong: #858585;
+  --color-icon-muted: #767676;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-surface-subtle: #f2f2f2;
+  --color-surface-hover: #ebebeb;
+  --color-canvas: #f4f4f4;
+}
+/* 오리못 구립수영장 — 둥근 모서리 · Pretendard · 밑줄 탭
+ * layout-tokens.css·tone-presets.css 뒤에 불러온다. 색은 여기서 정하지 않는다.
+ * 글꼴 파일: npm i pretendard → import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
+ * 탭: data-suta-tone을 붙인 요소에 data-suta-tabs="line" */
+:root {
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --radius-tag: 8px;
+  --radius-control: 12px;
+  --radius-card: 20px;
+  --radius-surface: 24px;
+  --radius-sheet: 28px;
+  --radius-button: 999px;
+  --radius-button-small: 999px;
+  --radius-cta: 999px;
+  --radius-media: 20px;
+  --radius-panel: 20px;
+  --radius-chip: 999px;
+  --radius-mark: 999px;
+}

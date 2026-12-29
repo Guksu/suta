@@ -213,7 +213,7 @@ describe('screen-kit 업무·학습·커뮤니티·랜딩 — 서비스의 모�
         }
     // 범례 견본 8px의 모서리 2 — 막대 끝을 줄인 것이다
     expect(fixed).toEqual(['dashboard .kit-legend > li::before'])
-    // 진행 막대·완료 원·상태 원·개수 배지·아바타 — 데이터 표식과 사람은 벌이 바뀌어도 같은 모양이다
+    // 진행 막대·완료 원·상태 원·개수 배지·아바타·사진 위 재생 원 — 데이터 표식과 사람은 벌이 바뀌어도 같은 모양이다
     expect(full).toEqual([
       'dashboard .kit-goal-bar',
       'desk .kit-desk-done-mark',
@@ -222,6 +222,7 @@ describe('screen-kit 업무·학습·커뮤니티·랜딩 — 서비스의 모�
       'learn .kit-learn-day-mark',
       'learn .kit-learn-bar',
       'learn .kit-learn-state::before',
+      'learn .kit-learn-play',
       'community .kit-comm-photo-count',
       'community .kit-comm-avatar',
       'community .kit-comm-photo-pill',

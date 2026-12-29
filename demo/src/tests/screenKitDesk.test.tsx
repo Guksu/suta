@@ -726,7 +726,7 @@ describe('screen-kit — 부품을 한 파일로 합쳐 옮겨도 같은 모양�
     const detail = stripComments(readFileSync(resolve(assetsDir, 'screen-kit-detail.css'), 'utf8'))
 
     expect(base).toMatch(/\.kit-count \{[^}]*color: var\(--kit-count-color, var\(--color-on-danger, #fff\)\);/)
-    expect(list).toMatch(/\.kit-cell-add > \.kit-count \{[^}]*background: var\(--kit-cell-count-bg, var\(--color-text, #181818\)\);[^}]*color: var\(--kit-cell-count-color, var\(--color-surface, #fff\)\);/)
+    expect(list).toMatch(/\.kit-cell-add\[data-count\] \{[^}]*background: var\(--kit-cell-count-bg, var\(--color-accent, #181818\)\);[^}]*color: var\(--kit-cell-count-color, var\(--color-on-accent, #fff\)\);/)
     expect(base).toMatch(/\.kit-button:hover:not\(:disabled\) \{[^}]*--color-accent-hover/)
     expect(base).toMatch(/\.kit-button:active:not\(:disabled\) \{[^}]*--color-accent-active/)
     expect(base).toMatch(/\.kit-button-outline:hover:not\(:disabled\) \{[^}]*--color-surface-hover/)

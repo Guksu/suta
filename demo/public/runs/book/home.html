@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>가람도서관</title>
+<link rel="preload" as="image" href="photos/shelf-carpenter.webp">
+<link rel="stylesheet" href="fonts/pretendard.css">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main class="kit-screen kit-app phone" data-suta-tone="crisp-commerce" data-suta-tabs="track">
+  <div class="statusbar" aria-hidden="true"><span>9:41</span><svg width="68" height="13" viewBox="0 0 68 13" fill="currentColor"><path d="M0 8.6h3v3.6H0zM4.8 6.2h3v6h-3zM9.6 3.4h3v8.8h-3zM14.4.8h3v11.4h-3z"/><path d="M31 2.3c2.6 0 5 1 6.8 2.7l1.2-1.3A11.6 11.6 0 0 0 31 .5c-3 0-5.9 1.2-8 3.2L24.2 5A9.8 9.8 0 0 1 31 2.3Zm0 3.9c1.6 0 3 .6 4.1 1.6l1.2-1.3A7.7 7.7 0 0 0 31 4.4c-2 0-3.9.8-5.3 2.1l1.2 1.3A6 6 0 0 1 31 6.2Zm2.5 3.3L31 12.2l-2.5-2.7a3.7 3.7 0 0 1 5 0Z"/><rect x="43.5" y=".9" width="20" height="11" rx="3" fill="none" stroke="currentColor" opacity=".45"/><rect x="45" y="2.4" width="17" height="8" rx="1.7"/><path d="M65 4.5c.9.3 1.5 1 1.5 1.9S65.9 8 65 8.3Z" opacity=".5"/></svg></div>
+
+  <div class="view" id="view-home">
+    <header class="kit-appbar bar-over"><h1 class="kit-appbar-title" data-size="sub">가람도서관</h1><p class="sample-mark">견본</p></header>
+
+    <section class="bay" aria-label="내 책장">
+      <div class="bay-scene" id="scene">
+        <img class="bay-photo" data-book="carpenter" data-on src="photos/shelf-carpenter.webp" width="1170" height="1320" alt="" fetchpriority="high">
+        <button class="bay-book" type="button" data-book="carpenter" aria-pressed="true" style="--l:3.500%; --r:17.800%; --t:29%"><span class="kit-sr">저녁의 목수, </span><span class="bay-day" data-day>내일</span></button>
+        <button class="bay-book" type="button" data-book="garden" aria-pressed="false" style="--l:18%; --r:30.200%; --t:25%"><span class="kit-sr">겨울 텃밭 일지, </span><span class="bay-day" data-day>15일</span></button>
+        <button class="bay-book" type="button" data-book="tofu" aria-pressed="false" style="--l:30.300%; --r:40.900%; --t:34.500%"><span class="kit-sr">두부 한 모, </span><span class="bay-day" data-day>19일</span></button>
+        <button class="bay-book" type="button" data-book="cat" aria-pressed="false" style="--l:41%; --r:54.700%; --t:31%"><span class="kit-sr">고양이는 왜 상자에 들어갈까, </span><span class="bay-day" data-day>19일</span></button>
+        <button class="bay-book" type="button" data-book="train" aria-pressed="false" style="--l:54.900%; --r:93.500%; --t:27.500%"><span class="kit-sr">예약한 책 마지막 완행열차, </span><span class="bay-day" data-day>12일까지 맡아 둬요</span></button>
+      </div>
+      <div class="due">
+        <a class="due-name" id="due-name" href="detail.html?b=carpenter"><span>저녁의 목수</span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+        <div class="due-row">
+          <p class="due-until" id="due-until" data-short>내일까지</p>
+          <button class="kit-button due-action" id="due-action" type="button">7일 연장</button>
+        </div>
+        <p class="due-note" id="due-note">12월 10일 목요일에 돌려주세요</p>
+      </div>
+      <p class="kit-sr" role="status" id="said"></p>
+    </section>
+
+    <section class="kit-next" data-edge="band" aria-labelledby="held">
+      <div class="kit-next-head"><h2 class="kit-next-title" id="held">예약한 책이 오늘 들어왔어요</h2></div>
+      <ul class="kit-next-rows"><li class="kit-next-row"><span class="kit-next-text"><a class="kit-next-name row-link" href="detail.html?b=train">마지막 완행열차</a><small>12월 12일 토요일까지 맡아 둬요</small></span><svg class="chev" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></li></ul>
+    </section>
+
+    <section class="kit-next" data-edge="line" aria-labelledby="past">
+      <div class="kit-next-head"><h2 class="kit-next-title" id="past">지난 기록</h2><a class="kit-next-aside" href="#records">모두 보기</a></div>
+      <ul class="kit-next-rows" data-lead="date" data-records="3"></ul>
+    </section>
+
+    <section class="rules" aria-label="빌리는 규칙">
+      <p>한 번에 다섯 권까지 14일 동안 빌려요.<br>연장은 한 번, 7일이 늘어요.<br>예약한 책은 사흘 동안 맡아 둬요.</p>
+      <p>가람도서관은 실제 도서관이 아니라 견본이에요. 책과 지은이도 지어낸 이름이고, 책은 직접 만든 그림이에요.</p>
+    </section>
+  </div>
+
+  <div class="view" id="view-search" hidden>
+    <header class="kit-appbar"><h1 class="kit-appbar-title" tabindex="-1">책 찾기</h1></header>
+    <label class="kit-search"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="kit-sr">책 이름이나 지은이</span><input class="kit-search-input" id="q" type="search" placeholder="책 이름이나 지은이" autocomplete="off"></label>
+    <p class="find-count" id="find-count" role="status"></p>
+    <section class="kit-next plain" aria-label="찾은 책"><ul class="kit-next-rows" id="find-list"></ul></section>
+  </div>
+
+  <div class="view" id="view-records" hidden>
+    <header class="kit-appbar"><h1 class="kit-appbar-title" tabindex="-1">지난 기록</h1></header>
+    <section class="kit-next plain" aria-label="돌려준 책"><ul class="kit-next-rows" data-lead="date" data-records="all"></ul></section>
+  </div>
+
+  <nav class="bottom-nav" aria-label="주 메뉴"><ul class="bottom-nav-list">
+    <li class="bottom-nav-item"><a class="bottom-nav-link" href="#home" data-tab="home" aria-current="page"><span class="bottom-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="18" x="3" y="3" rx="1"/><path d="M7 3v18"/><path d="M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z"/></svg></span><span class="bottom-nav-label">내 책장</span></a></li>
+    <li class="bottom-nav-item"><a class="bottom-nav-link" href="#search" data-tab="search"><span class="bottom-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span><span class="bottom-nav-label">책 찾기</span></a></li>
+    <li class="bottom-nav-item"><a class="bottom-nav-link" href="#records" data-tab="records"><span class="bottom-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><span class="bottom-nav-label">지난 기록</span></a></li>
+  </ul><span class="homebar" aria-hidden="true"></span></nav>
+</main>
+<script src="data.js"></script>
+<script src="home.js"></script>
+</body>
+</html>

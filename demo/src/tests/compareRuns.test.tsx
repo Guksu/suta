@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -7,7 +7,7 @@ import { CASES, CONDITIONS, runFileName } from '../compare/cases'
 import { COMPARE_COPY } from '../compare/compareCopy'
 import { CompareRuns } from '../compare/CompareRuns'
 import { FACTS } from '../compare/facts'
-import { canShowDesktop, paneLayout } from '../compare/paneLayout'
+import { desktopFit } from '../compare/paneLayout'
 
 // 첫 화면의 "같은 요청, 두 결과" — 미리 만들어 둔 결과를 직접 눌러 비교한다. 이 사이트는 모델을 부르지 않는다
 
@@ -150,37 +150,59 @@ describe('잰 값', () => {
   })
 })
 
-describe('칸 배치', () => {
-  it('자리가 넓으면 휴대폰 화면 둘을 나란히, 좁으면 하나씩 보인다', () => {
-    expect(paneLayout({ width: 784, desktop: false, view: 'phone' })).toEqual({ view: 'phone', sideBySide: true, scale: 1 })
-    expect(paneLayout({ width: 664, desktop: false, view: 'phone' }).sideBySide).toBe(true)
-    expect(paneLayout({ width: 663, desktop: false, view: 'phone' }).sideBySide).toBe(false)
-  })
-
-  it('데스크톱 화면은 하나씩, 자리에 맞게 줄여 보인다', () => {
-    expect(paneLayout({ width: 640 * 1.25, desktop: true, view: 'desktop' })).toEqual({ view: 'desktop', sideBySide: false, scale: 0.625 })
-    expect(paneLayout({ width: 1600, desktop: true, view: 'desktop' }).scale).toBe(1)
-  })
-
-  it('데스크톱을 말하지 않은 요청이나 좁은 자리에서는 데스크톱을 골라 두었어도 휴대폰 화면이다', () => {
-    expect(paneLayout({ width: 784, desktop: false, view: 'desktop' }).view).toBe('phone')
-    expect(paneLayout({ width: 343, desktop: true, view: 'desktop' })).toEqual({ view: 'phone', sideBySide: false, scale: 1 })
-    expect(canShowDesktop({ width: 343, desktop: true })).toBe(false)
-    expect(canShowDesktop({ width: 784, desktop: true })).toBe(true)
+describe('데스크톱 화면의 크기', () => {
+  it('자리가 1280보다 좁으면 1280으로 그려 줄이고, 넓으면 자리 폭 그대로 그린다', () => {
+    expect(desktopFit(640)).toEqual({ width: 1280, height: expect.closeTo(753, 0), scale: 0.5 })
+    expect(desktopFit(1360)).toEqual({ width: 1360, height: 800, scale: 1 })
   })
 })
 
+/** 폰(720px 이하)이 아닌 폭인지 — 데스크톱을 말한 요청은 그때만 데스크톱 화면을 보인다 */
+const setWide = (wide: boolean) => {
+  window.matchMedia = ((query: string) => ({ matches: wide && query.includes('min-width'), media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia
+}
+
 describe('비교 섹션', () => {
   const frames = () => Array.from(document.querySelectorAll('iframe'))
+  const live = () => fireEvent.click(screen.getByRole('button', { name: '두 화면 직접 눌러 보기' }))
+  const pick = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+  /** 화면 위 이름표 — suta 쪽에는 만든 판을 붙인다. 첫 구역의 화면(새 개발판)과 같은 판으로 읽히지 않게 */
+  const label = (condition: (typeof CONDITIONS)[number]) => (condition === 'suta' ? COMPARE_COPY.ko.names[CASES[0].archives.suta] : COMPARE_COPY.ko.baseline)
 
-  it('첫 요청의 두 화면이 나란히 열리고, 이름으로 어느 쪽인지 알 수 있다', () => {
+  beforeEach(() => setWide(true))
+
+  it('처음에는 두 화면의 캡처를 보이고, 누르면 두 화면이 함께 살아난다', () => {
     render(<CompareRuns lang="ko" />)
+    expect(frames()).toEqual([])
+    expect(screen.getAllByRole('img').map((shot) => shot.getAttribute('src'))).toEqual(CONDITIONS.map((condition) => expect.stringMatching(new RegExp(`home/run-${CASES[0].id}-${condition}\\.webp$`))))
+    live()
     expect(frames().map((frame) => frame.getAttribute('src'))).toEqual(CONDITIONS.map((condition) => expect.stringContaining(runFileName({ id: CASES[0].id, condition }))))
-    expect(frames().map((frame) => frame.title)).toEqual(['장바구니, suta 없이', '장바구니, suta'])
+    expect(frames().map((frame) => frame.title)).toEqual(['주문 앱 홈, suta 없이', '주문 앱 홈, suta 0.36.0 개발판'])
+  })
+
+  it('캡처를 눌러도 살아나고, 초점은 누른 화면 바로 앞의 건너뛰기로 간다', () => {
+    render(<CompareRuns lang="ko" />)
+    fireEvent.click(screen.getByRole('button', { name: /^주문 앱 홈 화면, suta 0\.36\.0 개발판\. 누르면/ }))
+    expect(frames()).toHaveLength(2)
+    expect(document.activeElement).toHaveTextContent('화면 건너뛰기')
+    expect(document.activeElement!.nextElementSibling).toBe(frames()[1])
+  })
+
+  it('두 화면의 이름표에 suta의 판이 적혀 있다', () => {
+    for (const lang of ['ko', 'en'] as const) for (const { archives } of CASES) expect(COMPARE_COPY[lang].names[archives.suta], `${lang} ${archives.suta}`).toMatch(/^suta 0\.36\.0/)
+    render(<CompareRuns lang="ko" />)
+    expect([...document.querySelectorAll('.pane-name')].map((name) => name.textContent)).toEqual(CONDITIONS.map(label))
+  })
+
+  it('요청마다 캡처 파일이 있다', () => {
+    for (const { id, desktop } of CASES)
+      for (const condition of CONDITIONS)
+        for (const kind of desktop ? ['run', 'wide'] : ['run']) expect(existsSync(join(repo, `demo/public/home/${kind}-${id}-${condition}.webp`)), `${kind} ${id} ${condition}`).toBe(true)
   })
 
   it('만든 화면을 가둔다 — 이 사이트의 출처를 주지 않는다', () => {
     render(<CompareRuns lang="ko" />)
+    live()
     for (const frame of frames()) {
       expect(frame.getAttribute('sandbox')).toContain('allow-scripts')
       expect(frame.getAttribute('sandbox')).not.toContain('allow-same-origin')
@@ -188,86 +210,151 @@ describe('비교 섹션', () => {
     }
   })
 
-  it('다른 요청을 고르면 요청문·화면·잰 값이 함께 바뀐다', () => {
+  it('두 화면을 새 탭으로도 열 수 있다', () => {
     render(<CompareRuns lang="ko" />)
-    fireEvent.click(screen.getByRole('button', { name: '가계부 요약' }))
-    expect(screen.getByRole('button', { name: '가계부 요약' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByText(/'이번 달 요약' 화면을/)).toBeTruthy()
+    for (const condition of CONDITIONS) {
+      const link = screen.getByRole('link', { name: COMPARE_COPY.ko.openLabel(label(condition)) })
+      expect(link).toHaveAttribute('href', expect.stringContaining(runFileName({ id: CASES[0].id, condition })))
+      expect(link).toHaveAttribute('target', '_blank')
+    }
+  })
+
+  it('다른 요청을 고르면 요청문·화면·잰 값이 함께 바뀌고, 다시 캡처부터 보인다', () => {
+    const picked: string[] = []
+    render(<CompareRuns lang="ko" onPick={(id) => picked.push(id)} />)
+    live()
+    pick('가계부 요약')
+    expect(picked).toEqual(['budget-month'])
+    expect(screen.getByRole('button', { name: '가계부 요약' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/‘이번 달 요약’ 화면을/)).toBeTruthy()
+    expect(frames()).toEqual([])
+    live()
     expect(frames()[1].getAttribute('src')).toContain('run-budget-month-suta.html')
     const row = screen.getByRole('row', { name: /12px 미만 글자/ })
     expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['5', '0'])
   })
 
+  it('두 쪽 모두 0인 값은 표에서 빼고 문장으로 적는다 — 0이 아니면 표에 남는다', () => {
+    render(<CompareRuns lang="ko" />)
+    for (const { id } of CASES) {
+      pick(COMPARE_COPY.ko.cases[id].name)
+      const said = document.querySelector('.facts-say')!.textContent!
+      const { baseline, suta } = FACTS[id]
+      for (const [key, name] of [['axe', '접근성 위반(axe)'], ['tinyText', '12px 미만 글자']] as const) {
+        const zero = baseline[key] === 0 && suta[key] === 0
+        expect(said.includes(name), `${id} ${name} 문장`).toBe(zero)
+        expect(screen.queryByRole('row', { name: new RegExp(name.replace(/[()]/g, '\\$&')) }) === null, `${id} ${name} 표`).toBe(zero)
+      }
+    }
+  })
+
   it('suta 화면이 놓친 것도 suta 없는 화면과 똑같이 보인다', () => {
     render(<CompareRuns lang="ko" />)
-    const lists = () => [...document.querySelectorAll('.compare-about ul')].map((list) => ({ label: list.previousElementSibling!.textContent, count: list.children.length }))
-    expect(lists()).toEqual([{ label: 'suta 없는 화면이 놓친 것:', count: 2 }, { label: 'suta 화면이 놓친 것:', count: 1 }])
-    fireEvent.click(screen.getByRole('button', { name: '팀원 관리' }))
+    const lists = () => [...document.querySelectorAll('.missed ul')].map((list) => ({ label: list.previousElementSibling!.textContent, count: list.children.length }))
+    pick('장바구니')
+    expect(lists()).toEqual([{ label: 'suta 없는 화면이 놓친 것', count: 2 }, { label: 'suta 화면이 놓친 것', count: 1 }])
+    pick('팀원 관리')
     expect(lists()).toEqual([])
   })
 
-  it('조작을 잰 요청에만 조작 점검 줄이 있다', () => {
+  it('조작을 잰 요청에만 조작 점검 줄과 그 설명이 있다', () => {
     render(<CompareRuns lang="ko" />)
-    expect(within(screen.getByRole('row', { name: /조작 점검 통과/ })).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['17/19', '18/19'])
-    fireEvent.click(screen.getByRole('button', { name: '가계부 요약' }))
     expect(screen.queryByRole('row', { name: /조작 점검 통과/ })).toBeNull()
+    expect(document.querySelector('.missed')).toBeNull()
+    pick('장바구니')
+    expect(within(screen.getByRole('row', { name: /조작 점검 통과/ })).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['17/19', '18/19'])
+    expect(document.querySelector('.missed')).toHaveTextContent(COMPARE_COPY.ko.checksNote)
   })
 
-  it('데스크톱을 말한 요청에서만 화면 폭을 고를 수 있고, 데스크톱에서는 하나씩 바꿔 본다', () => {
+  it('데스크톱을 말한 요청은 하나씩 크게 보이고, 바꿔 봐도 누르던 상태가 남는다', () => {
     render(<CompareRuns lang="ko" />)
-    expect(screen.queryByRole('radiogroup', { name: '화면 폭' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '판매자 대시보드' }))
-    expect(screen.queryByRole('radiogroup', { name: '볼 화면' })).toBeNull()
-    fireEvent.click(screen.getByRole('radio', { name: '데스크톱' }))
+    expect(screen.queryByRole('group', { name: '볼 화면' })).toBeNull()
+    pick('판매자 대시보드')
+    const sides = within(screen.getByRole('group', { name: '볼 화면' }))
+    fireEvent.click(sides.getByRole('button', { name: 'suta 없이' }))
+    live()
     const [before, after] = frames()
-    expect(before.closest('figure')!.hidden).toBe(false)
-    expect(after.closest('figure')!.hidden).toBe(true)
-    fireEvent.click(screen.getByRole('radio', { name: 'suta' }))
+    expect(before.closest('[data-condition]')).not.toHaveAttribute('hidden')
+    expect(after.closest('[data-condition]')).toHaveAttribute('hidden')
+    fireEvent.click(sides.getByRole('button', { name: /^suta 0\.36\.0/ }))
     // 바꿔 봐도 같은 창이다 — 누르던 상태가 남는다
     expect(frames()).toEqual([before, after])
-    expect(before.closest('figure')!.hidden).toBe(true)
-    expect(after.closest('figure')!.hidden).toBe(false)
+    expect(before.closest('[data-condition]')).toHaveAttribute('hidden')
+    expect(after.closest('[data-condition]')).not.toHaveAttribute('hidden')
   })
 
-  it('해 볼 것은 창보다 먼저 나온다 — 만지기 전에 읽게', () => {
+  it('폰에서는 데스크톱을 말한 요청도 휴대폰 화면 둘이다', () => {
+    setWide(false)
+    render(<CompareRuns lang="ko" initial="dashboard" />)
+    expect(screen.queryByRole('group', { name: '볼 화면' })).toBeNull()
+    expect(screen.getAllByRole('img').every((shot) => shot.getAttribute('src')!.includes('/run-dashboard-'))).toBe(true)
+  })
+
+  it('해 볼 것은 화면보다 먼저 나온다 — 만지기 전에 읽게', () => {
     render(<CompareRuns lang="ko" />)
-    const tries = screen.getByRole('heading', { name: '두 화면에서 해 볼 것' })
-    expect(tries.compareDocumentPosition(frames()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    live()
+    const tip = screen.getByText(COMPARE_COPY.ko.cases[CASES[0].id].tryIt.text)
+    expect(tip.compareDocumentPosition(frames()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('데스크톱 화면을 줄여 보일 때 얼마나 줄였는지 적는다', () => {
-    render(<CompareRuns lang="ko" />)
-    fireEvent.click(screen.getByRole('button', { name: '팀원 관리' }))
+    const observer = window.ResizeObserver
+    window.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver
+    const width = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(784)
+    render(<CompareRuns lang="ko" initial="team-members" />)
     expect(screen.queryByText(/줄여 보여/)).toBeNull()
-    fireEvent.click(screen.getByRole('radio', { name: '데스크톱' }))
-    // 테스트 환경의 자리 폭은 784px이다
+    live()
     expect(screen.getByText(/1280px 화면을 61%로 줄여 보여/)).toBeTruthy()
+    width.mockRestore()
+    window.ResizeObserver = observer
   })
 
-  it('키보드로 두 창을 건너뛰어 잰 값으로 갈 수 있다', () => {
+  it('화면마다 바로 앞에 건너뛰는 단추가 있어 키보드로 잰 값에 갈 수 있다', () => {
     render(<CompareRuns lang="ko" />)
-    const skip = screen.getByRole('button', { name: '화면 건너뛰기' })
-    expect(skip.compareDocumentPosition(frames()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    fireEvent.click(skip)
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: '잰 값' }))
+    expect(screen.queryByRole('button', { name: '화면 건너뛰기' })).toBeNull()
+    live()
+    const skips = screen.getAllByRole('button', { name: '화면 건너뛰기' })
+    expect(skips.map((skip) => skip.nextElementSibling)).toEqual(frames())
+    for (const skip of skips) {
+      fireEvent.click(skip)
+      expect(document.activeElement).toBe(screen.getByRole('table', { name: '잰 값' }))
+      skip.focus()
+    }
+  })
+
+  it('살아난 뒤에는 이제 눌러 볼 수 있다고 알린다', () => {
+    render(<CompareRuns lang="ko" />)
+    const said = () => document.querySelector('.two-now')!
+    expect(said()).toHaveAttribute('role', 'status')
+    expect(said()).toHaveTextContent(/^$/)
+    live()
+    expect(said()).toHaveTextContent(COMPARE_COPY.ko.liveNow)
   })
 
   it('만든 suta의 판과 만든 때를 적는다', () => {
     render(<CompareRuns lang="ko" />)
     const section = screen.getByRole('region', { name: '같은 요청, 두 결과' })
+    pick('장바구니')
     expect(section.textContent).toMatch(/2026년 12월/)
     expect(section.textContent).toMatch(/suta 0\.36\.0입니다/)
     // 결함이 나온 개발판을 고쳐 다시 만든 요청에는 그 사실을 적는다
     expect(section.textContent).toMatch(/61\/67/)
-    fireEvent.click(screen.getByRole('button', { name: '주문 앱 홈' }))
+    pick('주문 앱 홈')
     expect(section.textContent).toMatch(/suta 0\.36\.0 개발판입니다/)
     expect(section.textContent).not.toMatch(/61\/67/)
   })
 
-  it('"처음 상태로"는 두 화면을 새로 연다', () => {
+  it('"처음 상태로 되돌리기"는 두 화면을 닫고, 다시 누르면 새로 연다', () => {
     render(<CompareRuns lang="ko" />)
+    live()
     const old = frames()
-    fireEvent.click(screen.getByRole('button', { name: '처음 상태로' }))
+    pick('처음 상태로 되돌리기')
+    expect(frames()).toEqual([])
+    live()
     expect(frames()).toHaveLength(2)
     expect(frames()[0]).not.toBe(old[0])
     expect(frames()[1]).not.toBe(old[1])
@@ -280,11 +367,27 @@ describe('비교 섹션', () => {
     expect(section.textContent).toMatch(/조건마다 한 번씩/)
   })
 
+  it.each([
+    ['ko', 'docs/comparisons.md', '걷기 리워드 앱을 두 번씩 만든 비교(suta 0.11.0)'],
+    ['en', 'docs/comparisons.en.md', 'A walking rewards app, built twice per side (suta 0.11.0)'],
+  ] as const)('%s — 측정 문서와 걷기 리워드 비교로 이어지고, 그 절이 문서에 있다', (lang, file, name) => {
+    render(<CompareRuns lang={lang} />)
+    expect(screen.getByRole('link', { name: COMPARE_COPY[lang].sourceLink })).toHaveAttribute('href', expect.stringMatching(new RegExp(`${file}$`)))
+    const [path, anchor] = screen.getByRole('link', { name }).getAttribute('href')!.split('#')
+    expect(path.endsWith(file)).toBe(true)
+    // GitHub이 제목으로 만드는 주소: 소문자로, 부호는 지우고, 빈칸은 붙임표로
+    const anchors = [...readFileSync(join(repo, file), 'utf8').matchAll(/^#+ (.+)$/gm)].map(([, title]) => title.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s/g, '-'))
+    expect(anchors).toContain(anchor)
+  })
+
   it('영어 화면에는 한국어가 새지 않는다(누를 단추의 한국어 이름은 lang="ko"로 표시)', () => {
     render(<CompareRuns lang="en" />)
     for (const { id } of CASES) {
-      fireEvent.click(document.querySelectorAll<HTMLButtonElement>('.compare-cases button')[CASES.findIndex((entry) => entry.id === id)])
-      const section = document.querySelector('.compare')!.cloneNode(true) as HTMLElement
+      pick(COMPARE_COPY.en.cases[id].name)
+      fireEvent.click(screen.getByRole('button', { name: 'Show the rest of the request' }))
+      for (const shot of document.querySelectorAll('.two img')) expect(shot.getAttribute('alt')).not.toMatch(HANGUL)
+      fireEvent.click(screen.getByRole('button', { name: 'Try both screens' }))
+      const section = document.querySelector('.two')!.cloneNode(true) as HTMLElement
       section.querySelectorAll('[lang="ko"]').forEach((node) => node.remove())
       expect(section.textContent, id).not.toMatch(HANGUL)
       for (const frame of frames()) expect(frame.title).not.toMatch(HANGUL)

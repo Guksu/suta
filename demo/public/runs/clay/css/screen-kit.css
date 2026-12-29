@@ -1,0 +1,705 @@
+/* screen-kit — 화면 바탕 부품 한 벌(바탕): 화면 틀(컨테이너)·앱 화면 여백·쪽 머리·탭 줄·버튼·하단 고정 바(주문·담기)·사진 틀·
+ * 상단 바·개수 배지·꼬리표·구역 띠·앱 화면 열. 하단 고정 바·개수 배지는 홈·목록과 상세가, 꼬리표는 목록과 업무 화면이 함께 쓰므로 이 파일에 둔다
+ * (상세 파일에만 있던 주문 바를 홈을 만들던 모델이 찾지 못하고 손으로 그렸다 — 2026-11-30 시험 실행 두 번).
+ * 앱·업무 화면이면 screen-kit-app.css(회색 바탕·앱 머리·칩 줄·검색칸·흰 구역·상태 칩·진행 단계)를 함께 불러오고,
+ * 화면 유형마다 파일 하나를 더한다. 화면 하나를 통째로 조립한 마크업은 그 파일의 머리 주석에 있다:
+ *   홈·목록 -list   장바구니 -cart   내 예약 -booking   가계부 -ledger   예약하기·입력 폼 -form   상세 -detail   설정 -settings
+ *   학습 홈·코스 -learn   커뮤니티 -community   폰 대시보드·웹 판매 현황 -dashboard   직원·고객 표·작업·채용 -desk(+ -dashboard)
+ *   가게·브랜드 웹(홈·상세·먹고 쓰는 물건의 소개) -site(+ -detail)   예약 웹·예약 완료 -room(머리와 바닥글은 -site)
+ *   소프트웨어·앱 소개 -landing   그 밖의 앱 화면(주문 내역·알림) — screen-kit-app.css만
+ *
+ * 왜 있는가: 디자인 기준 없이 만든 화면은 사진 자리가 회색 칸 + 아이콘이고, 가장 큰 글자가 본문의 1.1~2배라 평평하고,
+ * 칸마다 테두리·그림자 상자를 씌운다. 상 받은 서비스 화면 46쪽을 재 보면 반대였다 — 사진이 첫 화면의 56~68%,
+ * 가장 큰 글자가 본문의 1.7~3.8배, 카드 테두리·그림자는 중앙값 0개였다.
+ * 앱·업무 화면의 꼴은 사용자가 승인한 초안(2026-12-24)을 따른다 — 같은 종류의 실제 앱 화면 46장과 나란히 재서 고쳤다:
+ * 굵은 글자는 600까지이고 화면 글자의 절반을 넘지 않는다(이름·값·설명은 400, 표의 이름·보조 버튼은 500), 구역은 폭 가득한
+ * 흰 면을 8px 회색 띠로 가르고, 하위 화면은 뒤로 + 가운데 제목(17/600)의 상단 바, 사진 모서리는 기본 6, 윤곽선 버튼은 옅은 테두리다.
+ * 글로 적은 기준은 읽고도 지켜지지 않아서, 그 값을 바로 복사해 쓰는 CSS로 준다.
+ *
+ * 값의 사슬: 공개 변수(--kit-*) → 프로젝트 토큰(--color-*·--text-*·--space-*) → 숫자.
+ * 프로젝트에 토큰이 있으면 그 값으로 바뀌고, 없으면 숫자 기본값으로 그려진다.
+ * 기본값은 --_ 내부 변수의 폴백으로 둔다 — 요소 자신에 --kit-*를 선언하면 조상에서 준 값이 상속되지 못한다.
+ *
+ * 서비스마다 다른 꼴: 모서리는 크기가 아니라 역할의 토큰(--radius-button·-cta·-media·-chip·-mark …)을 읽는다. 주석에 적은 모서리 숫자는
+ * 모두 기본값이고, layout-principles의 identity가 정한 벌(각진·중간·둥근)을 불러오면 화면 전체가 함께 바뀐다. 역할 이름이 없는 옛 토큰
+ * 파일에서는 바탕 토큰(--radius-control 등)으로 떨어져 모양이 그대로다. 탭의 꼴은 data-suta-tone을 붙인 요소(나 그 조상)에
+ * data-suta-tabs="track"(2~3개 탭이 회색 통)을 붙여 고른다. 없으면 밑줄이다. 보조 버튼은 어느 벌이나 윤곽선이고 모서리만 벌을 따른다.
+ *
+ * 넓은 화면 값은 화면 폭이 아니라 화면 틀(.kit-screen)의 폭으로 바뀐다(컨테이너 쿼리).
+ * 미리보기 틀·사이드바 옆처럼 창보다 좁은 자리에서도 모바일 값이 맞게 나온다. */
+
+/* 화면 틀 — 화면의 가장 바깥 요소(main 등)에 하나. 아래 부품의 넓은 화면 값이 이 폭을 본다.
+ * 이 클래스가 없으면 부품은 모바일 값 그대로다 */
+.kit-screen {
+  container: kit / inline-size;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  color: var(--color-text, #181818);
+  background: var(--color-surface, #fff);
+  line-height: var(--leading-body, 1.45);
+  letter-spacing: var(--kit-tracking, -0.01em); /* 한글 고딕은 기본 자간이 성기다 — 아주 조금만 좁힌다 */
+  word-break: keep-all;
+  overflow-wrap: break-word; /* 띄어쓰기 없는 긴 글(주소·상호·메모)은 keep-all로 꺾이지 않는다 — 칸을 넘을 때만 글자 사이에서 꺾는다.
+    flex·grid 칸은 이것만으로 줄지 않는다 — 길어질 칸에 min-inline-size: 0과 overflow-wrap: anywhere를, 옆의 버튼·가격에 flex: none을 준다 */
+}
+
+/* 상자 크기 — 부품의 높이·폭 값(행 72·체크 16·검색칸 48 등)은 테두리·안쪽 여백을 포함한 크기다(border-box).
+ * 프로젝트에 전역 리셋(* { box-sizing: border-box })이 없는 한 파일 페이지에서는 그 값에 여백이 더해져 커졌다 —
+ * 좁은 화면의 두 줄 행이 72가 아니라 97, 체크 상자 16이 19(시험 실행 2026-12-01). 그래서 화면 틀 안에서 스스로 정한다.
+ * :where()로 명시도를 0으로 두어 프로젝트가 따로 준 box-sizing이 늘 이긴다 */
+:where(.kit-screen),
+:where(.kit-screen) *,
+:where(.kit-screen) *::before,
+:where(.kit-screen) *::after {
+  box-sizing: border-box;
+}
+
+/* 앱 화면(모바일 폭) — 좌우 여백 20. 화면 틀(.kit-screen)이나 그 조상에 붙인다.
+ * 국내 앱의 좌우 여백은 16~20이다. 사진 격자가 주인공인 홈·목록은 16(--kit-app-inline: 16px)으로 사진을 넓힌다 */
+.kit-app {
+  --kit-inline: var(--kit-app-inline, 20px);
+}
+
+/* 내용이 짧아도 화면을 채운다 — 품절 하나만 남은 장바구니에서 하단 버튼 바가 화면 중간에 뜨고 바탕이 거기서 끊기지 않게.
+ * 하단 바가 있으면 바까지 이어지는 상자(화면 틀 · 폼 · 앱 화면 열)를 세로로 쌓고, 바의 위 여백 auto가 남는 자리를 먹는다.
+ * 브라우저 기본 body 여백(8px)이 남아 있으면 그만큼 스크롤이 생긴다 — 프로젝트에 body { margin: 0 }이 있어야 한다.
+ * 미리보기 틀처럼 화면 전체가 아닌 자리에서는 --kit-app-min: 0으로 끈다. :where()라 뒤에 오는 부품의 display가 이긴다.
+ * 바와 나란한 자식을 margin-inline: auto로 가운데 두면 세로 쌓기에서 내용 폭으로 줄어든다 — 그 자식에 inline-size: 100%를 함께 준다 */
+:where(.kit-screen).kit-app {
+  min-block-size: var(--kit-app-min, 100dvh);
+}
+
+:where(.kit-screen.kit-app):has(> .kit-actionbar, > form .kit-actionbar, > .kit-column),
+:where(.kit-screen.kit-app) :where(form, .kit-column):has(.kit-actionbar) {
+  display: flex;
+  flex-direction: column;
+}
+
+:where(.kit-screen.kit-app) :where(form):has(.kit-actionbar),
+:where(.kit-screen.kit-app) > .kit-column {
+  flex: 1 0 auto;
+}
+
+/* 키보드로 옮긴 초점이 붙어 있는 상단 바·하단 바 뒤에 숨지 않게 — 스크롤이 바 높이만큼 덜 가서 멈춘다(WCAG 2.4.11).
+ * 화면 안에 따로 스크롤 칸을 만들었으면 그 칸에도 같은 scroll-padding을 준다 */
+html:has(.kit-topbar) {
+  scroll-padding-block-start: calc(var(--kit-topbar-height, 52px) + var(--space-2, 8px));
+}
+
+html:has(.kit-actionbar) {
+  scroll-padding-block-end: calc(var(--kit-actionbar-height, 75px) + env(safe-area-inset-bottom, 0px) + var(--space-4, 16px));
+}
+
+/* 주문 바를 하단 탭 바(bottom-nav) 위에 얹은 홈 — 두 높이의 합 */
+html:has(.kit-actionbar):has(.bottom-nav) {
+  scroll-padding-block-end: calc(var(--kit-actionbar-height, 75px) + var(--bottom-nav-height, 52px) + env(safe-area-inset-bottom, 0px) + var(--space-4, 16px));
+}
+
+/* 화면 낭독기에만 읽히는 글자 — 취소선 가격의 "정가", 할인율의 "할인" 같은 보충 */
+.kit-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------- 쪽 머리 — 쪽마다 큰 제목 하나 ----------------
+ * 모바일 24/600 / 넓은 화면 40/700. 하위 화면(뒤로 버튼이 있는 화면)은 이 큰 제목 대신 상단 바의 가운데 제목(17/600)을 쓴다 —
+ * 둘을 함께 두면 같은 말이 두 번 나온다 */
+.kit-head {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  padding: var(--space-6, 24px) var(--_inline) var(--space-4, 16px);
+}
+
+.kit-head-title {
+  --_size: var(--kit-title-size, var(--text-title, 24px));
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--_size);
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-tight, 1.3);
+  letter-spacing: -0.02em;
+  /* 두 줄 제목의 마지막 줄에 한 단어만 남지 않게 */
+  text-wrap: balance;
+}
+
+/* 보조 한 줄 — 이유·조건·숫자만(제목을 되풀이하지 않는다) */
+.kit-head-sub {
+  margin: var(--space-1, 4px) 0 0;
+  font-size: var(--text-small, 14px);
+  line-height: var(--leading-body, 1.45);
+  color: var(--color-text-secondary, #575757);
+}
+
+/* ---------------- 탭 줄 — 글자 탭 + 현재 칸 굵게 + 검정 밑줄 ----------------
+ * 화면을 큰 구역으로 나누는 탭(예약의 다가오는·지난, 상세의 정보·후기)에 쓴다. 밑줄과 글자는 강조색이 아니라 주 글자색이다 —
+ * 강조색은 주 버튼이 쓴다. 탭이 2~3개면 data-fill로 폭을 똑같이 나눈다. 앱 화면의 목록 거르개(기간·상태)는 채운 칩 줄
+ * (screen-kit-app.css .kit-chips)이다.
+ * 모양만 정한다. 밑줄이 옆으로 미끄러지는 움직임은 tab-indicator 패턴이 맡는다.
+ * 조상에 data-suta-tabs="track"이 있으면 data-fill 탭만 회색 통이 된다(아래 절).
+ * 가로로 넘긴다 — 첫 탭은 본문 왼쪽 선에 맞고, 잘려 보이는 것은 오른쪽 끝뿐이다 */
+.kit-tabs {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  display: flex;
+  gap: var(--kit-tab-gap, var(--space-6, 24px));
+  margin: 0;
+  padding: 0 var(--_inline);
+  scroll-padding-inline: var(--_inline);
+  overflow-x: auto;
+  /* 줄의 선은 테두리가 아니라 안쪽 그림자다 — 테두리면 가로로 넘기는 줄이 그 위에 겹친 현재 칸 밑줄(2px)의 아래 1px을 자른다 */
+  box-shadow: inset 0 -1px 0 var(--color-line, #ededed);
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.kit-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* 2~3개 탭 — 폭을 똑같이 나누고 글자는 가운데 */
+.kit-tabs[data-fill] {
+  gap: 0;
+  padding-inline: 0;
+}
+
+.kit-tabs[data-fill] > * {
+  flex: 1;
+}
+
+.kit-tabs[data-fill] .kit-tab {
+  justify-content: center;
+  inline-size: 100%;
+}
+
+/* 탭은 button(같은 화면 안 전환, role="tab")이나 a(분류마다 주소가 있을 때, aria-current)다 */
+.kit-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--kit-tab-height, 46px);
+  padding: 0;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  border-radius: 0; /* 프로젝트의 button 기본 모서리가 밑줄 끝을 둥글게 말지 않게 */
+  background: none;
+  font: inherit;
+  font-size: var(--kit-tab-size, var(--text-name, 15px));
+  font-weight: var(--weight-medium, 500);
+  white-space: nowrap;
+  color: var(--color-text-tertiary, #6a6a6a);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kit-tab[aria-selected='true'],
+.kit-tab[aria-current='page'],
+.kit-tab[aria-current='true'] {
+  font-weight: var(--kit-tab-current-weight, var(--weight-semibold, 600));
+  color: var(--kit-tab-current, var(--color-text, #181818));
+  border-block-end-color: currentColor;
+}
+
+/* 탭 옆 개수 — "휴면 31"의 31. 글자 탭의 숫자라 굵기만 낮추고 옅게 */
+.kit-tab-count {
+  margin-inline-start: var(--space-1, 4px);
+  font-weight: var(--weight-regular, 400);
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+/* ---------------- 탭의 다른 꼴 — 회색 통(data-suta-tabs="track") ----------------
+ * 폭을 똑같이 나누는 2~3개 탭(data-fill)만 통이 된다. 옆으로 넘기는 많은 탭은 통에 담으면 칸이 잘려 보여서 밑줄 그대로다.
+ * 통 48(안쪽 2 + 칸 44), 좌우는 본문 선, 위 4·아래 12. 고른 칸은 떠 있는 면 + 가장 낮은 그림자 + 600.
+ * 통은 줄 자신이 아니라 ::before로 그린다 — 줄은 화면 폭 그대로 남아야 회색 바탕 화면(.kit-canvas)에서 상단 바의 흰 면이 통 둘레까지
+ * 이어지고, 회색 통이 회색 바탕에 묻히지 않는다.
+ * 통의 색은 옅은 회색 면(--color-surface-subtle)이 아니라 바탕색(--color-canvas)이다 — 라이트에서는 두 회색이 거의 같지만 다크의 옅은 면은 면보다 밝아서
+ * 고른 칸이 통보다 어둡게 꺼진다. 바탕색은 라이트·다크 모두 떠 있는 면보다 어둡다(segmented-control 패턴과 같은 짝) */
+[data-suta-tabs='track'] .kit-tabs[data-fill] {
+  --_track-radius: var(--kit-tabs-radius, var(--radius-button, var(--radius-control, 8px)));
+  position: relative;
+  isolation: isolate; /* 통(z-index -1)이 줄의 바탕 위, 칸의 글자 뒤에 오게 */
+  padding: calc(var(--space-1, 4px) + 2px) calc(var(--_inline) + 2px) calc(var(--space-3, 12px) + 2px);
+  box-shadow: none;
+}
+
+[data-suta-tabs='track'] .kit-tabs[data-fill]::before {
+  position: absolute;
+  z-index: -1;
+  inset: var(--space-1, 4px) var(--_inline) var(--space-3, 12px);
+  border-radius: var(--_track-radius);
+  background: var(--kit-tabs-track, var(--color-canvas, #f4f4f4));
+  content: '';
+}
+
+/* 한 칸만 두 줄이 돼도 고른 칸의 면이 통의 높이를 채우게 — 목록(li > a)은 li가 늘어나도 그 안의 링크가 늘어나지 않는다 */
+[data-suta-tabs='track'] .kit-tabs[data-fill] > li {
+  display: flex;
+}
+
+/* 칸 44 — 이름이 길면 통 밖으로 밀려나지 않고 칸 안에서 두 줄로 꺾인다. 통은 줄의 보이는 폭만큼만 그려져서, 글자를 200%로 키워
+ * 낱말 하나가 칸보다 길어지면(영어 이름) 낱말 안에서라도 꺾어야 글자가 통 밖에 남지 않는다 */
+[data-suta-tabs='track'] .kit-tabs[data-fill] .kit-tab {
+  align-self: stretch;
+  min-block-size: var(--kit-tab-height, var(--tap-min, 44px));
+  padding: 0 var(--space-2, 8px);
+  border: 0;
+  border-radius: max(0px, calc(var(--_track-radius) - 2px)); /* 통의 안쪽 여백만큼 작아야 통의 모서리와 나란하다 */
+  line-height: var(--leading-tight, 1.3);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 다크에서는 그림자가 묻혀 떠 있는 면의 옅은 안쪽 선(--color-line-elevated)이 칸의 끝을 알린다 — 라이트에서는 투명이다 */
+[data-suta-tabs='track'] .kit-tabs[data-fill] .kit-tab:is([aria-selected='true'], [aria-current='page'], [aria-current='true']) {
+  background: var(--kit-tabs-current-bg, var(--color-surface-elevated, var(--color-surface, #fff)));
+  box-shadow:
+    inset 0 0 0 1px var(--color-line-elevated, transparent),
+    var(--shadow-low, 0 1px 3px rgb(0 0 0 / 0.2));
+}
+
+/* 줄이 넘침을 자르므로 포커스 링은 안쪽으로 그린다 */
+.kit-tab:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+/* ---------------- 버튼 ----------------
+ * 높이 48·글자 16/600·모서리 기본 8(--radius-button). 윤곽선 버튼은 옅은 테두리 + 500, 작은 버튼(.kit-button-small)은 44·14 — 카드 안 행동 두 개.
+ * 큰 하단 주 버튼(54·17/600·모서리 기본 12)은 하단 고정 바(.kit-actionbar)가 정한다.
+ * 채운 버튼은 화면의 주 행동 하나에만. 나머지는 윤곽선 버튼이나 글자 버튼이고, 둘 중 먼저 권할 쪽만 data-tone="accent"다 */
+.kit-button {
+  --_height: var(--kit-button-height, var(--control-height, 48px));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2, 8px);
+  min-block-size: var(--_height);
+  padding: var(--space-1, 4px) var(--kit-button-padding, var(--space-6, 24px)); /* 위아래 4 — 두 줄이 된 라벨이 버튼 끝에 붙지 않게. 한 줄 높이는 min-block-size가 정한다 */
+  border: 0;
+  border-radius: var(--kit-button-radius, var(--radius-button, var(--radius-control, 8px)));
+  background: var(--color-accent, #181818);
+  color: var(--color-on-accent, #fff);
+  font: inherit;
+  font-size: var(--kit-button-size, var(--text-body, 16px));
+  font-weight: var(--weight-semibold, 600);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--motion-duration-release, 220ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.kit-button-outline {
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #181818);
+  /* 옅은 테두리 — 글자가 이미 버튼임을 알린다. 3:1 테두리(--color-line-strong)는 글자 없는 입력칸·체크박스의 것이다 */
+  box-shadow: inset 0 0 0 1px var(--kit-button-outline, var(--color-line-control, #e0e0e0));
+  font-weight: var(--weight-medium, 500);
+}
+
+/* 윤곽선 버튼 둘 중 먼저 권할 쪽(시간 변경 | 예약 취소) — 채우지 않고 테두리와 글자만 강조색 */
+.kit-button-outline[data-tone='accent'] {
+  color: var(--color-accent-text, var(--color-accent, #181818));
+  box-shadow: inset 0 0 0 1px var(--color-accent-text, var(--color-accent, #181818));
+}
+
+/* 작은 버튼 — 카드 안 행동(가게에 전화·길 안내·후기 쓰기). 보이는 높이도 누르는 영역 44다 */
+.kit-button-small {
+  --_height: var(--kit-button-small-height, var(--tap-min, 44px));
+  gap: var(--space-1, 4px);
+  padding: var(--space-1, 4px) var(--kit-button-small-padding, var(--space-4, 16px));
+  font-size: var(--kit-button-small-size, var(--text-small, 14px));
+}
+
+/* 누른 순간이 보인다 — 크기만 살짝(transform). 눌림 토큰 한 짝: 누름은 즉각(60ms), 복귀는 여유 있게(220ms) */
+.kit-button:active:not(:disabled) {
+  transform: scale(var(--motion-press-scale, 0.96));
+  transition-duration: var(--motion-duration-press, 60ms);
+}
+
+.kit-button:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* 잠긴 버튼 — 흐린 강조색이 아니라 회색 면. 왜 잠겼는지는 버튼 위 한 줄에 적는다 */
+.kit-button:disabled {
+  background: var(--disabled-surface, var(--color-surface-subtle, var(--color-canvas, #f2f2f2)));
+  color: var(--disabled-text, var(--color-text-tertiary, #6a6a6a));
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* ---------------- 하단 고정 바 — 버튼 하나에 행동 이름 + 합계(홈의 주문 바·상세의 담기 바) ----------------
+ * 기본은 sticky: 화면 맨 끝 요소로 두면 스크롤하는 동안 화면 아래에 붙고, 끝까지 내리면 제자리(마지막 내용 아래)로 와서
+ * 내용을 가리지 않는다. 앱 셸처럼 창에 고정해야 하면 data-fixed + 본문 끝의 .kit-actionbar-space(바 높이 + 안전 영역).
+ * 홈·장바구니는 담은 것이 있을 때만 두고, 담은 수는 버튼 안 원(.kit-actionbar-count), 합계는 글자("14,500원 주문하기", data-align="center") */
+.kit-actionbar {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: var(--z-sticky, 30);
+  margin-block-start: auto; /* 내용이 짧으면 화면 아래로 밀린다(.kit-app의 세로 쌓기) */
+  padding: var(--space-2, 8px) var(--space-4, 16px) calc(var(--space-3, 12px) + env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--color-line, #ededed);
+  background: var(--color-surface, #fff);
+}
+
+.kit-actionbar[data-fixed] {
+  position: fixed;
+  inset-inline: 0;
+}
+
+.kit-actionbar-space {
+  block-size: calc(var(--kit-actionbar-height, 75px) + env(safe-area-inset-bottom, 0px));
+}
+
+/* 큰 하단 주 버튼 — 54·모서리 기본 12(--radius-cta)·17/600. 행동 이름 왼쪽 + 합계 오른쪽,
+ * data-align="center"면 (개수 원) "14,500원 주문하기"처럼 한 줄 가운데 */
+.kit-actionbar .kit-button {
+  --kit-button-height: var(--kit-actionbar-button-height, 54px);
+  justify-content: space-between;
+  inline-size: 100%;
+  padding-inline: var(--space-5, 20px);
+  border-radius: var(--kit-actionbar-button-radius, var(--radius-cta, var(--radius-card, 12px)));
+  font-size: var(--text-price, 17px);
+}
+
+.kit-actionbar[data-align='center'] .kit-button {
+  justify-content: center;
+}
+
+/* 담은 수 — 버튼 안의 원(22). 버튼 색을 뒤집는다(강조색 위의 흰 원 + 강조색 숫자) */
+.kit-actionbar-count {
+  display: grid;
+  place-items: center;
+  min-inline-size: 22px;
+  block-size: 22px;
+  padding: 0 var(--space-1, 4px);
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-on-accent, #fff);
+  color: var(--color-accent, #181818);
+  font-size: var(--text-meta, 13px);
+  line-height: 1;
+}
+
+.kit-button:disabled .kit-actionbar-count {
+  background: var(--color-surface, #fff);
+  color: inherit;
+}
+
+/* ---------------- 사진 틀 ----------------
+ * 비율 고정 + 잘라 채우기 + 옅은 무채색 바탕(불러오는 동안) + 모서리 기본 6(--radius-media). 실제 주문·장보기 앱의 메뉴·상품 사진은 모서리가 4~8로 작다
+ * (수상작 웹사이트는 43쪽 중 42쪽이 0 — 넓은 화면 웹이면 0으로 바꾼다). 기본 꼴에서 사진만 크게(12 이상) 둥글리면
+ * 카드처럼 보인다 — 둥근 벌에서는 버튼·칩까지 함께 둥글어서 20도 한 벌로 읽힌다. 96 이하 썸네일은 어느 벌에서나 12를 넘지 않는다(앱 아이콘처럼 보인다).
+ * 화면 폭 가득한 사진(상세의 사진 머리)은 0이다(.kit-hero가 정한다).
+ * 그 항목의 실제 사진만 넣는다 — 다른 항목의 사진을 빌리거나 그림(콘텐츠 그림·그림 아이콘 접시)으로 지어 채우지 않는다.
+ * 상품·메뉴 사진이 없으면(사용자 결정 2026-12-01): 가게 전체 항목의 4개 중 1개 이하면 격자 그대로 그 칸만 같은 틀의 회색 칸 + 선 아이콘
+ * (screen-kit-list.css .kit-cell-none), 넘으면 행 목록(.kit-list — 사진이 없는 행은 썸네일 자리 없음, productList.ts의 listKind — 거른 뒤에도 그 꼴),
+ * 상세는 사진 머리(.kit-hero) 없이 상단 바 아래 바로 이름이다:
+ *   <img class="kit-frame" src="…" alt="">
+ *   <div class="kit-frame kit-cell-none" aria-hidden="true">(icons.ts의 utensils 선 아이콘)</div>
+ *
+ * 객실 고르기(art--room)처럼 그림 대역의 범위를 아직 정하지 않은 자리는 틀에 layout-principles의 .art를 함께 붙인다.
+ * 틀과 .art를 같은 요소에 쓰면 .art의 display·background·aspect-ratio를 덮지 않는다 — 덮으면 그림이 깨진다
+ * (접시가 사라지거나 그림이 가운데에서 벗어난다). 그래서 틀은 .art에 비율·모서리를 변수로만 넘기고,
+ * 모양 속성은 .art가 아닌 틀(사진)에만 준다. 불러오는 순서와 상관없이 같은 결과다 */
+.kit-frame {
+  --_ratio: var(--kit-frame-ratio, 1);
+  --_radius: var(--kit-frame-radius, var(--radius-media, var(--radius-tag, 6px)));
+  --art-ratio: var(--_ratio);
+  --art-radius: var(--_radius);
+  inline-size: 100%;
+}
+
+.kit-frame:not(.art) {
+  display: block;
+  block-size: auto; /* img에 단 width·height 속성이 높이를 정해 비율을 깨지 않게 */
+  aspect-ratio: var(--_ratio);
+  object-fit: cover;
+  border-radius: var(--_radius);
+  background-color: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
+}
+
+/* ---------------- 상단 바 — 하위 화면(장바구니·예약·상세·설정)의 머리: 뒤로 + 가운데 제목 17/600 + (있으면) 오른쪽 아이콘 하나 ----------------
+ * 높이 52, 스크롤해도 위에 붙는다. 화면 이름은 여기 한 번만 쓴다 — 아래에 큰 제목(.kit-head)을 다시 두지 않는다:
+ *   <header class="kit-topbar"><a class="kit-icon-button" href="..">(chevron-left 24)</a><h1 class="kit-topbar-title">장바구니</h1></header>
+ * 제목이 없으면(사진 머리 위의 뒤로·찜) 양 끝 정렬이다.
+ * 아이콘 버튼은 44 칸이라 그림 칸(24)이 안쪽 10px에 있다 — 바의 여백을 그만큼 줄여 그림 칸이 본문 양쪽 선에 맞는다.
+ * 뒤로 꺾쇠는 그림 칸 안에서도 8px 안쪽에서 시작해, 그만큼 더 밖으로 뺀다 */
+.kit-topbar {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-sticky, 30);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: var(--kit-topbar-height, 52px);
+  padding-inline: max(0px, calc(var(--_inline) - 10px));
+  background: var(--color-surface, #fff);
+}
+
+/* 제목이 있으면 세 칸 — 좌우 칸이 같은 폭이라 오른쪽 버튼이 없어도 제목이 가운데에 선다 */
+.kit-topbar:has(> .kit-topbar-title) {
+  display: grid;
+  grid-template-columns: minmax(var(--tap-min, 44px), 1fr) minmax(0, auto) minmax(var(--tap-min, 44px), 1fr);
+}
+
+.kit-topbar-title {
+  grid-column: 2;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-tight, 1.3);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-topbar-title + * {
+  justify-self: end;
+}
+
+.kit-topbar > .kit-icon-button:first-child {
+  margin-inline-start: calc(var(--space-2, 8px) * -1);
+}
+
+/* 오른쪽에서 왼쪽으로 쓰는 화면에서는 뒤로가 오른쪽을 가리킨다 */
+[dir='rtl'] .kit-topbar > .kit-icon-button:first-child > svg {
+  transform: scaleX(-1);
+}
+
+/* 상단 바 바로 아래의 쪽 머리는 위 여백을 줄인다 — 바가 이미 위 여백 노릇을 한다 */
+.kit-topbar + .kit-head {
+  padding-block-start: var(--space-1, 4px);
+}
+
+.kit-icon-button {
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-min, 44px);
+  block-size: var(--tap-min, 44px);
+  /* 머리 줄에서 버튼과 링크가 나란히 놓인다 — 프로젝트의 button 규칙(align-self 등)이 새어 들어와도 둘이 같은 줄에 서게 가운데로 못박는다 */
+  align-self: center;
+  flex: none;
+  min-block-size: 0; /* 전역 button { min-height }가 원을 타원으로 늘이지 않게 */
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-chip, var(--radius-full, 999px)); /* 바탕이 없어 보이는 것은 호버 면과 포커스 링이다 */
+  background: none;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kit-icon-button:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+/* ---------------- 개수 배지 — 아이콘 버튼 위 빨강 원 + 흰 숫자(장바구니에 담은 수·새 소식의 수) ----------------
+ * 글자 앞 상태 점이 아니다. 숫자는 화면에 보이는 글자라 버튼 이름 안에 낱말로 들어가야 한다 — aria-label로 이름을 덮지 않고
+ * 낭독 글자(.kit-sr)로 이름을 쓰고 배지를 그 문장 안에 둔다:
+ *   <a class="kit-icon-button" href="/cart">(아이콘 aria-hidden)<span class="kit-sr">장바구니, 담은 메뉴 </span><span class="kit-count">2</span><span class="kit-sr">개</span></a>
+ * aria-hidden 배지 + aria-label="장바구니, 2개"는 맞지 않는다 — 보이는 "2"가 이름에 낱말로 없다(axe label-content-name-mismatch,
+ * 한글 "2개"는 한 낱말로 읽힌다). 기준 자리는 아이콘 버튼(44)의 오른쪽 위다 — 버튼에 position: relative */
+.kit-count {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 2px;
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding: 0 var(--space-1, 4px);
+  border-radius: var(--radius-full, 999px);
+  background: var(--kit-count-bg, var(--color-danger, #cf2626));
+  color: var(--kit-count-color, var(--color-on-danger, #fff));
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: 0;
+  line-height: 18px;
+  text-align: center;
+}
+
+.kit-icon-button:has(> .kit-count) {
+  position: relative;
+}
+
+/* ---------------- 꼬리표 — 거르는 조건 한 마디(공고의 경력·지역·고용 형태), 좁은 줄의 품절·취소 한 마디. 옅은 회색 채움 + 12/500 ----------------
+ * 상품 칸의 특징(멸치 육수)과 남은 수량(오늘 3그릇 남았어요)은 꼬리표가 아니라 회색 한 줄(.kit-cell-note)이다 */
+.kit-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1, 4px);
+  margin: var(--space-2, 8px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-tag {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  padding: 0 var(--space-2, 8px);
+  border-radius: var(--radius-tag, 6px);
+  background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-medium, 500);
+  white-space: nowrap;
+}
+
+/* 굵은 꼬리표 — 사진이 없는 행의 "품절"처럼 사진 위 알약을 대신하는 한 마디. 채우지 않고 같은 회색 칸에 주 글자색 600.
+ * 상태·등급 값은 강조색으로 채우지 않는다 — 채움은 주 행동·고른 것·순위·개수 표식에만(검사 규칙 filled-status) */
+.kit-tag[data-tone='strong'] {
+  color: var(--color-text, #181818);
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* ---------------- 구역 띠 — 큰 구역 사이 8px 옅은 바탕(장바구니의 목록 ↔ 합계, 상세의 정보 ↔ 옵션, 가계부의 요약 ↔ 분류) ----------------
+ * 카드를 띄우지 않고 폭 가득한 흰 구역을 이 띠로 가른다. 사이에 선을 또 긋지 않는다 */
+.kit-band {
+  block-size: var(--kit-band, var(--band, 8px));
+  background: var(--color-canvas, #f4f4f4);
+}
+
+/* ---------------- 앱 화면 열 — 모바일로 만든 화면(상세·설정)을 넓은 창에서 열 때 ----------------
+ * 좁으면 아무것도 하지 않는다. 화면 틀 768px 이상이면 옅은 바탕 가운데의 흰 열(560)이 되고 위아래를 띄운다.
+ * 화면 끝까지 붙은 흰 띠는 모바일 화면을 그대로 늘인 것처럼 보인다(layout-principles 화면 관례 "넓은 화면에서 모바일 화면").
+ * 열도 이름 있는 컨테이너 kit이다 — 안쪽 부품의 넓은 화면 값이 화면 틀이 아니라 열의 폭을 본다.
+ * 스크롤 칸을 만들지 않아(overflow 없음) 안의 하단 고정 바(sticky)가 창을 기준으로 붙는다 */
+.kit-column {
+  --_column-side: max(0px, calc((100% - var(--kit-column-width, 560px)) / 2));
+  container: kit / inline-size;
+}
+
+/* 넓을 때의 흰 면 — 쿼리 밖에 둔다. ::before는 열(컨테이너)의 자식이라 쿼리 안에 두면 열 자신의 폭(560)을 물어 켜지지 않는다.
+ * 켜고 끄는 것은 열이 넘겨주는 --_column-panel(넓을 때만 '')이다 */
+.kit-column::before {
+  position: absolute;
+  z-index: -1;
+  inset-block: var(--space-12, 48px);
+  inset-inline: var(--_column-side);
+  border-radius: var(--radius-card, 12px);
+  background: var(--color-surface, #fff);
+  content: var(--_column-panel, none);
+}
+
+/* 마우스를 올렸을 때 — 손가락에는 hover가 없어 마우스가 있는 기기에서만.
+ * 배경을 명시해 두어 프로젝트의 전역 button:hover 배경이 새어 들지 않는다 */
+@media (hover: hover) and (pointer: fine) {
+  .kit-tab:hover {
+    background: none;
+    color: var(--color-text, #181818);
+  }
+
+  .kit-icon-button:hover {
+    background: var(--color-surface-hover, #ebebeb);
+  }
+
+  .kit-button:hover:not(:disabled) {
+    background: var(--kit-button-hover, var(--color-accent-hover, var(--color-accent, #181818)));
+  }
+
+  .kit-button-outline:hover:not(:disabled) {
+    background: var(--color-surface-hover, #ebebeb);
+  }
+}
+
+/* 눌림 색은 :hover 뒤에 두어 마우스로 누르는 동안에도 유지되게 하고, 윤곽선 버튼은 강조색으로 채우지 않는다 */
+.kit-button:active:not(:disabled) {
+  background: var(--kit-button-active, var(--color-accent-active, var(--color-accent, #181818)));
+}
+
+.kit-button-outline:active:not(:disabled) {
+  background: var(--color-surface-hover, #ebebeb);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-button {
+    transition: none;
+  }
+
+  .kit-button:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* 고대비(forced-colors)에서는 배경과 그림자가 지워져 꼬리표·버튼이 글자만 남는다 — 테두리로 다시 묶는다.
+ * 투명한 테두리는 거꾸로 글자색으로 그려져 모든 탭에 밑줄이 생긴다 — 바탕색으로 되돌리고 현재 칸만 강조한다 */
+@media (forced-colors: active) {
+  .kit-tag {
+    border: 1px solid CanvasText;
+  }
+
+  .kit-button {
+    border: 1px solid ButtonText;
+  }
+
+  .kit-button:disabled {
+    border-color: GrayText;
+  }
+
+  .kit-tabs {
+    border-block-end: 1px solid CanvasText;
+  }
+
+  .kit-tab {
+    border-block-end-color: Canvas;
+  }
+
+  .kit-tab[aria-selected='true'],
+  .kit-tab[aria-current='page'],
+  .kit-tab[aria-current='true'] {
+    border-block-end-color: Highlight;
+  }
+
+  /* 회색 통 — 통과 고른 칸의 면이 모두 지워진다. 통은 테두리로, 고른 칸은 시스템 강조색으로 그린다 */
+  [data-suta-tabs='track'] .kit-tabs[data-fill] {
+    border-block-end: 0;
+  }
+
+  [data-suta-tabs='track'] .kit-tabs[data-fill]::before {
+    border: 1px solid CanvasText;
+  }
+
+  [data-suta-tabs='track'] .kit-tabs[data-fill] .kit-tab:is([aria-selected='true'], [aria-current='page'], [aria-current='true']) {
+    outline-color: HighlightText; /* 포커스 링은 강조색 칸 안쪽에 그려진다 */
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  [data-suta-tabs='track'] .kit-tabs[data-fill] .kit-tab:is([aria-selected='true'], [aria-current='page'], [aria-current='true']) .kit-tab-count {
+    color: inherit;
+  }
+}
+
+/* 넓은 화면(화면 틀 768px 이상) — 제목만 키운다. 본문 크기는 그대로라 위계 비가 커진다 */
+@container kit (min-width: 768px) {
+  .kit-head {
+    padding-block: var(--space-12, 48px) var(--space-8, 32px);
+  }
+
+  .kit-head-title {
+    --_size: var(--kit-title-size-wide, var(--text-hero, 40px));
+
+    font-weight: var(--weight-bold, 700);
+  }
+
+  .kit-head-sub {
+    margin-block-start: var(--space-2, 8px);
+    font-size: var(--text-body, 16px);
+  }
+
+  /* 열 자신이 옅은 바탕이 되고, 가운데 흰 면은 ::before가 그린다 — 화면 틀의 바탕을 바꾸려면 틀 자신을 물어야 하는데,
+   * 컨테이너 쿼리는 자기 자신을 묻지 못한다. 안쪽 부품은 열의 내용 폭(560)을 보므로 모바일 값 그대로 그려진다 */
+  .kit-column {
+    --_column-panel: '';
+    --_card-wide: var(--radius-card, 12px); /* 폭 가득한 흰 구역(.kit-card)이 넓은 화면의 열 안에서는 둥근 카드가 된다 */
+    position: relative;
+    isolation: isolate;
+    padding: var(--space-12, 48px) var(--_column-side);
+    background: var(--color-canvas, #f4f4f4);
+  }
+}

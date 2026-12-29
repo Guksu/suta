@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { BudgetBar, CategoryStack, DayGroup, IncomeBox, LedgerRow, MonthBar, MoreButton, SpentSummary } from '@skills/screen-kit/assets/ScreenKitLedger'
+import { BudgetBar, budgetState, CategoryStack, DayGroup, IncomeBox, LedgerRow, MonthBar, MoreButton, SpentSummary } from '@skills/screen-kit/assets/ScreenKitLedger'
 import { CHART, CHART_OTHER } from '@skills/layout-principles/assets/layoutTokens'
 import { DemoLangContext } from '../demoLang'
 import { LedgerScreen } from '../demos/screen-kit/LedgerScreen'
@@ -41,6 +41,7 @@ describe('SpentSummary·IncomeBox', () => {
   it('번 돈은 이름·보조·금액 한 상자', () => {
     const { container } = render(<IncomeBox title="번 돈" sub="매출 입금 6번" amount="+18,520,000원" />)
     expect(container.querySelector('.kit-ledger-income')).toHaveTextContent('번 돈매출 입금 6번+18,520,000원')
+    expect(container.querySelector('.kit-ledger-income')).not.toHaveAttribute('data-look')
   })
 })
 
@@ -55,6 +56,11 @@ describe('BudgetBar — 예산 막대', () => {
     rerender(bar(500, 400))
     expect(image).toHaveAttribute('data-state', 'over')
     expect(image.style.getPropertyValue('--kit-ledger-value')).toBe('0.8') // 예산이 끝나는 자리
+  })
+
+  it('look="ink"는 큰 금액 아래의 진한 회색 막대 12다', () => {
+    const { container } = render(<BudgetBar look="ink" spent={300} budget={400} label="예산 막대" budgetText="예산" restText="남음" />)
+    expect(container.querySelector('.kit-ledger-budget')).toHaveAttribute('data-look', 'ink')
   })
 
   it('넘으면 오른쪽 글자도 넘음 상태다(빨강), 예산이 없으면 아무것도 그리지 않는다', () => {
@@ -110,6 +116,30 @@ describe('LedgerRow·DayGroup·MoreButton', () => {
     expect(sales).toHaveTextContent('카드 매출 입금매출+5,126,000원')
   })
 
+  it('넘은 분류의 행에만 막대가 생긴다 — 값은 예산이 끝나는 자리, 뜻은 글자가 말해 낭독하지 않는다', () => {
+    const { container } = render(
+      <ul>
+        <LedgerRow name="재료비" value="500원" state={budgetState({ spent: 500, budget: 400 })} />
+        <LedgerRow name="인건비" value="300원" state={budgetState({ spent: 300, budget: 400 })} />
+        <LedgerRow name="기타" value="10원" state={budgetState({ spent: 10, budget: null })} />
+      </ul>,
+    )
+    const bars = [...container.querySelectorAll<HTMLElement>('.kit-ledger-row > .kit-ledger-bar')]
+    expect(bars).toHaveLength(1)
+    expect(bars[0].parentElement).toHaveTextContent('재료비')
+    expect(bars[0]).toHaveAttribute('aria-hidden', 'true')
+    expect(bars[0].style.getPropertyValue('--kit-ledger-value')).toBe('0.8')
+  })
+
+  it('아이콘을 넘기지 않으면 원이 없다 — 날짜로 되짚는 내역은 이름과 금액만', () => {
+    const { container } = render(
+      <ul>
+        <LedgerRow name="청과 도매" sub="대파, 애호박" value="186,000원" />
+      </ul>,
+    )
+    expect(container.querySelector('.kit-ledger-mark')).toBeNull()
+  })
+
   it('날짜 묶음은 제목 + 목록', () => {
     render(
       <DayGroup label="오늘">
@@ -148,6 +178,13 @@ describe('screen-kit-ledger.css', () => {
     expect(css).toMatch(/\.kit-ledger-part \{[^}]*flex: var\(--kit-ledger-amount, 1\) 1 0;/)
   })
 
+  it('첫 덩어리의 막대와 넘은 행의 막대는 진한 회색이다 — 빨강은 예산이 끝난 뒤의 몫에만, 분홍 면이 없다', () => {
+    expect(css).toMatch(/:is\(\.kit-ledger-budget\[data-look='ink'\], \.kit-ledger-row\) > \.kit-ledger-bar::before \{[^}]*color-mix\(in srgb, var\(--color-text,/)
+    expect(css).toMatch(/\.kit-ledger-bar\[data-state='over'\]::after \{[^}]*background: var\(--color-danger/)
+    expect(css).toMatch(/\.kit-ledger-budget\[data-look='ink'\] \{[^}]*--kit-ledger-bar-height: 12px/)
+    expect(css).toMatch(/\.kit-ledger-row > \.kit-ledger-bar \{[^}]*--kit-ledger-bar-height: 4px/)
+  })
+
   it('굵기는 400·500·600 토큰만, 반경 4는 막대뿐', () => {
     expect([...css.matchAll(/font-weight: ([^;]+);/g)].every(([, value]) => /^var\(--weight-(regular, 400|medium, 500|semibold, 600)\)$/.test(value))).toBe(true)
   })
@@ -179,16 +216,23 @@ describe('LedgerScreen — 이번 달 장부', () => {
     const rows = [...container.querySelectorAll('[data-list="categories"] .kit-ledger-value')].map((node) => won(node.textContent))
     const spent = won(container.querySelector('.kit-ledger-amount')?.textContent)
     expect(rows.reduce((sum, value) => sum + value, 0)).toBe(spent)
-    const budget = won(container.querySelector('.kit-ledger-budget-text')?.textContent)
-    expect(won(container.querySelector('.kit-ledger-rest')?.textContent)).toBe(budget - spent)
+    // 막대 아래 — 왼쪽은 예산과 쓴 몫, 오른쪽은 전체 예산에서 남은 돈
+    const [budget, percent] = (container.querySelector('.kit-ledger-budget-text')?.textContent ?? '').split(' 중 ')
+    expect(won(container.querySelector('.kit-ledger-rest')?.textContent)).toBe(won(budget) - spent)
+    expect(container.querySelector('.kit-ledger-rest')).toHaveTextContent(/^전체 예산은 .+ 남음$/)
+    expect(percent).toBe(`${Math.round((spent / won(budget)) * 100)}%`)
   })
 
-  it('제목이 말한 분류만 빨강 보조 줄을 갖는다', () => {
+  it('제목이 말한 분류만 빨강 보조 줄과 막대를 갖는다', () => {
     const { container } = open()
     const title = screen.getByRole('heading', { level: 2, name: /예산을 넘었어요/ })
     const over = [...container.querySelectorAll('[data-list="categories"] .kit-ledger-row')].filter((row) => row.querySelector('.kit-ledger-sub[data-tone="over"]'))
     expect(over.length).toBeGreaterThan(0)
     for (const row of over) expect(title).toHaveTextContent(row.querySelector('.kit-ledger-name')?.textContent ?? '-')
+    // 넘은 분류가 목록 맨 앞이고, 막대도 그 행에만 있다
+    const rows = [...container.querySelectorAll('[data-list="categories"] .kit-ledger-row')]
+    expect(rows.slice(0, over.length)).toEqual(over)
+    expect(rows.filter((row) => row.querySelector('.kit-ledger-bar'))).toEqual(over)
   })
 
   it('달을 옮기면 제목·숫자·비교 문장이 바뀌고, 이번 달 뒤와 첫 달 앞은 잠긴다', () => {
@@ -202,8 +246,9 @@ describe('LedgerScreen — 이번 달 장부', () => {
     expect(screen.getByRole('button', { name: '12월 보기' })).not.toHaveAttribute('aria-disabled')
     fireEvent.click(screen.getByRole('button', { name: '10월 보기' }))
     expect(screen.getByRole('button', { name: '이전 달 없음' })).toHaveAttribute('aria-disabled', 'true')
-    // 첫 달 — 견줄 달도 예산도 없다: 막대가 없고, 분류 행은 예산 대신 몫을 말한다
-    expect(container.querySelector('.kit-ledger-budget')).toBeNull()
+    // 첫 달 — 견줄 달도 예산도 없다: 남은 예산 칸이 없고, 분류 행은 예산 대신 몫을 말한다
+    expect(container.querySelector('.kit-ledger-budget-text')).toBeNull()
+    expect(container.querySelector('.kit-ledger-bar')).toBeNull()
     expect(container.querySelector('.kit-ledger-sub')).toHaveTextContent(/쓴 돈의 \d+%/)
   })
 

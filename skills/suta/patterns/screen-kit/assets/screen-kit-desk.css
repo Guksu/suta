@@ -614,7 +614,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
 
 /* 일괄 처리 줄 — 고른 행이 하나 이상이면 열 머리 줄(40)이 같은 자리에서 "3명 선택 · 행동들" 줄로 바뀐다.
  * 바탕은 옅은 회색. 행동은 작은 윤곽선 버튼(28), 오른쪽 끝 "선택 해제" 글자 버튼. 떠 있는 검정 막대가 아니다(초안 비교에서 고름) */
-.kit-desk-bulk th {
+.kit-desk-bulk :is(th, td) {
   background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
 }
 
@@ -1009,7 +1009,8 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
   color: var(--color-text-tertiary, #6a6a6a);
 }
 
-.kit-desk-group-head > :last-child {
+/* 더하기 버튼만 오른쪽 끝으로 — 버튼이 없는 묶음에서 제목이 끝으로 밀려나지 않게 */
+.kit-desk-group-head > .kit-desk-icon:last-child {
   margin-inline-start: auto;
 }
 
@@ -2100,6 +2101,11 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
 
   .kit-desk-table[data-density='compact'] {
     --_row: 48px;
+  }
+
+  /* 한 줄 행 36 — 많은 줄을 훑는 표. 둘째 줄(.kit-desk-sub)은 옆 패널로 옮긴다 */
+  .kit-desk-table[data-density='tight'] {
+    --_row: 36px;
   }
 
   /* 금액·수량은 주 글자색 400 — 굵기는 이름 한 칸만 갖는다 */

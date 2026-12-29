@@ -1,6 +1,10 @@
 /* bottom-nav — 하단 탭 바(GNB). 화면 아래에 붙고, 홈 표시줄(안전 영역)만큼 아래를 더 비운다.
  * 커스터마이즈: --bottom-nav-height, --bottom-nav-bg, --bottom-nav-line, --bottom-nav-color, --bottom-nav-current,
- *              --bottom-nav-badge-bg, --bottom-nav-badge-color, --bottom-nav-max-width, --bottom-nav-z, --bottom-nav-duration.
+ *              --bottom-nav-badge-bg, --bottom-nav-badge-color, --bottom-nav-max-width, --bottom-nav-z, --bottom-nav-duration,
+ *              --bottom-nav-pill(알약 바탕).
+ * 서비스마다 다른 꼴: 화면 틀(data-suta-tone을 붙인 요소)에 data-suta-nav="fill|solid|pill"을 붙인다. 없거나 line이면 선 아이콘이다.
+ *   fill은 고른 칸만 채운 아이콘, solid는 늘 채운 아이콘, pill은 고른 칸의 채운 아이콘 뒤에 옅은 알약(높이 64).
+ *   아이콘 SVG에 선과 채움이 함께 들어 있어야 한다 — <svg data-solid><g>선</g><g display="none">채움</g></svg>(icons.ts의 withSolid가 만든다).
  * 본문은 탭 바에 가리지 않게 아래를 비운다: padding-bottom: calc(var(--bottom-nav-height, 52px) + env(safe-area-inset-bottom)).
  * env()가 0이 아니려면 viewport 메타에 viewport-fit=cover가 있어야 한다. */
 
@@ -13,6 +17,9 @@
   --_ease: var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   /* 채운 아이콘의 안쪽 선(집의 문)은 바 바탕색으로 — 어두운 화면에서 흰 선이 흰 채움에 묻히지 않게 */
   --icon-cutout: var(--bottom-nav-bg, var(--color-surface, #fff));
+
+  /* 알약 바탕 — 고른 색을 바 바탕에 옅게 섞는다. 강조색을 새로 들이지 않고, 어두운 바에서도 같은 세기로 뜬다 */
+  --_pill: var(--bottom-nav-pill, color-mix(in srgb, var(--_current) 10%, var(--bottom-nav-bg, var(--color-surface, #fff))));
 
   position: fixed;
   inset-inline: 0;
@@ -93,6 +100,7 @@ html:has(.bottom-nav:not([data-hidden='true'])) {
 .bottom-nav-icon {
   position: relative;
   display: inline-flex;
+  color: var(--_icon, inherit);
   transition: transform var(--motion-duration-instant, 100ms) var(--_ease);
 }
 
@@ -114,6 +122,8 @@ html:has(.bottom-nav:not([data-hidden='true'])) {
   top: -4px;
   /* 글이 끝나는 쪽 위 — rtl에서는 왼쪽 위로 간다 */
   inset-inline-start: calc(100% - 8px);
+  /* 전역 box-sizing이 없는 화면에서도 한 자리 숫자가 원이 되게 */
+  box-sizing: border-box;
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
@@ -138,6 +148,100 @@ html:has(.bottom-nav:not([data-hidden='true'])) {
   padding: 0;
 }
 
+/* ---------------- 서비스마다 다른 꼴(data-suta-nav) ----------------
+ * 서로 다른 앱도 탭 바가 같은 선 아이콘이면 한 곳에서 만든 것으로 보인다. 어느 쪽을 보일지는 아래 두 변수만 정한다 */
+.bottom-nav-icon svg[data-solid] > :first-child {
+  display: var(--_line, inline);
+}
+
+.bottom-nav-icon svg[data-solid] > :last-child {
+  display: var(--_solid, none);
+}
+
+:where([data-suta-nav='fill'], [data-suta-nav='pill']) .bottom-nav-link[aria-current='page'],
+:where([data-suta-nav='solid']) .bottom-nav-link {
+  --_line: none;
+  --_solid: inline;
+}
+
+/* 늘 채움 — 채운 면은 같은 회색이라도 선보다 무거워 고른 칸과 다툰다. 라벨보다 한 단계 옅게(면 위 3:1 이상) */
+:where([data-suta-nav='solid']) .bottom-nav-link:not([aria-current='page']) {
+  --_icon: var(--bottom-nav-color, var(--color-icon-muted, #767676));
+}
+
+/* 채운 꼴이 없는 아이콘이 하나라도 섞이면 모두 선으로 — 선과 면이 섞인 탭 바가 가장 나쁘다 */
+.bottom-nav:has(.bottom-nav-icon svg:not([data-solid])) .bottom-nav-link {
+  --_line: inline;
+  --_solid: none;
+  --_icon: initial;
+}
+
+/* 알약 — 폭 56·높이 32의 옅은 바탕이 아이콘을 감싼다. 52 높이에는 위아래로 숨 쉴 곳이 없어 바를 64로 높인다.
+ * :where()라 같은 요소에 --bottom-nav-height를 준 프로젝트의 값이 이긴다. 본문 여백과 주문 바도 이 변수를 읽어 함께 올라간다 */
+:where([data-suta-nav='pill']) {
+  --bottom-nav-height: 64px;
+}
+
+/* 화면 틀에 붙인 변수는 위쪽 html까지 올라가지 않는다 — 스크롤이 멈추는 자리도 높아진 바에 맞춘다 */
+html:has([data-suta-nav='pill'] .bottom-nav:not([data-hidden='true'])) {
+  scroll-padding-block-end: calc(var(--bottom-nav-height, 64px) + env(safe-area-inset-bottom, 0px) + 16px);
+}
+
+:where([data-suta-nav='pill']) .bottom-nav-link {
+  gap: 4px;
+}
+
+:where([data-suta-nav='pill']) .bottom-nav-icon {
+  /* 알약을 아이콘 뒤에 깔되 바 바탕 밑으로는 내려가지 않게 */
+  isolation: isolate;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  max-width: 100%;
+  height: 32px;
+}
+
+:where([data-suta-nav='pill']) .bottom-nav-icon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-chip, 999px);
+  background: var(--_pill);
+  opacity: 0;
+  transform: scaleX(0.6);
+}
+
+:where([data-suta-nav='pill']) .bottom-nav-link[aria-current='page'] .bottom-nav-icon::before {
+  opacity: 1;
+  transform: none;
+  /* 새로 고른 칸에서만 가운데부터 퍼진다 — 떠난 칸은 바로 사라져야 두 칸이 함께 고른 것처럼 보이지 않는다 */
+  transition:
+    transform var(--motion-duration-fast-plus, 200ms) var(--_ease),
+    opacity var(--motion-duration-instant, 100ms) linear;
+}
+
+/* 채운 아이콘의 안쪽 선은 알약 색으로 */
+:where([data-suta-nav='pill']) .bottom-nav-link[aria-current='page'] {
+  --icon-cutout: var(--_pill);
+}
+
+/* 아이콘 칸이 알약 폭으로 넓어졌다 — 배지는 넓어진 칸이 아니라 24 아이콘의 오른쪽 위에 둔다. 테 2px까지 알약 안에 드는 자리다 */
+:where([data-suta-nav='pill']) .bottom-nav-badge {
+  top: 2px;
+  inset-inline-start: calc(50% + 3px);
+}
+
+/* 배지 둘레 — 알약 위에서 바 색 테를 두르면 알약을 베어 문 것처럼 보인다 */
+:where([data-suta-nav='pill']) .bottom-nav-link[aria-current='page'] .bottom-nav-badge {
+  box-shadow: 0 0 0 2px var(--_pill);
+}
+
+:where([data-suta-nav='pill']) .bottom-nav-badge[data-dot='true'] {
+  top: 3px;
+  inset-inline-start: calc(50% + 8px);
+}
+
 /* 화면 낭독기 전용 — 배지 숫자의 뜻을 말로 */
 .bottom-nav-sr {
   position: absolute;
@@ -150,6 +254,8 @@ html:has(.bottom-nav:not([data-hidden='true'])) {
 
 @media (hover: hover) {
   .bottom-nav-link:hover {
+    --_icon: var(--_current);
+
     color: var(--_current);
   }
 }
@@ -157,6 +263,16 @@ html:has(.bottom-nav:not([data-hidden='true'])) {
 /* 고대비(forced-colors): 배경색이 바탕색으로 바뀌어 점 배지가 사라진다 — 점은 시스템 색으로 그린다.
  * 숫자 배지는 그대로 둔다. 브라우저가 글자 뒤에 바탕색 판을 깔아 숫자가 읽히고, 배경을 칠하면 그 판과 겹쳐 오히려 가린다 */
 @media (forced-colors: active) {
+  /* SVG 안의 색은 강제되지 않는다 — 안쪽 선을 시스템 바탕색으로 맞춰야 채운 아이콘이 덩어리가 되지 않는다 */
+  .bottom-nav .bottom-nav-link {
+    --icon-cutout: Canvas;
+  }
+
+  /* 옅은 바탕은 사라진다 — 알약의 자리를 테두리로 남긴다 */
+  :where([data-suta-nav='pill']) .bottom-nav-icon::before {
+    border: 1px solid CanvasText;
+  }
+
   .bottom-nav-badge[data-dot='true'] {
     background: Highlight;
   }
@@ -168,7 +284,8 @@ html:has(.bottom-nav:not([data-hidden='true'])) {
     transition: visibility 0s;
   }
 
-  .bottom-nav-icon {
+  .bottom-nav-icon,
+  :where([data-suta-nav='pill']) .bottom-nav-link[aria-current='page'] .bottom-nav-icon::before {
     transition: none;
   }
 

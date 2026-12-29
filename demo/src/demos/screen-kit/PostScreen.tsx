@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react'
 import { AuthorLine, Avatar, CommentThread, Composer, LikeToggle, PhotoStrip, ReactionBar, hiddenComments, toggleLike, type CommentItem } from '@skills/screen-kit/assets/ScreenKitCommunity'
 import { Icon } from '@skills/layout-principles/assets/Icon'
-import { dishName, photoSrc } from '../../shared/dishes'
 import { defineCopy, useDemoLang } from '../../demoLang'
-import { POSTS } from './communityData'
+import { POSTS, postPhoto } from './communityData'
 
-/* 글 상세 — 상단 바(뒤로) → 분류 글자 + 제목 24/600(글 제목이 곧 화면 제목이라 바에 넣지 않는다) → 작성자 줄(아바타 40 — 사진이 없어 회색 원 + 사람 선 아이콘) → 본문 →
- * 사진 3장 가로 줄("1/3") → 반응 막대(공감 토글 · 댓글 수 · 저장·공유) → 띠 → 댓글(아바타 32, 답글 24 + "글쓴이") →
+/* 글 상세 — 읽는 사람이 여기서 가장 자주 묻는 것은 "그 집 어때?"다. 후기에서는 사진이 글보다 먼저 답하므로 사진이 가장 크다.
+ * 상단 바(뒤로) → 분류 글자 + 제목 24/600(글 제목이 곧 화면 제목이라 바에 넣지 않는다) → 작성자 줄(사진이 없어 회색 원 + 사람 선 아이콘) →
+ * 사진 3장 가로 줄(한 장이 화면 폭의 86%, "1/3") → 본문 → 반응 막대(공감 토글 · 댓글 수 · 저장·공유) → 띠 → 댓글(아바타 32, 답글 24 + "글쓴이") →
  * "댓글 N개 더 보기" → 댓글 입력 바(반응 막대가 바 높이만큼 올라간 뒤에만 아래에 붙는다 — 공감 버튼을 가리지 않는다).
  * 공감 수·댓글 수는 목록과 같은 견본(communityData.ts)에서 온다 */
 
@@ -100,7 +100,7 @@ export const PostScreen = () => {
   const [status, setStatus] = useState('')
   const reactionsRef = useRef<HTMLDivElement>(null)
   const total = POST.comments + mine.length
-  const photos = (POST.photos ?? []).map((id) => ({ src: photoSrc(id), alt: dishName({ id, lang }) }))
+  const photos = (POST.photos ?? []).map((id) => postPhoto({ id, lang }))
 
   const nameOf = (name: string) => (lang === 'en' ? (NAME_EN[name] ?? name) : name)
   const toItem = (reply: Reply, size: 'comment' | 'reply'): Omit<CommentItem, 'replies'> => {
@@ -150,12 +150,12 @@ export const PostScreen = () => {
             </button>
           }
         />
+        <PhotoStrip size="wide" label={t.photos(photos.length)} photos={photos} />
         <div className="kit-comm-article">
           {t.body.map((paragraph, index) => (
             <p key={index}>{paragraph}</p>
           ))}
         </div>
-        <PhotoStrip label={t.photos(photos.length)} photos={photos} />
         <ReactionBar
           ref={reactionsRef}
           like={<LikeToggle liked={like.liked} count={like.count} label={t.like} icon={<Icon name="heart" size={18} />} onChange={() => setLike(toggleLike(like))} />}

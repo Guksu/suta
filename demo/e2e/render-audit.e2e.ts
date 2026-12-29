@@ -15,7 +15,7 @@ import { SLUGS } from './helpers'
  */
 const SCRIPTS = fileURLToPath(new URL('../../skills/suta/scripts', import.meta.url))
 
-type Finding = { rule: string; severity: string; selector: string; detail?: string }
+type Finding = { rule: string; severity: string; selector: string; message?: string; detail?: string }
 
 const run = ({ args, cli = join(SCRIPTS, 'audit-render.mjs'), cwd, env }: { args: string[]; cli?: string; cwd?: string; env?: NodeJS.ProcessEnv }) =>
   new Promise<{ code: number; findings: Finding[]; stderr: string }>((done) => {
@@ -34,7 +34,212 @@ const BASE = '<style>body { margin: 0; font: 16px/1.4 sans-serif; color: #111; b
 // 이름 칸이 줄지 않고 가격 밑으로 뻗어 나가는 줄
 const ROW = '<style>.row { display: flex; width: 120px; margin: 16px } .row span { flex: 1 1 0; min-width: 0; white-space: nowrap }</style>'
 
+/** 한 색으로 칠한 사진. streak를 주면 왼쪽에서 60px마다 폭 14px의 밝은 결이 지난다 */
+const photo = (color: string, streak?: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300"><rect width="1200" height="300" fill="${color}"/>${streak ? Array.from({ length: 20 }, (_, i) => `<rect x="${i * 60}" width="14" height="300" fill="${streak}"/>`).join('') : ''}</svg>`)}`
+
+const NIGHT = '#203040'
+const PAPER = '#e8e0d0'
+/** 사진 한 장 위에 흰 글자 하나 */
+const shot = ({ color, text, style = '' }: { color: string; text: string; style?: string }) => `<div class="shot" style="${style}"><img alt="" src="${photo(color)}">${text}</div>`
+const SHOT = `${BASE}<style>
+    .shot { position: relative; height: 300px; color: #fff }
+    .shot > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill }
+    .shot > p { position: absolute; left: 20px; bottom: 20px; margin: 0; font-size: 20px }
+  </style>`
+/** 화면을 한 장씩 차지하는 사진들 — light부터는 흰 글자가 읽히지 않는 밝은 사진이다 */
+const longPage = ({ count, light }: { count: number; light: number }) =>
+  Array.from({ length: count }, (_, i) => `${shot({ color: i < light ? NIGHT : PAPER, text: `<p class="menu-${i + 1}">국수 ${i + 1}번</p>` })}<div style="height: 900px"></div>`).join('')
+
+/** 사진과 색 면 위의 글자를 잘못 재던 화면 — 결함마다 하나. finds는 나와야 할 지적 */
+const PHOTO_CASES: { path: string; why: string; finds: string[]; body: string }[] = [
+  {
+    path: '/photo-in-scroller',
+    why: '스크롤 칸 아래로 잘린 글자는 칸 밖의 흰 바탕으로 재지 않는다',
+    finds: [],
+    body: `${SHOT}<div style="height: 320px; margin-top: 40px; overflow-y: auto">${[1, 2, 3].map((n) => shot({ color: NIGHT, text: `<p>국수 ${n}번</p>` })).join('')}</div><p style="padding: 200px 20px">아래 글</p>`,
+  },
+  {
+    path: '/photo-in-row',
+    why: '옆으로 넘기는 사진 줄에서 잘린 글자는 줄 밖의 흰 바탕으로 재지 않는다',
+    finds: [],
+    body: `${SHOT}<div style="display: flex; gap: 12px; width: 240px; margin-top: 40px; overflow-x: auto">${[1, 2, 3].map((n) => shot({ color: NIGHT, text: `<p>국수 ${n}번 이름</p>`, style: 'flex: 0 0 200px' })).join('')}</div>`,
+  },
+  {
+    path: '/photo-under-glass',
+    why: '반투명한 하단 바에 덮인 글자는 바의 색으로 재지 않는다',
+    finds: [],
+    body: `${SHOT}${[1, 2, 3, 4].map((n) => shot({ color: NIGHT, text: `<p>국수 ${n}번</p>`, style: 'height: 380px' })).join('')}<div style="height: 200px"></div>
+      <nav style="position: fixed; inset: auto 0 0; z-index: 5; height: 110px; padding: 20px; background: rgba(255, 255, 255, 0.92)">홈 · 메뉴 · 주문</nav>`,
+  },
+  {
+    path: '/photo-late',
+    why: '옮겨 간 자리에서 뒤늦게 뜨는 사진(loading="lazy")을 기다린다',
+    finds: [],
+    body: `${SHOT}<div style="height: 6000px"></div>${shot({ color: NIGHT, text: '<p>연무장길 48</p>' }).replace(/<img alt="" src="[^"]+"/, '<img alt="" loading="lazy" src="/late.svg"')}<div style="height: 6000px"></div>`,
+  },
+  {
+    path: '/photo-shrunk',
+    why: '넘친 내용에 맞춰 축소된 폰 화면에서도 찍은 그림의 같은 자리를 읽는다',
+    finds: ['error horizontal-overflow document'],
+    body: `${SHOT}<div style="width: 700px; height: 390px"></div>${shot({ color: NIGHT, text: '<p>연무장길 48</p>' })}`,
+  },
+  {
+    path: '/photo-bar-rises',
+    why: '스크롤하면 올라오는 하단 바가 다 올라온 뒤에 가림을 본다 — 바의 버튼 색을 글자 뒤의 색으로 읽지 않게',
+    finds: [],
+    body: `${SHOT}<style>
+        .bar { position: sticky; bottom: 0; height: 72px; margin-top: -72px; overflow: clip }
+        .bar a { display: block; height: 72px; background: #181818; transform: translateY(100%); transition: transform 220ms }
+        .bar.on a { transform: none }
+      </style>
+      <div style="height: 1800px"></div>
+      <div class="shot" style="height: 900px; color: #181818"><img alt="" src="${photo(PAPER)}">${Array.from({ length: 20 }, (_, i) => `<p style="top: ${20 + i * 44}px; bottom: auto">별실 예약 ${i + 1}</p>`).join('')}</div>
+      <div style="height: 900px"></div><div class="bar"><a href="#order" aria-label="예약하기"></a></div>
+      <script>addEventListener('scroll', () => document.querySelector('.bar').classList.toggle('on', scrollY > 600))</script>`,
+  },
+  {
+    path: '/photo-sheet-rises',
+    why: '들어오는 시트가 멈춘 자리에서 잰다',
+    finds: [],
+    body: `${SHOT}<style>.sheet { position: fixed; inset: auto 0 0; background: #fff; translate: 0 100%; transition: translate 700ms linear } .sheet.on { translate: 0 0 }</style>
+      <div class="sheet">${shot({ color: NIGHT, text: '<p>연무장길 48</p>', style: 'height: 120px' })}<div style="height: 500px; padding: 20px">설명</div></div>
+      <script>addEventListener('load', () => setTimeout(() => document.querySelector('.sheet').classList.add('on')))</script>`,
+  },
+  {
+    path: '/current-color',
+    why: '글자를 지워도 currentColor로 칠한 면과 그림은 남는다',
+    finds: [],
+    body: `${BASE}<style>.panel { position: relative; height: 200px } .panel > * { position: absolute; inset: 0; width: 100%; height: 100%; color: ${NIGHT} } .panel > p { inset: 80px auto auto 20px; margin: 0; width: auto; height: auto; color: #fff }</style>
+      <div class="panel"><i style="background: currentColor"></i><p>가게 이름</p></div>
+      <div class="panel"><svg viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="10" height="10" fill="currentColor"/></svg><p>여는 시간</p></div>`,
+  },
+  {
+    path: '/gradient-text',
+    why: '그라데이션 글자는 칠한 색으로 재고, 뒤의 색에서는 그라데이션을 뺀다',
+    finds: ['error low-contrast h2.pale'],
+    body: `${SHOT}<style>h2 { margin: 0; padding: 20px; font-size: 40px; font-weight: 900; background: linear-gradient(90deg, #fff, #ffe9b0); background-clip: text; -webkit-text-fill-color: transparent }</style>
+      ${shot({ color: NIGHT, text: '<h2 style="position: absolute">잔치국수</h2>' })}<h2 class="pale" style="color: #111">비빔국수</h2>`,
+  },
+  {
+    path: '/fill-color',
+    why: '채움 색(-webkit-text-fill-color)이 color를 이긴다',
+    finds: ['error low-contrast p.filled'],
+    body: `${SHOT}${shot({ color: PAPER, text: '<p class="filled" style="color: #111; -webkit-text-fill-color: #fff">잔치국수</p>' })}`,
+  },
+  {
+    path: '/photo-tilted',
+    why: '기울인 글자도 기울기를 풀어 잰다',
+    finds: ['error low-contrast p.tilted'],
+    body: `${SHOT}${shot({ color: PAPER, text: '<p class="tilted" style="rotate: -6deg">잔치국수 7,000원</p>' })}${shot({ color: NIGHT, text: '<p style="transform: rotate(8deg)">비빔국수 8,000원</p>' })}`,
+  },
+  {
+    path: '/photo-taller-than-screen',
+    why: '글자를 담은 칸이 화면보다 커도 칸의 가운데가 아니라 글자로 옮긴다',
+    finds: ['error low-contrast div.shot.hero'],
+    body: `${SHOT}<div style="height: 1500px"></div><div class="shot hero" style="height: 2000px; isolation: isolate; font-size: 20px"><img alt="" src="${photo(PAPER)}" style="z-index: -1">잔치국수 7,000원</div>`,
+  },
+  {
+    path: '/photo-long-text',
+    why: '긴 글은 줄마다 한 번은 지나며 읽는다',
+    finds: ['error low-contrast p.long'],
+    body: `${SHOT}${shot({ color: PAPER, text: `<p class="long" style="inset: 0; font-size: 14px; line-height: 21px">${'새벽에 반죽을 밀어 면을 뽑아요 '.repeat(120)}</p>`, style: 'height: 760px' })}`,
+  },
+  {
+    path: '/photo-behind-page',
+    why: '쪽 전체(body)에 깐 사진 위의 글자를 잰다',
+    finds: ['error low-contrast p.on-page'],
+    body: `${BASE}<style>body { background: url("${photo(NIGHT)}") 0 0 / cover } p { padding: 40px }</style><p class="on-page">잔치국수</p><p style="color: #fff">비빔국수</p>`,
+  },
+  {
+    path: '/photo-in-before',
+    why: '::before에 깐 사진 위의 글자를 잰다',
+    finds: ['error low-contrast p.on-layer'],
+    body: `${BASE}<style>.layer { position: relative; height: 300px } .layer::before { content: ''; position: absolute; inset: 0; background: url("${photo(NIGHT)}") 0 0 / cover } .layer p { position: relative; margin: 0; padding: 40px 20px }</style>
+      <div class="layer"><p class="on-layer">잔치국수</p><p style="color: #fff">비빔국수</p></div>`,
+  },
+  {
+    path: '/photo-faded',
+    why: '흐린 층(opacity) 안의 글자는 흐려진 색으로 잰다',
+    finds: ['error low-contrast span.faded'],
+    body: `${SHOT}${shot({ color: '#666', text: '<p style="opacity: 0.35"><span class="faded">잔치국수</span></p>' })}${shot({ color: '#666', text: '<p>비빔국수</p>' })}`,
+  },
+  {
+    path: '/photo-long-page',
+    why: '사진이 스무 화면 넘게 이어져도 끝까지 잰다',
+    finds: ['error low-contrast p.menu-21', 'error low-contrast p.menu-22'],
+    body: `${SHOT}${longPage({ count: 22, light: 20 })}`,
+  },
+  {
+    path: '/photo-under-scrim',
+    why: '열린 창 뒤의 글자는 막이 섞인 색으로 재지 않고, 재지 못했다고 알린다',
+    finds: ['warn unread-text document'],
+    body: `${SHOT}${shot({ color: PAPER, text: '<p style="color: #111">잔치국수</p>' })}<div style="position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6)"></div><div role="dialog" aria-modal="true" aria-label="주문" style="position: fixed; inset: auto 0 0; height: 300px; padding: 20px; background: #fff">시트 내용</div>`,
+  },
+]
+
+const ROWS = Array.from({ length: 30 }, (_, i) => `<p>${i + 1}번 주문 잔치국수</p>`).join('')
+/** 아래에 붙은 바와 본문 — covered는 정말 가려져 끝까지 내려도 읽을 수 없는가 */
+const BAR_CASES: { path: string; why: string; covered: string[]; body: string }[] = [
+  {
+    path: '/bar-row-head',
+    why: '옆으로 넘기는 판의 왼쪽에 붙는 줄 머리(left: 0)는 하단 바가 아니다',
+    covered: [],
+    body: `<div style="height: 520px; overflow: auto; border: 1px solid #ccc"><div style="width: 900px">${Array.from({ length: 12 }, (_, i) => `<div style="display: flex; height: 96px"><b class="lane" style="position: sticky; left: 0; width: 120px; background: #fff">${i + 1}호차</b><p>성수 → 연무장길</p></div>`).join('')}</div></div>
+      <p style="margin: 270px 16px 0">마지막 갱신 10:24</p>`,
+  },
+  {
+    path: '/bar-frame-foot',
+    why: '창 높이에 맞춘 틀의 바닥 줄 — 목록은 그 위의 칸에서 따로 스크롤된다',
+    covered: [],
+    body: `<div style="display: flex; flex-direction: column; height: 100dvh"><main style="flex: 1; min-height: 0; overflow-y: auto">${ROWS}</main><footer style="position: sticky; bottom: 0; height: 56px; background: #eee">담당 3명 · 남은 주문 12건</footer></div>`,
+  },
+  {
+    path: '/bar-scroller-padded',
+    why: '안에서 스크롤되는 본문이 바 높이만큼 비워 두었으면 끝까지 내려 다 읽는다',
+    covered: [],
+    body: `<main style="height: 100dvh; overflow-y: auto; box-sizing: border-box; padding-bottom: 72px">${ROWS}</main><nav style="position: fixed; inset: auto 0 0; height: 56px; background: #fff">홈 · 메뉴 · 주문</nav>`,
+  },
+  {
+    path: '/bar-under-sheet',
+    why: '바보다 위에 뜬 창의 글자는 가려지지 않았다',
+    covered: [],
+    body: `<p>잔치국수</p><nav style="position: fixed; inset: auto 0 0; z-index: 1; height: 56px; background: #fff">홈 · 메뉴 · 주문</nav><div style="position: fixed; inset: auto 0 0; z-index: 2; height: 480px; background: #eee"><p style="margin-top: 440px">합계 14,500원</p></div>`,
+  },
+  {
+    path: '/bar-covers-page',
+    why: '쪽을 끝까지 내려도 바 밑에 남는 글자',
+    covered: ['nav.tabs'],
+    body: `${ROWS}<p>연무장길 48</p><nav class="tabs" style="position: fixed; inset: auto 0 0; height: 56px; background: #fff">홈 · 메뉴 · 주문</nav>`,
+  },
+  {
+    path: '/bar-covers-untouchable',
+    why: '누름을 받지 않게 둔 바(pointer-events: none)도 글자를 가린다',
+    covered: ['nav.tabs'],
+    body: `${ROWS}<p>연무장길 48</p><nav class="tabs" style="position: fixed; inset: auto 0 0; height: 56px; background: #fff; pointer-events: none">홈 · 메뉴 · 주문</nav>`,
+  },
+  {
+    path: '/bar-covers-scroller',
+    why: '안쪽 칸을 끝까지 내려도 바 밑에 남는 글자',
+    covered: ['nav.tabs'],
+    body: `<main style="height: 100dvh; overflow-y: auto">${ROWS}<p>연무장길 48</p></main><nav class="tabs" style="position: fixed; inset: auto 0 0; height: 56px; background: #fff">홈 · 메뉴 · 주문</nav>`,
+  },
+  {
+    path: '/bar-covers-sticky',
+    why: '아래에 붙는 바(sticky)를 음수 여백으로 본문 위에 올려 마지막 줄이 가려진다',
+    covered: ['footer.order'],
+    body: `${ROWS}<p>연무장길 48</p><footer class="order" style="position: sticky; bottom: 0; height: 72px; margin-top: -72px; background: #111; color: #fff">주문하기</footer>`,
+  },
+]
+
 const PAGES: Record<string, string> = {
+  ...Object.fromEntries(BAR_CASES.map(({ path, body }) => [path, `${BASE}${body}`])),
+  // 도형 위의 HTML 글자와 사진 위의 글자 — 같은 결함이라도 고칠 방법이 다르다
+  '/drawing': `${SHOT}<div class="shot"><svg viewBox="0 0 10 10" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%"><rect width="10" height="10" fill="${PAPER}"/></svg><p class="on-shape">가 구역</p></div>
+    <div class="shot"><img alt="" src="/photo.jpg"><p class="on-photo">잔치국수</p></div>`,
+  ...Object.fromEntries(PHOTO_CASES.map(({ path, body }) => [path, body])),
+  // 한 폭에 찍는 화면 수를 넘기는 쪽
+  '/photo-endless': `${SHOT}${longPage({ count: 60, light: 60 })}`,
   // 상자는 작아도 누르는 자리가 넓은 것(cell·row·exact)과 실제로 작은 것(tiny·covered·range)
   '/targets': `${BASE}<style>
       .cell { position: relative; width: 170px; margin: 16px }
@@ -97,6 +302,27 @@ const PAGES: Record<string, string> = {
   // 계산된 색이 rgb()로 바뀌지 않는 화면(Tailwind 4의 기본 색)
   '/oklch': `${BASE}<button style="background: oklch(0.546 0.245 262.881); color: #fff; padding: 14px 20px">주문하기</button>
     <p class="pale" style="color: oklch(0.87 0 0)">읽기 어려운 옅은 글자</p>`,
+  // 사진 위 글자 — 사진은 글자의 조상이 아니라서 DOM만 보면 흰 바탕의 흰 글자다
+  '/photo': `${BASE}<style>
+      .shot { position: relative; height: 300px; margin: 0 0 24px; color: #fff; transition: color 300ms }
+      .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill }
+      .shot p { position: absolute; left: 20px; bottom: 20px; margin: 0; font-size: 20px; transition: color 300ms }
+      .card { position: absolute; left: 20px; top: 20px; padding: 12px; background: #fff; color: #111 }
+      .shade { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.75) }
+      .cover { background: url("${photo('#203040')}") 0 0 / cover; padding: 100px 20px }
+      .head { position: sticky; top: 0; z-index: 5; height: 56px; background: #fff }
+      .foot { position: fixed; inset: auto 0 0; z-index: 5; height: 60px; background: #111 }
+      .foot a { display: block; height: 60px; color: #fff; line-height: 60px }
+    </style>
+    <div class="head">성수 국수집</div>
+    <div class="shot"><img alt="" src="${photo('#203040')}"><p class="on-dark">연무장길 48</p><div class="card">걸어서 8분</div></div>
+    <div class="shot"><img alt="" src="${photo('#e8e0d0')}"><p class="on-light">잔치국수 7,000원</p></div>
+    <div class="shot"><img alt="" src="${photo('#e8e0d0')}"><i class="shade"></i><p class="on-shade">비빔국수 8,000원</p></div>
+    <div class="shot"><img alt="" src="${photo('#203040', '#f4f4f4')}"><p class="on-mixed">칼국수를 새벽에 뽑아 아침 일곱 시까지 보내 드려요</p></div>
+    <div class="shot cover"><p class="on-cover">손만두 6개</p></div>
+    <div class="shot" style="background: none"><i style="position: absolute; inset: 0; background: #203040"></i><p class="on-panel">가게 이름</p></div>
+    <div class="foot"><a href="#order">전화 주문</a></div>
+    <p class="beside" style="color: #fff; margin: 1200px 20px 100px">사진 밖의 흰 글자</p>`,
   '/nothing': '<div id="root"></div>',
   '/canvas': '<canvas width="300" height="300"></canvas>',
   '/lost-style': `<link rel="stylesheet" href="/none.css">${BASE}<p>잔치국수</p>`,
@@ -117,6 +343,9 @@ test.beforeAll(async () => {
     seen.set(path, visit)
     // 홀수 번째 요청에만 실패한다 — 새로고침한 뒤에는 받는다
     if (path === '/once.css') return response.writeHead(visit % 2 ? 504 : 200, { 'content-type': 'text/css', 'cache-control': 'no-store' }).end('')
+    // 이름은 사진이고 속은 한 색 그림이다 — 종류는 주소로 가린다
+    if (path === '/photo.jpg') return response.writeHead(200, { 'content-type': 'image/svg+xml' }).end(decodeURIComponent(photo(PAPER).split(',').slice(1).join(',')))
+    if (path === '/late.svg') return setTimeout(() => response.writeHead(200, { 'content-type': 'image/svg+xml' }).end(decodeURIComponent(photo(NIGHT).split(',').slice(1).join(','))), 400)
     const body = PAGES[path]
     response.writeHead(body ? 200 : 404, { 'content-type': 'text/html; charset=utf-8' }).end(html(body ?? '<p>없는 주소</p>'))
   })
@@ -176,6 +405,35 @@ for (const driver of ['Playwright', 'Chrome만']) {
       expect(findings.map(({ rule, selector }) => `${rule} ${selector}`)).toEqual(['low-contrast p.pale'])
     })
 
+    test('사진 위 글자는 글자 뒤의 픽셀로 대비를 잰다', async () => {
+      const { findings } = await audit({ path: '/photo' })
+      expect(findings.map(({ severity, rule, selector }) => `${severity} ${rule} ${selector}`)).toEqual(['error low-contrast p.on-light', 'warn low-contrast p.on-mixed', 'error low-contrast p.beside'])
+    })
+
+    for (const { path, why, finds } of PHOTO_CASES) {
+      test(`글자 뒤의 색 ${path} — ${why}`, async () => {
+        const { findings } = await audit({ path })
+        expect(findings.map(({ severity, rule, selector }) => `${severity} ${rule} ${selector}`)).toEqual(finds)
+      })
+    }
+
+    for (const { path, why, covered } of BAR_CASES) {
+      test(`하단 바 ${path} — ${why}`, async () => {
+        const { findings } = await audit({ path })
+        expect(findings.filter(({ rule }) => rule === 'occluded-content').map(({ selector }) => selector)).toEqual(covered)
+      })
+    }
+
+    test('도형 위 글자는 그림, 사진 위 글자는 사진이라고 부른다', async () => {
+      const { findings } = await audit({ path: '/drawing' })
+      expect(findings.map(({ selector, message }) => `${selector} ${message?.slice(0, 7)}`)).toEqual(['p.on-shape 그림 위 글자', 'p.on-photo 사진 위 글자'])
+    })
+
+    test('다 재지 못할 만큼 긴 쪽은 남은 글자를 한 줄로 알리고 통과한다', async () => {
+      const { code, findings } = await audit({ path: '/photo-endless' })
+      expect([code, rulesOf(findings)]).toEqual([0, ['warn unread-text']])
+    })
+
     test('빈 화면과 빠진 스타일은 실패로, 재지 못하는 화면과 빠진 스크립트는 알리고 통과한다', async () => {
       const [nothing, canvas, style, script, missing] = await Promise.all(['/nothing', '/canvas', '/lost-style', '/lost-script', '/none'].map((path) => audit({ path })))
       expect([nothing.code, rulesOf(nothing.findings)]).toEqual([1, ['error empty-page']])
@@ -217,9 +475,12 @@ for (const driver of ['Playwright', 'Chrome만']) {
 }
 
 // 일부러 기준 밖에 둔 것. layout-principles의 '고치기 전'(lp-b-*)은 나쁜 예시고, 휠의 끝 칸은 더 굴릴 것이 있음을 알리는 흐린 칸이다
-// (굴리면 가운데로 와 또렷해진다). 가운데 바로 옆 칸은 기준을 지켜야 한다
+// (굴리면 가운데로 와 또렷해진다). 가운데 바로 옆 칸은 기준을 지켜야 한다.
+// 소프트웨어 소개의 도트 명세서(skd-dot)는 조리대 위에서 화면 끝에 걸쳐 놓인 그림이다 — 낭독에서 빠지고, 같은 내용은 장부에서 읽는다
 const isIntended = ({ slug, finding }: { slug: string; finding: Finding }) =>
-  /\.lp-b-/.test(finding.selector) || (slug === 'wheel-picker' && finding.rule === 'low-contrast' && /-option-/.test(finding.selector) && /, 0\.333\)/.test(finding.detail ?? ''))
+  /\.lp-b-/.test(finding.selector) ||
+  (slug === 'screen-kit' && finding.rule === 'clipped-text' && /^div\.skd-dot(-r)? > /.test(finding.selector)) ||
+  (slug === 'wheel-picker' && finding.rule === 'low-contrast' && /-option-/.test(finding.selector) && /, 0\.333\)/.test(finding.detail ?? ''))
 
 // 영어는 이름이 길어 좁은 폭에서만 다르다 — 가장 좁은 폭만 잰다
 for (const { lang, widths } of [
@@ -228,6 +489,8 @@ for (const { lang, widths } of [
 ]) {
   for (const slug of ['', 'credits', ...SLUGS]) {
     test(`${slug || '첫 화면'} (${lang}) — ${widths}에서 렌더 검사를 통과한다`, async ({ baseURL }) => {
+      // 화면 바탕 부품은 한 쪽에 화면이 스무 개 넘게 있어 세 폭을 재는 데만 20초를 넘긴다
+      if (slug === 'screen-kit') test.slow()
       // 들어오는 움직임이 끝난 뒤에 잰다
       const { findings, stderr } = await run({ args: [`${baseURL}?lang=${lang}#/${slug}`, '--widths', widths, '--wait', '1200'] })
       expect(stderr).toBe('')

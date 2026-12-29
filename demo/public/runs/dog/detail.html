@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko" data-suta-tone="crisp-commerce" data-suta-tabs="track">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>오늘 하루 — 낮잠강아지</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/kit.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="statusbar" aria-hidden="true">
+  <span class="statusbar-time">14:20</span>
+  <svg width="78" height="14" viewBox="0 0 78 14" fill="currentColor"><rect x="0" y="8.5" width="3.2" height="4.5" rx="1"/><rect x="4.9" y="6" width="3.2" height="7" rx="1"/><rect x="9.8" y="3.3" width="3.2" height="9.7" rx="1"/><rect x="14.7" y=".6" width="3.2" height="12.4" rx="1"/><path d="M32 2.6c2.6 0 5 1 6.8 2.7l1.2-1.3A11.6 11.6 0 0 0 32 .8c-3 0-5.8 1.2-8 3.2l1.2 1.3A9.8 9.8 0 0 1 32 2.6Zm0 4.1c1.5 0 2.9.6 3.9 1.5l1.3-1.3A7.6 7.6 0 0 0 32 4.9c-2 0-3.8.8-5.2 2l1.3 1.3c1-.9 2.4-1.5 3.9-1.5Zm2.4 3-2.4 2.5-2.4-2.5a3.6 3.6 0 0 1 4.8 0Z"/><rect x="47.5" y="1.1" width="24" height="11.8" rx="3.6" fill="none" stroke="currentColor" opacity=".45"/><rect x="49.2" y="2.8" width="17" height="8.4" rx="2.1"/><path d="M73 5v4c.9-.3 1.5-1.1 1.5-2S73.900 5.300 73 5Z" opacity=".5"/></svg>
+</div>
+
+<main class="kit-screen kit-app day">
+  <header class="kit-topbar">
+    <a class="kit-icon-button" href="home.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span class="kit-sr">뒤로</span></a>
+    <h1 class="kit-topbar-title">오늘 하루</h1>
+  </header>
+
+  <!-- 하루가 네 줄로 읽힌다. 줄을 누르면 그 장면으로 간다 -->
+  <section class="sum" aria-label="오늘 한 일">
+    <p class="sum-date"><span>10월 14일 수요일</span><span>유나 선생님</span></p>
+    <ol class="sum-list">
+      <li><a class="sum-line" href="#walk"><span class="sum-did"><b>35분</b> 걷고</span><time>9:14</time></a></li>
+      <li><a class="sum-line" href="#play"><span class="sum-did"><b>52분</b> 뛰고</span><time>10:38</time></a></li>
+      <li><a class="sum-line" href="#meal"><span class="sum-did"><b>80g</b> 다 먹고</span><time>12:05</time></a></li>
+      <li><a class="sum-line" href="#nap"><span class="sum-did"><b>40분째</b> 자는 중</span><time>13:40</time></a></li>
+    </ol>
+  </section>
+
+  <article class="scene scene-in" id="in">
+    <img class="wide" src="photos/arrive.webp" width="1200" height="1500" alt="빨간 물방울무늬 스카프를 하고 마당에 앉은 보리">
+    <div class="note"><h2 class="note-when">8:31 <span>등원</span></h2><p class="note-text">오늘은 빨간 스카프를 하고 왔네요. 자랑하고 싶은지 마당 한가운데에 먼저 앉았어요.</p></div>
+  </article>
+
+  <article class="scene scene-walk" id="walk">
+    <div class="note"><h2 class="note-when">9:14 <span>산책 35분</span></h2><p class="note-text">우유랑 화단 앞에서 5분을 안 움직였어요. 낙엽 냄새가 좋은가 봐요.</p></div>
+    <img class="inset" src="photos/sniff.webp" width="1000" height="750" loading="lazy" alt="낙엽 쌓인 화단에 코를 박은 우유와 보리">
+  </article>
+
+  <article class="scene scene-play" id="play">
+    <div class="play-photo"><img class="wide" src="photos/run.webp" width="960" height="800" loading="lazy" alt="분홍 하네스를 하고 콩떡이와 나란히 뛰는 보리">
+      <h2 class="play-big"><span>10:38 놀이</span>52분</h2></div>
+    <div class="note"><p class="note-text">콩떡이랑 마당을 네 바퀴 뛰었어요. 먼저 지친 쪽은 콩떡이예요.</p></div>
+  </article>
+
+  <article class="scene scene-meal" id="meal">
+    <div class="note"><h2 class="note-when">12:05 <span>점심 80g</span></h2><p class="note-text">그릇 소리가 나자마자 앉아서 기다렸어요. 12분 만에 다 비웠고요.</p></div>
+    <div class="bowls">
+      <figure><img src="photos/bowl-full.webp" width="720" height="720" loading="lazy" alt="사료 80g을 담은 밥그릇"><figcaption>12:05, 80g</figcaption></figure>
+      <figure><img src="photos/bowl-empty.webp" width="720" height="720" loading="lazy" alt="부스러기만 남은 밥그릇"><figcaption>12:17, 0g</figcaption></figure>
+    </div>
+    <p class="aside">8.2kg 보리는 하루 160g을 먹어요. 유치원에서 절반, 집에서 절반이에요.</p>
+  </article>
+
+  <article class="scene scene-nap" id="nap">
+    <img class="wide" src="photos/nap-paw.webp" width="1200" height="800" loading="lazy" alt="발바닥을 내놓고 자는 보리">
+    <div class="note"><h2 class="note-when">13:46 <span>낮잠</span></h2><p class="note-text">눕자마자 잠들었어요. 발바닥까지 내놓고 코를 골아요.</p></div>
+    <img class="wide nap-room" src="photos/nap-room.webp" width="1170" height="1260" loading="lazy" alt="불 끈 방에서 쿠션에 코를 박고 자는 보리">
+    <div class="note"><h2 class="nap-big"><span>14:12 지금도 자는 중</span>40분째</h2><p class="note-text">쿠션에 코 박고 자요. 불은 꺼 뒀어요.</p></div>
+  </article>
+
+  <section class="kit-next rest" aria-labelledby="rest-title">
+    <div class="kit-next-head"><h2 class="kit-next-title" id="rest-title">깨면 할 일</h2></div>
+    <ul class="kit-next-rows" data-lead="time">
+      <li class="kit-next-row"><time class="kit-next-lead">15:00</time><span class="kit-next-text"><span class="kit-next-name">고구마 간식</span><small>두 조각</small></span></li>
+      <li class="kit-next-row"><time class="kit-next-lead">15:40</time><span class="kit-next-text"><span class="kit-next-name">마당 놀이</span><small>우유, 콩떡이랑</small></span></li>
+      <li class="kit-next-row"><time class="kit-next-lead">17:30</time><span class="kit-next-text"><span class="kit-next-name">빗질</span><small>귀 뒤쪽 엉킨 털</small></span></li>
+      <li class="kit-next-row rest-last"><time class="kit-next-lead">19:00</time><span class="kit-next-text"><span class="kit-next-name">데리러 가기</span><small>늦어도 7시</small></span><span class="kit-next-value">4시간 40분 남음</span></li>
+    </ul>
+    <a class="kit-button kit-button-outline rest-go" href="home.html#book">다음에 맡길 날 고르기</a>
+  </section>
+
+  <footer class="fine">
+    <p>견본 화면이에요. 낮잠강아지는 실제 유치원이 아니에요.</p>
+    <details><summary>사진 출처</summary>
+      <p>보리 사진은 Nicki Mannix(CC BY 2.0), 밥그릇 사진은 PxHere의 CC0 사진이에요. 밝기와 자르기를 고쳤고, 빈 그릇은 그 사진에 그려 넣었어요.</p></details>
+  </footer>
+</main>
+<span class="homebar homebar-free" aria-hidden="true"></span>
+<script src="js/day.js"></script>
+</body>
+</html>

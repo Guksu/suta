@@ -51,6 +51,12 @@ const CloseIcon = () => (
   </svg>
 )
 
+const DownIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+)
+
 type CartLineLabels = {
   /** 빼기 버튼의 이름 — 행마다 다르게 읽히도록 메뉴 이름을 넣는다 */
   remove: (name: string) => string
@@ -93,14 +99,18 @@ type CartLineProps = {
   /** 행 아래 한 줄 — 최대 수량에 닿은 이유("하루 3개까지 담을 수 있어요") */
   note?: ReactNode
   labels?: Partial<CartLineLabels>
-  /** 수량 스테퍼(quantity-stepper) — min 1, max는 lineLimits(line).max. 크기는 CSS가 34로 맞춘다 */
+  /** 그 메뉴의 사진(정사각) — 있으면 사진이 앞선 행이 된다: 스테퍼가 오른쪽 끝에 서고, ×와 낱개 가격을 두지 않는다.
+   * 1개에서 빼는 일은 스테퍼의 휴지통이 맡으니 스테퍼에 onBelowMin={onRemove}를 준다. 품절되면 사진 없이 한 줄로 준다 */
+  media?: ReactNode
+  /** 수량 스테퍼(quantity-stepper) — min 1, max는 lineLimits(line).max. 크기는 CSS가 34(사진이 앞선 행은 36)로 맞춘다 */
   children: ReactNode
   className?: string
 }
 
 /** ul.kit-cart 안의 li 하나 */
-export const CartLine = ({ name, count, total, unitPrice, option, onChangeOption, onRemove, removed = false, onRestore, soldOut = false, note, labels, children, className }: CartLineProps) => {
+export const CartLine = ({ name, count, total, unitPrice, option, onChangeOption, onRemove, removed = false, onRestore, soldOut = false, note, labels, media, children, className }: CartLineProps) => {
   const text = { ...DEFAULT_LINE_LABELS, ...labels }
+  const lineRef = useRef<HTMLLIElement>(null)
   const removeRef = useRef<HTMLButtonElement>(null)
   const restoreRef = useRef<HTMLButtonElement>(null)
   const wasRemoved = useRef(removed)
@@ -111,8 +121,14 @@ export const CartLine = ({ name, count, total, unitPrice, option, onChangeOption
     function 초점옮기기() {
       if (wasRemoved.current === removed) return
       wasRemoved.current = removed
-      const next = removed ? restoreRef.current : removeRef.current
+      // 사진이 앞선 행에는 ×가 없다 — 그 행의 첫 버튼(옵션이나 −)으로 돌아온다
+      const next = removed ? restoreRef.current : (removeRef.current ?? lineRef.current?.querySelector<HTMLElement>('button:not(:disabled)'))
       next?.focus({ preventScroll: true })
+      // 스테퍼는 누르는 순간(pointerdown)에 뺀다 — 뒤따르는 mousedown의 기본 동작이 사라진 버튼 대신 페이지로 초점을 옮기므로 한 번 더 본다
+      const frame = requestAnimationFrame(() => {
+        if (document.activeElement === document.body) next?.focus({ preventScroll: true })
+      })
+      return () => cancelAnimationFrame(frame)
     },
     [removed],
   )
@@ -121,7 +137,7 @@ export const CartLine = ({ name, count, total, unitPrice, option, onChangeOption
 
   if (removed) {
     return (
-      <li className={classes} data-removed="">
+      <li ref={lineRef} className={classes} data-removed="">
         <p id={removedId} className="kit-cart-removed">
           {text.removed({ name, count })}
         </p>
@@ -133,13 +149,39 @@ export const CartLine = ({ name, count, total, unitPrice, option, onChangeOption
     )
   }
 
+  if (media && !soldOut) {
+    return (
+      <li ref={lineRef} className={classes} data-media="">
+        <span className="kit-cart-media">{media}</span>
+        <div className="kit-cart-text">
+          <p className="kit-cart-name">{name}</p>
+          {onChangeOption ? (
+            <button type="button" className="kit-cart-pick" onClick={onChangeOption}>
+              {option}
+              <span className="kit-sr">
+                {' '}
+                {name} {text.change}
+              </span>
+              <DownIcon />
+            </button>
+          ) : (
+            option && <p className="kit-cart-pick">{option}</p>
+          )}
+          <p className="kit-cart-amount">{total}</p>
+        </div>
+        {children}
+        {note && <p className="kit-cart-note">{note}</p>}
+      </li>
+    )
+  }
+
   return (
-    <li className={classes} data-soldout={soldOut ? '' : undefined}>
+    <li ref={lineRef} className={classes} data-soldout={soldOut ? '' : undefined} data-short={soldOut && media ? '' : undefined}>
       <p className="kit-cart-name">{name}</p>
       <button ref={removeRef} type="button" className="kit-cart-remove" onClick={onRemove} aria-label={text.remove(name)}>
         <CloseIcon />
       </button>
-      {(option || onChangeOption) && (
+      {(option || onChangeOption) && !(soldOut && media) && (
         <p className="kit-cart-option">
           {option && <span>{option}</span>}
           {onChangeOption && !soldOut && (
@@ -176,11 +218,13 @@ type CartSumProps = {
   totalLabel: ReactNode
   /** 형식을 맞춘 결제할 금액 — 20/600 */
   total: ReactNode
+  /** large면 24/600 — 금액 줄이 합계 하나뿐일 때 */
+  size?: 'large'
   className?: string
 }
 
-export const CartSum = ({ rows = [], totalLabel, total, className }: CartSumProps) => (
-  <dl className={className ? `kit-cart-sum ${className}` : 'kit-cart-sum'}>
+export const CartSum = ({ rows = [], totalLabel, total, size, className }: CartSumProps) => (
+  <dl className={className ? `kit-cart-sum ${className}` : 'kit-cart-sum'} data-size={size}>
     {rows.map((row, index) => (
       <div key={index}>
         <dt>{row.label}</dt>

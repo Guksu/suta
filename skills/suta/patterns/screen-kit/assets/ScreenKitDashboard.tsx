@@ -46,11 +46,30 @@ type PeriodsProps = {
   options: { value: string; label: ReactNode }[]
   value: string
   onChange: (value: string) => void
+  /** line — 상자 없는 작은 글자 탭(14, 고른 것만 600 + 밑줄). 큰 답 숫자의 라벨 줄 오른쪽 끝(FirstAnswer의 aside)에 둔다. 앱의 첫 화면은 이것이다
+   * tabs — 폭을 똑같이 나눈 탭 줄(screen-kit.css .kit-tabs). 한 줄을 다 쓰므로 답 아래의 내용이 72만큼 내려간다 */
+  look?: 'line' | 'tabs'
   className?: string
 }
 
 /** 채운 칩 줄 — 고른 것은 aria-pressed + 강조색 채움(screen-kit-app.css .kit-chip) */
-export const Periods = ({ label, options, value, onChange, className }: PeriodsProps) => (
+export const Periods = ({ label, options, value, onChange, look, className }: PeriodsProps) => look === 'line' ? (
+  <div className={className ? `kit-period-line ${className}` : 'kit-period-line'} role="group" aria-label={label}>
+    {options.map((option) => (
+      <button key={option.value} type="button" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
+        {option.label}
+      </button>
+    ))}
+  </div>
+) : look === 'tabs' ? (
+  <div className={className ? `kit-tabs ${className}` : 'kit-tabs'} data-fill="" role="group" aria-label={label}>
+    {options.map((option) => (
+      <button key={option.value} type="button" className="kit-tab" aria-current={value === option.value ? 'true' : undefined} onClick={() => onChange(option.value)}>
+        {option.label}
+      </button>
+    ))}
+  </div>
+) : (
   <div className={className ? `kit-chips kit-periods ${className}` : 'kit-chips kit-periods'} role="group" aria-label={label}>
     {options.map((option) => (
       <button key={option.value} type="button" className="kit-chip kit-period" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
@@ -58,6 +77,60 @@ export const Periods = ({ label, options, value, onChange, className }: PeriodsP
       </button>
     ))}
   </div>
+)
+
+/* ---------------- 지금 할 일 ---------------- */
+
+type TodoRowsProps = {
+  /** 목록 이름 — "지금 할 일" */
+  label: string
+  /** 급한 차례로 하나나 둘 — 셋부터는 주문 화면의 몫이다 */
+  items: {
+    /** 무엇인가 — "잔치국수 2, 손만두 1" */
+    name: ReactNode
+    /** 왜 지금인가 — "18:42 새 주문" */
+    sub: ReactNode
+    /** 여기서 바로 끝나는 일이면 버튼 하나(.kit-button.kit-todo-action) */
+    action?: ReactNode
+    /** 다른 화면에서 이어지는 일이면 주소 — 행 전체가 링크가 되고 오른쪽에 꺾쇠가 선다 */
+    href?: string
+    /** 넘긴 값 — "6분째 기다림". 빨강 15/600 */
+    late?: ReactNode
+  }[]
+  className?: string
+}
+
+/** 앱 머리 바로 아래 — 금액보다 먼저 손이 갈 일. 지금 누를 수 있는 것이 위, 기다리는 것이 아래다. 둘을 합쳐 128 안 */
+export const TodoRows = ({ label, items, className }: TodoRowsProps) => (
+  <ul className={className ? `kit-todo ${className}` : 'kit-todo'} aria-label={label}>
+    {items.map((item, index) => {
+      const body = (
+        <>
+          <span className="kit-todo-text">
+            <span className="kit-todo-name">{item.name}</span> <span className="kit-todo-sub">{item.sub}</span>
+          </span>{' '}
+          {item.late && <span className="kit-todo-late">{item.late}</span>}
+        </>
+      )
+      return (
+        <li key={index}>
+          {item.href ? (
+            <a className="kit-todo-row" href={item.href}>
+              {body}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </a>
+          ) : (
+            <div className="kit-todo-row">
+              {body}
+              {item.action}
+            </div>
+          )}
+        </li>
+      )
+    })}
+  </ul>
 )
 
 /* ---------------- 목표 막대 ---------------- */
@@ -109,12 +182,14 @@ export const Trend = ({ dir, good = dir === 'up', spoken, children }: TrendProps
 type MetricsProps = {
   /** sub — 앞 기간 값이나 <Trend>. tone="danger"는 손봐야 할 보조 줄만 빨강(대기 초과 등) */
   items: { label: ReactNode; value: ReactNode; sub?: ReactNode; tone?: 'danger' }[]
+  /** rows — 상자 없이 48 높이의 행. 큰 답 숫자(FirstAnswer) 아래에 둔다(회색 상자는 답을 둘로 가른다) */
+  layout?: 'rows'
   className?: string
 }
 
-/** 정의 목록 — 칸마다 라벨(dt) → 값 → 보조(dd 둘). 그대로 두면 회색 상자 하나, <Panel> 안에 두면 흰 칸 하나를 1px 선으로 나눈 한 줄 */
-export const Metrics = ({ items, className }: MetricsProps) => (
-  <dl className={className ? `kit-metrics ${className}` : 'kit-metrics'}>
+/** 정의 목록 — 칸마다 라벨(dt) → 값 → 보조(dd 둘). 그대로 두면 회색 상자 하나, rows면 행, <Panel> 안에 두면 흰 칸 하나를 1px 선으로 나눈 한 줄 */
+export const Metrics = ({ items, layout, className }: MetricsProps) => (
+  <dl className={className ? `kit-metrics ${className}` : 'kit-metrics'} data-layout={layout}>
     {items.map((item, index) => (
       <div key={index} className="kit-metric">
         <dt>{item.label}</dt>

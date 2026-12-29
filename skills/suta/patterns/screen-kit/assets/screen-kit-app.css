@@ -109,6 +109,96 @@
   font-size: var(--text-heading, 20px);
 }
 
+/* 내리면 답이 남는 머리 — 탭의 첫 화면에 답 한 줄(.kit-appbar-answer)을 두면 머리가 위에 붙는다(52). 큰 덩어리만 있던 답이 목록을 볼 때도 보인다.
+ *   <header class="kit-appbar"><h1 class="kit-appbar-title">주문</h1><p class="kit-appbar-answer" aria-hidden="true">18:57에 가져가세요</p>(아이콘 버튼)</header>
+ *   <script type="module">import { watchHead } from './stickyHead.js'; watchHead({ head: document.querySelector('.kit-appbar') })</script>
+ * data-stuck(내용이 머리 밑으로 들어왔다)이면 1px 선, data-passed(답이 적힌 줄이 지나갔다)면 제목이 물러나고 답이 그 자리에 선다 */
+.kit-appbar:has(> .kit-appbar-answer) {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-sticky, 30);
+  min-block-size: calc(52px + env(safe-area-inset-top, 0px));
+  padding-block: calc(var(--space-1, 4px) + env(safe-area-inset-top, 0px)) 0; /* 제목의 높이가 붙지 않는 머리(56 가운데)와 같다 */
+  border-block-end: 1px solid transparent;
+  background: var(--color-surface, #fff);
+}
+
+.kit-appbar:has(> .kit-appbar-answer) + .kit-appbar-sub {
+  margin-block-start: calc(var(--space-1, 4px) * -1);
+}
+
+/* 아이콘 버튼이 둘이거나 학습 홈의 연속 기록 표식이면 답이 비켜 설 폭 */
+.kit-appbar:has(> .kit-icon-button ~ .kit-icon-button, > .kit-learn-streak) {
+  --kit-appbar-actions: 88px;
+}
+
+.kit-appbar-answer {
+  position: absolute;
+  inset-block: calc(var(--space-1, 4px) + env(safe-area-inset-top, 0px)) 0;
+  inset-inline: var(--_inline) calc(var(--_inline) + var(--kit-appbar-actions, 40px)); /* 오른쪽 아이콘 버튼 하나(40)를 비켜 선다 */
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 48px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+}
+
+.kit-appbar:has(> .kit-appbar-answer) > .kit-appbar-title,
+.kit-appbar-answer {
+  transition:
+    opacity var(--motion-duration-fast, 150ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform var(--motion-duration-fast, 150ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.kit-appbar[data-passed] > .kit-appbar-answer {
+  opacity: 1;
+  transform: none;
+}
+
+.kit-appbar[data-passed] > .kit-appbar-title {
+  opacity: 0;
+}
+
+/* 제목 안의 버튼(가게 바꾸기)에 키보드 초점이 오면 제목이 돌아온다 — 보이지 않는 버튼에 초점이 서지 않게 */
+.kit-appbar[data-passed]:has(> .kit-appbar-title :focus-visible) > .kit-appbar-title {
+  opacity: 1;
+}
+
+.kit-appbar[data-passed]:has(> .kit-appbar-title :focus-visible) > .kit-appbar-answer {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kit-appbar[data-stuck] {
+  border-block-end-color: var(--color-line, #ededed);
+}
+
+/* 고정된 머리 밑에 초점이 숨지 않게 */
+html:has(.kit-appbar-answer) {
+  scroll-padding-block-start: calc(52px + env(safe-area-inset-top, 0px) + var(--space-2, 8px));
+}
+
+/* 머리 바로 아래에 홀로 — 진행 중인 일을 한 줄로(FirstDone — screen-kit-app-first.css) */
+.kit-app > .kit-first-done {
+  margin: 0 var(--kit-inline, 20px) var(--space-2, 8px);
+}
+
+/* 좁은 폰(360 미만) — 제목은 한 단계 작게 한 줄, 머리는 52. 긴 이름이 두 줄이 되면 첫 덩어리가 아래로 밀린다 */
+@container kit (max-width: 359px) {
+  .kit-appbar {
+    min-block-size: 52px;
+  }
+
+  .kit-appbar-title:not([data-size='sub']) {
+    font-size: var(--kit-appbar-title-size, var(--text-heading, 20px));
+  }
+}
+
 /* 머리 아래 한 줄 — 평점·픽업 시간·위치처럼 화면의 사실(14/400 옅게). 평점 숫자만 주 글자색 600 */
 .kit-appbar-sub {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
@@ -120,6 +210,11 @@
   padding: 0 var(--_inline);
   font-size: var(--text-small, 14px);
   color: var(--color-text-tertiary, #6a6a6a);
+}
+
+/* 바로 아래가 화면 폭 사진이면 글자가 사진에 붙지 않게 */
+.kit-appbar-sub:has(+ .kit-first) {
+  padding-block-end: var(--space-3, 12px);
 }
 
 .kit-appbar-sub b {
@@ -462,6 +557,17 @@ a.kit-block-aside:focus-visible {
   margin: 20px 0 0;
 }
 
+/* 상세로 가는 줄 — 줄 전체가 링크 하나다 */
+.kit-item:is(a) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-item:is(a):focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
 .kit-item > .kit-frame {
   --kit-frame-ratio: 1;
   --_radius: var(--kit-frame-radius, min(var(--radius-media, var(--radius-tag, 6px)), 12px)); /* 둥근 벌의 사진 20은 56 칸에서 앱 아이콘처럼 보인다 */
@@ -526,8 +632,14 @@ a.kit-block-aside:focus-visible {
 /* 움직임이 없는 부품이다 — 칩의 고름이 바뀌는 전환·누름 효과를 더하면 여기서 끈다 */
 @media (prefers-reduced-motion: reduce) {
   .kit-chip,
-  .kit-search {
+  .kit-search,
+  .kit-appbar:has(> .kit-appbar-answer) > .kit-appbar-title,
+  .kit-appbar-answer {
     transition: none;
+  }
+
+  .kit-appbar-answer {
+    transform: none;
   }
 }
 

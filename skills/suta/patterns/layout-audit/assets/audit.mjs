@@ -15,6 +15,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, extname } from 'node:path'
 import { auditLayout, formatFindings, summarize } from './auditLayout.ts'
+import { findProjectTokens } from './projectTokens.mjs'
 
 const EXT = new Set(['.css', '.scss', '.less', '.tsx', '.jsx', '.vue', '.svelte', '.html', '.htm'])
 const SKIP = new Set(['node_modules', 'dist', 'build', '.git', 'coverage'])
@@ -39,7 +40,7 @@ const collect = (path, out = []) => {
 }
 
 const sources = targets.flatMap((t) => collect(t))
-let findings = auditLayout(sources)
+let findings = auditLayout(sources, { project: findProjectTokens(sources) })
 if (warnOnly) findings = findings.filter((f) => f.severity === 'warn')
 const summary = summarize(findings)
 

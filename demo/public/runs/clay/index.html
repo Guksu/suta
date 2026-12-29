@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ko" data-suta-tone="crisp-commerce" data-suta-tabs="track">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>흙손 — 이천 도자기 공방 하루 수업 예약</title>
+<meta name="description" content="이천 도자기 공방 흙손의 물레 수업과 접시 만들기. 빚을 날을 고르면 가마에서 그릇이 나오는 날을 함께 알려 드려요.">
+<link rel="preload" as="image" href="photos/wheel-day.webp" media="(min-width: 901px)">
+<link rel="stylesheet" href="fonts/plex.css">
+<link rel="stylesheet" href="css/layout-tokens.css">
+<link rel="stylesheet" href="css/tone-presets.css">
+<link rel="stylesheet" href="css/identity.css">
+<link rel="stylesheet" href="css/motion-tokens.css">
+<link rel="stylesheet" href="css/screen-kit.css">
+<link rel="stylesheet" href="css/screen-kit-site.css">
+<link rel="stylesheet" href="css/screen-kit-site-sections.css">
+<link rel="stylesheet" href="css/screen-kit-room.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/></symbol>
+</svg>
+
+<div class="kit-screen" id="top">
+  <header class="kit-site-head" data-line="none">
+    <div class="kit-site-head-in">
+      <a class="kit-site-brand" href="#top">흙손</a>
+      <p class="head-place">이천 도자기 공방</p>
+      <nav class="kit-site-nav" aria-label="주 메뉴">
+        <ul>
+          <li><a class="kit-site-nav-link" href="#classes">수업</a></li>
+          <li><a class="kit-site-nav-link" href="#book">예약</a></li>
+          <li><a class="kit-site-nav-link" href="#kiln">가마 여는 날</a></li>
+        </ul>
+      </nav>
+      <div class="head-end">
+        <p class="head-hours">수요일–일요일, 오전 10시부터</p>
+        <div class="kit-room-carry" data-carry hidden>
+          <span data-out="classPeople"></span>
+          <b data-out="whenShort"></b>
+          <a class="kit-button" href="#book">시간 고르기</a>
+        </div>
+      </div>
+      <div class="kit-site-tools">
+        <button type="button" class="kit-site-tool kit-site-phone" data-menu aria-label="전체 메뉴" aria-expanded="false" aria-controls="menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      </div>
+      <nav class="kit-site-drop" id="menu" aria-label="전체 메뉴" hidden>
+        <ul>
+          <li><a class="kit-site-nav-link" href="#classes">수업</a></li>
+          <li><a class="kit-site-nav-link" href="#book">예약</a></li>
+          <li><a class="kit-site-nav-link" href="#kiln">가마 여는 날</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 첫 화면: 빚는 날 | 가마에서 나오는 날 -->
+    <section class="pair" aria-labelledby="pair-title" data-eye="hero">
+      <h1 class="pair-title" id="pair-title">
+        <span class="pair-day" data-side="day">
+          <span class="pair-label" data-out="dayLabel">흙손에서 물레를 배우는 날</span>
+          <span class="kit-sr">, </span>
+          <time class="pair-date" data-date="day"></time>
+          <span class="kit-sr">. </span>
+        </span>
+        <span class="pair-day" data-side="kiln">
+          <span class="pair-label" data-out="kilnLabel">그 사발이 가마에서 나오는 날</span>
+          <span class="kit-sr">, </span>
+          <time class="pair-date" data-date="kiln"></time>
+        </span>
+      </h1>
+      <div class="pair-photos">
+        <div class="pair-photo" data-side="day">
+          <picture data-for="wheel"><source media="(max-width: 600px)" srcset="photos/wheel-day-phone.webp"><img src="photos/wheel-day.webp" width="1280" height="980" alt="물레 위에서 돌아가는 사발의 아랫부분을 나무칼로 다듬는 흙 묻은 두 손"></picture>
+          <picture data-for="plate"><source media="(max-width: 600px)" srcset="photos/plate-day-phone.webp"><img src="photos/plate-day.webp" width="1280" height="980" alt="나무 작업대 위에서 접시를 만들 흙덩이를 치대는 두 손"></picture>
+        </div>
+        <div class="pair-photo" data-side="kiln">
+          <picture data-for="wheel"><source media="(max-width: 600px)" srcset="photos/wheel-kiln-phone.webp"><img src="photos/wheel-kiln.webp" width="1280" height="980" alt="가마에서 구워진 베이지색 사발"></picture>
+          <picture data-for="plate"><source media="(max-width: 600px)" srcset="photos/plate-kiln-phone.webp"><img src="photos/plate-kiln.webp" width="1280" height="980" alt="가마에서 구워진 옥색 접시"></picture>
+        </div>
+      </div>
+      <form class="pair-strip" aria-label="수업과 날짜 고르기" data-strip>
+        <fieldset class="pair-cell">
+          <legend class="pair-cell-label">수업</legend>
+          <div class="seg">
+            <label><input type="radio" name="hero-class" value="wheel" checked><span>물레 수업</span></label>
+            <label><input type="radio" name="hero-class" value="plate"><span>접시 만들기</span></label>
+          </div>
+        </fieldset>
+        <div class="pair-cell" role="group" aria-label="빚는 날">
+          <span class="pair-cell-label" aria-hidden="true">빚는 날</span>
+          <div class="step">
+            <button type="button" class="step-button" data-day="-1" aria-label="앞의 수업 날"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+            <output class="step-value" data-out="dateFull"></output>
+            <button type="button" class="step-button" data-day="1" aria-label="다음 수업 날"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+          </div>
+        </div>
+        <div class="pair-cell" role="group" aria-label="인원">
+          <span class="pair-cell-label" aria-hidden="true">인원</span>
+          <div class="step">
+            <button type="button" class="step-button" data-people="-1" aria-label="한 명 줄이기"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+            <output class="step-value" data-out="people"></output>
+            <button type="button" class="step-button" data-people="1" aria-label="한 명 늘리기"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          </div>
+        </div>
+        <a class="kit-button pair-go" href="#when-title">시간 고르기</a>
+      </form>
+    </section>
+
+    <!-- 수업 두 가지 -->
+    <section class="kit-site-section classes" id="classes" aria-label="수업 두 가지">
+      <article class="class class-wheel" aria-labelledby="class-wheel-name">
+        <picture class="class-photo"><img src="photos/class-wheel.webp" width="1520" height="1247" loading="lazy" alt="도는 물레 위에서 낮은 그릇을 두 손으로 감싼 모습"></picture>
+        <div class="class-copy">
+          <h2 class="class-name" id="class-wheel-name">물레 수업</h2>
+          <p class="kit-site-mid">흙 한 덩이를 두 손으로 세워 사발 하나를 올려요. 처음 30분은 가운데 맞추기만 해요.</p>
+          <dl class="class-facts">
+            <div><dt>시간</dt><dd>두 시간</dd></div>
+            <div><dt>크기</dt><dd>지름 16cm로 빚으면 14cm로 구워져요</dd></div>
+            <div><dt>자리</dt><dd>물레 여섯 대, 한 사람에 한 대</dd></div>
+            <div><dt>준비</dt><dd>손톱은 짧게. 길면 벽이 파여요</dd></div>
+          </dl>
+          <p class="class-price"><b>48,000원</b> <span>한 사람, 굽는 값까지</span></p>
+          <a class="kit-button kit-button-outline" href="#book" data-pick="wheel">물레 수업 예약하기</a>
+        </div>
+      </article>
+
+      <article class="class class-plate" aria-labelledby="class-plate-name">
+        <figure class="ring" role="img" aria-label="지름 25cm로 빚은 접시가 구우면 22cm로 줄어든 크기 비교">
+          <span class="ring-line" aria-hidden="true"></span>
+          <img class="ring-plate" src="photos/plate-top.webp" width="1120" height="1120" loading="lazy" alt="">
+          <span class="ring-size" data-size="wet" aria-hidden="true"><span>빚을 때 25cm</span></span>
+          <span class="ring-size" data-size="fired" aria-hidden="true"><span>구운 뒤 22cm</span></span>
+        </figure>
+        <div class="class-copy">
+          <h2 class="class-name" id="class-plate-name">접시 만들기</h2>
+          <p class="kit-site-mid">흙판을 밀어 틀에 얹고 테두리를 손으로 눌러요. 물레가 처음이라 걱정되면 이쪽이 쉬워요.</p>
+          <dl class="class-facts">
+            <div><dt>시간</dt><dd>한 시간 반</dd></div>
+            <div><dt>크기</dt><dd>지름 25cm로 빚으면 22cm로 구워져요</dd></div>
+            <div><dt>자리</dt><dd>한 작업대에 여덟 명까지</dd></div>
+            <div><dt>유약</dt><dd>노랑, 옥색, 흰색 가운데 하나</dd></div>
+          </dl>
+          <p class="class-price"><b>39,000원</b> <span>한 사람, 굽는 값까지</span></p>
+          <a class="kit-button kit-button-outline" href="#book" data-pick="plate">접시 만들기 예약하기</a>
+        </div>
+      </article>
+    </section>
+
+    <!-- 예약 -->
+    <section class="kit-site-section book" id="book" aria-labelledby="book-title" data-eye="book">
+      <div data-view="form">
+        <div class="book-head">
+          <h2 class="book-title" id="book-title">예약</h2>
+          <p class="kit-site-mid">가마를 한 달에 두 번만 열어서, 어느 주에 빚느냐에 따라 받는 날이 달라요.</p>
+        </div>
+        <div class="book-grid">
+          <div class="book-main">
+            <div class="book-bar">
+              <fieldset class="seg seg-book">
+                <legend class="kit-sr">수업</legend>
+                <label><input type="radio" name="book-class" value="wheel" checked><span>물레 수업</span></label>
+                <label><input type="radio" name="book-class" value="plate"><span>접시 만들기</span></label>
+              </fieldset>
+              <div class="cal-turn">
+                <button type="button" class="kit-room-round" data-month="-1" aria-label="이전 달"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+                <p class="cal-month" aria-live="polite" data-out="month"></p>
+                <button type="button" class="kit-room-round" data-month="1" aria-label="다음 달"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+              </div>
+            </div>
+            <div class="cal" data-cal>
+              <span class="cal-band" data-band aria-hidden="true"></span>
+              <table class="kit-room-cal cal-table" aria-label="빚는 날">
+                <thead><tr><th scope="col">일</th><th scope="col">월</th><th scope="col">화</th><th scope="col">수</th><th scope="col">목</th><th scope="col">금</th><th scope="col">토</th><th scope="col" class="cal-kiln-head">가마에서 나오는 날</th></tr></thead>
+                <tbody data-days></tbody>
+              </table>
+            </div>
+            <p class="kit-room-hint">줄이 그어진 날은 예약이 다 찼어요. 월요일과 화요일은 쉬어요.</p>
+
+            <div class="when">
+              <h3 class="when-title" id="when-title" tabindex="-1" data-out="dateFull"></h3>
+              <div class="times" role="group" aria-labelledby="when-title" data-times></div>
+              <div class="kit-room-people">
+                <span>인원</span>
+                <button type="button" class="kit-room-step" data-people="-1" aria-label="한 명 줄이기"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                <output data-out="people"></output>
+                <button type="button" class="kit-room-step" data-people="1" aria-label="한 명 늘리기"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+              </div>
+            </div>
+          </div>
+
+          <form class="book-panel" aria-label="예약 내용" novalidate data-form>
+            <p class="panel-when"><b data-out="whenFull"></b><span data-out="classPeople"></span></p>
+            <p class="panel-kiln"><span>그릇 받는 날</span><b data-out="kilnFrom"></b></p>
+            <div class="field">
+              <label for="name">이름</label>
+              <input id="name" name="name" type="text" autocomplete="name" aria-describedby="name-error" required>
+              <p class="field-error" id="name-error" hidden>그릇 밑에 새길 이름을 적어 주세요.</p>
+            </div>
+            <div class="field">
+              <label for="phone">휴대폰 번호</label>
+              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="phone-error" required>
+              <p class="field-error" id="phone-error" hidden>010으로 시작하는 번호를 끝까지 적어 주세요.</p>
+            </div>
+            <p class="panel-total"><span data-out="sum"></span><b data-out="total" data-total hidden></b></p>
+            <button type="submit" class="kit-button" data-submit><span data-out="submit"></span></button>
+            <p class="panel-note">값은 수업 날 공방에서 내요. 이틀 전까지 바꿀 수 있어요.</p>
+          </form>
+        </div>
+      </div>
+
+      <div class="done" data-view="done" hidden>
+        <div class="done-copy">
+          <p class="kit-room-done-status"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path class="kit-room-done-check" d="m7.6 12.3 3 3 5.8-6.2" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>예약했어요</p>
+          <h2 class="done-title" tabindex="-1" data-done-title></h2>
+          <p class="kit-site-mid" data-out="doneLead"></p>
+          <dl class="kit-room-done-facts">
+            <div><dt>예약번호</dt><dd data-out="number"></dd></div>
+            <div><dt>수업</dt><dd data-out="doneClass"></dd></div>
+            <div><dt>이름</dt><dd data-out="doneName"></dd></div>
+            <div><dt>낼 돈</dt><dd data-out="total"></dd></div>
+          </dl>
+          <div class="kit-room-done-actions">
+            <button type="button" class="kit-button kit-button-outline" data-ics>일정에 두 날짜 넣기</button>
+            <button type="button" class="kit-room-quiet" data-again>다른 날로 바꾸기</button>
+          </div>
+        </div>
+        <img class="done-photo" data-done-photo src="photos/wheel-kiln.webp" width="1280" height="980" alt="" loading="lazy">
+      </div>
+      <p class="kit-sr" role="status" data-say></p>
+    </section>
+
+    <!-- 사이에 있는 일 -->
+    <section class="kit-site-section kiln" id="kiln" aria-labelledby="kiln-title">
+      <picture class="kiln-photo"><source media="(max-width: 600px)" srcset="photos/shelves-phone.webp"><img src="photos/shelves.webp" width="1200" height="540" loading="lazy" alt="굽기 전의 흰 컵과 초벌을 마친 갈색 사발이 가득한 공방 선반"></picture>
+      <div class="kiln-head">
+        <h2 class="kit-site-big" id="kiln-title" data-out="kilnTitle"></h2>
+        <p class="kit-site-mid" data-out="kilnDry"></p>
+      </div>
+      <div class="ruler" data-ruler aria-hidden="true"></div>
+      <ol class="steps" data-steps></ol>
+    </section>
+
+    <!-- 닫는 장면 -->
+    <section class="kit-site-closing" data-eye="close" data-kind="photo" aria-labelledby="closing-title">
+      <picture class="kit-site-photo"><source media="(max-width: 600px)" srcset="photos/glaze-phone.webp"><img src="photos/glaze.webp" width="2200" height="1245" loading="lazy" alt="가마에서 흘러내린 파란 유약을 가까이서 본 모습"></picture>
+      <div class="kit-site-closing-copy">
+        <h2 class="kit-site-closing-title" id="closing-title"><span data-out="closeA"></span> <span data-out="closeB"></span></h2>
+        <p class="kit-site-closing-acts"><a class="kit-button" href="#when-title" data-close-go>시간 고르기</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="kit-site-foot" data-end>
+    <div class="kit-site-foot-in">
+      <p class="kit-site-foot-say">경기 이천시 신둔면.<br>수요일부터 일요일까지, 오전 10시에 문을 열어요.</p>
+      <ul class="kit-site-foot-links">
+        <li><a class="kit-site-foot-link" href="#classes">수업</a></li>
+        <li><a class="kit-site-foot-link" href="#book">예약</a></li>
+        <li><a class="kit-site-foot-link" href="#kiln">가마 여는 날</a></li>
+      </ul>
+    </div>
+    <div class="kit-site-legal foot-legal">
+      <p>견본 사이트예요. 흙손은 실제 공방이 아니고 수업, 값, 날짜는 예시예요.</p>
+      <details class="credits">
+        <summary>사진 출처</summary>
+        <ul>
+          <li>물레 위 사발, 공방 선반, 흙 치대는 손 — PxHere, CC0</li>
+          <li>물레 위 두 손 — Peter Heeling, Skitterphoto, CC0</li>
+          <li>파란 유약 — Lisa Yount, Skitterphoto, CC0</li>
+          <li>베이지 사발, 옥색 접시, 노란 접시 — Cleveland Museum of Art 소장품, CC0</li>
+        </ul>
+      </details>
+    </div>
+  </footer>
+
+  <div class="kit-room-bar" role="region" aria-label="예약 내용" data-bar hidden>
+    <p><b data-out="whenShort"></b><small data-out="classPeople"></small></p>
+    <a class="kit-button" href="#when-title">시간 고르기</a>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

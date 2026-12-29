@@ -4,9 +4,9 @@ import './screen-kit-app.css'
 import './screen-kit-community.css'
 
 import { observeActiveSlide, scrollToSlide } from './carouselCore'
-import { canSend, composerDock, photoKey, photoLayout, photoPill, thumbCount } from './communityFeed'
+import { FOLD_START, canSend, composerDock, foldNext, photoKey, photoLayout, photoPill, thumbCount } from './communityFeed'
 
-export { canSend, composerDock, hiddenComments, photoKey, photoLayout, photoPill, rankBy, thumbCount, toggleLike, type PhotoLayout } from './communityFeed'
+export { canSend, composerDock, foldNext, hiddenComments, photoKey, photoLayout, photoPill, rankBy, thumbCount, toggleLike, type PhotoLayout } from './communityFeed'
 
 /* screen-kit 커뮤니티 목록·글 상세 부품의 얇은 React 래퍼 — 마크업과 접근성 연결만 한다. 모양은 CSS(screen-kit-community.css)가 정한다.
  * 아이콘은 넘겨받는다(layout-principles의 icons.ts·Icon.tsx — message·heart·user·bookmark·share·more·pencil). 이 파일은 아이콘 한 벌을 묶지 않는다.
@@ -80,6 +80,46 @@ export const PostRow = ({ href, category, title, excerpt, meta, counts, photo, p
   )
 }
 
+/* ---------------- C10 머리 글 ---------------- */
+
+type LeadPostProps = {
+  href: string
+  /** 받은 사진 — 사진이 없는 글은 머리 글이 되지 않는다(글 행으로 둔다) */
+  photo: { src: string; alt: string; position?: string }
+  category?: ReactNode
+  title: ReactNode
+  /** 본문 첫 줄 */
+  excerpt?: ReactNode
+  meta: ReactNode
+  counts?: ReactNode
+  /** 제목 수준 — 앱 머리가 h1이면 2 */
+  level?: 2 | 3
+  className?: string
+}
+
+/** 목록에서 가장 큰 글 하나 — 좌우 여백 안의 사진(350×168, 모서리 12)과 제목 20/600. 화면에 하나만, 분류 탭 바로 아래에 둔다.
+ * 덩어리는 300 안에 든다 — 커지면 다음 글이 첫 화면에서 밀려난다. 본문은 한 줄, 분류는 meta 앞에 함께 적으면 한 줄을 아낀다.
+ * 링크의 이름은 제목이고(제목 안의 a), 누르는 자리는 글 전체다 */
+export const LeadPost = ({ href, photo, category, title, excerpt, meta, counts, level = 2, className }: LeadPostProps) => {
+  const Heading = level === 2 ? 'h2' : 'h3'
+  return (
+    <article className={className ? `kit-comm-lead ${className}` : 'kit-comm-lead'}>
+      <img className="kit-comm-lead-photo" src={photo.src} alt={photo.alt} style={photo.position ? { objectPosition: photo.position } : undefined} decoding="async" />
+      {category && <p className="kit-comm-category">{category}</p>}
+      <Heading className="kit-comm-lead-title">
+        <a className="kit-comm-lead-link" href={href}>
+          {title}
+        </a>
+      </Heading>
+      {excerpt && <p className="kit-comm-lead-excerpt">{excerpt}</p>}
+      <div className="kit-comm-post-foot">
+        <span className="kit-comm-meta">{meta}</span>
+        {counts && <span className="kit-comm-counts">{counts}</span>}
+      </div>
+    </article>
+  )
+}
+
 /* ---------------- C6 인기 글 ---------------- */
 
 type PopularListProps = {
@@ -148,6 +188,8 @@ type PhotoStripProps = {
   photos: { src: string; alt: string }[]
   /** 묶음의 이름 — "사진 3장" */
   label: string
+  /** wide — 3장부터의 줄에서 한 장이 화면 폭의 86%(다음 장이 살짝 보인다). 사진이 글보다 먼저 답하는 글(후기)에. 기본 240 */
+  size?: 'wide'
   /** 오른쪽에서 왼쪽으로 쓰는 화면 */
   rtl?: boolean
   className?: string
@@ -155,7 +197,7 @@ type PhotoStripProps = {
 
 /** 1장 폭 가득·2장 나란히·3장부터 가로 줄(photoLayout). 줄은 포커스를 받아 화살표·Home·End로 넘기고,
  * 손으로 넘긴 자리에서 이어 넘긴다(observeActiveSlide가 지금 사진을 따라간다). 사진마다 "1/3" 알약 */
-export const PhotoStrip = ({ photos, label, rtl = false, className }: PhotoStripProps) => {
+export const PhotoStrip = ({ photos, label, size, rtl = false, className }: PhotoStripProps) => {
   const layout = photoLayout({ count: photos.length })
   const trackRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
@@ -186,6 +228,7 @@ export const PhotoStrip = ({ photos, label, rtl = false, className }: PhotoStrip
       ref={trackRef}
       className={className ? `kit-comm-photos ${className}` : 'kit-comm-photos'}
       data-layout={layout}
+      data-size={size}
       role="region"
       aria-label={label}
       tabIndex={strip ? 0 : undefined}
@@ -313,11 +356,12 @@ export const CommentThread = ({ items, className }: { items: CommentItem[]; clas
 
 /* ---------------- C9 댓글 입력 바 ---------------- */
 
-/** 세로로 넘기는 가장 가까운 조상 — 없으면 null(창). 앱 셸·미리보기 틀처럼 화면 안의 스크롤 칸에서도 아래 끝을 맞게 잰다 */
-const scrollParent = (node: HTMLElement) => {
+/** 세로로 넘기는 가장 가까운 조상 — 없으면 null(창). 앱 셸·미리보기 틀처럼 화면 안의 스크롤 칸에서도 아래 끝을 맞게 잰다.
+ * short — 지금 넘길 것이 없는 칸도 센다(글이 줄어 칸이 다 차지 않은 순간에 창의 스크롤을 이 칸의 것으로 읽지 않게) */
+const scrollParent = (node: HTMLElement, { short = false }: { short?: boolean } = {}) => {
   for (let parent = node.parentElement; parent; parent = parent.parentElement) {
     const { overflowY } = getComputedStyle(parent)
-    if (/(auto|scroll)/.test(overflowY) && parent.scrollHeight > parent.clientHeight) return parent
+    if (/(auto|scroll)/.test(overflowY) && (short || parent.scrollHeight > parent.clientHeight)) return parent
   }
   return null
 }
@@ -399,21 +443,40 @@ type WriteButtonProps = {
   className?: string
 }
 
-/** 목록 끝에 둔다 — 스크롤하는 동안 오른쪽 아래에 뜨고, 끝에서는 마지막 글 아래 제자리 */
+/** 목록 끝에 둔다 — 스크롤하는 동안 오른쪽 아래에 뜨고, 끝에서는 마지막 글 아래 제자리.
+ * 내려 읽는 동안(24px 이상)에는 연필만 든 원 52로 접히고, 위로 올리면 다시 펼친다(foldNext) — 글과 공감 수를 가리지 않게. 접혀도 이름은 그대로 읽힌다 */
 export const WriteButton = ({ label, icon, href, onClick, fixed, className }: WriteButtonProps) => {
-  const cls = className ? `kit-comm-write ${className}` : 'kit-comm-write'
+  const anchorRef = useRef<HTMLAnchorElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const [folded, setFolded] = useState(false)
+
+  useEffect(function 내려읽는동안접기() {
+    const node = anchorRef.current ?? buttonRef.current
+    if (!node) return
+    let state = FOLD_START
+    const onScroll = () => {
+      const root = scrollParent(node, { short: true }) ?? document.documentElement
+      state = foldNext({ state, top: root.scrollTop, max: root.scrollHeight - root.clientHeight })
+      setFolded(state.folded)
+    }
+    // 어느 칸이 넘겨도 받게 문서에서 capture로 듣는다(댓글 입력 바와 같다)
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    return () => document.removeEventListener('scroll', onScroll, { capture: true })
+  }, [])
+
+  const shared = { className: className ? `kit-comm-write ${className}` : 'kit-comm-write', 'data-fixed': fixed ? '' : undefined, 'data-folded': folded ? '' : undefined }
   const content = (
     <>
       {icon}
-      {label}
+      <span className="kit-comm-write-label">{label}</span>
     </>
   )
   return href ? (
-    <a className={cls} href={href} data-fixed={fixed ? '' : undefined}>
+    <a {...shared} ref={anchorRef} href={href}>
       {content}
     </a>
   ) : (
-    <button type="button" className={cls} data-fixed={fixed ? '' : undefined} onClick={onClick}>
+    <button {...shared} ref={buttonRef} type="button" onClick={onClick}>
       {content}
     </button>
   )

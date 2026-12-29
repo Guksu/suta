@@ -10,10 +10,8 @@
  *
  * 화면 하나를 통째로 조립하는 최소 마크업(옵션 있는 메뉴 상세):
  *   <main data-suta-tone="crisp-commerce" class="kit-screen kit-app">
- *     <div class="kit-hero">
- *       <img class="kit-frame" src="janchi.webp" alt="잔치국수">
- *       <div class="kit-hero-bar"><a class="kit-hero-button" href=".." aria-label="뒤로">(chevron-left 24)</a><button type="button" class="kit-hero-button" aria-label="공유">(share 22)</button></div>
- *     </div>
+ *     <header class="kit-hero-head"><a class="kit-hero-button" href=".." aria-label="뒤로">(chevron-left 24)</a><p class="kit-hero-title" aria-hidden="true">잔치국수</p><button type="button" class="kit-hero-button" aria-label="공유">(share 22)</button></header>
+ *     <div class="kit-hero"><img class="kit-frame" src="janchi.webp" alt="잔치국수"></div>
  *     <div class="kit-info">
  *       <h1 class="kit-info-name">잔치국수</h1>
  *       <p class="kit-info-price">7,000원</p>
@@ -22,7 +20,7 @@
  *     <div class="kit-band"></div>
  *     <section class="kit-option" aria-labelledby="size">
  *       <div class="kit-option-head"><h2 class="kit-option-title" id="size">면 양</h2><p class="kit-option-hint">하나 선택</p></div>
- *       <div class="kit-picks" role="radiogroup" aria-labelledby="size">
+ *       <div class="kit-picks" role="radiogroup" aria-labelledby="size">   (둘째 글자를 아랫줄에: data-stacked)
  *         <label class="kit-pick"><input class="kit-pick-input" type="radio" name="size" checked><span class="kit-pick-face">보통</span></label>
  *         <label class="kit-pick"><input class="kit-pick-input" type="radio" name="size"><span class="kit-pick-face">곱빼기<span class="kit-pick-extra"> +1,500원</span></span></label>
  *       </div>
@@ -52,6 +50,81 @@
   position: relative;
 }
 
+/* 사진 위 머리 — 긴 상세에서도 뒤로와 공유가 늘 그 자리에 있다. 사진(.kit-hero) 바로 앞에 두면 사진 위에 떠서 화면 위에 붙는다.
+ *   사진이 보이는 동안       흰 원 44 둘
+ *   사진이 지나가면          data-stuck — 흰 바탕 52와 1px 선, 원은 사라지고 그림만 남는다
+ *   이름이 지나가면          data-passed — 가운데 이름 17/600
+ *   <script type="module">import { watchHead } from './stickyHead.js'
+ *     watchHead({ head: document.querySelector('.kit-hero-head'), photo: document.querySelector('.kit-hero'), marks: ['.kit-info-name'] })</script>
+ * 내려도 따라오지 않아도 되는 짧은 화면은 사진 안의 .kit-hero-bar를 쓴다 */
+.kit-hero-head {
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  --_height: calc(52px + env(safe-area-inset-top, 0px));
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-sticky, 30);
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  column-gap: var(--space-2, 8px);
+  box-sizing: border-box;
+  block-size: var(--_height);
+  margin-block-end: calc(var(--_height) * -1);
+  padding-block-start: env(safe-area-inset-top, 0px);
+  /* 그림은 44 칸 안쪽 10에 있다 — 상단 바(.kit-topbar)의 뒤로와 같은 자리 */
+  padding-inline: max(0px, calc(var(--_inline) - 10px));
+  pointer-events: none; /* 버튼 사이 빈 곳은 사진이 받는다 */
+}
+
+.kit-hero-head::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  box-sizing: border-box;
+  border-block-end: 1px solid var(--color-line, #ededed);
+  background: var(--color-surface, #fff);
+  content: '';
+}
+
+.kit-hero-head::before,
+.kit-hero-title {
+  opacity: 0;
+  transition: opacity var(--motion-duration-fast, 150ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.kit-hero-head[data-stuck]::before,
+.kit-hero-head[data-passed] > .kit-hero-title {
+  opacity: 1;
+}
+
+.kit-hero-title {
+  grid-column: 2;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 사진 위에서는 위 끝에서 8, 흰 머리에서는 52 가운데 */
+.kit-hero-head > .kit-hero-button {
+  transform: translateY(4px);
+  transition: transform var(--motion-duration-fast, 150ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.kit-hero-head[data-stuck] > .kit-hero-button {
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+/* 고정된 머리 밑에 초점이 숨지 않게 */
+html:has(.kit-hero-head) {
+  scroll-padding-block-start: calc(52px + env(safe-area-inset-top, 0px) + var(--space-2, 8px));
+}
+
 .kit-hero-bar {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
   position: absolute;
@@ -73,6 +146,7 @@
 
 .kit-hero-button {
   display: grid;
+  align-self: center; /* 전역 button { align-self }가 새어 들어 뒤로(링크)와 공유(버튼)의 높이가 어긋나지 않게 */
   place-items: center;
   inline-size: var(--tap-min, 44px);
   block-size: var(--tap-min, 44px);
@@ -94,7 +168,7 @@
 }
 
 /* 오른쪽에서 왼쪽으로 쓰는 화면에서는 뒤로가 오른쪽을 가리킨다 */
-[dir='rtl'] .kit-hero-bar > .kit-hero-button:first-child > svg {
+[dir='rtl'] :is(.kit-hero-bar, .kit-hero-head) > .kit-hero-button:first-child > svg {
   transform: scaleX(-1);
 }
 
@@ -116,6 +190,15 @@
 .kit-info {
   --_inline: var(--kit-inline, var(--page-inline, 16px));
   padding: var(--space-5, 20px) var(--_inline) var(--space-6, 24px);
+}
+
+/* 띠(.kit-band) 없이 고르는 구역이 바로 이어지면 여백이 두 번 쌓인다 — 둘을 합쳐 20. 첫 옵션이 하단 바에 걸리지 않게 */
+.kit-info:has(+ .kit-option) {
+  padding-block-end: var(--space-3, 12px);
+}
+
+.kit-info + .kit-option {
+  padding-block-start: var(--space-2, 8px);
 }
 
 /* 사진 없는 상세 — 상단 바가 위 여백 노릇을 하니 이름 묶음의 위 여백을 줄인다 */
@@ -241,6 +324,17 @@
   line-height: var(--leading-tight, 1.3);
   overflow-wrap: anywhere;
   text-align: center;
+}
+
+/* 칸마다 둘째 글자가 있으면 모두 두 줄로 — 긴 칸만 꺾여 높이가 어긋나지 않게(200g | 300g, +1,500원). 낱말 사이 빈칸은 낭독용이라 그대로 둔다 */
+.kit-picks[data-stacked] .kit-pick-face {
+  flex-direction: column;
+  min-block-size: 60px;
+}
+
+.kit-picks[data-stacked] .kit-pick-extra {
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-regular, 400);
 }
 
 .kit-pick-input:checked + .kit-pick-face {
@@ -369,13 +463,19 @@
     background: var(--color-surface, #fff);
   }
 
+  .kit-hero-head[data-stuck] > .kit-hero-button:hover {
+    background: var(--color-surface-hover, #ebebeb);
+  }
+
   .kit-pick-input:not(:checked, :disabled) + .kit-pick-face:hover {
     background: var(--kit-pick-hover, var(--color-surface-hover, #ebebeb));
   }
 }
 
-/* 움직임이 없는 부품이다. 규칙에 따라 블록을 두고, 앞으로 전환을 더하면 여기서 끈다 */
 @media (prefers-reduced-motion: reduce) {
+  .kit-hero-head::before,
+  .kit-hero-title,
+  .kit-hero-head > .kit-hero-button,
   .kit-pick-face,
   .kit-check-box {
     transition: none;

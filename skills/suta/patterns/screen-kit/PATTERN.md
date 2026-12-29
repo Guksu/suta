@@ -1,6 +1,6 @@
 ---
 name: screen-kit
-description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한다. 큰 제목·검색칸·분류·사진 칸·옵션·시간 칸·담은 메뉴·합계·주문하기 바·상태 칩·프로필 줄·관리 표·옆 패널·레슨 목록이다. "앱 홈 화면, 상품 목록 격자, 메뉴 상세, 장바구니, 내 예약 목록, 예약 페이지, 가계부, 주문 내역, 알림 설정, 매출 대시보드, 판매 현황, 직원 계정, 고객 관리 표, 내 작업, 채용 공고, 학습 홈, 커뮤니티 글, product detail page, order history, budget, admin table" 요청에 쓴다.
+description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·사진 칸·옵션·시간 칸·담은 메뉴·합계·상태 칩·프로필 줄·옆 패널이다. "가게 홈페이지, 정기배송 소개, 별실 예약 페이지, 앱 홈 화면, 상품 격자, 메뉴 상세, 장바구니, 내 예약 목록, 가계부, 주문 내역, 알림 설정, 매출 대시보드, 고객 관리 표, 내 작업, 채용 공고, 학습 홈, 레슨 목록, 커뮤니티 글, restaurant website, product detail page, order history, budget screen, admin table" 요청에 쓴다.
 ---
 
 # screen-kit — 화면 바탕 부품 한 벌
@@ -13,6 +13,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 
 | 화면 | CSS(`assets/`) | React | 숫자·판정 코어 | 절 |
 |---|---|---|---|---|
+| 앱 홈의 가장 큰 덩어리와 그 아래 둘째 구역 | `screen-kit-app-first.css`(지도면 `-app-first-map.css`, 넓은 창에서도 열면 `-app-first-wide.css`) + `screen-kit-app-next.css` | `ScreenKitAppFirst.tsx`·`ScreenKitAppNext.tsx` | `appFirst.ts`(`fitText.ts`·`productList.ts`) | [앱 홈의 첫 덩어리](#앱-홈의-첫-덩어리) |
 | 홈·메뉴와 상품 목록 | `screen-kit-list.css` | `ScreenKit.tsx`·`ScreenKitApp.tsx` | `categoryRow.ts`·`productList.ts` | [홈·목록](#홈목록) |
 | 장바구니 | `screen-kit-cart.css` | `ScreenKitCart.tsx` | `cartLines.ts` | [장바구니](#장바구니) |
 | 내 예약(예약 목록) | `screen-kit-booking.css` | `ScreenKitBooking.tsx` | `deadline.ts` | [내 예약](#내-예약) |
@@ -27,13 +28,18 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 | 웹 판매 현황·관리 대시보드 | `screen-kit-dashboard.css` + `screen-kit-desk.css` | `ScreenKitDashboard.tsx`·`ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [웹 판매 현황](#웹-판매-현황) |
 | 웹 직원 계정·팀원·고객 표 | `screen-kit-desk.css` + `screen-kit-dashboard.css` | `ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [직원 표·고객 표](#직원-표고객-표) |
 | 웹 작업 목록·채용 공고 | `screen-kit-desk.css` + `screen-kit-dashboard.css` | `ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [작업 목록·채용 공고](#작업-목록채용-공고) |
-| 랜딩·서비스 소개 | `screen-kit-landing.css` | `ScreenKitLanding.tsx` | `landingPricing.ts` | [랜딩](#랜딩) |
+| 하루 종일 켜 두는 업무 도구의 판(접수·예약판·주방·재고·배차·상담·심사) | `screen-kit-desk.css` → `-desk-frame.css` → `-desk-work.css` → `-desk-work-look.css` → `-desk-board.css` → 쓰는 것만 `-desk-board-list.css`(급한 줄·한 건)·`-desk-board-map.css`(자리·날짜 막대·경로) | `ScreenKitDeskFrame.tsx`·`ScreenKitDeskBoard.tsx`·`-BoardList.tsx`·`-BoardMap.tsx` | `deskBoard.ts`·`deskKeys.ts` | [업무 도구의 판](#업무-도구의-판) |
+| 가게·브랜드 웹(홈·상세·먹고 쓰는 물건의 소개) | `screen-kit-site.css` + 첫 화면 `screen-kit-site-heroes.css` + 아래 구역·닫는 장면 `screen-kit-site-sections.css` + 상세는 `screen-kit-detail.css` | `ScreenKitSite.tsx`·`ScreenKitSiteHeroes.tsx`·`ScreenKitSiteSections.tsx`·`ScreenKitDetail.tsx` | `fitText.ts`(폭을 채우는 글자)와 래퍼 앞쪽의 순수 함수 | [가게·브랜드 웹](#가게브랜드-웹) |
+| 예약 웹(방·스튜디오·숙소)·예약 완료 | `screen-kit-room.css` + 머리와 바닥글은 `screen-kit-site.css` | `ScreenKitRoom.tsx`·`ScreenKitSite.tsx` | `monthGrid.ts`·`slotRange.ts` | [예약 웹](#예약-웹) |
+| 상품이 서른 개를 넘는 웹 가게의 목록·상세 | `screen-kit-site.css`(머리·바닥글) → 목록 `screen-kit-catalog.css`(실제 크기로 견주는 꼴이면 `-catalog-scale.css`도) · 상세 `screen-kit-catalog-buy.css` | `ScreenKitCatalog.tsx`·`ScreenKitCatalogBuy.tsx`·`ScreenKitSite.tsx` | `catalogBuy.ts`·`catalogScale.ts`(`fitText.ts`) | `references/catalog.md` |
+| 웹진·매거진의 홈·기사·리뷰 | `screen-kit-site.css`(머리·바닥글) → `screen-kit-media.css` → 기사면 `screen-kit-media-article.css` | `ScreenKitMedia.tsx`·`ScreenKitMediaArticle.tsx`·`ScreenKitSite.tsx` | `mediaLine.ts` | `references/media.md` |
+| 소프트웨어·앱 소개(먹고 쓰는 물건의 소개에는 쓰지 않는다) | `screen-kit-landing.css`(머리·요금·질문) + 첫 화면 `screen-kit-landing-heroes.css`(눈금·판이면 `screen-kit-landing-scale-board.css`도) + 아래 구역·닫는 장면 `screen-kit-landing-sections.css` | `ScreenKitLanding.tsx`·`ScreenKitLandingHeroes.tsx`·`ScreenKitLandingSections.tsx` | `landingPricing.ts`·`trackValue.ts`(눈금 위에서 끌기)·`fitText.ts` | [랜딩](#랜딩) |
 
-- **늘 함께:** `screen-kit.css`(바탕 — 화면 틀·상단 바·탭 줄·버튼·하단 고정 바·사진 틀·구역 띠). 랜딩이 아니면 `screen-kit-app.css`(회색 바탕·앱 머리·칩 줄·검색칸·흰 구역·상태 칩)도 함께 복사한다.
-- **토큰:** `patterns/layout-principles/assets/`의 `layout-tokens.css`와 `tone-presets.css`, `patterns/motion-principles/assets/motion-tokens.css`. 디자인 기준이 없으면 톤 프리셋 하나를 `<html>`이나 화면 틀에 붙인다(`data-suta-tone="clean-product"`). 붙이지 않으면 강조색이 거의 검정으로 남는다. 새 프로젝트면 서비스의 꼴(스킬의 `scripts/identity.mjs '<서비스 이름>'`)을 토큰 파일 뒤에 두고, 출력 주석의 `data-suta-tabs`를 같은 요소에 붙인다. 아래 예제와 머리 주석의 마크업은 이미 붙은 것으로 보고 적지 않았다. 사진이 주인공이 아닌 화면 대부분은 `clean-product`(맑은 파랑)다.
-- **React 래퍼**는 맨 위 `import`에 적힌 파일을 함께 복사한다. `ScreenKitApp.tsx`는 `categoryRow.ts`를, `ScreenKit.tsx`는 앱·목록·폼 CSS를 부른다.
+- **늘 함께:** `screen-kit.css`(바탕 — 화면 틀·상단 바·탭 줄·버튼·하단 고정 바·사진 틀·구역 띠). 앱·업무 화면이면 `screen-kit-app.css`(회색 바탕·앱 머리·칩 줄·검색칸·흰 구역·상태 칩)도 함께 복사한다. 랜딩과 가게·예약 웹에는 필요 없다.
+- **토큰:** `patterns/layout-principles/assets/`의 `layout-tokens.css`와 `tone-presets.css`, `patterns/motion-principles/assets/motion-tokens.css`. 디자인 기준이 없으면 톤 프리셋 하나를 `<html>`이나 화면 틀에 붙인다(`data-suta-tone="clean-product"`). 붙이지 않으면 강조색이 거의 검정으로 남는다. 새 프로젝트면 서비스의 꼴(스킬의 `scripts/identity.mjs '<서비스 이름>'`)을 토큰 파일 뒤에 두고, 출력 주석의 `data-suta-tabs`를 같은 요소에 붙인다. 글꼴과 글자색은 `.kit-screen` 안에만 있다. 그 밖에 놓이는 `<dialog>`·토스트를 위해 `body`에도 `font-family: var(--font-sans)`와 `color: var(--color-text)`를 준다. 아래 예제와 머리 주석의 마크업은 이미 붙은 것으로 보고 적지 않았다. 사진이 주인공이 아닌 화면 대부분은 `clean-product`(맑은 파랑)다.
+- **React 래퍼**는 맨 위 `import`에 적힌 파일을 함께 복사한다. `ScreenKitApp.tsx`는 `categoryRow.ts`·`stickyHead.ts`를, `ScreenKit.tsx`는 `takeFold.ts`와 앱·목록·폼 CSS를 부른다.
 - **아래 예제의 약속:** `Icon`은 `patterns/layout-principles/assets/Icon.tsx`, `won`은 프로젝트의 금액 형식 함수다. 상태 변수의 선언은 줄였다.
-- **React가 아니어도 된다.** 래퍼는 같은 클래스 이름을 찍어 낼 뿐이다. 코어(`.ts`)는 의존성이 0이라 타입 표기만 벗겨 쓴다. 머리 주석에 없는 마크업(고객 관리·작업·공고·학습·커뮤니티·랜딩의 세부)은 `references/markup.md`에 있다. 값이나 꼴이 서로 다르면 CSS 파일과 그 머리 주석이 맞다.
+- **React가 아니어도 된다.** 래퍼는 같은 클래스 이름을 찍어 낼 뿐이다. 코어(`.ts`)는 의존성이 0이라 타입 표기만 벗겨 쓴다. 빌드 도구 없이 HTML로 만들면 마크업을 먼저 쓰고 스킬의 `scripts/kit-css.mjs index.html --tokens`로 쓰는 규칙만 뽑는다. 검사 예외 주석도 함께 따라온다. 머리 주석에 없는 마크업(고객 관리·작업·공고·학습·커뮤니티·랜딩의 세부)은 `references/markup.md`에 있다. 값이나 꼴이 서로 다르면 CSS 파일과 그 머리 주석이 맞다.
 
 ## 언제 쓰는가
 
@@ -42,19 +48,18 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 - 사용자가 카드·그림자·모서리·색을 정했으면 요청을 따른다. 부품의 공개 변수로 맞추거나 그 부분만 쓰지 않는다.
 - 프로젝트에 디자인 체계가 있으면 그 컴포넌트를 쓴다. 이 패턴의 값으로 바꾸지 않는다.
 
-왜 글이 아니라 코드인가. 글로만 적은 기준은 잘 지켜지지 않아서, 값을 그대로 옮겨 쓰는 CSS로 준다. 앱·업무 화면의 꼴은 사용자가 승인한 초안(2026-12-24)이다. 같은 종류의 실제 앱 화면 46장과 나란히 재서 고쳤다. 예전 꼴은 굵은 글자가 화면 글자의 49~67%로 실제(16~33%)의 두 배였고, 회색 바탕에 띄운 카드가 글자 자리를 좁혔다.
+왜 글이 아니라 코드인가. 글로만 적은 기준은 잘 지켜지지 않아서, 값을 그대로 옮겨 쓰는 CSS로 준다. 앱 화면은 실제 앱 화면 46장과, 가게·브랜드·예약 웹은 실제 서비스 웹사이트와 나란히 놓고 고친 꼴이다.
 
 ## 모든 화면의 규칙
 
-1. **굵기는 `--weight-*` 토큰의 400·500·600이다**(획이 가는 SUIT 벌은 400·600·700). 제목·금액·핵심 숫자·주 버튼·고른 것은 600, 표와 행의 이름·보조 버튼·탭·표 머리는 500, 나머지(설명·라벨·값·보조 줄)는 400이다. 굵은 글자는 화면 글자의 절반을 넘지 않는다. 700은 랜딩·매체의 40px 이상 제목에만 쓴다.
-2. **구역은 폭 가득한 흰 면이고, 사이는 8px 회색 띠(`.kit-band`)다.** 구역 안은 간격과 1px 선으로 나눈다. 카드를 띄우거나 카드 안에 카드를 두지 않는다. 상품 목록·격자는 상자 없이 둔다. 웹 업무 화면은 옅은 회색 바탕 위 흰 칸(1px 옅은 선, 모서리 기본 8 — `--radius-panel`)이다.
+1. **굵기는 `--weight-*` 토큰의 400·500·600이다**(획이 가는 SUIT 벌은 400·600·700). 제목·금액·핵심 숫자·주 버튼·고른 것은 600, 표와 행의 이름·보조 버튼·탭·표 머리는 500, 나머지(설명·라벨·값·보조 줄)는 400이다. 굵은 글자는 화면 글자의 절반을 넘지 않는다. 700·800은 랜딩·매체·가게 웹의 40px 이상 제목에만 쓴다.
+2. **구역은 폭 가득한 흰 면이고, 하는 일이 바뀌는 곳에 8px 회색 띠(`.kit-band`)를 둔다.** 띠는 한두 번이고 나머지는 간격 32다(설정·주문 내역처럼 같은 묶음이 되풀이되면 묶음마다). 가게·브랜드·예약 웹은 띠 대신 여백과 사진으로 가른다. 구역 안은 간격과 1px 선으로 나눈다. 카드를 띄우거나 카드 안에 카드를 두지 않는다. 상품 목록·격자는 상자 없이 둔다. 웹 업무 화면은 옅은 회색 바탕 위 흰 칸(1px 옅은 선, 모서리 기본 8 — `--radius-panel`)이다.
 3. **하위 화면은 상단 바로 시작한다.** 뒤로 + 가운데 제목 17/600(`.kit-topbar`)이고, 아래에 같은 제목을 크게 다시 두지 않는다. 탭의 첫 화면만 앱 머리(`.kit-appbar`, 24/600)다.
-4. **강조색 채움은 주 행동 버튼·고른 것·개수 같은 작은 표식에만 쓴다.** 고른 것은 칩·날짜·켜진 스위치다. 현재 탭은 강조색으로 채우지 않고 주 글자색 밑줄이다(서비스의 꼴이 회색 통이면 통 안의 흰 칸). 상태·등급·분류 같은 데이터 값은 채우지 않고 글자·옅은 회색 칩·윤곽선으로 그린다. 정상 값은 글자, 손봐야 할 예외 값만 칩이나 빨강 글자다. 주문 내역처럼 행이 적고 상태가 행의 일이면 모두 옅은 회색 칩을 단다. 이어서 하기 카드(학습 홈)는 덩어리 전체가 주 행동이라 주 행동 버튼의 확장으로 채운다 — 화면에 하나만.
+4. **강조색 채움은 주 행동 버튼·고른 것·개수 같은 작은 표식에만 쓴다.** 고른 것은 칩·날짜·켜진 스위치다. 현재 탭·상태 칩·데이터 값의 꼴은 `patterns/layout-principles/references/tone.md` 6절, 큰 덩어리를 칠하는 정해진 자리는 같은 문서 3절의 예외를 따른다.
 5. **글자 앞에 작은 표식을 두지 않는다.** 색 점·동그라미·신호 막대로 상태나 우선순위를 표시하지 않는다. 이름 첫 글자 원·회사 첫 글자 칸처럼 정보 없는 꾸밈 칸도 두지 않는다. 커뮤니티 글쓴이의 아바타 자리는 구조 자리라 두되, 받은 사진이 없으면 회색 원 + 사람 선 아이콘이다.
 6. **사진은 그 항목의 실제 사진만 쓴다.** 다른 항목의 사진을 빌리거나 그림·그라데이션으로 지어 채우지 않는다. 없을 때의 꼴은 화면마다 부품에 들어 있다.
 7. **숫자는 한곳에서 센다.** 합계 = 줄 금액의 합, 지표 = 표에서 센 수, 버튼의 개수 = 담은 수다. 코어가 있으면 코어로 센다. `tabular-nums`는 오른쪽으로 맞춘 금액 열·표·바뀌는 합계·스테퍼에만 붙인다.
-8. **요청에 없는 구역·기능을 더하지 않는다.** 하단 탭 바는 요청이 탭이나 오갈 화면 여럿을 말할 때만 두고, 상세·장바구니·예약하기에는 두지 않는다.
-
+8. **요청에 없는 구역·기능을 더하지 않는다.** 앱의 홈이면 하단 탭 바까지 화면의 틀이다(칸 정하는 법은 `screen-conventions.md`의 "하단 탭 바"). 상세·장바구니·예약하기처럼 화면 하나면 두지 않는다.
 9. **모서리는 서비스의 꼴 한 벌을 따른다.** 부품은 숫자가 아니라 역할 토큰(`--radius-button`·`-cta`·`-media`·`-chip`·`-panel` …)을 읽는다. 이 문서의 모서리 숫자·"알약"·"원"은 모두 기본값(중간 벌)이고, 벌을 정하면 화면 전체가 함께 바뀐다. 부품 하나의 모서리만 따로 바꾸지 않는다. 업무 화면 틀(`.kit-desk`)은 버튼·검색칸을 작은 버튼 역할(`--radius-button-small`)로 바꿔 준다. 긴 줄(옆 메뉴·메뉴 항목)과 96 이하 썸네일은 12, 체크 상자는 6을 넘지 않는다. 역할 표는 진입 스킬의 서비스의 꼴 문서(identity.md)에 있다.
 
 ## 부품과 값
@@ -66,7 +71,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 | 화면 틀 | `.kit-screen`(+ `.kit-app`) | — | 넓은 화면 값은 창이 아니라 이 틀의 폭으로 바뀐다(컨테이너 쿼리). `.kit-app`이면 좌우 여백 20 |
 | 회색 바탕 | `.kit-canvas` | — | 흰 구역 뒤의 바탕. 머리·칩 줄·탭 줄은 흰 면 |
 | 앱 화면 열 | `.kit-column` | — | 넓은 창에서 가운데 560 열 |
-| 앱 머리(탭의 첫 화면) | `.kit-appbar` | `AppBar` | 높이 56, 제목 24/600. `size="sub"`는 20/600("12월"처럼 바뀌는 제목) |
+| 앱 머리(탭의 첫 화면) | `.kit-appbar` | `AppBar` | 높이 56, 제목 24/600. `size="sub"`는 20/600("12월"처럼 바뀌는 제목). `answer`를 주면 높이 52로 위에 붙고, 첫 덩어리가 지나가면 제목 자리에 답 한 줄이 17/600으로 선다 |
 | 상단 바(하위 화면) | `.kit-topbar` | `TopBar` | 높이 52, 가운데 제목 17/600, 위에 붙는다 |
 | 쪽 머리(웹 페이지) | `.kit-head` | `PageHead` | 24/600, 틀 768 이상 40/700 |
 | 아이콘 버튼·개수 배지 | `.kit-icon-button`·`.kit-count` | — | 누르는 자리 44, 배지 18·12/600 빨강 |
@@ -78,7 +83,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 | 상태 칩·꼬리표 | `.kit-state`·`.kit-tag` | `StateChip` | 높이 24, 모서리 6, 12/500 회색. 취소만 빨강 글자 |
 | 사진 틀 | `.kit-frame` | `PhotoFrame` | 비율 1, 모서리 6. 웹 카탈로그는 `--kit-frame-radius: 0` |
 | 버튼 | `.kit-button`·`-outline`·`-small` | — | 48·16/600·모서리 8. 윤곽선은 옅은 테두리 + 500, 작은 것 44·14 |
-| 하단 고정 바 | `.kit-actionbar` | `ActionBar` | 버튼 54·17/600·모서리 12, 담은 수는 흰 원 22. 화면의 맨 끝 요소로 둔다 |
+| 하단 고정 바 | `.kit-actionbar` | `ActionBar` | 버튼 54·17/600·모서리 12, 담은 수는 흰 원 22. 좌우는 화면 좌우 여백(`--kit-inline`)을 따른다. 화면의 맨 끝 요소로 둔다 |
 | 구역 띠 | `.kit-band` | — | 8px |
 
 나머지 파일:
@@ -87,8 +92,51 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 |---|---|
 | `assets/ScreenKit.tsx` | 바탕·목록·폼 — `PageHead`·`PhotoFrame`·`NoPhoto`·`ListHead`·`ProductCell`·`ActionBar`·`FieldGroup`·`Field`·`SummaryPanel` |
 | `assets/ScreenKitApp.tsx` | 앱 화면 — `TopBar`·`AppBar`·`ChipRow`·`SearchField`·`CategoryRow`·`StateChip`·`Steps`·`ItemRow` |
+| `assets/stickyHead.ts` | 고정 머리의 판정. `ScreenKitApp.tsx`(앱 머리)와 `ScreenKitDetail.tsx`(사진 위 머리)가 import한다 |
+| `assets/takeFold.ts` | 펼친 수량 조절을 접는 타이머. `ScreenKit.tsx`(상품 칸)와 `ScreenKitAppFirst.tsx`(진열대)가 import한다 |
 | `assets/ringGeometry.ts`·`assets/carouselCore.ts` | `progress-ring`·`carousel`에서 복사한 공유 코어. 첫 줄의 `@shared-core` 헤더를 남긴다 |
+| `references/app-first.md` | 앱 홈의 첫 덩어리 아홉 꼴과 둘째 구역의 마크업·변수·props 전부 |
+| `references/desk-board.md` | 업무 도구의 바깥 틀 일곱·부속의 꼴 넷·처리하는 자리·판 여덟 꼴·표의 축 넷·단축키·셈의 props와 변수 전부 |
+| `references/catalog.md` | 상품이 많은 가게의 목록 일곱 꼴·상세 세 꼴의 props·마크업·변수·셈·함정 |
+| `references/media.md` | 매체의 홈 일곱 꼴·기사 네 꼴의 조립 순서·props·마크업·변수·함정 |
 | `references/markup.md` | React 없이 쓰는 세부 마크업 |
+
+## 앱 홈의 첫 덩어리
+
+앱의 홈에는 가장 자주 묻는 것에 답하는 큰 덩어리가 하나 선다. 어느 꼴인지는 `patterns/layout-principles/references/app-first-block.md`에서 고르고, 마크업·변수·props는 이 패턴의 `references/app-first.md`를 본다. 나머지(머리·목록·탭 바)는 아래 "홈·목록"과 같은 부품이다.
+
+| `data-layout` | 여는 까닭 | React |
+|---|---|---|
+| `answer` | 묻는 값이 하나다 | `FirstAnswer` |
+| `status` | 남이 하는 일을 기다린다. 맡긴 것이 없는 날은 고르는 칸으로 바뀐다 | `FirstStatus`·`FirstStatusNone` |
+| `shelf` | 고를 것이 여섯 안팎이다 | `FirstShelf` |
+| `now` | 정해진 때에 할 일이 하루 여러 번 온다 | `FirstNow` |
+| `thing` | 내 것 하나를 계속 돌본다 | `FirstThing` |
+| `bands` | 여럿을 지금 값으로 견준다 | `FirstBands` |
+| `slots` | 정해진 개수를 없애거나 채운다 | `FirstSlots` |
+| `resume` | 하던 것 하나를 잇는다 | `FirstResume` |
+| `map` | 위치가 답이다 | `FirstMap` |
+
+- 덩어리를 카드에 담지 않는다. 사진은 화면 양 끝까지 가고 모서리가 없다. 아홉 꼴에서 칠한 면은 `bands`의 맨 앞 띠 하나뿐이다.
+- 둘째 구역(`.kit-next`)은 사람이 그 목록을 무엇으로 찾는지로 고른다. 시각이면 시각 행, 날짜면 날짜 행, 눈이면 사진 줄이다. 회색 띠는 바로 위가 흰 목록일 때만 넣는다. 모든 앱의 아래가 "회색 띠 + 제목 + 모두 보기 + 사진 행"이면 다시 한 회사로 보인다.
+- 넓은 창에서 하단 탭 바를 숨기는 줄은 앱이 적는다. `@media (min-width: 901px) { .bottom-nav { display: none } }`
+
+```tsx
+import { AppBar } from './ScreenKitApp'
+import { FirstStatus } from './ScreenKitAppFirst'
+import { NextRows, NextSection } from './ScreenKitAppNext'
+
+const Home = () => (
+  <main className="kit-screen kit-app">
+    <AppBar title="다림방" actions={<BellButton />} />
+    <FirstStatus doing="지금 다리는 중" when={<>내일 아침 7시 전에<br />문 앞에 걸어 둘게요</>} href="/orders/128"
+      photo={{ src: '/photos/rack.webp' }} left="8점 다림, 2점 남음" />
+    <NextSection title="지난 빨래" edge="line">
+      <NextRows lead="date" rows={past.map((order) => ({ id: order.id, when: order.day, name: order.items, value: won(order.total) }))} />
+    </NextSection>
+  </main>
+)
+```
 
 ## 홈·목록
 
@@ -100,7 +148,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌(screen kit)을 구현한�
 | 목록 머리 `ListHead` | 높이 48, 14px. 개수는 옅게, 정렬은 오른쪽 글자 버튼(보이는 글자 위 투명한 `select`) |
 | 상품 격자 `.kit-grid` | 2열(간격 24/8), 틀 600 이상 3열·900 이상 4열(40/24) |
 | 상품 칸 `ProductCell` | 사진 5:4·모서리 6, 이름 15/400 두 줄까지, 가격 15/600, 할인율 빨강, 정가 13/400, 보조 줄 13 회색 |
-| 사진 위 | 순위는 왼쪽 위 모서리에 붙는 표("1위" 13/600), 담기는 오른쪽 아래 흰 원 36, 품절은 사진 위 검정 알약 |
+| 사진 위 | 순위는 왼쪽 위 모서리에 붙는 표("1위" 13/600), 담기는 오른쪽 아래 원 36(안 담음은 흰 바탕 +, 담음은 강조색 + 숫자), 품절은 사진 위 검정 알약 |
 | 행 목록 `.kit-list` | 글자 열 + 오른쪽 썸네일 96, 이름 16/500, 순위는 이름 앞 글자, 행 사이 1px 선 |
 
 ```tsx
@@ -136,7 +184,7 @@ const Home = () => (
 ```
 
 - **이름 아래 줄은 많아야 셋이다** — 가격, 숫자 줄(`meta`), 특징 줄(`note`). 모두 회색 한 줄이고 꼬리표 칩으로 만들지 않는다. 숫자 줄은 받은 값이면서 이 목록의 정렬·순위 기준일 때만 둔다.
-- **담은 메뉴.** `onRemove`를 주면 담기 원 자리가 −수+ 알약이 된다. 옵션을 고르는 메뉴는 어느 옵션을 뺄지 알 수 없으니 `onRemove`를 주지 않는다. 그러면 담기 원에 개수 배지만 붙고, 고치는 일은 장바구니가 맡는다.
+- **담은 메뉴.** 담은 칸의 원은 강조색 바탕에 숫자가 된다. 누르면 그 칸만 −수+로 펼쳐지고, 바깥을 누르거나 3초가 지나면 접힌다. 여러 칸이 늘 펼쳐져 있으면 사진이 조절 막대에 묻힌다. 옵션을 고르는 메뉴는 원을 눌러도 무엇을 담을지 알 수 없으니 `pickHref`로 상세에 보낸다.
 - 품절은 사진 위 알약 하나로 적는다 — 보조 줄·꼬리표에 "품절"·"오늘 품절"을 다시 쓰지 않고, 알약에 없는 정보(다시 파는 때·품절 사유)만 둔다. `ProductCell`은 `note`를 걸러 내지 않으니 넘기는 쪽에서 지킨다.
 
 **사진 분류 줄을 쓸지.** `categoryRowKind({ categories })`("전체"는 뺀다)가 `'chips'`를 돌려주면 `ChipRow`로 그린다. 받은 사진이 하나도 없을 때, 이름 하나라도 66 칸의 한 줄을 넘을 때(한글 다섯 자 안팎), 분류가 10개를 넘을 때다. 분류가 아니라 거르는 조건(맵기·1인분)이면 화면을 만드는 쪽이 칩 줄로 정한다. 사진이 없는 분류가 몇 개 섞인 것은 괜찮다. 그 칸만 회색 원 + 선 아이콘이다. 다른 분류의 사진을 빌리거나 분류 이름을 바꾸지 않는다. React가 아니면 `fitCategoryRow(줄)`을 한 번 붙인다. 끝 칸을 반쯤 걸치게 하고, 걸친 칸에 포커스가 가면 줄을 넘긴다.
@@ -164,8 +212,9 @@ const Home = () => (
 |---|---|
 | 가게 줄 `CartStore` | 가게 이름 18/600, 받는 방법 14/400 회색 |
 | 담은 행 `CartLine` | 이름 16/500, 오른쪽 위 빼기 ×(아이콘 18, 누르는 자리 44), 옵션 14 옅게 + "옵션 변경" 500, 낱개 가격 13, 줄 금액 16/600 |
-| 스테퍼 자리 | `quantity-stepper` 패턴을 자식으로 넣는다. 버튼 34, 숫자 칸 28 |
-| 합계 `CartSum` | 줄 15/400, 결제할 금액은 라벨 15/600·금액 20/600 |
+| 담은 행 + 사진(`media`) | 사진 64 → 이름 16/500 · 옵션 14(누르면 바꾼다) · 줄 금액 16/600 → 스테퍼. 행 사이 선과 ×가 없다. 1개에서 −가 휴지통이 되므로 스테퍼에 `onBelowMin={onRemove}`를 준다. 사진으로 고르는 가게에 쓴다 |
+| 스테퍼 자리 | `quantity-stepper` 패턴을 자식으로 넣는다. 버튼 34(사진이 앞선 행 36, 열 359 이하 32), 숫자 칸 28 |
+| 합계 `CartSum` | 줄 15/400, 결제할 금액은 라벨 15/600·금액 20/600. `size="large"`는 라벨 16·금액 24 — 더하고 뺄 줄이 없어 합계가 한 줄일 때 |
 | 빈 장바구니 `CartEmpty` | 선 아이콘 40, 상황 18/600, 할 일 14, 버튼 하나 |
 
 ```tsx
@@ -246,26 +295,31 @@ const Bookings = () => (
 - `date`는 `'2026-12-26'`, `time`은 `'14:30'` 글자 그대로 넘긴다. `new Date()`로 풀면 UTC 자정이라 시간대에 따라 하루가 밀린다.
 - 다가오는 예약에 "예약 확정" 칩을 달지 않는다. 정상 상태다. 채운 버튼도 예약마다 되풀이하지 않는다.
 
+**다가오는 예약이 한둘이면** 탭으로 나누지 않고 `BookingNext`로 하나를 세운다. 날짜와 시각 24/600, 사진 120, 장소·인원·금액 세 줄, 버튼 둘, 글자 취소다. 그 아래에 그다음 예약과 지난 예약이 온다. 같은 앱의 주문 화면이 사진을 화면 폭으로 깔았으면 여기서는 깔지 않는다.
+
 상태: 지난 예약(`state="past"`)은 남은 날 문구가 없고 버튼이 "다시 예약"·"후기 쓰기"다. 취소된 예약(`"canceled"`)만 빨강 글자 칩 "취소됨"이 붙고, 금액 자리에 이유와 환불을 `note`로 적는다("가게 사정으로 취소돼 90,000원을 환불했어요"). 취소를 누르면 되돌릴 수 없으니 `modal-dialog`로 한 번 묻는다.
 
 ## 가계부
 
-화면이 답하는 것은 셋이다 — 얼마 썼나(큰 숫자), 괜찮은가(지난달 비교·예산), 어디에 썼나(답이 되는 제목 + 분류). 같은 크기의 지표 카드 네 장이나 도넛 + 색 점 범례로 나누지 않는다.
+가장 큰 것은 하나다. 예산을 세웠으면 "어디서 샜나"에 답하는 문장이고, 예산이 없으면 쓴 돈이다. 같은 크기의 지표 카드 네 장이나 도넛 + 색 점 범례로 나누지 않는다.
 
-달 머리 → 쓴 돈 → 예산 막대 → 번 돈 상자 → 띠 → 분류별 막대와 행 → 띠 → 날짜로 묶은 최근 내역.
+- **예산이 있다**: 달 머리 → 답 문장 22(`FirstAnswer`) → 쓴 돈 34 → 지난달 비교 14 → 예산 막대 하나 → 분류 행(넘은 분류에만 막대) → 번 돈 한 줄 → 띠 → 날짜로 묶은 최근 내역.
+- **예산이 없다**: 달 머리 → 쓴 돈(`SpentSummary`) → 분류 색 막대 → 분류 행(색 원) → 번 돈 → 띠 → 최근 내역.
 
 | 부품 | 값 |
 |---|---|
 | 달 머리 `MonthBar` | 20/600 + 화살표 버튼 44. 갈 달이 없으면 흐리게(`aria-disabled`) |
 | 쓴 돈 `SpentSummary` | 라벨 14, 금액 30/600, 비교 문장 15(금액만 600) |
-| 예산 막대 `BudgetBar` | 높이 16·모서리 4. 남으면 강조색, 넘으면 빨강 |
-| 번 돈 `IncomeBox` | 회색 상자 모서리 12, 이름 15·보조 13·금액 16/600 |
-| 분류 막대·행 `CategoryStack`·`LedgerRow` | 한 줄 막대 14, 원 40, 행 60, 이름 16/400·보조 13·금액 16/600 |
+| 예산 막대 `BudgetBar` | 높이 16·모서리 4. 남으면 강조색, 넘으면 빨강. 위에 답 문장이 있으면 `look="ink"`(높이 12, 짙은 회색, 넘은 몫만 빨강) |
+| 번 돈 `IncomeBox` | 회색 상자 모서리 12, 이름 15·보조 13·금액 16/600. 위에 답 문장이 있으면 `look="row"`(상자 없는 한 줄) |
+| 분류 막대 `CategoryStack` | 한 줄 막대 14, 분류 색. 예산이 없을 때만 쓴다 |
+| 분류·내역 행 `LedgerRow` | 원 40, 행 60, 이름 16/400·보조 13·금액 16/600. 목록에 `data-marks="plain"`이면 원 없이 선 아이콘 24, 넘은 분류만 금액 600. `state={row.state}`를 주면 넘은 행 아래에만 4px 막대가 선다 |
 | 날짜 묶음 `DayGroup` | 날짜 13 회색 + 같은 행 |
 
 ```tsx
-import { BudgetBar, CategoryStack, DayGroup, IncomeBox, LedgerRow, MonthBar, MoreButton, SpentSummary } from './ScreenKitLedger'
-import { budgetedSpent, categoryRows, dayLabel, earnedIn, groupByDay, monthLabel, monthNav, spentIn, totalBudget } from './ledgerMath'
+import { FirstAnswer } from './ScreenKitAppFirst'
+import { BudgetBar, DayGroup, IncomeBox, LedgerRow, MonthBar, MoreButton } from './ScreenKitLedger'
+import { categoryRows, dayLabel, earnedIn, groupByDay, monthLabel, monthNav, spentIn, totalBudget } from './ledgerMath'
 
 const spent = spentIn({ entries, month })
 const budget = totalBudget(BUDGETS)
@@ -276,19 +330,18 @@ const Ledger = () => (
   <main className="kit-screen kit-app">
     <MonthBar title={monthLabel({ month, today })} prevLabel={nav.prev ? '지난달 보기' : '지난달 없음'} nextLabel={nav.next ? '다음 달 보기' : '다음 달 없음'}
       onPrev={nav.prev ? () => setMonth(nav.prev) : undefined} onNext={nav.next ? () => setMonth(nav.next) : undefined} />
-    <SpentSummary label="이번 달 쓴 돈" amount={won(spent)} compare={<>지난달 이맘때보다 <b>152,400원</b> 더 썼어요</>}>
-      <BudgetBar spent={budgetedSpent({ entries: monthEntries, budgets: BUDGETS })} budget={budget} label="예산의 91%를 썼어요" budgetText={`예산 ${won(budget)}`} restText="213,600원 남음" />
-    </SpentSummary>
-    <IncomeBox title="번 돈" sub="월급 3,200,000원" amount={`+${won(earnedIn({ entries, month }))}`} />
-    <div className="kit-band" />
-    <section className="kit-ledger-section">
-      <h2 className="kit-block-title" data-size="answer">식비가 예산을 넘었어요</h2>
-      <CategoryStack label="주거 30%, 식비 28%, …" parts={rows.map(({ slot, amount }) => ({ slot, amount }))} />
-      <ul className="kit-ledger-rows" id="categories">
-        <LedgerRow slot={2} icon={<Icon name="utensils" size={20} strokeWidth={2} />} name="식비" sub="62,000원 넘었어요" subTone="over" value="612,000원" />
+    <FirstAnswer sentence="식비가 예산을 넘었어요">
+      <p className="kit-ledger-spend"><span className="kit-ledger-amount">{won(spent)}</span> 썼어요</p>
+      <p className="kit-ledger-compare">지난달 이맘때보다 152,400원 더</p>
+      <BudgetBar look="ink" spent={spent} budget={budget} label="전체 예산의 91%를 썼어요" budgetText={`${won(budget)} 중 91%`} restText="전체 예산은 213,600원 남음" />
+    </FirstAnswer>
+    <section className="kit-ledger-section" aria-label="분류별 쓴 돈">
+      <ul className="kit-ledger-rows" id="categories" data-marks="plain">
+        <LedgerRow slot={2} icon={<Icon name="utensils" size={24} />} name="식비" sub="62,000원 초과" subTone="over" state={rows[0].state} value="612,000원" />
       </ul>
       <MoreButton expanded={expanded} controls="categories" onToggle={() => setExpanded(!expanded)}>분류 3개 더 보기</MoreButton>
     </section>
+    <IncomeBox look="row" title="번 돈" sub="월급 3,200,000원" amount={`+${won(earnedIn({ entries, month }))}`} />
     <div className="kit-band" />
     <section className="kit-ledger-section">
       <h2 className="kit-block-title">최근 내역</h2>
@@ -378,22 +431,24 @@ const RoomBooking = () => {
 | 부품 | 값 |
 |---|---|
 | 사진 머리 `.kit-hero` | 비율 1, 원 버튼 44, 장수 12 |
+| 사진 위 머리 `HeroHead` | 흰 원 버튼 44. 사진이 끝나면 흰 바탕 52로 붙고, 이름이 지나가면 가운데 이름 17/600이 선다 |
 | 이름 묶음 `.kit-info` | 이름 24/600, 가격 20/600, 설명 16, 메타 14(숫자만 500) |
 | 옵션 구역 `OptionSection` | 제목 18/600, 안내 14("하나 선택") |
-| 하나 고르는 칸 `PickGroup` | 2열, 높이 48, 모서리 8, 16/400 회색 면. 고른 칸은 강조색 채움 + 600 |
+| 하나 고르는 칸 `PickGroup` | 2열, 높이 48, 모서리 8, 16/400 회색 면. 고른 칸은 강조색 채움 + 600. 칸마다 양·추가 금액이 붙으면 `stacked`(두 줄, 높이 60) |
 | 체크 행 `CheckList` | 높이 52, 상자 22, 이름과 추가 금액 16/400 |
 | 수량 줄 `.kit-qty` | 제목 + `quantity-stepper` 패턴 |
 
 ```tsx
 import { ActionBar, PhotoFrame } from './ScreenKit'
-import { CheckList, OptionSection, PickGroup } from './ScreenKitDetail'
+import { CheckList, HeroHead, OptionSection, PickGroup } from './ScreenKitDetail'
 import { QuantityStepper } from './QuantityStepper' // quantity-stepper 패턴
 
 const MenuDetail = () => (
   <main className="kit-screen kit-app">
     <div className="kit-hero">
       <PhotoFrame src="/photos/janchi.webp" alt="잔치국수" loading="eager" />
-      <div className="kit-hero-bar"><a className="kit-hero-button" href="/menu" aria-label="뒤로"><Icon name="chevron-left" size={24} /></a></div>
+      {/* .kit-hero 바로 앞에 둔다. 사이에 다른 요소가 끼면 사진 위에 뜨지 않는다 */}
+      <HeroHead title="바지락칼국수" back={<a className="kit-hero-button" href="/menu" aria-label="뒤로"><Icon name="chevron-left" size={24} /></a>} />
     </div>
     <div className="kit-info">
       <h1 className="kit-info-name">잔치국수</h1>
@@ -427,9 +482,9 @@ const MenuDetail = () => (
 
 ## 주문 내역
 
-위 표에 없는 앱 화면(주문 내역·알림·배송 조회)은 `screen-kit.css`와 `screen-kit-app.css`만으로 짓는다. 회색 바탕 → 앱 머리나 상단 바 → 칩 줄 → 주문 하나가 폭 가득한 흰 구역 하나다. 진행 중인 주문은 큰 상태 글자 + 진행 단계 막대, 지난 주문은 날짜·방식 + 상태 칩과 사진 줄이다.
+위 표에 없는 앱 화면(주문 내역·알림·배송 조회)은 `screen-kit.css`와 `screen-kit-app.css`만으로 짓는다. 회색 바탕 → 앱 머리나 상단 바 → 칩 줄 → 주문 하나가 폭 가득한 흰 구역 하나다. 진행 중인 주문은 큰 상태 글자 + 진행 단계 막대, 지난 주문은 날짜·방식 + 상태 칩과 사진 줄이다. 진행 중인 일 하나만 여는 화면은 이 꼴이 아니라 [첫 덩어리](#앱-홈의-첫-덩어리)의 `status`다 — 언제 끝나는지가 가장 크다.
 
-값: 큰 상태 글자 20/600, 그 아래 줄 15(시각만 600), 진행 막대 6(지금 단계까지 강조색)·단계 이름 13, 사진 줄 썸네일 56·이름 16/500·보조 14·금액 16/600.
+값: 큰 상태 글자 20/600, 그 아래 줄 15(시각만 600), 진행 막대 6(지금 단계까지 강조색)·단계 이름 13, 사진 줄 썸네일 56·이름 16/500·보조 14·금액 16/600. `ItemRow`에 `href`를 주면 줄 전체가 링크다.
 
 ```tsx
 import { PhotoFrame } from './ScreenKit'
@@ -466,8 +521,8 @@ const Orders = () => (
 
 | 부품 | 값 |
 |---|---|
-| 프로필 줄 `ProfileRow` | 원 56(사진, 없으면 사람 선 아이콘), 이름 17/600, 보조 14, 오른쪽 윤곽선 버튼 36 |
-| 묶음 `SettingsGroup` | 이름 14/500 회색, 안내(`note`) 13 |
+| 프로필 줄 `ProfileRow` | 원 56(사진, 없으면 사람 선 아이콘), 이름 17/600, 보조 14, 오른쪽 윤곽선 버튼 36. 가게·단체는 `shape="square"`(모서리 있는 사진 48) |
+| 묶음 `SettingsGroup` | 이름 14/500 회색, 안내(`note`) 13. 지금만 맞는 한마디("주문 받기를 켜면 바꿀 수 있어요")는 이름 옆 `aside` — 붙고 떨어져도 행이 움직이지 않는다 |
 | 행 `SettingsRow` | 높이 56, 이름 16/400, 현재 값 15/400 회색 + 꺾쇠, 설명 13 |
 | 스위치 행 | `switch` 패턴을 행 안에 넣는다. 켜짐은 강조색 |
 
@@ -496,21 +551,23 @@ const Settings = () => (
 - `SettingsRow`에 `href`·`onClick`이 없으면 꺾쇠 없는 읽기 전용 줄이다.
 - 기존 앱의 설정이 띄운 묶음이면 `--kit-card-inline: 12px; --kit-rows-radius: 16px; --kit-card-gap: 12px`로 바꾼다.
 
-상태: 행 어디를 눌러도 스위치가 켜지고 꺼진다(`label`이 행 전체). 저장에 실패하면 되돌리는 일은 `switch` 패턴이 한다. 행이 적어 아래가 비어도 요청에 없는 행(고객센터·약관)을 더하지 않고 보고에 제안한다.
+상태: 큰 스위치 하나가 아래 묶음을 멈추면 아래 스위치에 `disabled`를 주고 `checked`는 그대로 둔다. 다시 켰을 때 무엇이 돌아오는지 보인다. 행 어디를 눌러도 스위치가 켜지고 꺼진다(`label`이 행 전체). 저장에 실패하면 되돌리는 일은 `switch` 패턴이 한다. 행이 적어 아래가 비어도 요청에 없는 행(고객센터·약관)을 더하지 않고 보고에 제안한다.
 
 ## 학습 홈·코스 상세
 
-학습 홈은 앱 머리(오른쪽에 연속 기록) → 오늘 목표 링 → 이어서 하기 카드 → 요일 줄 → 내 코스 → 최근 7일 막대다. 앞의 셋은 한 흰 구역이다. 넓은 화면은 본문 | 360 두 열이고, 좁은 화면의 순서는 `data-order`가 정한다.
+학습 홈은 앱 머리(오른쪽에 연속 기록) → 이어서 하기 → 오늘 목표 한 줄 → 지금 단원의 레슨 목록(`LessonList`) → 띠 → 내 코스 → 복습 → 최근 7일 막대다. 가장 큰 덩어리는 이어서 하기 하나다. 지금 레슨의 장면 사진을 받았으면 `photo`로 카드 오른쪽에 112로 넣는다. 사진을 화면 양 끝까지 깔지 않는다 — 음식 앱이나 커뮤니티의 홈과 같은 뼈대가 된다. 오늘 목표는 그 밑의 글자 한 줄(`.kit-learn-goal-line-text`)이다. 넓은 화면은 본문 | 360 두 열이고, 좁은 화면의 순서는 `data-order`가 정한다.
+
+링(`TodayGoal`)과 요일 줄(`WeekRow`)은 이어서 할 레슨의 사진이 없거나 하루 목표가 서비스의 주인공일 때 쓴다. 이어서 하기 사진과 함께 세우지 않는다 — 큰 것이 둘이 된다.
 
 | 부품 | 값 |
 |---|---|
 | 연속 기록 `StreakMark` | 불꽃 20(동 보상 색 두 톤) + 17/600 + "일" 14 |
 | 오늘 목표 `TodayGoal` | 링 96(굵기 10), 안쪽 24/600, 남은 양 20/600, 마감 14 |
-| 이어서 하기 `ContinueCard` | 강조색 채움, 모서리 16(틀 960 이상은 옆 카드와 같은 12), 안쪽 20. 레슨 이름 20/600(틀 960 이상 24), 칸 막대 6, 버튼 48 폭 가득 |
+| 이어서 하기 `ContinueCard` | 강조색 채움, 모서리 16(틀 960 이상은 옆 카드와 같은 12), 안쪽 20. 레슨 이름 22/600(틀 960 이상 24), 버튼 48 폭 가득. `photo`는 오른쪽 112(넓은 틀 200), `zoom`으로 당겨 자른다. 칸 막대 6은 메타 줄이 "레슨 3/5"를 말하면 뺀다 |
 | 요일 줄 `WeekRow` | 원 32, 오늘은 2px 고리 |
 | 코스 행 `CourseList` | 표지 96×54(받은 것만), 이름 16/500, 보조 13, 진도 `ProgressLine` 14/600 + 막대 4 |
 | 최근 7일 `GoalChart` · 복습 단어 `ReviewTerms` | 막대 위 점선 목표선(대시보드 CSS가 함께 필요하다) · 단어 칩 3~5개 + "외 4개" |
-| 단원·레슨 `UnitGroup` | 단원 머리 68·이름 16/600, 레슨 행 48·이름 15/400(지금 레슨 600), 상태 원 20 |
+| 단원·레슨 `UnitGroup`·`LessonList` | 단원 머리 60·이름 16/600, 레슨 행 48·이름 15/400(지금 레슨 600), 상태 원 20. 지금 레슨에 `photo`를 주면 이름 아래에 사진이 선다(이름과 같은 선에서 시작, 2:1, `icons.play`를 주면 재생 원 44. 목록에 하나). 단원 머리 없이 레슨만 늘어놓으면 `LessonList` |
 
 ```tsx
 import { AppBar } from './ScreenKitApp'
@@ -532,18 +589,21 @@ const courses = <CourseList items={[{ href: '/courses/1', name: '손칼국수 �
 - 단색 카드가 무거우면 `surface="soft"`(옅은 강조 바탕 + 강조색 버튼)를 쓴다. 채운 카드의 보조 줄도 흰색 그대로다(옅게 하면 `clean-product` 파랑에서 4.1:1이다). 같은 화면에 채운 주 버튼이 따로 있으면 카드를 흰 구역 + 윤곽선 버튼으로 낮춘다.
 - 연속 학습 불꽃은 보상 그림이라 동 채움과 같은 계열 잉크를 쓴다. 이모지 불꽃을 쓰지 않는다.
 - 링(하루)과 칸 막대(레슨)는 서로 다른 것을 센다. 숫자는 `learnProgress.ts`가 한 값에서 센다.
+- 남은 목표는 하면 얻는 것으로 적는다("8분 더 하면 24일째"). "밤 12시까지 8분"처럼 양과 시각을 붙이면 8분 남았다는 말이 된다.
+- 펼친 레슨의 사진은 이름 줄 아래다. 위에 두면 앞 레슨의 사진으로 읽힌다.
 
 상태: 목표를 넘기면 링은 한 바퀴에서 멈추고 글을 "오늘 목표를 채웠어요"로 바꾼다. 0분이면 채움 원을 그리지 않는다. 오늘 아직 안 했으면 연속 기록은 어제까지로 세고 "오늘 목표를 채우면 24일"을 함께 쓴다. 표지가 없는 코스는 글 열이 폭을 다 쓴다. 잠긴 레슨은 링크가 아니라 자물쇠 + 회색 이름이고, 여는 조건을 단원 위에 한 줄로 적는다(차례 없이 듣는 코스면 `lockUnits: false`). 코스를 다 끝내면 `current`가 `null`이니 하단 바를 "처음부터 다시 보기"로 바꾼다.
 
 ## 커뮤니티
 
-목록은 앱 머리 → 칩 줄(분류) → 인기 글 → 띠 → 글 행 → 떠 있는 글쓰기 버튼이다. 글 상세는 상단 바(뒤로·더 보기만) → 분류·제목 → 작성자 → 본문·사진 → 반응 막대 → 띠 → 댓글 → 입력 바다.
+목록은 앱 머리 → 분류 탭 → 앞세운 글 하나(`LeadPost`) → 띠 → 글 행 → 떠 있는 글쓰기 버튼이다. 앞세우는 글은 지금 공감이 가장 많은 글이고 사진은 좌우 여백 안에 선다. 그 아래에 순위를 매긴 인기 글(`PopularList`) 셋을 붙인다. 사진이 있는 글이 없는 게시판(질문·공지)은 인기 글로 연다. 글 상세는 상단 바(뒤로·더 보기만) → 분류·제목 → 작성자 → 본문·사진 → 반응 막대 → 띠 → 댓글 → 입력 바다.
 
 | 부품 | 값 |
 |---|---|
-| 인기 글 `PopularList` | 행 48, 순위 16/600, 제목 15/400, 반응 수 13. 상자 없이 |
+| 앞세운 글 `LeadPost` | 사진 350×168(모서리 12), 제목 20/600, 본문 한 줄 14. 화면에 하나 |
+| 인기 글 `PopularList` | 행 44, 순위 16/600, 제목 15/400, 반응 수 13. 상자 없이 |
 | 글 행 `PostRow` | 분류 13 옅게 → 제목 16/500 두 줄 → 본문 첫 줄 14 → 작성자·시간 13. 사진 72(모서리 6) + "+2" |
-| 글쓰기 `WriteButton` | 높이 52 알약, 강조색, 15/600 |
+| 글쓰기 `WriteButton` | 높이 52 알약, 강조색, 15/600. 내리면 지름 52 원으로 접히고 올리면 펼쳐진다(`foldNext`). 하단 탭 바가 있으면 `--kit-comm-write-bottom`을 탭 바 높이 + 16으로 |
 | 글 제목·본문 | 제목 24/600, 본문 16(행간 1.6) |
 | 글쓴이 `AuthorLine`·`Avatar` | 아바타 40(댓글 32·답글 24), 이름 15/500 |
 | 사진 `PhotoStrip` | 1장 폭 가득, 2장 나란히, 3장부터 옆으로 넘기는 줄 + "1/3" |
@@ -584,10 +644,12 @@ const Post = () => {
 
 ## 폰 대시보드
 
-가게 앱의 오늘 매출 같은 화면이다. 앱 머리 → 기간 칩 → 답 머리(라벨 + 큰 수치 + 비교 한 줄) → 목표 막대 → 지표 → 막대 그래프·순위·표 구역. 지표 카드를 여러 장 띄우지 않고 회색 상자 하나에 모은다.
+가게 앱의 오늘 매출 같은 화면이다. 앱 머리 → 지금 할 일 한두 줄(`TodoRows`) → 라벨과 기간 글자 탭 → 큰 수치 → 비교 한 줄 → 막대 그래프 → 지표 줄 → 순위·표 구역. 지표 카드를 여러 장 띄우지 않는다.
 
 | 부품 | 값 |
 |---|---|
+| 지금 할 일 `TodoRows` | 첫 줄 64·16/600, 둘째 줄 56·15/400. 바로 끝나는 일은 버튼 64×36, 이어지는 일은 행 전체가 링크. 넘긴 값(`late`)만 빨강 15/600 |
+| 기간 `Periods` | 폰은 `look="line"`(라벨 줄 오른쪽 끝의 글자 탭 14, 고른 것 600 + 밑줄 2). 넓은 화면은 칩 |
 | 답 머리 `AnswerHead` | 라벨 14, 수치 30/600(틀 768 이상 40), 비교 14 |
 | 증감 `Trend` | ▲·▼ + 초록·빨강. 오르면 나쁜 지표는 `good={false}` |
 | 목표 `Goal` | 줄 14, 값 15/600, 막대 8 |
@@ -597,28 +659,31 @@ const Post = () => {
 | 표 `.kit-table` | 머리 13/500, 이름·금액 500. 틀 600 미만은 두 줄 목록이고 금액만 600 |
 
 ```tsx
-import { AnswerHead, BarChart, Goal, Metrics, Periods, Trend } from './ScreenKitDashboard'
+import { BarChart, Metrics, Periods, TodoRows, Trend } from './ScreenKitDashboard' // CSS도 함께 온다 — FirstAnswer의 aside 자리가 그 안에 있다
 import { AppBar } from './ScreenKitApp'
+import { FirstAnswer } from './ScreenKitAppFirst'
 
 const Today = () => (
   <main className="kit-screen kit-app">
-    <AppBar title="성수 국수집" size="sub" />
-    <Periods label="기간" value={period} onChange={setPeriod} options={PERIODS} />
-    <AnswerHead level={2} label="오늘 매출" value="1,284,000원" compare={<>지난주 금요일 같은 시각보다 <Trend dir="up" spoken="늘어남">96,000원</Trend></>} />
-    <Goal label="목표까지 216,000원 남았어요" value="86%" ratio={0.856} name="목표 1,500,000원의 86%" />
-    <Metrics items={[{ label: '주문', value: '148건', sub: <Trend dir="up" spoken="늘어남">9건</Trend> }, { label: '픽업 대기', value: '3건', sub: '6분째 기다리는 주문', tone: 'danger' }]} />
+    <AppBar title="성수 국수집" size="sub" answer="오늘 1,284,000원" />
+    <TodoRows label="지금 할 일" items={[
+      { name: '잔치국수 2, 손만두 1', sub: '18:42 새 주문', action: <button type="button" className="kit-button kit-todo-action" onClick={accept}>받기</button> },
+      { name: '들깨 칼국수 1, 손만두 1', sub: '픽업 대기, 뒤에 1건 더', late: '6분째 기다림', href: '/orders' },
+    ]} />
+    <FirstAnswer label="매출 · 18:42 기준" aside={<Periods label="기간" value={period} onChange={setPeriod} options={PERIODS} look="line" />} value="1,284,000원" sub={<>지난주 목요일 이 시각보다 <Trend dir="up" spoken="늘어남">96,000원</Trend></>}>
+      <BarChart label="시간대별 매출 막대 그래프. 11시 9만, 12시 23만, 18시 35만(지금)" data={HOURS} emphasis={7} />
+    </FirstAnswer>
+    <Metrics layout="rows" items={[{ label: '주문', value: '148건', sub: <Trend dir="up" spoken="늘어남">9건</Trend> }, { label: '오늘 목표', value: '1,500,000원', sub: '216,000원 남음' }]} />
     <div className="kit-board">
-      <section aria-labelledby="hours">
-        <div className="kit-block-head"><h2 id="hours" className="kit-block-title">시간대별 매출</h2><p className="kit-block-aside">단위 천 원</p></div>
-        <BarChart label="시간대별 매출 막대 그래프, 단위 천 원. 11시 98, 12시 236, 18시 350(지금)" data={HOURS} emphasis={7} />
-      </section>
       <section className="kit-board-full" aria-labelledby="orders">…표…</section>
     </div>
   </main>
 )
 ```
 
-기간 칩은 프리셋(오늘·이번 주·이번 달)이다. 날짜를 직접 고르는 일이 요청에 있으면 칩 끝에 "직접 선택"을 더해 달력을 연다. 계열이 여럿이면 [웹 판매 현황](#웹-판매-현황)의 `CompareBars`를 쓴다.
+폰의 답은 첫 덩어리 부품(`FirstAnswer`)이 맡아 매출을 화면에서 가장 크게 세우고, 그 아래 막대가 붙는다. 넓은 화면은 `AnswerHead`다. 기간과 상관없는 지금 할 일(새 주문·기다리는 주문)은 앱 머리 바로 아래에 둔다. 셋부터는 주문 화면의 몫이다. "받기"를 누르면 줄을 없애지 않고 버튼만 "받음"으로 잠근다. 줄이 사라지면 아래 화면이 손가락 밑에서 밀려 올라온다.
+
+기간은 프리셋(오늘·이번 주·이번 달)이다. 날짜를 직접 고르는 일이 요청에 있으면 끝에 "직접 선택"을 더해 달력을 연다. 계열이 여럿이면 [웹 판매 현황](#웹-판매-현황)의 `CompareBars`를 쓴다.
 
 상태:
 
@@ -829,11 +894,240 @@ const jobRow = (
 
 상태: 마감이 오늘이면 "D-day"(빨강), 지난 공고는 `closed`라 목록에서 빼는 것이 보통이고, 마감이 없으면 "상시"다(`deadlineOf`). 시간대에 밀리지 않게 날짜만 센다.
 
+## 업무 도구의 판
+
+접수·예약판·주방·재고·배차·상담·심사처럼 하루 종일 켜 두는 데스크톱 화면이다. 옆 메뉴 + 제목 + 표에 낱말만 바꿔 넣지 않는다. 가장 큰 면을 그 일의 축으로 세운다. 어느 꼴인지는 `patterns/layout-principles/references/desk-boards.md`에서 고르고, 파일·props·마크업·변수는 이 패턴의 `references/desk-board.md`를 본다.
+
+| 묻는 것 | 꼴 `data-layout` | React | 셈(`deskBoard.ts`) |
+|---|---|---|---|
+| 누가·어디가 언제 비나 | `lanes` | `LanesBoard` | `openGaps`·`bestPlace`·`laneNow` |
+| 어디서 막혔나 | `stages` | `StagesBoard` | `stageStats`·`orderByWait` |
+| 지금 무엇을 만드나(서서 본다) | `tickets` | `TicketsBoard` | `packTickets`·`tallyLines` |
+| 어느 자리에 앉히나 | `seats` | `SeatsBoard` | `suggestSeats`·`seatRuns` |
+| 누구부터 답하나 | `queue` | `QueueBoard` | `groupByWait`·`nextAfter` |
+| 닿기 전에 떨어지나 | `span` | `SpanBoard` | `supplySpan`·`dayMarks` |
+| 어떤 차례로 도나 | `route` | `RouteBoard` | `bestInsert`·`routeProgress` |
+| 이 한 건을 어떻게 정하나 | `case` | `CaseBoard` | — |
+
+- **틀은 일의 조건으로 거르고 서비스 이름이 고른다**(`DeskFrame kind`). 진입 스킬의 `scripts/identity.mjs '이름' --menus 2 --side`가 틀 일곱 가운데 하나와 부속의 꼴(`data-suta-desk`)을 알려 준다. 메뉴가 적다고 늘 `top`을 쓰면 업종이 달라도 한 회사의 제품으로 보인다. 찾기·사람·설정의 자리는 틀이 정한다.
+- **처리 하나를 끝까지 만든다.** 버튼과 단축키가 같은 `usePressGate`의 `press`를 쓰고, 되돌리기는 `useUndo`, 결과는 버튼 곁 한 줄(`result`)에 5초 남는다.
+- **이름 함정:** `.kit-board`·`.kit-board-full`은 [웹 판매 현황](#웹-판매-현황)의 것이다. 업무 도구의 판은 `.kit-desk-board`다.
+- CSS 순서가 바뀌면 버튼 높이와 찾기 칸 폭이 틀어진다: `screen-kit.css` → `-app.css` → `-desk.css` → `-desk-frame.css` → `-desk-work.css` → `-desk-work-look.css` → `-desk-board.css` → 쓰는 것만 `-desk-board-list.css`·`-desk-board-map.css`·`-desk-table.css`.
+
+## 가게·브랜드 웹
+
+손님이 넓은 창에서도 여는 웹사이트다. 머리와 바닥글이 화면 폭 전체를 쓰고, 사진이 화면을 이끈다. 폰 앱의 홈·상세(회색 바탕·앱 머리·하단 탭)와 꼴이 다르다. 구역의 순서와 배치를 고르는 기준은 `patterns/layout-principles/references/conventions-site.md`에 있다. 첫 화면 꼴은 같은 폴더의 `site-first-screens.md`, 아래쪽 구역은 `site-sections.md`에서 고른다.
+
+홈: 머리 → 첫 화면(열한 꼴 가운데 하나) → 아래 구역 셋에서 여섯(이웃끼리 다른 꼴) → 닫는 장면 → 바닥글. 상품을 파는 가게면 분류 탭과 메뉴 격자가 그 사이에 든다. 상세: 머리(폰은 뒤로) → 사진 묶음 | 구매 열 → 라벨 값 표 → 사진과 글 → 바닥글. 먹고 쓰는 물건의 소개: 공지 띠 → 머리 → 첫 화면 → 사진 셋 → 구성표 → 폭 전체 사진 띠와 요일 줄 → 신청 칸 → 안내 → 질문 → 닫는 장면 → 바닥글. 요청에 없는 구역은 뺀다.
+
+| 부품 | 값(웹 / 폰) |
+|---|---|
+| 머리 `SiteHeader` | 높이 76 / 56, 메뉴 글자 16/500(지금 쪽 600). 스크롤해도 위에 붙는다. 폰은 전체 메뉴 단추가 링크 목록을 펼친다. 이 쪽의 주 행동 하나를 머리 맨 끝에 둘 때는 `act`(아이콘 뒤) |
+| 픽업 칩 `pickup` | 머리 안 회색 칩 / 머리 아래 한 줄 44. `options`를 주면 받을 시간 목록이 펼쳐지고, `onClick`을 주면 직접 띄우는 창을 연다. 둘 다 없으면 꺾쇠 없는 글자다. 폰에서 머리가 통째로 따라오면(`stick`) 내려가는 동안 이 줄을 접고, 올리면 다시 편다 |
+| 담은 알림 `added`·`onAddedClose` | 장바구니 아래 폭 400 / 화면 폭. 사진·이름·담은 수·장바구니 링크. 4초 뒤 접히고, 올려 두거나 초점이 있으면 서 있다. 폰에 하단 바가 있으면 `SiteApplyBar`의 `added`로 넘긴다 — 바의 작은 줄이 "닭칼국수를 담았어요"를 1.5초 보이고, 머리 아래 알림은 뜨지 않는다 |
+| 첫 화면 `SiteHero` | `photo` 제목 56/700, 폰은 글을 사진 아래로 내리고 26/600. `panel` 제목 64/700, 폰은 색 면을 걷고 38/600. 아래 아홉 꼴에 걸리지 않을 때 쓴다 |
+| 첫 화면 아홉 꼴 `SiteHeroBooking`·`-Shelf`·`-Object`·`-Wordmark`·`-Column`·`-Card`·`-Statement`·`-Scene`·`-Frame` | `site-first-screens.md`의 순서로 고른다. 이름은 40 이하이거나 72 이상, `Wordmark`는 화면 폭을 채운다(처음에는 글자 수로 어림하고 화면이 뜬 뒤 재서 맞춘다). `Object`의 `copy="reach"`는 화면 끝에서 들어온 물건이 "3 \| 분" 같은 짧은 제목 사이를 지나간다. `front`(clip-path)로 글자 앞에 나올 자리를 정한다. `Scene`의 제목은 장소 이름이면 가늘게(기본 400), 손님이 얻는 답이면 `--kit-site-hero-weight: 700`. `action`은 넓은 화면의 머리 오른쪽 끝과 폰의 값 줄 아래에 선다 |
+| 얹힌 머리와 붙는 머리 `SiteHeroHeader`·`SitePassBar` | 첫 화면 위에서는 투명하고, 지나가면 64 높이의 흰 줄(이름·메뉴·주 행동)이 붙는다. 픽업 칩과 장바구니를 끝까지 들고 가는 가게는 `stick` — 머리가 통째로 따라온다 |
+| 문장·값 `SiteLead`·`SiteValue`·`SitePhoneLine`·`SiteRates` | 문장 34/500 / 24. 큰 값은 글자 수에 따라 190~345 / 29cqi. 값 표는 이름과 값 28/600 / 20·24 |
+| 때 `SiteDates`·`SiteTimeline`·`SiteRack` | 날짜 148·110 / 20cqi. 날짜 대신 단계(0:00 → 3:00)면 `photo`로 폭 전체 사진 위에 세운다(폰은 사진 아래 줄). 사진 위 시간표의 시각 60. 선반의 큰 숫자 앞에 배경을 딴 물건 둘 |
+| 메뉴판 `SiteBoard` | 분류가 견줄 수 있는 수일 때(삶는 시간·숙성 일수). 사진의 높이가 그 수에 비례한다. 묶음 둘에서 넷, 나머지 메뉴는 아래 72 행. 담기·행사 값은 `SiteMenu`와 같다. 품절은 값 자리에 까닭을 적는다("오늘은 다 팔렸어요"). 첫 메뉴의 `note`는 모든 묶음에 있을 때만 보인다 — 한 묶음만 있으면 아래 줄이 어긋난다 |
+| 고르면 바뀌는 것 `SiteAnswer`·`SiteNames`(`SiteNameLinks`는 가는 곳) | 실제 라디오. 답은 낭독 영역이라 바뀌면 읽힌다. `SiteAnswer`는 `title`을 빼면 고르는 칸이 곧 첫 줄이다(이름은 `legend`가 낭독된다). 쉬는 날처럼 고른 칸에만 붙는 말은 `extra` |
+| 사진 짝·지도 `SiteHalves`·`SitePlace` | 사진 둘이나 셋이 틈 없이 붙는다. 지도 717 / 380~480, 주소 74/600 / 12.6cqi |
+| 닫는 장면·큰 이름 바닥글 `SiteClosing`·`SiteEndFooter` | `<main>`의 마지막 자식. 바로 뒤 바닥글이 틈 없이 같은 색으로 이어진다. 위가 빈 사진이면 `at="start"`(폰은 제목 위, 버튼 아래), 물건이 왼쪽 절반에 있으면 `at="side"`. 로고 글꼴이 따로 있으면 큰 이름도 같게 — `--kit-site-name-font` |
+| 분류 탭과 격자 `SiteMenu` | 탭은 큰 글자 26/600 / 20. 격자 4열·사이 16 / 2열·사이 8. 큰 칸 하나가 2×2 / 폭 가득. 이름 400, 값 600 |
+| 사진과 글 `SiteSplit` | 글 440(`copy="wide"`는 12칸 격자) / 사진 위, 글 아래. `flip` 좌우 바꿈, `bleed` 사진을 화면 끝까지, `space="far"` 이야기가 바뀌는 자리 |
+| 사진 셋·사진 띠·요일 줄 `SiteTrio`·`SiteBand`·`SiteWeek` | 큰 사진 + 작은 둘 / 폭 전체 사진 580 + 44/700 두 줄 / 일곱 칸(폰은 마감과 도착만 2열) |
+| 매장 정보·표 `SiteStore`·`SiteParts`·`SiteSpecs`·`SiteFacts` | 카드 없이 1px 선과 라벨·값 |
+| 상세 `SiteProduct`·`SiteGallery`·`SiteBuy` | 이름 32/600, 값 26/600 / 24·22. 구매 열이 머리 아래에 붙어 따라온다. 폰 사진은 옆으로 넘기고 "1 / 3" |
+| 고르는 칸 `SiteChoices`·`SiteExtras` | 실제 라디오와 체크박스. 고른 칸은 채우지 않고 2px 진한 테두리 + 600. 칸이 좁아 한 줄에 안 들면 보조 글이 통째로 다음 줄로 간다 |
+| 신청 `SiteApply` | 고른 것의 사진 + 고르는 열. 버튼 58에 값. 보낸 뒤에는 `done`을 넘긴다 — 버튼 자리에 끝난 일·다음 일정·바꾸는 곳이 선다 |
+| 폰 하단 바 `SitePhoneBar`·`SiteApplyBar` | 버튼 54, 넓은 화면에서는 없다. 신청 바는 첫 화면을 지나 신청 칸에 닿기 전까지만 나온다. 담은 것이 있으면 `added`가 비워질 때까지 서 있다 |
+| 바닥글 `SiteFooter` | 옅은 회색 바탕, 링크 열 176 / 묶음 수만큼 나란히. 맨 아래 법적 줄 |
+
+```tsx
+import { useState } from 'react'
+import { SiteFooter, SiteHeader, SiteHero, SiteMenu, SitePhoneBar, SiteStore, type SiteAddedItem, type SiteMenuEntry } from './ScreenKitSite'
+
+const TIMES = ['12:40', '13:00', '13:20']
+
+const Store = ({ items, cart, onAdd }: { items: SiteMenuEntry[]; cart: { count: number; total: number }; onAdd: (id: string) => void }) => {
+  const [time, setTime] = useState(TIMES[0])
+  const [added, setAdded] = useState<SiteAddedItem | null>(null) // 처음부터 null을 넘겨 둔다 — 낭독 영역이 먼저 있어야 읽힌다
+  const add = (item: SiteMenuEntry) => {
+    onAdd(item.id)
+    setAdded({ key: cart.count + 1, name: item.name, detail: `1그릇 담았어요. 모두 ${cart.count + 1}개예요.`, photo: item.photo })
+  }
+  return (
+    <div className="kit-screen" data-suta-tone="crisp-commerce">
+      <SiteHeader brand="성수 국수집" links={[{ label: '메뉴', href: '/', current: true }, { label: '별실 예약', href: '/rooms' }, { label: '매장 안내', href: '#store' }]}
+        pickup={{ place: '성수점', time: `오늘 ${time} 픽업`, value: time, onChange: setTime, options: TIMES.map((value) => ({ value, label: value })) }}
+        cart={{ href: '/cart', count: cart.count }} added={added} onAddedClose={() => setAdded(null)} />
+      <main>
+        <SiteHero photo={{ src: '/photos/janchi-wide.webp', phoneSrc: '/photos/janchi.webp', alt: '김이 오르는 잔치국수 한 그릇' }}
+          titleLight="찬바람 부는 날엔" title="뜨끈한 잔치국수" lead="멸치와 다시마로 아침마다 새로 끓인 육수예요."
+          action={{ label: '잔치국수 담기', value: '8,000원', onClick: () => add(items[0]) }} />
+        <SiteMenu title="메뉴" categories={[{ id: 'warm', label: '따뜻한 국수' }, { id: 'cold', label: '차가운 국수' }]} items={items} onAdd={add} />
+        <SiteStore id="store" title="매장 안내" photo={{ src: '/photos/hall.webp', alt: '창가 쪽 식탁이 놓인 매장' }}
+          facts={[{ label: '성수점', value: '서울 성동구 연무장길 48' }, { label: '영업 시간', value: '11:00–21:00', note: '일요일은 쉬어요' }]} link={{ label: '오시는 길', href: '/directions' }} />
+      </main>
+      <SiteFooter brand="성수 국수집" phone="02-000-4870" note="11:00–20:30에 받아요" columns={[{ title: '주문', links: [{ label: '메뉴', href: '/' }, { label: '주문 내역', href: '/orders' }] }]} legal="성수 국수집 · 대표 한지우" />
+      <SitePhoneBar label="장바구니 보기" total={won(cart.total)} href="/cart" regionLabel="주문" />
+    </div>
+  )
+}
+```
+
+첫 화면 꼴과 아래 구역으로 짠 홈이다. 가게에만 있는 사실 하나("삶는 데 육 분")가 첫 화면·가운데·닫는 장면에서 되풀이된다.
+
+```tsx
+import { SiteHeroHeader, SiteHeroObject, panelColors } from './ScreenKitSiteHeroes'
+import { SiteClosing, SiteEndFooter, SitePlace, SiteRack, SiteValue } from './ScreenKitSiteSections'
+
+const Home = ({ bowl, bowls, map }: { bowl: SitePhoto; bowls: SiteRackRow[]; map: ReactNode }) => (
+  <div className="kit-screen" id="top" data-suta-tone="crisp-commerce" style={panelColors({ panel: '#84190f' })}>
+    <SiteHeroHeader brand="성수 국수집" links={[{ label: '메뉴와 값', href: '/menu' }, { label: '오시는 길', href: '#visit' }]} />
+    <main>
+      <SiteHeroObject title={'매운 비빔\n국수'} lead="고추장은 석 달 묵혀요." object={bowl} cutout="top"
+        strip={{ groups: [{ name: 'size', legend: '양', options: [{ value: 'one', label: '보통' }, { value: 'big', label: '곱빼기' }] }], price: '8,000원', submit: '담기', onSubmit: addToCart }} />
+      <SiteValue title="주문을 받고 나서 면을 넣어요" value="6" unit="분" sums={[{ label: '비빔국수', value: '삼 분' }, { label: '칼국수', value: '육 분' }]} />
+      <SiteRack title="하루에 두 번 밀어요" rows={bowls} />
+      <SitePlace id="visit" title={'연무장길\n48'} map={map} mapLabel="성수역에서 가게까지의 지도" address="서울 성동구 연무장길 48"
+        labels={[{ text: '성수 국수집', x: 62, y: 48, kind: 'here' }, { text: '성수역', x: 30, y: 40 }]} />
+      <SiteClosing title={'육 분이면\n한 그릇이에요'} action={{ label: '포장 주문', href: '/order' }} />
+    </main>
+    <SiteEndFooter name="성수 국수집" links={[{ label: '메뉴와 값', href: '/menu' }]} legal="대표 한지우" />
+  </div>
+)
+```
+
+- **첫 화면 사진은 글자 자리가 빈 것을 고른다.** 어두운 막이나 그라데이션을 깔지 않는다. 글자 뒤의 대비 4.5:1을 폭마다 잰다. 900을 갓 넘는 폭에서는 사진이 잘려 피사체가 글자 뒤로 올 수 있다. 남길 자리는 `position`·`phonePosition`이고, 모자라면 `layout="panel"`로 바꾼다.
+- **색 면의 색은 `--kit-site-panel` 한 곳이다.** 위 글자색 `--kit-site-on-panel`과 함께 정한다(React는 `panelColors`를 화면 틀에 준다). 첫 화면과 닫는 장면, 두 곳까지다. 색은 강조색이거나 받은 사진 속 색을 어둡게 누른 색이다(진입 스킬의 톤 문서 tones.md 6절). 버튼과 링크는 강조색 그대로다.
+- **담거나 신청한 결과를 눈에 보이게 남긴다.** 담기는 `added`, 신청은 `done`이다. 버튼을 회색으로 잠그기만 하면 고장으로 보인다. 신청이 끝나면 폰 신청 바도 걷는다.
+- 상세의 고르기와 합계는 `useSiteOrder`가 센다. 폰에서는 구매 열의 버튼 대신 `SitePhoneBar`(`form`에 `SiteBuy`의 `id`)가 같은 폼을 보낸다.
+
+상태: 품절은 `soldOut`(사진 위 알약, 담기 버튼 없음), 사진이 없으면 회색 칸 + 선 아이콘, 분류를 고르면 큰 칸도 보통 칸이 되고, 보통 칸이 넷보다 적으면 큰 칸을 두지 않는다.
+
+## 예약 웹
+
+방·스튜디오·회의실·숙소처럼 한 곳을 날짜와 시간으로 빌리는 웹이다. 머리와 바닥글은 위 절의 `SiteHeader`·`SiteFooter`다.
+
+예약: 머리 → 폭 전체 사진 묶음 → [방 탭 → 이름 → 사실 네 칸 → 날짜와 시간 → 이용 안내] | 따라오는 예약 패널 → 메뉴와 사진 → 다른 방 → 바닥글(폰은 하단 고정 바). 완료: 머리 → 날짜와 시간이 가장 큰 글자인 결과 | 사진 → 길 안내 → 바닥글.
+
+| 부품 | 값(웹 / 폰) |
+|---|---|
+| 사진 묶음 `RoomPhotos`·`RoomAlbum` | 큰 하나 + 작은 둘 / 한 장씩 넘김 280. "사진 5장 모두 보기"는 모달에 `RoomAlbum`을 넣어 연다 |
+| 방 탭·이름·사실 `RoomTabs`·`RoomIntro`·`RoomFacts` | 탭 48에 2px 밑줄, 이름 44/600 / 30, 사실 네 칸 / 2열 |
+| 날짜 `RoomDays` | 한 달 달력, 날짜 원 40 / 날짜 띠 50×68 + "달력"을 누르면 같은 달력이 펼쳐진다. 찬 날은 줄 그은 숫자, 쉬는 날과 지난 날은 작은 숫자 |
+| 시간 `RoomSlots` | 3열, 칸 48. 이어진 칸은 "18:00–20:00, 2시간" 한 덩어리로 보인다 |
+| 인원 `RoomPeople` | 스테퍼. 끝에 닿은 버튼은 옅어진다 |
+| 예약 패널 `RoomPanel` | 폭 392(좁은 웹 340). 고른 것을 되읽고, 합계는 고른 뒤에만 보인다 |
+| 머리로 이어 가기·폰 하단 바 `RoomCarry`·`RoomBar` | 패널이 지나가면 머리 오른쪽에 값과 버튼 / 값 + 버튼 48 |
+| 안내·메뉴·다른 방 `RoomGuide`·`RoomFood`·`RoomOthers` | 라벨 148 / 80과 값 두 열. 사진은 오른쪽 화면 끝까지 |
+| 예약 완료 `RoomDone`·`RoomVisit` | 날짜와 시간 48/600 / 32. 사실 네 칸 / 2열. 지도 768 + 글 392 |
+
+```tsx
+import { useRef, useState } from 'react'
+import { calendarDay, dayParts } from './monthGrid'
+import { slotRangeTime, timeSlots, type SlotRange } from './slotRange'
+import { RoomBar, RoomCarry, RoomDays, RoomIntro, RoomPanel, RoomPhotos, RoomSlots, RoomWhen, usePassed, type RoomPhoto } from './ScreenKitRoom'
+import { SiteFooter, SiteHeader } from './ScreenKitSite'
+
+const SLOTS = timeSlots({ from: '11:00', to: '20:00', stepMinutes: 60 })
+const HOURLY = 10000
+
+const Room = ({ photos, isFull, takenOn }: { photos: RoomPhoto[]; isFull: (day: { date: string }) => boolean; takenOn: (date: string) => ReadonlySet<number> }) => {
+  const today = calendarDay({ at: new Date(), timeZone: 'Asia/Seoul' })
+  const [date, setDate] = useState(today)
+  const [range, setRange] = useState<SlotRange>(null)
+  const panel = useRef<HTMLElement>(null)
+  const passed = usePassed({ ref: panel })
+  const time = slotRangeTime({ slots: SLOTS, range, stepMinutes: 60 })
+  const span = time && `${time.from}–${time.to}`
+  const total = time ? won((time.minutes / 60) * HOURLY) : undefined
+  const { month, day } = dayParts(date)
+  const dayName = `${month}월 ${day}일`
+  const action = <button type="submit" form="book" className="kit-button" disabled={!time}>{time ? '예약하기' : '시간을 골라 주세요'}</button>
+  return (
+    <div className="kit-screen" data-suta-tone="crisp-commerce">
+      <SiteHeader brand="성수 국수집" links={[{ label: '별실 예약', href: '/rooms', current: true }]} end={passed && <RoomCarry when={`창가방: ${dayName} ${span ?? ''}`} total={total} action={action} />} />
+      <main>
+        <form id="book" action="/bookings" method="post"><input type="hidden" name="date" value={date} /><input type="hidden" name="time" value={span ?? ''} /></form>
+        <RoomPhotos label="창가방 사진" photos={photos} />
+        <div className="kit-room">
+          <div className="kit-room-about">
+            <RoomIntro name="창가방" lead="골목이 내다보이는 네 명 방이에요." />
+            <RoomWhen id="when" title="날짜와 시간" dayTitle={dayName}
+              days={<RoomDays value={date} onChange={(next) => { setDate(next); setRange(null) }} today={today} min={today} isFull={isFull} hint="줄 그은 날은 예약이 찼어요." />}>
+              <RoomSlots label="시간" slots={SLOTS} range={range} onChange={setRange} blocked={takenOn(date)} maxLength={4} stepMinutes={60} />
+            </RoomWhen>
+          </div>
+          <RoomPanel ref={panel} label="예약 내용" name="창가방" rate={`1시간 ${won(HOURLY)}`} action={action}
+            fields={[{ label: '날짜', value: dayName, href: '#when' }, { label: '시간', value: span, placeholder: '아직 고르지 않았어요', href: '#when' }]}
+            total={total ? { label: '합계', value: total } : undefined} />
+        </div>
+      </main>
+      <SiteFooter brand="성수 국수집" phone="02-000-4870" />
+      <RoomBar total={total ?? `1시간 ${won(HOURLY)}`} note={span ? `${dayName} ${span}` : '시간을 골라 주세요'} action={action} />
+    </div>
+  )
+}
+```
+
+- **못 고르는 날도 제자리에 남기고, 까닭이 다르면 모양도 다르게 한다.** 쉬는 날·지난 날·찬 날의 판정은 `monthGrid.ts`의 규칙(`min`·`max`·`isClosed`·`isFull`)이고, 낭독 이름에도 까닭이 붙는다. 달력 아래 한 줄(`hint`)이 줄의 뜻과 쉬는 요일을 말한다.
+- **지난 시간도 막는다.** 오늘을 고르면 지금보다 이른 칸을 `blocked`에 넣고, 낭독 글자(`labels.taken`)를 "지났거나 예약됨"으로 바꾼다.
+- **날짜를 바꾸면 고른 시간을 비운다.** 날마다 찬 시간이 달라 남의 예약과 겹칠 수 있다.
+- **취소한 뒤에는 `RoomDone`의 `status`를 비우고 `title`에 "예약을 취소했어요"를 적는다.** 날짜가 그대로 크면 아직 예약된 화면으로 읽힌다. 언제였는지는 보조 글로 낮추고, 길 안내를 걷고, 다시 예약하는 버튼을 채운다.
+- 지도(`map`)는 받은 그림이나 지도 위젯을 넣는다. 이 부품은 자리만 잡는다.
+
+상태: 고르기 전에는 주 버튼이 잠기고 버튼 글자가 할 일을 말한다. 구간을 고른 뒤 다른 칸을 누르면 그 칸에서 새로 시작한다. 이미 찬 시간을 가로지르는 구간은 만들 수 없다.
+
 ## 랜딩
 
-상단 내비 → 히어로(메시지 하나 + 제품 화면) → 기능 좌우 교차(`flip`) → 요금제(추천 하나만 강조색 테두리) → 질문(`<details>`) → 마지막 행동 띠 → 푸터. 01·02·03 번호 카드나 색 원 아이콘 격자를 두지 않는다. 요청에 없는 구역은 뺀다.
+**첫 화면의 꼴부터 고른다.** 고르는 차례와 꼴마다의 값은 `patterns/layout-principles/references/landing-shapes.md`에 있다. "가운데 제목 + 버튼 둘 + 아래 화면 → 좌우 교차 → 요금 세 칸"은 소개 페이지 셋 중 하나가 쓰는 틀이라 이름만 바꾼 화면으로 보인다. 01·02·03 번호 카드나 색 원 아이콘 격자를 두지 않는다. 요청에 없는 구역은 뺀다.
 
-값: 히어로 제목 30/600(틀 720 이상 40/700), 구역 제목 24/600(720 이상 30), 리드 16, 요금 30/600, 플랜 이름 20/600, 질문 16/500, 본문 최대 1120, 구역 위아래 48(720 이상 64).
+| 자리 | 고르는 것 |
+|---|---|
+| 머리 | `LandingNav`. 첫 화면 위에 얹으려면 `className="kit-land-nav-over"`, 메뉴를 이름 옆에 붙이려면 `kit-land-nav-start` |
+| 첫 화면 | `LandingHeroJoin`(물건과 폰의 줄이 맞물린다)·`Scale`(눈금 위의 물건을 끈다)·`Board`(시간표·좌석판)·`Answer`(값을 넣으면 답)·`Sheet`(제품 위의 종이)·`Outputs`(만든 것 셋)·`Bleed`(흘려 보낸 화면)·`Top`(작은 제목과 큰 화면)·`Phone`(가운데 선 폰)·`Words`(문장) |
+| 아래 구역(서넛) | `LandingPieces`(조각 칸)·`Steps`(목차와 긴 열)·`Wide`(큰 화면 하나)·`Before`(안 되던 날)·`Line`(조작 한 줄)·`Wall`(결과물 벽)·`Records`(큰 숫자)·`Essay`(긴 글) |
+| 요금(요청에 있을 때) | `LandingFeeTable`(한 값)·`FeeFaces`(두 값이 맞닿은 면)·`FeeSeats`(사람 수로 셈)·`LandingPricing`(세 단계) |
+| 끝 | `LandingClosing`(첫 화면의 물건 + 신청 줄 `LandingSignRow`)이나 `LandingLowClosing`(낮은 띠) → `LandingEndFooter` |
+
+- 제품 화면은 `LandingScreen`(큰 화면, `cut`으로 자른다)과 `LandingPhone`(폰 틀)에 **실제 크기로** 그린다. 줄여 넣지 않는다.
+- 색 면은 화면 틀의 style에 `landPanel({ panel, ink })`로 준다. 첫 화면과 닫는 장면, 두 곳까지다.
+- 여러 구역을 이을 때는 같은 꼴을 한 번만 쓰고, 큰 문장(`loud`)은 한 쪽에 두 번까지다. 확인한 차례: `Wide` → `Before` → `Records`(loud) → `Line`(회색 바탕) → `FeeTable` → `Closing` + 바닥글(같은 색).
+- 닫는 장면에 넣는 물건은 제 글자색을 정한다. 정하지 않으면 색 면의 흰 글자를 물려받는다.
+- 색 바닥에 얹힌 머리 밑으로 지나는 그림이 없으면 `--kit-land-nav-floor`에 바닥색을 적는다. 채운 버튼의 글자색(`--kit-land-button-ink`)을 고정색으로 주면 어두운 테마에서 검은 버튼 위 검은 글자가 되므로 따로 되돌린다.
+
+기본 틀(`LandingHero`의 `center`·`split`, `LandingFeature`)은 화면 한 장으로 말할 수 있고 위의 꼴이 모두 맞지 않을 때만 쓴다. 그 값은 히어로 제목 30/600(틀 720 이상 40/700), 구역 제목 24/600(720 이상 30), 리드 16, 요금 30/600, 질문 16/500, 본문 최대 1120, 구역 위아래 48(720 이상 64)이다.
+
+```tsx
+import { LandingHeroAnswer, LandingAsk, landPanel } from './ScreenKitLandingHeroes'
+import { LandingClosing, LandingEndFooter, LandingRecords, LandingSignRow, LandingWide } from './ScreenKitLandingSections'
+
+const Dough = () => {
+  const [bowls, setBowls] = useState('120')
+  const flour = Math.round(Number(bowls) * 1.1) / 10
+  return (
+    <div className="kit-screen" style={landPanel({ panel: '#0270ef', ink: '#ffffff' })}>
+      <LandingNav className="kit-land-nav-over" brand="반죽셈" links={[{ label: '요금', href: '#fee' }]} action={<a className="kit-button kit-button-small" href="#start">시작하기</a>} />
+      <main>
+        <LandingHeroAnswer title={'내일 반죽,\n몇 킬로예요?'} lead="팔 그릇만 적으면 밀가루와 소금, 물이 나와요." askLabel="반죽 셈"
+          ask={<LandingAsk label="내일 팔 그릇" value={bowls} onChange={setBowls} unit="그릇" />}
+          actions={<button type="submit" className="kit-button">매일 아침 받아 보기</button>}
+          result={{ label: '밀가루', value: flour.toFixed(1), unit: 'kg', note: '한 그릇에 110g으로 셈했어요.' }} />
+        <LandingWide title={'새벽에 저울 앞에서\n바로 봐요'} viewLabel="재료 다섯 가지의 무게가 적힌 화면" cut="bottom" view={<DoughScreen />} phoneView={<DoughScreenPhone />} />
+        <LandingClosing title={'내일은 몇 그릇인가요?'} fine="성수 국수집은 가상의 가게예요.">
+          <LandingSignRow action="받아 보기" fields={[{ name: 'phone', label: '전화번호', value: '', type: 'tel' }]} done={({ phone }) => `${phone}으로 보냈어요`} />
+        </LandingClosing>
+      </main>
+      <LandingEndFooter brand="반죽셈" face="accent" help={['고객센터 02-000-0000']} policies={[{ label: '이용약관', href: '#terms' }, { label: '개인정보 처리방침', href: '#privacy', strong: true }]} />
+    </div>
+  )
+}
+```
+
+기본 틀의 예:
 
 ```tsx
 import { LandingCtaBand, LandingFaq, LandingFeature, LandingFooter, LandingHero, LandingNav, LandingPricing } from './ScreenKitLanding'
@@ -901,7 +1195,7 @@ const Landing = () => (
 | 홈·목록 | `--kit-category-width`(66)·`--kit-category-size`(56)·`--kit-category-gap`(2)·`--kit-category-label-size`(13)·`--kit-category-icon`(26)·`--kit-category-ring`(`--color-accent`)·`--kit-grid-columns`(2)·`--kit-grid-columns-mid`(3)·`--kit-grid-columns-wide`(4)·`--kit-grid-row-gap`(24)·`--kit-grid-column-gap`(8)·`--kit-grid-row-gap-wide`(40)·`--kit-grid-column-gap-wide`(24)·`--kit-cell-ratio`(5 / 4)·`--kit-cell-rank-bg`·`--kit-cell-rank-color`·`--kit-cell-count-bg`(주 글자색)·`--kit-cell-count-color`·`--kit-cell-none-icon`(40)·`--kit-cell-none-color`·`--kit-list-thumb`(96)·`--kit-star`(#ffc233) |
 | 장바구니 | `--kit-cart-stepper`(34)·`--kit-cart-stepper-value`(28) |
 | 내 예약 | `--kit-booking-date-width`(56)·`--kit-booking-date-height`(64)·`--kit-booking-date-bg`(`--color-accent-soft`)·`--kit-booking-date-text`(`--color-accent-text`) |
-| 가계부 | `--kit-ledger-amount-size`(30)·`--kit-ledger-bar-height`(16)·`--kit-ledger-bar-radius`(4)·`--kit-ledger-track`·`--kit-ledger-fill`(`--color-accent`)·`--kit-ledger-stack-height`(14)·`--kit-ledger-mark-size`(40)·`--kit-ledger-row-height`(60)·`--kit-ledger-ink`(#fff) |
+| 가계부 | `--kit-ledger-line-size`(22, 답 문장)·`--kit-ledger-amount-size`(30)·`--kit-ledger-bar-height`(16)·`--kit-ledger-bar-radius`(4)·`--kit-ledger-track`·`--kit-ledger-fill`(`--color-accent`)·`--kit-ledger-stack-height`(14)·`--kit-ledger-mark-size`(40)·`--kit-ledger-row-height`(60)·`--kit-ledger-ink`(#fff) |
 | 예약하기·폼 | `--kit-choice-columns`(2)·`--kit-choice-columns-wide`(3)·`--kit-choice-radius`(`--radius-media`, 6)·`--kit-day-count`(7)·`--kit-slot-columns`(4)·`--kit-slot-columns-wide`(6)·`--kit-slot-hover`·`--kit-accent-text`(`--color-accent-text`)·`--kit-fields-line`·`--kit-fields-radius`(`--radius-control`, 8) |
 | 요약·두 열 | `--kit-aside-width`(340)·`--kit-split-gap`(72)·`--kit-sticky-top`(24)·`--kit-summary-padding`(24)·`--kit-summary-padding-wide`(32)·`--kit-summary-radius`(`--radius-card`, 12)·`--kit-summary-line`·`--kit-summary-button-height`(48) |
 | 상세 | `--kit-hero-ratio`(1)·`--kit-info-name-size`(24)·`--kit-info-price-size`(20)·`--kit-pick-columns`(2)·`--kit-pick-radius`(`--radius-control`, 8)·`--kit-pick-on`(`--color-accent`)·`--kit-pick-on-text`·`--kit-pick-hover`·`--kit-check-line`(#858585) |
@@ -909,8 +1203,12 @@ const Landing = () => (
 | 폰 대시보드 | `--kit-answer-size`(30)·`--kit-answer-size-wide`(40)·`--kit-trend-up`(완료 초록)·`--kit-trend-down`(오류 빨강)·`--kit-goal-track`·`--kit-goal-fill`(`--color-accent`)·`--kit-metrics-columns`(2)·`--kit-metric-bg`·`--kit-metric-radius`(`--radius-card`, 12)·`--kit-metric-padding`(16)·`--kit-metric-label-size`(13)·`--kit-metric-value-size`(18~22)·`--kit-metric-last-span`·`--kit-chart-height`(200)·`--kit-chart-bar-width`(28, 넓으면 40)·`--kit-chart-radius`(4)·`--kit-chart-bar`(회색)·`--kit-chart-emphasis`(`--color-accent`)·`--kit-attention`(오류 빨강)·`--kit-table-name-size`(16)·`--kit-board-aside`(320)·`--kit-board-gap`(72) |
 | 웹 판매 현황 | `--kit-dash-max`(1120)·`--kit-compare-height`(208)·`--kit-compare-bar-width`(26, 폰 18)·`--kit-compare-base-width`(12, 폰 8)·`--kit-compare-base`·`--kit-compare-partial`·`--kit-panel-row`(44)·`--kit-panel-head-bg`·`--kit-panel-bleed`(16) |
 | 업무 표·작업·공고 | `--kit-desk-nav-width`(224)·`--kit-desk-nav-bg`·`--kit-desk-nav-current`·`--kit-desk-table-max`(840)·`--kit-desk-table-line`(#e0e0e0)·`--kit-desk-table-head`·`--kit-desk-row`(48)·`--kit-desk-col`(`col`마다 폭)·`--kit-desk-row-hover`·`--kit-desk-row-selected`(`--color-accent-soft`)·`--kit-desk-panel`(400)·`--kit-desk-filters-width`(232)·`--kit-desk-task-columns`(작업 행 격자)·`--kit-desk-row-value`(176)·`--kit-desk-check-size`(16)·`--kit-desk-check-line`(#858585)·`--kit-desk-done-size`(18)·`--kit-desk-line-strong`(#e0e0e0)·`--kit-desk-icon`(#767676) |
-| 학습 | `--kit-learn-flame`·`--kit-learn-flame-ink`(동 보상 색)·`--kit-learn-ring-size`(96)·`--kit-learn-ring-track`·`--kit-learn-ring-fill`(`--color-accent`)·`--kit-learn-title-size`(20)·`--kit-learn-continue-sub`·`--kit-learn-day-line`·`--kit-learn-bar-track`·`--kit-learn-bar-fill`(`--color-accent`)·`--kit-learn-chart-height`(168)·`--kit-learn-goal-line`(#767676)·`--kit-learn-mark-line`(#858585)·`--kit-learn-side`(360)·`--kit-learn-max`(1120) |
-| 커뮤니티 | `--kit-comm-thumb`(72)·`--kit-comm-photo-size`(240)·`--kit-comm-avatar-bg`·`--kit-comm-avatar-ink`(#767676)·`--kit-comm-like`(오류 빨강)·`--kit-comm-like-pop`(350ms)·`--kit-comm-composer-height`(64)·`--kit-comm-write-bottom`(16) |
+| 학습 | `--kit-learn-flame`·`--kit-learn-flame-ink`(동 보상 색)·`--kit-learn-ring-size`(96)·`--kit-learn-ring-track`·`--kit-learn-ring-fill`(`--color-accent`)·`--kit-learn-title-size`(22)·`--kit-learn-photo`(112)·`--kit-learn-zoom`(1)·`--kit-learn-lesson-photo-ratio`(2)·`--kit-learn-continue-sub`·`--kit-learn-day-line`·`--kit-learn-bar-track`·`--kit-learn-bar-fill`(`--color-accent`)·`--kit-learn-chart-height`(168)·`--kit-learn-goal-line`(#767676)·`--kit-learn-mark-line`(#858585)·`--kit-learn-side`(360)·`--kit-learn-max`(1120) |
+| 커뮤니티 | `--kit-comm-lead-ratio`·`--kit-comm-lead-radius`(`--radius-card`)·`--kit-comm-lead-size`(20)·`--kit-comm-thumb`(72)·`--kit-comm-photo-size`(240)·`--kit-comm-avatar-bg`·`--kit-comm-avatar-ink`(#767676)·`--kit-comm-like`(오류 빨강)·`--kit-comm-like-pop`(350ms)·`--kit-comm-composer-height`(64)·`--kit-comm-write-bottom`(16) |
+| 가게·브랜드 웹 | `--kit-site-gutter`(20, 웹은 40 이상)·`--kit-site-max`(1360)·`--kit-site-head-height`(76)·`--kit-site-panel`(`--color-accent`)·`--kit-site-on-panel`·`--kit-site-on-photo`(#fff)·`--kit-site-photo-ink`(#181818, 밝은 사진 위 글자)·`--kit-site-brand-font`·`--kit-site-brand-size`(25)·`--kit-site-brand-size-phone`(22)·`--kit-site-brand-weight`(700)·`--kit-site-line`·`--kit-site-rule`(주 글자색)·`--kit-site-edge`·`--kit-site-foot-bg`·`--kit-site-foot-column`(176)·`--kit-site-photo-radius`(`--radius-media`, 6)·`--kit-site-picked`(`--color-accent`)·`--kit-site-choice-columns`(2)·`--kit-site-choice-padding`(14)·`--kit-site-copy`(440)·`--kit-site-grid-gap-phone`(8)·`--kit-site-trio-height`(736)·글자 크기 `--kit-site-hero-size`(56)·`--kit-site-hero-size-phone`(26)·`--kit-site-panel-size`(52~64)·`--kit-site-panel-size-phone`(38)·`--kit-site-story-size`(44)·`--kit-site-title-size`(28)·`--kit-site-cat-size`(26)·`--kit-site-name-size`(32)·`--kit-site-price-size`(26)·`--kit-site-price-size-phone`(22)·`--kit-site-tel-size`(30, 폰 24) |
+| 가게·브랜드 웹의 첫 화면 꼴(`-phone`이 붙은 값이 따로 있으면 +) | `--kit-site-hero-size`+·`--kit-site-hero-weight`·`--kit-site-hero-track`·`--kit-site-hero-height`+·`--kit-site-wordmark-size`+·`--kit-site-lap`(0.27em, 물건이 이름을 가리는 깊이)·`--kit-site-display-font`·`--kit-site-hero-bg`·`--kit-site-object-half`·`--kit-site-object-bleed`+·`--kit-site-scene-at`(34%)·`--kit-site-frame-inset`+·`--kit-site-column`·`--kit-site-card`·`--kit-site-over-height`(72)·`--kit-site-pass-height`(64)·`--kit-site-focus`+(사진에서 남길 자리) |
+| 가게·브랜드 웹의 아래 구역 | `--kit-site-space`+(구역 사이)·`--kit-site-big-size`+(60 / 38)·`--kit-site-opening-size`+(34 / 24)·`--kit-site-mid-size`+(26 / 20)·`--kit-site-value-size`+·`--kit-site-date-size`+·`--kit-site-answer-size`+·`--kit-site-way-size`+·`--kit-site-closing-size`+·`--kit-site-closing-height`+·`--kit-site-prop-size`+·`--kit-site-prop-at`+·`--kit-site-good-tall`+(0.5 / 0.62)·`--kit-site-map-land`·`--kit-site-map-water`·`--kit-site-map-road`·`--kit-site-map-park`·`--kit-site-map-zoom-phone`(1.5) |
+| 예약 웹 | `--kit-room-side`(392, 좁은 웹 340)·`--kit-room-panel-top`·`--kit-room-panel-shadow`·`--kit-room-edge`·`--kit-room-line`·`--kit-room-day-off`(#767676, 못 고르는 날)·`--kit-room-turn-off`·글자 크기 `--kit-room-name-size`(44, 폰 30)·`--kit-room-done-size`(48, 폰 32)·`--kit-room-when-size`(28)·`--kit-room-food-size`(34, 폰 26)·`--kit-room-heading-size`(22, 폰 20)·`--kit-room-total-size`(22). 여백과 최대 폭은 `--kit-site-gutter`·`--kit-site-max`를 함께 쓴다 |
 | 랜딩 | `--kit-land-max`(1120)·`--kit-land-inline`(16)·`--kit-land-head-max`(640)·`--kit-land-copy-max`(640)·`--kit-land-hero-size`(30, 틀 720 이상 40)·`--kit-land-hero-gap`(32)·`--kit-land-visual-radius`(`--radius-surface`, 16)·`--kit-land-section-py`(48, 720 이상 64)·`--kit-land-plan-bg`·`--kit-land-plan-border`·`--kit-land-plan-radius`(`--radius-surface`, 16)·`--kit-land-faq-max`(760)·`--kit-land-cta-bg`(`--color-accent-soft`)·`--kit-land-cta-fg`·`--kit-land-cta-radius`(`--radius-sheet`, 24)·`--kit-land-footer-bg` |
 
 `.kit-desk`는 위 변수 가운데 버튼·탭·칩·검색칸의 높이와 여백을 데스크톱 값으로 바꾼다. 그 안에서 다시 바꾸려면 `.kit-desk`보다 안쪽에 선언한다.
@@ -930,9 +1228,9 @@ const Landing = () => (
 ## 함께 쓰는 패턴
 
 - `layout-principles` — 토큰(`layout-tokens.css`·`tone-presets.css`), 선 아이콘(`icons.ts`·`Icon.tsx`), 화면 유형별 관례(`patterns/layout-principles/references/screen-conventions.md`).
-- `quantity-stepper` — 장바구니와 상세의 수량. `switch` — 설정의 켜고 끄는 행. 이 패턴은 놓는 자리와 크기만 정한다.
-- `bottom-nav` — 앱의 하단 탭 바(높이 52, 이름 12/500, 지금 탭 600).
-- `bottom-sheet` — 정렬·필터·옵션 변경·테마를 고르는 시트. `modal-dialog` — 예약 취소·계정 지우기처럼 되돌릴 수 없는 일의 확인.
+- `quantity-stepper` — 장바구니와 상세(앱·가게 웹)의 수량. `switch` — 설정의 켜고 끄는 행. 이 패턴은 놓는 자리와 크기만 정한다.
+- `bottom-nav` — 앱의 하단 탭 바(높이 52, 이름 12/500, 지금 탭 600). `data-suta-nav="pill"`이면 높이 64다.
+- `bottom-sheet` — 정렬·필터·옵션 변경·테마를 고르는 시트. `modal-dialog` — 예약 취소·계정 지우기처럼 되돌릴 수 없는 일의 확인, 예약 웹의 사진 모두 보기(`RoomAlbum`).
 - `checkbox-radio` — 선택지가 넷 이상이거나 설명이 붙는 하나 고르기.
 - `skeleton`·`loading-button`·`toast-stack` — 불러오는 자리, 보내는 중, 일괄 처리 결과 알림.
 - `carousel`·`zoom-lightbox` — 상세 사진을 넘기거나 키울 때. 사진 장수 표시(`.kit-hero-count`)는 모양만이다.
@@ -943,6 +1241,8 @@ const Landing = () => (
 
 ## 주의사항
 
+- **배경을 딴 사진은 테두리까지 다듬는다.** 밝은 테가 1~2px 남으면 짙은 바탕에서 바로 보인다. 서 있는 물건은 바닥이 파일의 아래 끝에 닿게 자른다 — 여백이 남으면 공중에 뜬다. 이 사진들은 `width`·`height`를 함께 준다(물건의 크기를 이 비율로 정한다).
+- **물건이 숫자를 가리면 소리 내어 읽어 본다.** 3·5·쌍점의 아래가 가려지면 몇 시인지 읽히지 않는다.
 - **요청과 기존 체계가 먼저다.** 요청이 카드·그림자·색을 정했으면 그대로 따르고, 이 부품은 정하지 않은 부분에만 쓴다.
 - **`.kit-screen`을 잊지 않는다.** 없으면 넓은 화면에서도 모바일 값 그대로다. `container-type: inline-size`라 이 요소의 폭은 내용이 아니라 부모가 정한다. 내용 폭에 맞춰 줄어드는 요소(인라인 블록·`width: auto`인 flex 항목)에 붙이지 않는다.
 - **큰 제목은 화면에 하나다.** 구역마다 큰 제목을 되풀이하면 위계가 평평해진다. 구역 제목은 18/600이다.
@@ -953,6 +1253,7 @@ const Landing = () => (
 - **사진 틀에 모양을 직접 덮어쓰지 않는다.** `.kit-frame.art`에 `display`·`background`·`aspect-ratio`를 쓰면 그림이 깨진다. 비율·모서리는 변수로 바꾼다.
 - **하단 바는 화면의 맨 끝 요소로 둔다.** 뒤에 다른 내용이 오면 그 내용 위에 붙는다.
 - **`.kit-app`은 화면 높이를 채운다(`100dvh`).** 내용이 짧아도 하단 바가 화면 끝에 닿게 하려는 것이다. 미리보기 틀처럼 화면 전체가 아닌 자리에서는 `--kit-app-min: 0`으로 끈다. `body` 여백은 0이어야 한다.
-- **포커스가 고정 바 뒤에 숨지 않게 문서에 `scroll-padding`을 준다.** 상단 바·하단 바·탭 바가 있으면 부품 CSS가 `html`에 준다. 화면 안에 따로 스크롤 칸을 만들었으면 그 칸에도 같은 값을 준다.
+- **포커스가 고정 바 뒤에 숨지 않게 문서에 `scroll-padding`을 준다.** 상단 바·사이트 머리(`.kit-site-head`)·하단 바·탭 바가 있으면 부품 CSS가 `html`에 준다. 화면 안에 따로 스크롤 칸을 만들었으면 그 칸에도 같은 값을 준다. `--kit-site-head-height`를 바꾸면 `:root`에도 준다.
+- **바깥 요소의 가로 넘침은 `overflow-x: clip`으로 막는다.** `hidden`이면 그 요소가 스크롤 칸이 되어 붙어 있어야 할 머리·구매 열·예약 패널·폰 하단 바가 함께 흘러간다.
 - **옆 패널 뒤에 스크림을 깔지 않는다.** 표는 계속 눌려야 한다.
 - **검사가 잡는 것.** `status-dot`은 점 + 글자 상태를, `filled-status`는 강조색으로 채운 상태·등급 표시를, `nested-card`는 카드 안 카드를 알린다. 편집 뒤 진입 스킬의 `scripts/audit.mjs`로 확인한다.

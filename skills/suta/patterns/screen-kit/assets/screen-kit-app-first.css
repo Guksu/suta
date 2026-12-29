@@ -1,0 +1,1464 @@
+/* screen-kit — 앱의 첫 덩어리: 탭의 첫 화면(홈)에서 가장 큰 것 하나. screen-kit.css(바탕)·screen-kit-app.css(앱 머리·칩·검색칸)와 함께 쓴다.
+ * 지도가 첫 화면이면 screen-kit-app-first-map.css, 넓은 창에서도 여는 앱이면 screen-kit-app-first-wide.css(맨 뒤), 아래 둘째 구역은 screen-kit-app-next.css를 더한다.
+ *
+ * 왜 이 꼴인가: 실제 앱 407장의 첫 화면을 재니 알아보는 앱은 무엇을 하는 앱인지가 한 덩어리에서 보였다 — 가장 큰 글자가 그 서비스의
+ * 이름이나 단위이고(둘째 글자의 두 배 이상), 물건이 실물의 배열대로 놓였다. 그래서 앱의 뼈대(머리·탭 바·목록·밀도)는 그대로 두고 이 덩어리를 하나만 세운다.
+ *   - 한 화면에 하나다. 아래에는 그 앱의 둘째 구역(-next)이 바로 보인다.
+ *   - 둥근 카드에 담지 않는다. 사진은 화면 양 끝까지 가고 모서리가 없다. 색 면은 bands의 맨 앞 띠뿐이다.
+ *   - 같은 진행을 두 번 그리지 않는다. 사진이 남은 수를 보이면 선을 더하지 않는다.
+ *   - 문장은 가장 큰 글자와 빈 상태에만. 그 밖의 줄은 이름씨와 아라비아 숫자다 — "8점 다림, 2점 남음".
+ *   - 큰 자리에는 통사진을 쓴다. 누끼는 작은 칸과 물건 하나를 세울 때만 쓴다.
+ *
+ * 고르는 법 — 사람이 이 앱을 여는 까닭:
+ *   answer 묻는 값이 하나(얼마·며칠) / status 남이 하는 일을 기다린다 / shelf 고를 것이 여섯 안팎 / now 정해진 때에 할 일이 하루 여러 번 /
+ *   thing 내 것 하나를 돌본다 / bands 지금 값으로 견준다 / slots 정해진 개수를 없애거나 채운다 / resume 하던 것 하나를 잇는다 / map 위치가 답이다
+ *
+ * 최소 마크업(머리는 .kit-appbar, 탭 바는 bottom-nav 패턴. 아이콘 자리는 괄호로 적었다):
+ *   <section class="kit-first" data-layout="answer" aria-labelledby="t"><h2 class="kit-first-label" id="t">지금까지 모은 돈</h2>
+ *     <p class="kit-first-value" style="--kit-first-em: 5.6">3,420,000원</p>   (em = 글자 폭 — appFirst.ts의 bigEm)
+ *     <p class="kit-first-sub">지난달 이맘때보다 <b>320,000원</b> 많음</p>
+ *     <div class="kit-first-actions"><button class="kit-button">넣기</button><button class="kit-button kit-button-outline">꺼내기</button></div></section>
+ *   <section … data-layout="status"><p class="kit-first-label">지금 다리는 중</p>
+ *     <h2 class="kit-first-line" id="t"><a class="kit-first-open" href="/orders/31">내일 아침 7시 전에 문 앞에 걸어 둘게요</a></h2>
+ *     <img class="kit-first-photo" src="rack.webp" alt="봉에 걸린 옷 8벌과 빈 옷걸이 2개"><p class="kit-first-left"><span>8점 다림, 2점 남음</span>(chevron-right 20)</p></section>
+ *     때 하나가 답이면 <h2 class="kit-first-value" style="--kit-first-em: 4.6"><a …>18:57<small>에 가져가세요</small></a></h2>. 시킨 것이 둘셋이면 <div class="kit-first-photos">(img 둘셋)</div>. 버튼은 .kit-first-left 뒤 .kit-first-actions
+ *     맡긴 것이 없는 날: data-state="none" — .kit-first-line 물음 + ul.kit-first-choices > li > button.kit-first-choice[aria-pressed]. 끝난 뒤: 그 위에 a.kit-first-done
+ *   <section … data-layout="shelf"><article class="kit-first-lead"><img class="kit-first-scene" src="box.webp" alt="">
+ *       <div class="kit-first-tag"><h2 class="kit-first-tag-name">천도복숭아 1kg</h2><p class="kit-first-tag-value">12,900원 <small>6개 안팎</small></p><span class="kit-first-take"><button class="kit-first-add">(plus 18)<span class="kit-sr">천도복숭아 1kg 담기</span></button></span></div></article>
+ *     <ul class="kit-first-rest"><li class="kit-first-item" data-span="3"><span class="kit-first-stand"><img src="cherry.webp" alt=""></span><a class="kit-first-tag-name kit-first-open" href="…">체리 500g</a>
+ *         <span class="kit-first-tag-value">14,800원</span><span class="kit-first-take"><button class="kit-first-add">(plus 18)<span class="kit-sr">체리 500g 담기</span></button></span></li>
+ *       <li class="kit-first-item" data-empty><span class="kit-first-stand"></span><span class="kit-first-tag-name">포도</span><span class="kit-first-tag-note">비로 못 땀</span></li></ul></section>
+ *   <section … data-layout="now"><ol class="kit-first-times">
+ *     <li class="kit-first-time" data-state="done"><span class="kit-first-when">아침 8:00</span><span class="kit-first-what">해무린정 외 1</span><span class="kit-first-did">8:04</span></li>
+ *     <li class="kit-first-time" data-state="now" aria-current="step"><h2 class="kit-first-when">점심 12:30</h2><p class="kit-first-aside">4분 지남</p>
+ *       <ul class="kit-first-doses"><li class="kit-first-dose"><img src="…" alt=""><span class="kit-first-dose-name">해무린정</span><span class="kit-first-dose-sub">반 알</span></li></ul>
+ *       <button class="kit-button">먹었어요</button><div class="kit-first-texts"><button class="kit-first-text">30분 뒤에</button><button class="kit-first-text">건너뛰기</button></div></li></ol></section>
+ *   <section … data-layout="thing"><div class="kit-first-who"><h2 class="kit-first-name">거실 파키라</h2><p class="kit-first-state">물 준 지 9일</p><p class="kit-first-sub">흙이 말랐어요</p></div>
+ *     <span class="kit-first-object"><img src="pachira.webp" alt=""></span><ul class="kit-first-tools"><li><button class="kit-first-tool" data-primary><span class="kit-first-tool-icon">(24)</span>물 주기</button></li>…넷</ul></section>
+ *   <section … data-layout="bands"><ol class="kit-first-bands"><li class="kit-first-band" data-first><a class="kit-first-band-name kit-first-open" href="…" style="--kit-first-em: 1.8">143</a>
+ *       <span class="kit-first-band-value">3<small>분</small></span><span class="kit-first-band-to">느티공원 방면</span><span class="kit-first-band-at">2정류장 전, 여유</span></li>
+ *     <li class="kit-first-band" data-ended><span class="kit-first-band-name">N21</span><span class="kit-first-band-value">23:40부터</span></li></ol></section>
+ *   <section … data-layout="slots"><div class="kit-first-who"><h2 class="kit-first-line">3번만 더 오면<br>식빵을 드려요</h2></div>
+ *     <div class="kit-first-board" style="--kit-first-columns: 5"><div class="kit-first-slot-row"><span class="kit-first-slot-cell"><span class="kit-first-slot" data-state="full"><img src="…" alt=""></span><small class="kit-first-slot-note">12/3</small></span>…</div></div></section>
+ *     알약처럼 긴 칸: 판에 data-shape="pill", 줄 머리 .kit-first-slot-cols, 오늘 줄 data-now, 앞날 칸 button[disabled]
+ *   <section … data-layout="resume"><img class="kit-first-photo" src="…" alt=""><div class="kit-first-who"><h2 class="kit-first-name">솔바람길 3코스</h2><p class="kit-first-amount">5.4km <small>남음</small></p><p class="kit-first-sub">가마솥 쉼터까지 걸음</p></div>
+ *     <button class="kit-button">이어 걷기</button></section>
+ *   data-layout="map"의 마크업은 screen-kit-app-first-map.css 머리에 있다 */
+
+.kit-first {
+  /* 빛을 받는 모서리(눌린 자국의 아래 끝) — 밝은 화면에서는 흰색, 어두운 화면에서는 바탕보다 밝은 회색 */
+  --_lit: color-mix(in srgb, var(--color-surface, #fff) 82%, white);
+  --_inline: var(--kit-inline, var(--page-inline, 16px)); /* 좌우 여백은 앱 머리와 같은 선이다 */
+  --_ease: var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  position: relative;
+  margin: 0;
+  padding: var(--space-4, 16px) var(--_inline) var(--space-8, 32px);
+}
+
+/* 이 덩어리의 버튼은 52, 한 줄에 하나나 나란한 둘 */
+.kit-first .kit-button {
+  --kit-button-height: var(--kit-first-button, 52px);
+  --kit-button-radius: var(--radius-cta, var(--radius-card, 12px));
+}
+
+/* ---------------- 함께 쓰는 글자 ---------------- */
+.kit-first-label {
+  margin: 0;
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-regular, 400);
+  line-height: var(--leading-body, 1.45);
+  color: var(--color-text-secondary, #575757);
+}
+
+/* 문장이 답일 때 — 언제 끝나는지. 두 줄까지. 끊는 곳은 <br>로 못박는다 */
+.kit-first-line {
+  margin: 0;
+  font-size: clamp(24px, 7.7cqi, var(--text-display, 30px));
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-tight, 1.3);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* 물건의 이름 — thing·resume */
+.kit-first-name {
+  margin: 0;
+  font-size: var(--text-title, 24px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-tight, 1.3);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.kit-first-sub {
+  margin: var(--space-1, 4px) 0 0;
+  font-size: var(--text-name, 15px);
+  line-height: var(--leading-body, 1.45);
+  text-wrap: pretty;
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-first-sub b {
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text, #181818);
+}
+
+/* 덩어리(또는 칸) 전체를 덮는 링크. 안의 다른 버튼은 z-index로 위에 온다 */
+.kit-first-open {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+}
+
+.kit-first-open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.kit-first-open:focus-visible {
+  outline: none;
+}
+
+.kit-first-open:focus-visible::after {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+.kit-first-actions {
+  display: flex;
+  gap: var(--space-3, 12px);
+}
+
+.kit-first-actions > .kit-button {
+  --kit-button-padding: var(--space-3, 12px);
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+/* 물건 사진 — 화면 양 끝까지, 모서리 없이. 여백 안에 가두면 배너로 읽힌다 */
+.kit-first-photo {
+  display: block;
+  inline-size: calc(100% + var(--_inline) * 2);
+  max-inline-size: none;
+  block-size: auto;
+  margin-inline: calc(var(--_inline) * -1);
+  aspect-ratio: var(--kit-first-photo-ratio, 390 / 260);
+  object-fit: cover;
+  object-position: var(--kit-first-photo-position, center);
+  background-color: var(--color-surface-subtle, #f2f2f2);
+}
+
+/* 진행은 3px 선 하나 — 사진이 남은 수를 보이지 못할 때만 */
+.kit-first-progress {
+  display: block;
+  block-size: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-full, 999px);
+  background: var(--kit-first-track, var(--color-line-control, #e0e0e0));
+}
+
+.kit-first-progress::before {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--kit-first-bar, var(--color-accent, #181818));
+  transform: scaleX(var(--kit-first-ratio, 0));
+  transform-origin: left center;
+  transition: transform var(--motion-duration-slow, 350ms) var(--_ease);
+  content: '';
+}
+
+[dir='rtl'] .kit-first-progress::before {
+  transform-origin: right center;
+}
+
+/* 글자만 있는 버튼 — 되돌리기·30분 뒤에·건너뛰기. 누르는 자리 44 */
+.kit-first-text {
+  min-block-size: var(--tap-min, 44px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary, #575757);
+  font: inherit;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-medium, 500);
+  cursor: pointer;
+}
+
+.kit-first-texts {
+  display: flex;
+  margin-block-start: var(--space-1, 4px);
+}
+
+.kit-first-texts > .kit-first-text {
+  flex: 1 1 0;
+}
+
+/* ---------------- answer — 묻는 값 하나. 상자 없이 글자만 ---------------- */
+.kit-first[data-layout='answer'] {
+  padding-block: var(--space-6, 24px) var(--space-8, 32px);
+}
+
+/* 48~56/600. 폭을 글자 폭(--kit-first-em)으로 나눈 크기라 여섯 자리든 열 자리든 한 줄이다.
+ * 홀로 놓인 값이라 자릿수 맞춤(tabular-nums)을 쓰지 않는다 — 1 옆이 벌어져 보인다 */
+.kit-first-value {
+  margin: var(--space-1, 4px) 0 0;
+  font-size: clamp(24px, calc((100cqi - var(--_inline) * 2) / var(--kit-first-em, 6)), var(--kit-first-value-size, 56px));
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* 값에 붙는 말 — "18:57에 가져가세요"의 뒷말 */
+.kit-first-value small {
+  font-size: min(0.36em, var(--text-heading, 20px));
+  letter-spacing: 0;
+}
+
+.kit-first[data-layout='answer'] > .kit-first-sub {
+  margin-block-start: var(--space-2, 8px);
+}
+
+.kit-first[data-layout='answer'] > .kit-first-actions {
+  margin-block-start: var(--kit-first-gap, 40px);
+}
+
+/* ---------------- status — 남이 하는 일을 기다린다 ---------------- */
+.kit-first[data-layout='status'] {
+  padding-block-end: var(--space-3, 12px);
+}
+
+.kit-first[data-layout='status'][data-state='none'] {
+  padding-block-end: var(--space-8, 32px);
+}
+
+.kit-first[data-layout='status'] > .kit-first-label {
+  margin-block-end: var(--space-1, 4px);
+  font-size: var(--text-name, 15px);
+}
+
+.kit-first[data-layout='status'] > :is(.kit-first-photo, .kit-first-photos) {
+  margin-block-start: var(--space-5, 20px);
+}
+
+.kit-first[data-layout='status'] > .kit-first-progress {
+  margin-block-start: var(--space-5, 20px);
+}
+
+/* 시킨 것 둘셋을 한 판에 — 첫째가 크고 나머지는 오른쪽에 위아래로. 사이는 2 */
+.kit-first-photos {
+  display: grid;
+  grid-template: 1fr 1fr / 2fr 1fr;
+  gap: 2px;
+  margin-inline: calc(var(--_inline) * -1);
+  aspect-ratio: var(--kit-first-photo-ratio, 390 / 260);
+}
+
+.kit-first-photos > img {
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  object-fit: cover;
+}
+
+.kit-first-photos > :is(:first-child, :nth-child(2):last-child) {
+  grid-row: span 2;
+}
+
+/* 남은 거리 — 그 일의 단위로. 퍼센트로 적지 않는다 */
+.kit-first-left {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  margin: 0;
+  padding-block: var(--space-3, 12px);
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-medium, 500);
+}
+
+/* 덩어리를 덮은 링크 위에 */
+.kit-first-left + .kit-first-actions {
+  position: relative;
+  z-index: 1;
+  padding-block-end: var(--space-5, 20px);
+}
+
+.kit-first-left > svg {
+  flex: none;
+  color: var(--color-icon-muted, #767676);
+}
+
+[dir='rtl'] .kit-first-left > svg,
+[dir='rtl'] .kit-first-done > svg {
+  transform: scaleX(-1);
+}
+
+/* 맡긴 것이 없는 날 — 같은 자리가 고르는 칸이다 */
+.kit-first-choices {
+  display: grid;
+  grid-template-columns: repeat(var(--kit-first-columns, 3), minmax(0, 1fr));
+  gap: var(--space-3, 12px);
+  margin: var(--space-5, 20px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-first-choice {
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card, 12px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kit-first-choice > img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: var(--kit-first-choice-ratio, 3 / 4);
+  object-fit: cover;
+  border-radius: var(--radius-card, 12px);
+  background-color: var(--color-surface-subtle, #f2f2f2);
+}
+
+.kit-first-choice[aria-pressed='true'] > img {
+  box-shadow: 0 0 0 2px var(--color-surface, #fff), 0 0 0 4px var(--color-accent, #181818);
+}
+
+.kit-first-choice-name {
+  display: block;
+  margin-block-start: var(--space-3, 12px);
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-medium, 500);
+}
+
+.kit-first-choice[aria-pressed='true'] > .kit-first-choice-name {
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-first-choice-sub {
+  display: block;
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-first-choices + .kit-first-actions,
+.kit-first-choices + .kit-button {
+  margin-block-start: var(--space-6, 24px);
+}
+
+.kit-first[data-layout='status'] > .kit-button {
+  inline-size: 100%;
+}
+
+/* 끝난 뒤 — 큰 덩어리가 72 한 줄로 줄고 그 아래에 고르는 칸 */
+.kit-first-done {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  min-block-size: 72px;
+  margin-block-end: var(--space-6, 24px);
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-first-done > img {
+  flex: none;
+  inline-size: 56px;
+  block-size: 56px;
+  object-fit: cover;
+  border-radius: var(--radius-media, var(--radius-tag, 6px));
+  background-color: var(--color-surface-subtle, #f2f2f2);
+}
+
+.kit-first-done-text {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.4;
+}
+
+.kit-first-left small,
+.kit-first-done-text > small {
+  display: block;
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-regular, 400);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-first-done > svg {
+  flex: none;
+  color: var(--color-icon-muted, #767676);
+}
+
+/* ---------------- shelf — 먼저 팔 것은 통사진으로 크게, 나머지는 벽 앞에 ---------------- */
+.kit-first[data-layout='shelf'] {
+  padding: 0;
+}
+
+.kit-first[data-layout='shelf'] > .kit-first-who {
+  padding: var(--space-6, 24px) var(--_inline) var(--space-5, 20px);
+}
+
+.kit-first-lead {
+  position: relative;
+}
+
+.kit-first-scene {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: var(--kit-first-scene-ratio, 390 / 220);
+  object-fit: cover;
+  background-color: var(--color-surface-subtle, #f2f2f2);
+}
+
+.kit-first-tag {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-4, 16px);
+  padding: var(--space-3, 12px) var(--_inline) var(--space-4, 16px);
+}
+
+.kit-first-tag-name {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-regular, 400);
+  line-height: 1.4;
+}
+
+.kit-first-tag-value {
+  margin: 0;
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.4;
+}
+
+.kit-first-tag-value > small {
+  margin-inline-start: var(--space-1, 4px);
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-regular, 400);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-first-tag > .kit-first-take {
+  grid-area: 1 / 2 / span 2;
+}
+
+.kit-first-lead .kit-first-tag-name {
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.3;
+}
+
+.kit-first-lead .kit-first-tag-value {
+  font-size: var(--text-price, 17px);
+}
+
+.kit-first-rest {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 칸 하나 — 벽 위에 물건, 그 밑에 이름 한 줄과 값·담기 한 줄. 이름은 그림의 왼쪽 끝에 맞는다 */
+.kit-first-item {
+  --_pad: var(--space-3, 12px);
+  --_end: var(--space-2, 8px);
+  position: relative;
+  display: grid;
+  grid-column: span 2;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(36px, auto);
+  align-content: start;
+  align-items: center;
+  min-inline-size: 0;
+  padding: 0 var(--_end) var(--space-2, 8px) var(--_pad);
+}
+
+.kit-first-item[data-span='3'] {
+  --_pad: var(--_inline);
+  --kit-first-stand: var(--kit-first-stand-wide, 88px);
+  grid-column: span 3;
+}
+
+.kit-first-item[data-span='6'] {
+  --_pad: var(--_inline);
+  --kit-first-stand: var(--kit-first-stand-wide, 88px);
+  grid-column: span 6;
+}
+
+/* 줄의 첫 칸은 본문 왼쪽 선에, 끝 칸은 화면 끝에서 16 안쪽에 선다(data-edge) */
+.kit-first-item:is([data-edge='start'], [data-edge='both']) {
+  --_pad: var(--_inline);
+}
+
+.kit-first-item:is([data-edge='end'], [data-edge='both']) {
+  --_end: var(--space-4, 16px);
+}
+
+.kit-first-item > * {
+  grid-column: 1 / -1;
+}
+
+.kit-first-item > .kit-first-stand {
+  grid-row: 1; /* 자리를 못박는다 — 담기가 벽 위로 올라오면(좁은 폰) 자동 배치가 벽을 다음 줄로 밀어낸다 */
+}
+
+.kit-first-item > .kit-first-tag-name {
+  grid-row: 2;
+  padding-block-start: var(--space-2, 8px);
+}
+
+.kit-first-item > .kit-first-tag-value {
+  grid-area: 3 / 1;
+  white-space: nowrap;
+}
+
+.kit-first-item > .kit-first-take {
+  grid-area: 3 / 2;
+}
+
+/* 물건이 서는 벽 — 아래 끝이 바닥이다. 옆 칸과 이어져 한 벽이 되도록 칸의 여백 밖까지 칠한다 */
+.kit-first-stand {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  block-size: var(--kit-first-stand, 72px);
+  margin-inline: calc(var(--_pad) * -1) calc(var(--_end) * -1);
+  padding-inline: var(--_pad) var(--_end);
+  background: var(--kit-first-wall, var(--color-surface-subtle, #f2f2f2)); /* 단색 — 바닥은 물건의 그림자가 만든다 */
+}
+
+.kit-first-stand > img {
+  position: relative;
+  max-inline-size: 100%;
+  max-block-size: calc(var(--kit-first-size, 1) * 100% - 12px); /* 실물 크기의 차례 — 수박 1, 체리 0.8 */
+  object-fit: contain;
+  object-position: left bottom;
+  transform: translateY(-6px); /* 벽 끝이 아니라 바닥 안쪽에 선다 */
+  filter: drop-shadow(0 2px 2px rgb(20 24 28 / 0.35)) drop-shadow(0 6px 8px rgb(20 24 28 / 0.12));
+}
+
+.kit-first-stand > svg {
+  align-self: center;
+  color: var(--color-icon-muted, #767676);
+}
+
+/* 다 팔린 자리 — 벽은 비우고 이름 밑에 까닭을 적는다 */
+.kit-first-tag-note {
+  grid-row: 3;
+  margin: 0;
+  font-size: var(--text-meta, 13px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-first-item[data-empty] > .kit-first-tag-name {
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+/* 담기 — 지름 36(큰 칸 44). 담으면 수량 조절 100×36이 열리고, 3초 뒤나 다른 곳을 누르면 담은 수가 든 원으로 접힌다(takeFold.ts) */
+.kit-first-take {
+  position: relative;
+  z-index: 1; /* 칸을 덮는 링크(::after) 위 */
+  display: inline-flex;
+  justify-self: end;
+}
+
+.kit-first-add,
+.kit-first-qty > button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  min-block-size: 0; /* 전역 button { min-height }가 원을 타원으로 늘이지 않게 */
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-chip, var(--radius-full, 999px));
+  background: none;
+  color: var(--color-text, #181818);
+  font: inherit;
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-semibold, 600);
+  cursor: pointer;
+}
+
+.kit-first-add {
+  --_face: var(--color-surface, #fff);
+  background: var(--_face);
+  box-shadow: inset 0 0 0 1px var(--color-line-control, #e0e0e0);
+  transition: transform var(--motion-duration-release, 220ms) var(--_ease);
+}
+
+.kit-first-add[data-count] {
+  --_face: var(--color-accent, #181818);
+  color: var(--color-on-accent, #fff);
+  box-shadow: none;
+}
+
+.kit-first-add::before,
+.kit-first-qty > button::before {
+  position: absolute;
+  inset: -4px;
+  content: '';
+}
+
+.kit-first-add:hover,
+.kit-first-qty > button:hover {
+  background: var(--_face, none); /* 전역 button:hover 색이 폰에 묻어 남지 않게 */
+}
+
+.kit-first-add:not([data-count]):active,
+.kit-first-qty > button:active {
+  --_face: var(--color-surface-subtle, #f2f2f2);
+}
+
+.kit-first-add:active {
+  transform: scale(0.92); /* 36px 작은 손잡이라 눌림 배율(0.96)보다 깊게 — 0.96은 거의 안 보인다 */
+  transition-duration: var(--motion-duration-press, 60ms);
+}
+
+.kit-first-qty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100px;
+  border-radius: var(--radius-chip, var(--radius-full, 999px));
+  background: var(--color-surface, #fff);
+  box-shadow: inset 0 0 0 1px var(--color-line-control, #e0e0e0);
+  animation: kit-first-open var(--motion-duration-fast-plus, 200ms) var(--_ease) backwards;
+}
+
+.kit-first-qty > span {
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-first-tag :is(.kit-first-add, .kit-first-qty > button) {
+  inline-size: 44px;
+  block-size: 44px;
+}
+
+.kit-first-tag .kit-first-qty {
+  inline-size: 120px;
+}
+
+/* 폰의 칸(130~195)에는 값과 수량 조절이 나란히 들어가지 않는다 — 여는 동안만 값 자리에 조절이 선다 */
+.kit-first-item[data-open] > .kit-first-take {
+  grid-column: 1 / -1;
+}
+
+.kit-first-item[data-span='2'][data-open] > .kit-first-tag-value {
+  opacity: 0;
+}
+
+@container kit (max-width: 429px) {
+  .kit-first-item[data-span='3'][data-open] > .kit-first-tag-value {
+    opacity: 0;
+  }
+}
+
+.kit-first-item[data-span='2'] > .kit-first-tag-value {
+  font-size: var(--text-name, 15px);
+}
+
+/* 값이 길거나(data-long) 폰이 좁으면 값이 제 줄을 다 쓰고, 담기는 물건 위로 올라간다 */
+.kit-first-item[data-span='2'][data-long] > .kit-first-tag-value {
+  grid-column: 1 / -1;
+  opacity: 1;
+}
+
+.kit-first-item[data-span='2'][data-long] > .kit-first-take {
+  grid-area: 1 / 1 / auto / -1;
+  align-self: end;
+  margin-block-end: var(--space-1, 4px);
+}
+
+@container kit (max-width: 379px) {
+  .kit-first-item > .kit-first-tag-value {
+    grid-column: 1 / -1;
+    opacity: 1;
+  }
+
+  .kit-first-item > .kit-first-take,
+  .kit-first-item[data-open] > .kit-first-take {
+    grid-area: 1 / 1 / auto / -1;
+    align-self: end;
+    margin-block-end: var(--space-1, 4px);
+  }
+
+  .kit-first-item[data-span][data-open] > .kit-first-tag-value {
+    opacity: 1;
+  }
+}
+
+/* ---------------- now — 지난 때는 한 줄, 지금 때만 펼친다 ---------------- */
+.kit-first[data-layout='now'] {
+  padding-block: var(--space-1, 4px) var(--space-6, 24px);
+}
+
+.kit-first-day {
+  position: relative; /* 떠나는 물건과 버튼(.kit-first-gone)이 제자리에서 사라진다 */
+}
+
+.kit-first-times {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-first-time {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--kit-first-when, 112px) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-2, 8px);
+  min-block-size: 52px;
+  padding-block: var(--space-1, 4px);
+}
+
+.kit-first-time + .kit-first-time {
+  border-block-start: 1px solid var(--color-line, #ededed);
+}
+
+.kit-first-when {
+  margin: 0;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-medium, 500);
+}
+
+.kit-first-what {
+  min-inline-size: 0;
+  overflow: hidden;
+  font-size: var(--text-name, 15px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 줄의 오른쪽 끝 — 한 때(12:34)와, 방금 끝낸 줄이면 되돌리기 */
+.kit-first-did {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-first-did > .kit-first-text {
+  font-size: inherit;
+  color: var(--color-text, #181818);
+}
+
+.kit-first-time[data-state='done'] > :is(.kit-first-when, .kit-first-what) {
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-first-time[data-state='missed'] > .kit-first-did {
+  color: var(--color-danger, #cf2626);
+}
+
+.kit-first-aside {
+  margin: 0;
+  font-size: var(--text-name, 15px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-first-time[data-state='now'] {
+  display: block;
+  padding-block: var(--space-4, 16px) var(--space-2, 8px);
+}
+
+.kit-first-time[data-state='now'] > .kit-first-when {
+  inline-size: fit-content;
+  font-size: clamp(24px, 7.7cqi, var(--text-display, 30px));
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-tight, 1.3);
+  letter-spacing: -0.02em;
+}
+
+.kit-first-time[data-state='now'] > .kit-button {
+  inline-size: 100%;
+  margin-block-start: var(--space-4, 16px);
+}
+
+/* 펼친 자리의 물건 — 한 줄에 하나. 그림은 모두 같은 배율로 그려 같은 크기의 투명 바탕(104×92)에 얹는다 —
+ * 칸마다 늘리면 반 알이 온 알만 해진다. 셋부터는 함께 줄어 버튼이 첫 화면에 남는다 */
+.kit-first-doses {
+  display: grid;
+  gap: var(--space-1, 4px);
+  margin: var(--space-3, 12px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-first-dose {
+  display: grid;
+  grid-template-columns: var(--_dose) minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: var(--space-4, 16px);
+}
+
+.kit-first-doses {
+  --_dose: var(--kit-first-dose, 104px);
+}
+
+.kit-first-doses:has(> :nth-child(3)) {
+  --_dose: var(--kit-first-dose-many, 76px);
+}
+
+.kit-first-dose > img {
+  grid-row: 1 / span 2;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.kit-first-dose-name {
+  align-self: end;
+  overflow-wrap: anywhere;
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.35;
+}
+
+.kit-first-dose-sub {
+  align-self: start;
+  font-size: var(--text-name, 15px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-first-dose-name:last-child {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+/* 사진이 없으면 그림 자리를 비워 두지 않고 글자가 물건이 된다 — 이름 왼쪽, 양 오른쪽 */
+.kit-first-doses:not(:has(img)) {
+  gap: var(--space-2, 8px);
+}
+
+.kit-first-doses:not(:has(img)) > .kit-first-dose {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.kit-first-doses:not(:has(img)) > .kit-first-dose {
+  align-items: baseline;
+}
+
+.kit-first-doses:not(:has(img)) :is(.kit-first-dose-name, .kit-first-dose-sub) {
+  grid-row: 1;
+  align-self: auto;
+  font-size: var(--text-section, 18px);
+}
+
+/* 끝내기를 누른 뒤 — 물건과 버튼이 먼저 사라지고(100ms), 제목이 줄어들며 다음 때가 펼쳐진다(200ms).
+ * 옮길 거리는 래퍼가 재서(appFirst.ts의 moveOf) 변수로 준다. 처음 그린 화면에서는 움직이지 않는다 */
+.kit-first-time[data-moved] {
+  animation: kit-first-slide var(--motion-duration-fast-plus, 200ms) var(--_ease) backwards;
+}
+
+.kit-first-time[data-moved] > .kit-first-when {
+  transform-origin: 0 0;
+  animation: kit-first-settle var(--motion-duration-fast-plus, 200ms) var(--_ease) backwards;
+}
+
+.kit-first-time[data-moved='open'] > :not(.kit-first-when),
+.kit-first-time[data-moved='close'] > :not(.kit-first-when),
+.kit-first-rested[data-opened] {
+  animation: kit-first-open var(--motion-duration-fast-plus, 200ms) var(--_ease) var(--motion-duration-instant, 100ms) backwards;
+}
+
+.kit-first-gone {
+  position: absolute;
+  z-index: 1;
+  margin: 0 !important; /* 떠나기 전의 자리를 래퍼가 재서 준다 — 원래의 바깥 여백이 더해지지 않게 */
+  pointer-events: none;
+  animation: kit-first-leave var(--motion-duration-instant, 100ms) var(--motion-ease-linear, linear) forwards;
+}
+
+@keyframes kit-first-open {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes kit-first-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes kit-first-slide {
+  from {
+    transform: translateY(var(--_slide, 0));
+  }
+}
+
+@keyframes kit-first-settle {
+  from {
+    transform: translate(var(--_dx, 0), var(--_dy, 0)) scale(var(--_scale, 1));
+  }
+}
+
+.kit-first-rested {
+  padding-block: var(--space-4, 16px) var(--space-6, 24px);
+}
+
+/* ---------------- thing — 내 것 하나. 이름과 상태, 물건, 바로 하는 일 넷 ---------------- */
+.kit-first[data-layout='thing'] .kit-first-name {
+  font-size: clamp(24px, 7.2cqi, 28px); /* 토큰 밖: 이름 28 — 머리 제목(17)과 두 배 가까이 벌어져야 이름이 이 화면의 가장 큰 글자다 */
+}
+
+/* 지금 상태 — 세는 값으로("물 준 지 9일", "오늘 10:05에 물 줌"). 느낌이나 권하는 말은 그 밑의 작은 줄이다 */
+.kit-first-state {
+  margin: var(--space-1, 4px) 0 0;
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.4;
+}
+
+.kit-first-state + .kit-first-sub {
+  margin: 0;
+}
+
+.kit-first-object {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  block-size: var(--kit-first-object, 288px);
+  margin-block-start: var(--space-3, 12px);
+}
+
+/* 물건 사진 둘을 같은 자리에 겹쳐 두고 상태에 따라 바꿔 보인다(마른 흙 ↔ 젖은 흙) */
+.kit-first-object > img {
+  position: relative;
+  grid-area: 1 / 1;
+  max-inline-size: 100%;
+  max-block-size: var(--kit-first-object, 288px);
+  object-fit: contain;
+  transition: opacity var(--motion-duration-page, 420ms) var(--motion-ease-linear, linear);
+}
+
+.kit-first-object > img[data-off] {
+  opacity: 0;
+}
+
+.kit-first-object:has(> img)::before {
+  grid-area: 1 / 1;
+  inline-size: var(--kit-first-object-shadow, 168px);
+  block-size: 20px;
+  background: radial-gradient(closest-side, rgb(20 24 28 / 0.42), rgb(20 24 28 / 0.12) 60%, transparent);
+  transform: translate(var(--kit-first-object-shift, 0), 8px);
+  content: '';
+}
+
+.kit-first-tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: var(--space-6, 24px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-first-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: none;
+  color: var(--color-text, #181818);
+  font: inherit;
+  font-size: var(--text-small, 14px);
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kit-first-tool-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 52px;
+  block-size: 52px;
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-surface-subtle, #f2f2f2);
+  transition: transform var(--motion-duration-release, 220ms) var(--_ease);
+}
+
+/* 지금 해야 하는 일 하나만 칠한다 */
+.kit-first-tool[data-primary] {
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-first-tool[data-primary] > .kit-first-tool-icon {
+  background: var(--color-accent, #181818);
+  color: var(--color-on-accent, #fff);
+}
+
+.kit-first-tool:active > .kit-first-tool-icon {
+  transform: scale(var(--motion-press-scale, 0.96));
+  transition-duration: var(--motion-duration-press, 60ms);
+}
+
+/* ---------------- bands — 맞붙은 띠. 이름 40, 값 40을 한 밑줄에 맞추고 맨 앞 띠만 칠한다 ---------------- */
+.kit-first[data-layout='bands'] {
+  padding: 0;
+}
+
+.kit-first-bands {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-first-band {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: baseline;
+  column-gap: var(--space-4, 16px);
+  min-block-size: var(--kit-first-band, 118px);
+  padding: var(--space-3, 12px) var(--_inline);
+}
+
+.kit-first-band + .kit-first-band {
+  border-block-start: 1px solid var(--color-line, #ededed);
+}
+
+/* 이름 — 40/600. 여섯 자를 넘으면 폭(값 자리 112를 뺀 만큼)에 맞춰 줄어든다 */
+.kit-first-band-name {
+  justify-self: start;
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-size: clamp(20px, calc((min(100cqi, 560px) - var(--_inline) * 2 - 112px) / var(--kit-first-em, 3)), var(--text-hero, 40px));
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 값 — 띠마다 자릿수가 달라 세로로 견주지 않는다. 폭을 맞춘 숫자(tabular-nums)를 쓰면 1 옆이 벌어진다 */
+.kit-first-band-value {
+  grid-area: 1 / 2;
+  font-size: var(--text-hero, 40px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: proportional-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.kit-first-band-value > small {
+  margin-inline-start: var(--space-1, 4px);
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-medium, 500);
+  letter-spacing: 0;
+}
+
+/* 숫자가 아닌 값 — "곧 도착" */
+.kit-first-band-value[data-word] {
+  font-size: var(--text-title, 24px);
+}
+
+.kit-first-band-to,
+.kit-first-band-at {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-first-band-to {
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-medium, 500);
+}
+
+.kit-first-band-at {
+  font-size: var(--text-name, 15px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-first-band[data-first] {
+  background: var(--color-accent, #181818);
+  color: var(--color-on-accent, #fff);
+}
+
+.kit-first-band[data-first] .kit-first-band-at {
+  color: inherit;
+}
+
+.kit-first-band[data-first] + .kit-first-band {
+  border-block-start-color: transparent;
+}
+
+.kit-first-band[data-first] .kit-first-open:focus-visible::after {
+  outline-color: var(--color-on-accent, #fff);
+  outline-offset: -4px; /* 토큰 밖: 칠한 띠의 안쪽이라 색 면이 링 바깥에 한 겹 남아야 보인다 */
+}
+
+/* 지금 고를 수 없는 것 — 큰 띠로 자리를 차지하지 않고 맨 아래에 56 한 줄로 모은다 */
+.kit-first-band[data-ended] {
+  min-block-size: 56px;
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-first-band[data-ended] > .kit-first-band-name {
+  font-size: var(--text-heading, 20px);
+}
+
+.kit-first-band[data-ended] > .kit-first-band-value {
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-regular, 400);
+  letter-spacing: 0;
+}
+
+/* 모두 끝난 때 — 다음이 언제인지가 답이다("첫차 5:10") */
+.kit-first-next {
+  margin: 0;
+  padding: var(--space-6, 24px) var(--_inline) 0;
+  font-size: var(--text-hero, 40px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.kit-first-next + .kit-first-sub {
+  padding: 0 var(--_inline) var(--space-5, 20px);
+}
+
+/* ---------------- slots — 실물의 배열 그대로인 판. 빈 자리는 눌린 자국 ---------------- */
+.kit-first-board {
+  display: grid;
+  gap: var(--kit-first-slot-row-gap, 16px);
+  margin-block-start: var(--space-5, 20px);
+  padding: var(--space-4, 16px);
+  border: 1px solid var(--color-line-control, #e0e0e0);
+  border-radius: var(--radius-surface, 16px);
+  background: var(--kit-first-board, var(--color-surface, #fff));
+}
+
+.kit-first-slot-row,
+.kit-first-slot-cols {
+  display: grid;
+  grid-template-columns: repeat(var(--kit-first-columns, 5), minmax(0, 1fr));
+  align-items: center;
+  gap: var(--kit-first-slot-gap, 12px);
+}
+
+/* 줄 이름(요일)이 있는 판 — 이름 13, 오늘만 진한 글자 */
+.kit-first-board[data-named] > * {
+  grid-template-columns: 28px repeat(var(--kit-first-columns, 5), minmax(0, 1fr));
+}
+
+.kit-first-slot-cols {
+  min-block-size: 28px;
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-medium, 500);
+  text-align: center;
+}
+
+.kit-first-board[data-named] > .kit-first-slot-cols::before {
+  content: '';
+}
+
+.kit-first-slot-label {
+  font-size: var(--text-meta, 13px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-first-slot-row[data-now] > .kit-first-slot-label {
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text, #181818);
+}
+
+.kit-first-slot-cell {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.kit-first-slot-note {
+  min-block-size: 1.45em; /* 아직 빈 칸도 같은 높이 — 줄의 원이 어긋나지 않게 */
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-first-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kit-first-slot-radius, var(--radius-full, 999px));
+  background: none;
+  color: var(--color-text-tertiary, #6a6a6a);
+  font: inherit;
+  font-size: var(--text-small, 14px);
+}
+
+button.kit-first-slot {
+  cursor: pointer;
+}
+
+/* 눌린 자국 — 위쪽 안에 그늘, 아래쪽 끝에 밝은 선. 물건이 놓이면 자국은 보이지 않는다 */
+.kit-first-slot::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(0 0 0 / 0.045);
+  box-shadow:
+    inset 0 1px 3px rgb(0 0 0 / 0.18),
+    inset 0 -1px 0 var(--_lit);
+  transition: opacity var(--motion-duration-fast-plus, 200ms) var(--_ease);
+  content: '';
+}
+
+.kit-first-slot[data-state='full']::before {
+  opacity: 0;
+}
+
+.kit-first-slot > span {
+  position: relative;
+}
+
+/* 칸의 높이가 비(aspect-ratio)에서 나와 퍼센트 높이가 풀리지 않으므로 칸에 못박아 놓는다. 닿은 자리의 짧은 그림자가 물건을 판에 붙인다 */
+.kit-first-slot > img {
+  position: absolute;
+  inset: auto auto 0 calc((100% - var(--kit-first-slot-object, 112%)) / 2); /* 칸보다 큰 만큼은 위로 — 밑의 날짜를 덮지 않는다 */
+  inline-size: var(--kit-first-slot-object, 112%);
+  block-size: var(--kit-first-slot-object, 112%);
+  max-inline-size: none;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgb(20 24 28 / 0.32));
+  transition:
+    transform var(--motion-duration-fast-plus, 200ms) var(--_ease),
+    opacity var(--motion-duration-fast-plus, 200ms) var(--_ease);
+}
+
+.kit-first-slot[data-state='empty'] > img {
+  opacity: 0;
+  transform: translateY(2px) scale(0.86);
+}
+
+.kit-first-slot[data-state='full'] > span {
+  opacity: 0;
+}
+
+.kit-first-slot:not(:disabled):active > img {
+  transform: translateY(2px);
+  transition-duration: var(--motion-duration-press, 60ms);
+}
+
+/* 긴 칸(알약 판) — 오늘 줄 64에 120×40, 다른 날은 44에 84×28. 누르는 자리는 줄 높이만큼 */
+.kit-first-board[data-shape='pill'] {
+  --kit-first-slot-object: 100%;
+  gap: 0;
+  padding-block: var(--space-2, 8px) var(--space-3, 12px);
+}
+
+.kit-first-board[data-shape='pill'] > .kit-first-slot-row {
+  min-block-size: 44px;
+}
+
+.kit-first-board[data-shape='pill'] > .kit-first-slot-row[data-now] {
+  min-block-size: 64px;
+}
+
+.kit-first-board[data-shape='pill'] .kit-first-slot {
+  inline-size: min(84px, 100%);
+  aspect-ratio: 3;
+}
+
+.kit-first-board[data-shape='pill'] [data-now] .kit-first-slot {
+  inline-size: min(120px, 100%);
+}
+
+.kit-first-board[data-shape='pill'] .kit-first-slot::after {
+  position: absolute;
+  inset: -8px 0;
+  content: '';
+}
+
+/* 아직 오지 않은 날 — 흐리고 눌리지 않는다. 실수로 내일 것을 없애지 않게 */
+.kit-first-slot:disabled {
+  cursor: default;
+}
+
+.kit-first-slot:disabled[data-state='full'] > img {
+  opacity: 0.45;
+}
+
+.kit-first-foot {
+  margin: var(--space-3, 12px) 0 0;
+  font-size: var(--text-small, 14px);
+  line-height: var(--leading-body, 1.45);
+  text-wrap: pretty;
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-first[data-layout='slots'] > .kit-first-actions {
+  margin-block-start: var(--space-5, 20px);
+}
+
+/* ---------------- resume — 하던 것 하나. 사진 밑에 이름과 남은 거리, 버튼 하나 ---------------- */
+.kit-first[data-layout='resume'] > .kit-first-who {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--space-4, 16px);
+}
+
+.kit-first[data-layout='resume']:has(> .kit-first-photo) {
+  padding-block-start: 0;
+}
+
+.kit-first[data-layout='resume'] > .kit-first-photo + .kit-first-who {
+  margin-block-start: var(--space-4, 16px);
+}
+
+/* 남은 양 — 28/600 + 작은 이름씨("5.4km 남음") */
+.kit-first-amount {
+  margin: 0;
+  font-size: 28px; /* 토큰 밖: 이름(24) 옆에서 이름보다 한 단계 커야 값으로 읽힌다 — 30이면 이름이 눌린다 */
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.kit-first-amount > small {
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-regular, 400);
+  letter-spacing: 0;
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-first[data-layout='resume'] > .kit-first-who > .kit-first-sub {
+  grid-column: 1 / -1;
+}
+
+.kit-first[data-layout='resume'] > .kit-button {
+  inline-size: 100%;
+  margin-block-start: var(--space-5, 20px);
+}
+
+/* 사진이 없으면 판을 깔지 않는다 — 이름이 커져 그 자리를 채운다 */
+.kit-first[data-layout='resume']:not(:has(> .kit-first-photo)) .kit-first-name {
+  font-size: clamp(24px, 7.7cqi, var(--text-display, 30px));
+  text-wrap: balance;
+}
+
+/* ---------------- 초점 링 ---------------- */
+.kit-first :is(.kit-first-choice, .kit-first-text, .kit-first-done, .kit-first-tool, .kit-first-slot, .kit-first-add, .kit-first-qty > button):focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* 초점이 옮겨 오는 글(tabindex="-1") — 누를 것이 아니다 */
+.kit-first [tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit-first-tool:hover > .kit-first-tool-icon {
+    background: var(--color-surface-hover, #ebebeb);
+  }
+
+  .kit-first-add:not([data-count]):hover,
+  .kit-first-qty > button:hover {
+    --_face: var(--color-surface-subtle, #f2f2f2);
+  }
+
+  .kit-first-tool[data-primary]:hover > .kit-first-tool-icon {
+    background: var(--color-accent-hover, var(--color-accent, #181818));
+  }
+
+  .kit-first-band:not([data-first]):has(> .kit-first-open):hover {
+    background: var(--color-surface-subtle, #f2f2f2);
+  }
+
+  .kit-first-text:hover {
+    color: var(--color-text, #181818);
+  }
+}
+
+/* 강제 색 — 칠과 자국이 사라지므로 테두리로 되살린다 */
+@media (forced-colors: active) {
+  .kit-first-progress {
+    border: 1px solid CanvasText;
+  }
+
+  .kit-first-progress::before {
+    background: Highlight;
+  }
+
+  .kit-first-stand {
+    border-block-end: 1px solid CanvasText;
+  }
+
+  .kit-first-choice[aria-pressed='true'],
+  .kit-first-tool[data-primary] > .kit-first-tool-icon {
+    outline: 2px solid Highlight;
+  }
+
+  .kit-first-band[data-first],
+  .kit-first-slot::before,
+  .kit-first-tool-icon,
+  .kit-first-add,
+  .kit-first-qty {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-first-progress::before,
+  .kit-first-tool-icon,
+  .kit-first-object > img,
+  .kit-first-add,
+  .kit-first-slot::before,
+  .kit-first-slot > img {
+    transition: none;
+  }
+
+  .kit-first-time[data-moved],
+  .kit-first-time[data-moved] > *,
+  .kit-first-rested[data-opened],
+  .kit-first-gone,
+  .kit-first-qty {
+    animation: none;
+  }
+
+  .kit-first-tool:active > .kit-first-tool-icon,
+  .kit-first-add:active {
+    transform: none;
+  }
+}

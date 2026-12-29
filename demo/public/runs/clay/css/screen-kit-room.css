@@ -1,0 +1,1685 @@
+/* screen-kit — 방·장소 예약 웹 부품: 폭 전체 사진 묶음 · 방 탭 · 사실 네 칸 · 한 달 달력 · 시간 칸 · 인원 · 예약 패널 · 폰 날짜 띠와 하단 바 ·
+ * 안내 줄 · 메뉴 줄 + 사진 · 다른 방 · 예약 완료 · 길 안내. 별실·스튜디오·회의실·숙소처럼 "한 곳을 시간으로 빌리는" 소비자용 웹에 쓴다.
+ * screen-kit.css(바탕 — 화면 틀·버튼)와 함께 쓰고, 사이트 머리와 바닥글은 screen-kit-site.css가 맡는다.
+ * 넣은 예약을 모아 보는 앱 화면은 screen-kit-booking.css, 업무용 회의실 예약 폼은 screen-kit-form.css다.
+ *
+ * 왜 이 꼴인가(승인된 시안, 2026-12-26 — 실제 예약 서비스 화면 옆에 놓고 고쳤다):
+ *   - 방을 고르는 사람은 사진부터 본다. 사진이 화면 폭 전체이고, 작은 두 장의 왼쪽 선이 아래 예약 패널·식사 글·바닥글의 왼쪽 선과 같다(--kit-room-side).
+ *     세로선 하나를 쪽 끝까지 지키는 것이 이 화면이 정돈돼 보이는 까닭이다.
+ *   - 고르는 자리(달력·시간·인원)는 본문에 크게 두고, 패널은 고른 것을 되읽고 값을 보인다. 패널 안에 달력을 접어 넣으면 빈 날을 견줄 수 없다.
+ *   - 이어진 시간은 한 덩어리로 칠하고 "18:00–20:00, 2시간"을 그 안에 적는다. 칸마다 따로 칠하면 두 번 빌린 것처럼 읽힌다.
+ *   - 쉬는 날은 옅은 글자, 찬 날은 옅은 글자 + 줄. 까닭이 다르면 모양도 다르다.
+ *   - 예약 완료는 날짜와 시간이 가장 큰 글자다. 체크 표시와 "예약했어요"는 그 위의 한 줄이면 된다.
+ *
+ * 화면 하나를 통째로 조립하면(래퍼는 ScreenKitRoom.tsx — 괄호 안이 그 이름):
+ *   <div class="kit-screen">
+ *     (사이트 머리)
+ *     <main>
+ *       <div class="kit-room-photos">…</div>                          (RoomPhotos)
+ *       <div class="kit-room">
+ *         <div class="kit-room-about">
+ *           <div class="kit-room-tabs" role="radiogroup">…</div>      (RoomTabs)
+ *           <div class="kit-room-intro"><h1 class="kit-room-name">창가방</h1><p class="kit-room-lead">…</p></div>   (RoomIntro)
+ *           <ul class="kit-room-facts">…네 칸…</ul>                    (RoomFacts)
+ *           <section class="kit-room-when" id="when">                 (RoomWhen)
+ *             <h2 class="kit-room-when-title">날짜와 시간</h2>
+ *             <div class="kit-room-when-grid">
+ *               <div class="kit-room-days">…달력과 날짜 띠…</div>        (RoomDays)
+ *               <div class="kit-room-times"><p class="kit-room-sub">1월 9일 토요일</p>…시간 칸…인원…</div>   (RoomSlots · RoomPeople)
+ *             </div>
+ *           </section>
+ *           <section class="kit-room-guide">…</section>               (RoomGuide)
+ *         </div>
+ *         <aside class="kit-room-panel" aria-label="예약 내용">…</aside>  (RoomPanel)
+ *       </div>
+ *       <section class="kit-room-food">…</section>                    (RoomFood)
+ *       <section class="kit-room-others">…</section>                  (RoomOthers)
+ *     </main>
+ *     (사이트 바닥글)
+ *     <div class="kit-room-bar">…</div>                               (RoomBar — 바닥글 뒤, 화면 틀의 마지막)
+ *   </div>
+ * 예약 완료는 <main> 안에 .kit-room-done(RoomDone) + .kit-room-visit(RoomVisit) 둘이다.
+ *
+ * 폭: 화면 틀(.kit-screen)의 폭 900까지가 폰 꼴, 그 위가 웹 꼴이다. 1180·1040에서 열을 다시 나눈다. 화면 폭 단위는 cqi다 — 미리보기 틀 안에서도 맞는다.
+ * 공개 변수: --kit-site-gutter(좌우 여백)·--kit-site-max(본문 최대 폭) — 사이트 부품과 공유 · --kit-room-side(예약 패널 폭) · --kit-room-panel-top(패널이 붙는 높이) ·
+ *   --kit-room-panel-shadow · --kit-room-edge(칸·입력 덩어리의 테두리) · --kit-room-line(가는 선) · --kit-room-day-off(못 고르는 날) · --kit-room-turn-off(끝에 닿은 버튼) ·
+ *   글자 크기 --kit-room-name-size · -done-size · -when-size · -food-size · -heading-size · -total-size. 읽는 값 --kit-site-head-height(붙어 있는 머리의 높이, 기본 76).
+ */
+/* layout-audit-ignore-file: font-size-variety — 방 예약과 예약 완료, 두 화면의 글자가 한 파일에 있다. 한 화면에 서는 큰 글자는 이름·구역 제목 둘이다 */
+
+/* ---------------- 구역마다 같은 여백과 세로선 ----------------
+ * 화면 틀 자신에는 cqi가 듣지 않아(자기 폭을 자기가 못 잰다) 구역마다 준다 */
+.kit-room-photos,
+.kit-room,
+.kit-room-food,
+.kit-room-others,
+.kit-room-done,
+.kit-room-visit,
+.kit-room-bar {
+  --_gutter: var(--kit-site-gutter, 20px);
+  --_side: var(--kit-room-side, 392px);
+  --_gap: 56px;
+}
+
+/* 부품을 하나만 떼어 써도 값이 서게, 선과 모서리는 쓰는 자리마다 적지 않고 여기 한 번 */
+[class^='kit-room'],
+[class*=' kit-room'] {
+  --_line: var(--kit-room-line, var(--color-line, #ededed));
+  /* 칸의 테두리 — 옅은 테두리 토큰(#e0e0e0)보다 한 단계 짙다. 시간·날짜 칸은 채움 없이 선 하나로 서 있어서, 사진 아래의 흰 바탕에서는 그 값이 날아간다 */
+  --_edge: var(--kit-room-edge, color-mix(in srgb, var(--color-text, #181818) 20%, var(--color-surface, #fff)));
+  --_button-radius: min(var(--radius-button, var(--radius-control, 8px)), 26px); /* 여러 칸이 나란한 단추 — 둥근 벌에서도 한 줄 높이의 절반까지만 */
+}
+
+.kit-room-photos img,
+.kit-room-album-list img,
+.kit-room-food > img,
+.kit-room-pair img,
+.kit-room-done-photo img {
+  display: block;
+  inline-size: 100%;
+  object-fit: cover;
+  background: var(--color-surface-subtle, #f2f2f2);
+}
+
+/* ---------------- 제목과 도움말 ---------------- */
+.kit-room-heading {
+  margin: 0;
+  font-size: var(--kit-room-heading-size, var(--text-heading, 20px));
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+.kit-room-hint {
+  margin: var(--space-3, 12px) 0 0;
+  font-size: var(--text-meta, 13px);
+  line-height: 20px;
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+/* 둥근 아이콘 버튼 — 달 넘기기·사진 창 닫기 */
+.kit-room-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--tap-min, 44px);
+  block-size: var(--tap-min, 44px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full, 999px);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--motion-duration-instant, 100ms) linear;
+}
+
+.kit-room-round[aria-disabled='true'] {
+  color: var(--kit-room-turn-off, color-mix(in srgb, var(--color-text, #181818) 26%, var(--color-surface, #fff)));
+  cursor: default;
+}
+
+/* 글자 버튼 — 달력 펼치기·예약 취소. 밑줄이 누를 수 있음을 알린다 */
+.kit-room-quiet {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min, 44px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary, #575757);
+  font: inherit;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-medium, 500);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ---------------- 사진 묶음 — 폰은 한 장씩 옆으로 넘긴다 ---------------- */
+.kit-room-photos {
+  position: relative;
+}
+
+.kit-room-photos-track {
+  display: flex;
+  block-size: clamp(280px, 48cqi, 420px);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.kit-room-photos-track::-webkit-scrollbar {
+  display: none;
+}
+
+.kit-room-photos-track > img {
+  flex: none;
+  block-size: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.kit-room-photos-count {
+  position: absolute;
+  inset: auto var(--space-4, 16px) var(--space-4, 16px) auto;
+  padding: 0 var(--space-3, 12px);
+  border-radius: var(--radius-full, 999px);
+  background: rgb(0 0 0 / 0.68); /* 사진 위의 글자라 톤과 상관없이 검정 — 흰 글자와 4.5:1을 어느 사진에서나 지킨다 */
+  color: #fff;
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-medium, 500);
+  font-variant-numeric: tabular-nums;
+  line-height: 28px;
+}
+
+.kit-room-photos-all {
+  position: absolute;
+  inset: auto var(--_gutter) 20px auto;
+  display: none;
+  min-block-size: 40px;
+  padding: 0 var(--space-4, 16px);
+  border: 0;
+  border-radius: var(--_button-radius);
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #181818);
+  font: inherit;
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-semibold, 600);
+  cursor: pointer;
+}
+
+/* ---------------- 사진 창의 안쪽 — 창은 modal-dialog 패턴(Modal className="kit-room-album") ---------------- */
+.modal.kit-room-album {
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100%;
+  max-block-size: none;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #181818);
+}
+
+.kit-room-album > .modal-body {
+  block-size: 100%;
+  padding: 0;
+}
+
+.kit-room-album-head {
+  position: sticky;
+  inset-block-start: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3, 12px) var(--space-3, 12px) var(--space-3, 12px) var(--space-5, 20px);
+  background: var(--color-surface, #fff);
+}
+
+.kit-room-album-head > h2 {
+  margin: 0;
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-room-album-list {
+  display: grid;
+  gap: var(--space-3, 12px);
+  max-inline-size: 1000px;
+  margin-inline: auto;
+  padding: 0 var(--space-5, 20px) var(--space-12, 48px);
+}
+
+.kit-room-album-list img {
+  block-size: auto;
+}
+
+/* ---------------- 방과 예약 — 폰은 한 열: 방 → 날짜·시간·인원 → 사실 → 안내 ---------------- */
+.kit-room {
+  padding: var(--space-2, 8px) var(--_gutter) 0;
+}
+
+.kit-room-about {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* 화면 끝까지 넘긴다 — 본문 여백에서 자르면 긴 이름이 글자 가운데서 끊겨 보인다 */
+.kit-room-tabs {
+  display: flex;
+  gap: var(--space-6, 24px);
+  margin-inline: calc(-1 * var(--_gutter, 0px));
+  padding-inline: var(--_gutter, 0px);
+  scroll-padding-inline: var(--_gutter, 0px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.kit-room-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.kit-room-tab {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-block-size: 48px;
+  border-block-end: 2px solid transparent;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-text-tertiary, #6a6a6a);
+  white-space: pre;
+  cursor: pointer;
+}
+
+.kit-room-tab > input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kit-room-tab > small {
+  margin-inline-start: 2px;
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-regular, 400);
+}
+
+.kit-room-tab:has(:checked) {
+  border-block-end-color: currentColor;
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text, #181818);
+}
+
+/* 방 이름 — 넓은 화면 44는 토큰의 화면 제목(24)·히어로(40)보다 크다. 폭 전체 사진 바로 아래에서 이 쪽이 무엇인지 말하는 글자가
+ * 하나뿐이라 크게 두고, 대신 굵기는 600에 멈춘다 */
+.kit-room-name {
+  margin: var(--space-4, 16px) 0 0;
+  font-size: var(--kit-room-name-size, var(--text-display, 30px));
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.kit-room-lead {
+  margin: var(--space-1, 4px) 0 0;
+  font-size: var(--text-name, 15px);
+  line-height: 1.6;
+  color: var(--color-text-secondary, #575757);
+}
+
+/* 사실 네 칸 — 선 두 개 사이. 칸마다 상자를 씌우지 않는다 */
+.kit-room-facts {
+  order: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6, 24px) 0;
+  margin: 40px 0 0;
+  padding: var(--space-6, 24px) 0;
+  border: solid var(--_line);
+  border-width: 1px 0;
+  list-style: none;
+}
+
+/* 칸 사이는 틈이 아니라 칸 안쪽 여백이다 — 네 칸의 왼쪽 선이 본문 폭을 똑같이 나눈 자리에 선다 */
+.kit-room-facts > li,
+.kit-room-done-facts > div {
+  padding-inline-end: var(--space-3, 12px);
+}
+
+.kit-room-facts > li > svg {
+  display: block;
+  inline-size: 24px;
+  block-size: 24px;
+  margin-block-end: var(--space-3, 12px);
+  stroke-width: 1.5;
+}
+
+.kit-room-facts b {
+  display: block;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-room-facts span {
+  display: block;
+  margin-block-start: 1px;
+  font-size: var(--text-meta, 13px);
+  line-height: 20px;
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+/* ---------------- 날짜와 시간 ---------------- */
+.kit-room-when {
+  order: 1;
+  margin-block-start: var(--space-6, 24px);
+}
+
+/* 폰은 "2027년 1월"이 곧 제목이라 낭독에만 남긴다 */
+.kit-room-when-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.kit-room-times > .kit-room-sub {
+  display: none;
+}
+
+.kit-room-sub {
+  display: flex;
+  align-items: center;
+  min-block-size: 32px;
+  margin: 0;
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-room-turn {
+  display: none;
+}
+
+.kit-room-days[data-open] .kit-room-turn {
+  display: flex;
+}
+
+.kit-room-days-toggle {
+  margin-block: calc((32px - var(--tap-min, 44px)) / 2); /* 누르는 자리는 44, 줄의 높이는 32 */
+  margin-inline-start: auto;
+  font-size: var(--text-small, 14px);
+}
+
+/* 폰 날짜 띠 — 화면 끝까지 이어져 반쯤 잘린 칸이 더 있음을 알린다 */
+.kit-room-strip {
+  position: relative;
+  display: flex;
+  gap: var(--space-2, 8px);
+  margin: 4px calc(-1 * var(--_gutter, 0px)) -4px;
+  padding: 4px var(--_gutter, 0px); /* 위아래 4 — 넘침을 자르는 줄에서 포커스 링이 잘리지 않게. 그만큼 바깥 여백에서 뺀다 */
+  scroll-padding-inline: var(--_gutter, 0px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.kit-room-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.kit-room-days[data-open] .kit-room-strip {
+  display: none;
+}
+
+.kit-room-strip > button {
+  flex: none;
+  display: grid;
+  place-content: center;
+  inline-size: 50px;
+  block-size: 68px;
+  padding: 0;
+  border: 1px solid var(--_edge);
+  border-radius: min(var(--radius-button, var(--radius-control, 8px)), 16px);
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #181818);
+  font: inherit;
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.kit-room-strip small {
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-regular, 400);
+  line-height: 18px;
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-room-strip > button:disabled {
+  border-color: transparent;
+  background: var(--disabled-surface, var(--color-surface-subtle, #f2f2f2));
+  color: var(--disabled-text, var(--color-text-tertiary, #6a6a6a));
+  font-weight: var(--weight-regular, 400);
+  cursor: default;
+}
+
+.kit-room-strip > [data-state='full'] > span:not(.kit-sr) {
+  text-decoration: line-through;
+}
+
+.kit-room-strip > [aria-pressed='true'],
+.kit-room-strip > [aria-pressed='true'] > small {
+  border-color: var(--color-accent, #181818);
+  background: var(--color-accent, #181818);
+  color: var(--color-on-accent, #fff);
+}
+
+/* 띠의 끝 — 달이 끝나도 막다른 곳이 되지 않게 다음 달로 잇는다 */
+.kit-room-strip > .kit-room-strip-more {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 2px;
+  inline-size: auto;
+  padding: 0 var(--space-3, 12px);
+  border-color: transparent;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-medium, 500);
+}
+
+/* 달력 — 칸 전체(44)가 눌리고, 눈에 보이는 것은 가운데 40 원이다 */
+.kit-room-cal {
+  display: none;
+  inline-size: 100%;
+  margin-block-start: var(--space-2, 8px);
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-room-days[data-open] .kit-room-cal {
+  display: table;
+}
+
+.kit-room-days > .kit-room-hint {
+  display: none;
+  margin-block-start: var(--space-2, 8px);
+}
+
+.kit-room-days[data-open] > .kit-room-hint {
+  display: block;
+}
+
+.kit-room-cal th {
+  block-size: 32px;
+  padding: 0;
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-medium, 500);
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-room-cal td {
+  padding: 0;
+}
+
+.kit-room-day {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text, #181818);
+  font: inherit;
+  font-weight: var(--weight-medium, 500);
+  cursor: pointer;
+}
+
+.kit-room-day-number {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--radius-full, 999px);
+}
+
+.kit-room-day[aria-disabled] {
+  color: var(--kit-room-day-off, var(--color-icon-muted, #767676)); /* 흰 면 4.5:1을 지키는 가장 옅은 회색 — 고를 수 있는 날과 한눈에 갈린다 */
+  font-weight: var(--weight-regular, 400);
+  cursor: default;
+}
+
+/* 못 고르는 까닭을 한 단계 더 가른다 — 찬 날은 줄, 쉬는 날·지난 날은 작은 숫자. 색을 더 옅게 하면 읽히지 않는다 */
+.kit-room-day[aria-disabled]:not([data-state='full']) {
+  font-size: var(--text-meta, 13px);
+}
+
+.kit-room-day[data-state='full'] > .kit-room-day-number {
+  text-decoration: line-through;
+}
+
+.kit-room-day[aria-pressed='true'] > .kit-room-day-number {
+  background: var(--color-accent, #181818);
+  color: var(--color-on-accent, #fff);
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* ---------------- 시간 칸 — 버튼은 제자리에 있고, 고른 구간 위에 덩어리(.kit-room-run)를 얹는다 ---------------- */
+.kit-room-slots {
+  position: relative;
+  display: grid;
+  gap: var(--space-2, 8px);
+  margin-block-start: var(--space-3, 12px);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-room-slot,
+.kit-room-run {
+  min-block-size: 48px;
+  border-radius: var(--_button-radius);
+}
+
+.kit-room-slot {
+  -webkit-tap-highlight-color: transparent; /* 고른 칸은 덩어리 위에 얹힌 투명한 버튼이라, 폰의 누름 표시가 덩어리의 반만 물들인다 */
+  padding: 0;
+  border: 1px solid var(--_edge);
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #181818);
+  font: inherit;
+  font-weight: var(--weight-medium, 500);
+  cursor: pointer;
+}
+
+.kit-room-slot:disabled {
+  border-color: transparent;
+  background: var(--disabled-surface, var(--color-surface-subtle, #f2f2f2));
+  color: var(--disabled-text, var(--color-text-tertiary, #6a6a6a));
+  font-weight: var(--weight-regular, 400);
+  cursor: default;
+}
+
+/* 고른 칸은 덩어리 위에 투명하게 남아 눌리는 자리와 포커스 링만 맡는다. 이어진 칸은 사이 틈까지 넓혀 덩어리 전체가 눌린다 */
+.kit-room-slot[aria-pressed='true'] {
+  position: relative;
+  z-index: 1;
+  border-color: transparent;
+  background: none;
+}
+
+.kit-room-slot[data-joined] {
+  margin-inline-end: calc(-1 * var(--space-2, 8px));
+}
+
+.kit-room-run {
+  display: grid;
+  place-items: center;
+  padding-inline: var(--space-1, 4px);
+  background: var(--color-accent, #181818);
+  color: var(--color-on-accent, #fff);
+  font-weight: var(--weight-semibold, 600);
+  text-align: center;
+}
+
+/* ---------------- 인원 ---------------- */
+.kit-room-people {
+  display: flex;
+  align-items: center;
+  margin-block-start: 20px;
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--_line);
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-room-people > span:first-child {
+  margin-inline-end: auto;
+}
+
+.kit-room-people > output {
+  min-inline-size: 60px;
+  padding-inline: var(--space-1, 4px);
+  text-align: center;
+}
+
+.kit-room-step {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border: 1px solid var(--_edge);
+  border-radius: var(--radius-full, 999px);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* 누르는 자리는 44 — 보이는 원보다 2씩 넓다 */
+.kit-room-step::after {
+  position: absolute;
+  inset: -3px;
+  content: '';
+}
+
+.kit-room-step[aria-disabled='true'] {
+  border-color: var(--_line);
+  color: var(--kit-room-turn-off, color-mix(in srgb, var(--color-text, #181818) 26%, var(--color-surface, #fff)));
+  cursor: default;
+}
+
+/* ---------------- 이용 안내 — 이름과 값이 짝인 줄 ---------------- */
+.kit-room-guide {
+  order: 3;
+  margin-block-start: 44px;
+}
+
+.kit-room-rows {
+  margin: var(--space-2, 8px) 0 0;
+  border-block-end: 1px solid var(--_line);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-room-rows > div {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: var(--space-2, 8px);
+  padding-block: var(--space-4, 16px);
+  font-size: var(--text-name, 15px);
+  line-height: 1.6;
+}
+
+.kit-room-rows > div + div {
+  border-block-start: 1px solid var(--_line);
+}
+
+.kit-room-rows dt {
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-room-rows dd {
+  margin: 0;
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-room-rows a {
+  display: inline-block; /* 전화번호 한 줄은 20이라 누르는 자리를 위아래로 넓힌다. 줄의 높이는 그대로 */
+  margin-block: calc(-1 * var(--space-3, 12px));
+  padding-block: var(--space-3, 12px);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---------------- 예약 패널 — 폰에서는 하단 바가 대신한다 ---------------- */
+.kit-room-panel {
+  display: none;
+  align-self: start;
+  position: sticky;
+  inset-block-start: var(--kit-room-panel-top, calc(var(--kit-site-head-height, 76px) + var(--space-6, 24px)));
+  margin-block-start: var(--space-4, 16px);
+  padding: var(--space-6, 24px) var(--space-6, 24px) 20px;
+  border: 1px solid var(--color-line-control, #e0e0e0); /* 안쪽 입력 덩어리의 선보다 옅게 — 눈이 고른 값으로 먼저 간다 */
+  border-radius: var(--radius-control, 8px);
+  background: var(--color-surface, #fff);
+  /* layout-audit-ignore: shadow-variety — 본문 옆에 놓여 따라오는 면 하나라 뜬 것(--shadow-raised)보다 훨씬 옅다. 테두리만으로는 사진 아래에서 가라앉아 보인다 */
+  box-shadow: var(--kit-room-panel-shadow, 0 2px 12px rgb(0 0 0 / 0.06));
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-room-panel p {
+  margin: 0;
+}
+
+.kit-room-rate {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-room-rate > b {
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text, #181818);
+}
+
+.kit-room-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  margin-block-start: var(--space-3, 12px);
+  border: 1px solid var(--_edge);
+  border-radius: var(--radius-control, 8px);
+  overflow: hidden; /* 첫 칸·끝 칸의 호버 바탕이 둥근 모서리를 넘지 않게 */
+}
+
+/* 칸 사이의 선은 칸의 왼쪽·위 테두리다. 맨 왼쪽·맨 위의 선은 덩어리 밖으로 1px 밀어 자른다 */
+.kit-room-fields > a {
+  display: block;
+  margin: -1px 0 0 -1px;
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border: solid var(--_edge);
+  border-width: 1px 0 0 1px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-room-fields > [data-wide] {
+  grid-column: 1 / -1;
+}
+
+.kit-room-fields small {
+  display: block;
+  font-size: var(--text-caption, 12px);
+  line-height: 16px;
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-room-fields b {
+  display: block;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 20px;
+}
+
+.kit-room-fields b[data-empty] {
+  font-weight: var(--weight-regular, 400);
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-room-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  padding-block-start: 20px;
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-room-total small {
+  margin-inline-start: var(--space-1, 4px);
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-regular, 400);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-room-total > b {
+  font-size: var(--kit-room-total-size, 22px); /* 구역 제목(22)과 같은 단계 — 패널에서 가장 큰 글자 */
+  font-weight: var(--weight-semibold, 600);
+  line-height: 30px;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.kit-room-panel .kit-button {
+  --kit-button-height: 52px;
+  inline-size: 100%;
+  margin-block-start: var(--space-4, 16px);
+}
+
+.kit-room-panel .kit-room-note {
+  margin-block-start: var(--space-3, 12px);
+  font-size: var(--text-meta, 13px);
+  line-height: 20px;
+  text-align: center; /* layout-audit-ignore: centered-text-block — 버튼 아래의 한 줄 */
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+/* ---------------- 머리로 이어 가는 한 줄 — 사이트 머리의 오른쪽 끝 자리 ---------------- */
+.kit-room-carry {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-inline-start: auto;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-regular, 400);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary, #575757);
+  white-space: nowrap;
+}
+
+/* 머리에 메뉴가 함께 있는 폭에서는 값과 버튼만 */
+@container kit (max-width: 1180.98px) {
+  .kit-room-carry > span {
+    display: none;
+  }
+}
+
+.kit-room-carry > b {
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.01em;
+  color: var(--color-text, #181818);
+}
+
+.kit-room-carry .kit-button {
+  --kit-button-height: 44px;
+  --kit-button-padding: 22px;
+  --kit-button-size: var(--text-name, 15px);
+}
+
+/* 사이트 머리는 오른쪽 자리의 링크를 본문색으로 물려받게 한다 — 버튼이 <a>여도 글자가 칠에 묻히지 않게 */
+.kit-room-carry a.kit-button {
+  color: var(--color-on-accent, #fff);
+}
+
+/* ---------------- 폰 하단 바 ---------------- */
+.kit-room-bar {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: var(--z-sticky, 30);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4, 16px);
+  padding: var(--space-3, 12px) var(--_gutter) calc(var(--space-3, 12px) + env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--_line);
+  background: var(--color-surface, #fff);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 키보드로 옮긴 초점이 바 뒤에 숨지 않게(WCAG 2.4.11) */
+html:has(.kit-room-bar) {
+  scroll-padding-block-end: calc(73px + env(safe-area-inset-bottom, 0px) + var(--space-4, 16px));
+}
+
+.kit-room-bar > p {
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.kit-room-bar b {
+  display: block;
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 26px;
+}
+
+.kit-room-bar small {
+  display: block;
+  font-size: var(--text-meta, 13px);
+  line-height: 19px;
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-room-bar .kit-button {
+  --kit-button-height: 48px;
+  flex: none;
+  padding-inline: var(--space-8, 32px);
+}
+
+/* ---------------- 식사 — 폰은 사진이 먼저, 폭 전체 ---------------- */
+.kit-room-food {
+  display: flex;
+  flex-direction: column-reverse;
+  margin-block-start: var(--space-16, 64px);
+}
+
+.kit-room-food > img {
+  block-size: clamp(390px, 60cqi, 480px);
+}
+
+.kit-room-food-text {
+  padding: 28px var(--_gutter) 0;
+}
+
+.kit-room-food-title {
+  margin: 0;
+  font-size: var(--kit-room-food-size, 26px); /* 두 줄 구역 제목 — 화면 제목(30)과 다른 구역 제목(20) 사이 */
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+}
+
+.kit-room-food-lead {
+  margin: var(--space-3, 12px) 0 0;
+  font-size: var(--text-name, 15px);
+  line-height: 1.6;
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-room-menu {
+  margin: 20px 0 var(--space-2, 8px);
+  padding: 0;
+  border-block-end: 1px solid var(--_line);
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-room-menu > li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  padding-block: var(--space-4, 16px);
+  border-block-start: 1px solid var(--_line);
+}
+
+.kit-room-menu small {
+  display: inline-block; /* 이름과 한 줄에 안 들면 통째로 다음 줄로 — 한 낱말만 떨어지지 않게 */
+  margin-inline-start: var(--space-1, 4px);
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-room-menu b {
+  flex: none;
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-room-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-block-size: var(--tap-min, 44px);
+  margin-block: calc((28px - var(--tap-min, 44px)) / 2); /* 보이는 줄은 28, 누르는 자리는 44 */
+  color: inherit;
+  font-weight: var(--weight-semibold, 600);
+  text-decoration: none;
+}
+
+/* ---------------- 다른 방 ---------------- */
+.kit-room-others {
+  margin-block-start: var(--space-16, 64px);
+  padding-inline: var(--_gutter);
+}
+
+.kit-room-pair {
+  display: grid;
+  gap: 28px var(--space-4, 16px);
+  margin: var(--space-4, 16px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-room-pair a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-room-pair img {
+  block-size: clamp(240px, 45cqi, 360px);
+}
+
+.kit-room-pair-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  margin-block-start: var(--space-3, 12px);
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-room-pair-head > b {
+  font-size: var(--text-section, 18px);
+  font-weight: inherit;
+  line-height: 26px;
+}
+
+.kit-room-pair-head small {
+  margin-inline-start: var(--space-1, 4px);
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-regular, 400);
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-room-pair-head > span {
+  flex: none;
+}
+
+.kit-room-pair-note {
+  display: block;
+  margin-block-start: 2px;
+  font-size: var(--text-name, 15px);
+  line-height: 24px;
+  color: var(--color-text-secondary, #575757);
+}
+
+/* ---------------- 예약 완료 — 날짜와 시간이 가장 큰 글자 ---------------- */
+.kit-room-done {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.kit-room-done-photo > img {
+  block-size: clamp(260px, 48cqi, 400px);
+}
+
+.kit-room-done-text {
+  padding: 28px var(--_gutter) 0;
+}
+
+.kit-room-done-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  margin: 0;
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 26px;
+}
+
+.kit-room-done-status > svg {
+  flex: none;
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.kit-room-done-check {
+  stroke: var(--color-surface, #fff);
+}
+
+/* 48(폰 32)은 토큰에 없다 — 화면이 답하는 값이 이것 하나라 방 이름(44)보다도 크다 */
+.kit-room-done-title {
+  margin: var(--space-2, 8px) 0 0;
+  font-size: var(--kit-room-done-size, 32px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.kit-room-done-lead {
+  margin: var(--space-3, 12px) 0 0;
+  font-size: var(--text-name, 15px);
+  line-height: 1.6;
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-room-done-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4, 16px) 0;
+  margin: var(--space-6, 24px) 0 0;
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--_line);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-room-done-facts dt {
+  font-size: var(--text-meta, 13px);
+  line-height: 18px;
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-room-done-facts dd {
+  margin: var(--space-1, 4px) 0 0;
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 26px;
+}
+
+.kit-room-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px) 20px;
+  margin-block-start: var(--space-6, 24px);
+}
+
+/* 완료 화면에는 채운 버튼이 없다 — 바꾸기가 이 화면의 첫 행동이라 윤곽선을 칸 테두리만큼, 글자를 주 버튼만큼 올린다 */
+.kit-room-done-actions > .kit-button-outline {
+  --kit-button-outline: var(--_edge);
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* ---------------- 길 안내 ---------------- */
+.kit-room-visit {
+  padding-block-start: 56px;
+}
+
+.kit-room-map {
+  position: relative;
+  block-size: min(71.8cqi, 440px); /* 390 폭에서 280. aspect-ratio + 최대 높이로 두면 태블릿 폭에서 높이에 맞춰 너비가 줄어든다 */
+  overflow: hidden;
+  background: var(--color-surface-subtle, #f2f2f2);
+}
+
+.kit-room-map > div {
+  position: absolute;
+  inset: 0;
+}
+
+.kit-room-map > [data-for='wide'] {
+  display: none;
+}
+
+.kit-room-map > div > * {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+  object-fit: cover;
+}
+
+.kit-room-visit-text {
+  padding: var(--space-6, 24px) var(--_gutter) 0;
+}
+
+.kit-room-address {
+  margin: var(--space-2, 8px) 0 0;
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-room-visit-lead {
+  margin: var(--space-2, 8px) 0 0;
+  font-size: var(--text-name, 15px);
+  line-height: 1.6;
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-room-visit .kit-room-rows {
+  margin-block: 20px;
+  border-block-start: 1px solid var(--_line);
+}
+
+.kit-room-visit .kit-room-rows > div {
+  grid-template-columns: 88px minmax(0, 1fr);
+}
+
+.kit-room-visit .kit-button {
+  --kit-button-height: 52px;
+  inline-size: 100%;
+}
+
+/* 폰보다 넓으면 넓은 지도 — 390에 맞춘 지도를 768로 늘리면 글자와 길이 두 배로 커진다 */
+@container kit (min-width: 601px) {
+  .kit-room-map > [data-for='wide'] {
+    display: block;
+  }
+
+  .kit-room-map > [data-for='phone'] {
+    display: none;
+  }
+}
+
+/* 소개 글의 <br>은 넓은 화면의 줄이다 — 폰에서는 폭에 맡긴다 */
+@container kit (max-width: 900.98px) {
+  :is(.kit-room-lead, .kit-room-done-lead, .kit-room-visit-lead) br {
+    display: none;
+  }
+}
+
+/* 오른쪽에서 왼쪽으로 쓰는 화면에서는 앞뒤 화살표가 반대를 본다 */
+:is(.kit-room-turn, .kit-room-strip-more, .kit-room-more) svg:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+/* ---------------- 포커스 링 ---------------- */
+:is(.kit-room-round, .kit-room-quiet, .kit-room-photos-all, .kit-room-strip > button, .kit-room-slot, .kit-room-step, .kit-room-more, .kit-room-pair a, .kit-room-rows a):focus-visible,
+.kit-room-day:focus-visible > .kit-room-day-number {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.kit-room-day:focus-visible {
+  outline: none;
+}
+
+/* 줄이 넘침을 자르거나 면이 화면 끝에 닿는 것은 안쪽으로 그린다 */
+.kit-room-tab:has(:focus-visible),
+.kit-room-photos-track:focus-visible,
+.kit-room-fields > a:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+/* 고른 날짜·시간의 칠이 강조색이라 같은 색의 링은 칠의 끝에 묻힌다 — 시간 덩어리 안에서는 뒤집은 색으로 */
+.kit-room-slot[aria-pressed='true']:focus-visible {
+  outline-color: var(--focus-ring-color-inverse, var(--color-on-accent, #fff));
+  outline-offset: -5px;
+}
+
+/* ---------------- 마우스 ---------------- */
+@media (hover: hover) and (pointer: fine) {
+  .kit-room-round:not([aria-disabled]):hover,
+  .kit-room-fields > a:hover,
+  .kit-room-photos-all:hover,
+  .kit-room-day:not([aria-disabled], [aria-pressed='true']):hover > .kit-room-day-number {
+    background: var(--color-surface-subtle, #f2f2f2);
+  }
+
+  .kit-room-slot:not(:disabled, [aria-pressed='true']):hover,
+  .kit-room-step:not([aria-disabled]):hover {
+    border-color: var(--color-text, #181818);
+  }
+
+  .kit-room-tab:hover,
+  .kit-room-quiet:hover {
+    color: var(--color-text, #181818);
+  }
+
+  .kit-room-pair a:hover .kit-room-pair-head > b {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+}
+
+/* ================ 웹 꼴 — 화면 틀 900 초과 ================ */
+@container kit (min-width: 901px) {
+  .kit-room-photos,
+  .kit-room,
+  .kit-room-food,
+  .kit-room-others,
+  .kit-room-done,
+  .kit-room-visit {
+    --_gutter: var(--kit-site-gutter, max(40px, calc((100cqi - var(--kit-site-max, 1360px)) / 2)));
+    --_side: var(--kit-room-side, 340px);
+    --_gap: 36px;
+  }
+
+  .kit-room-heading {
+    font-size: var(--kit-room-heading-size, 22px); /* 20과 24 사이 — 방 이름 44 옆에서 24는 두 번째 제목처럼 크고 20은 본문에 묻힌다 */
+    line-height: 30px;
+  }
+
+  /* 사진 — 큰 한 장 + 작은 두 장. 작은 칸의 왼쪽 선이 예약 패널의 왼쪽 선이다 */
+  .kit-room-photos-track {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) calc(var(--_side) + var(--_gutter));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    block-size: clamp(440px, 34.4cqi, 620px);
+    overflow: hidden;
+  }
+
+  .kit-room-photos-track > img {
+    min-block-size: 0;
+  }
+
+  .kit-room-photos-track > img:first-child,
+  .kit-room-photos-track > img:nth-child(2):last-child {
+    grid-row: 1 / 3;
+  }
+
+  .kit-room-photos-track > img:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .kit-room-photos-track > img:nth-child(n + 4),
+  .kit-room-photos-count {
+    display: none;
+  }
+
+  .kit-room-photos-all {
+    display: block;
+  }
+
+  .kit-room {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--_side);
+    column-gap: var(--_gap);
+    padding-block-start: 20px;
+  }
+
+  .kit-room-tabs {
+    gap: var(--space-8, 32px);
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .kit-room-tab {
+    font-size: var(--text-body, 16px);
+  }
+
+  .kit-room-tab > small {
+    font-size: var(--text-small, 14px);
+  }
+
+  .kit-room-name {
+    margin-block-start: 28px;
+    font-size: var(--kit-room-name-size, 44px);
+    line-height: 1.23;
+  }
+
+  .kit-room-lead,
+  .kit-room-food-lead,
+  .kit-room-done-lead,
+  .kit-room-visit-lead {
+    font-size: var(--text-body, 16px);
+    line-height: 27px;
+  }
+
+  .kit-room-lead {
+    margin-block-start: var(--space-3, 12px);
+  }
+
+  .kit-room-facts {
+    order: 0;
+    margin-block-start: var(--space-8, 32px);
+  }
+
+  .kit-room-when {
+    order: 0;
+    margin-block-start: 56px;
+  }
+
+  .kit-room-when-title {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    font-size: var(--kit-room-when-size, 28px); /* 이 쪽에서 할 일 — 안내·다른 방의 제목(22)보다 한 단계 위 */
+    font-weight: var(--weight-semibold, 600);
+    line-height: 38px;
+    letter-spacing: -0.02em;
+  }
+
+  .kit-room-when-grid {
+    display: grid;
+    gap: var(--space-8, 32px);
+    margin-block-start: 20px;
+  }
+
+  .kit-room-sub,
+  .kit-room-times > .kit-room-sub {
+    display: flex;
+    font-size: var(--text-price, 17px);
+  }
+
+  .kit-room-days-toggle,
+  .kit-room-strip {
+    display: none;
+  }
+
+  /* 넓은 화면에서는 늘 펼친 달력이다. 폰에서 펼쳐 둔 채 창을 넓혀도 같은 모양이다 */
+  .kit-room-days .kit-room-turn {
+    display: flex;
+    margin-inline: auto -4px;
+  }
+
+  .kit-room-days .kit-room-turn > button {
+    inline-size: 32px;
+    block-size: 32px;
+  }
+
+  .kit-room-days .kit-room-cal {
+    display: table;
+  }
+
+  .kit-room-days > .kit-room-hint {
+    display: block;
+  }
+
+  .kit-room-day {
+    block-size: 44px;
+  }
+
+  .kit-room-guide {
+    order: 0;
+    margin-block-start: 72px;
+  }
+
+  .kit-room-guide > .kit-room-rows {
+    margin-block-start: var(--space-3, 12px);
+  }
+
+  .kit-room-rows > div {
+    grid-template-columns: 148px minmax(0, 1fr);
+    gap: 0;
+    padding-block: 20px;
+    font-size: var(--text-body, 16px);
+  }
+
+  .kit-room-panel {
+    display: block;
+  }
+
+  .kit-room-bar {
+    display: none;
+  }
+
+  /* 식사 — 글은 패널 폭, 사진은 오른쪽 끝까지 */
+  .kit-room-food {
+    display: grid;
+    grid-template-columns: var(--_side) minmax(0, 1fr);
+    column-gap: var(--_gap);
+    margin-block-start: 112px;
+    padding-inline-start: var(--_gutter);
+  }
+
+  .kit-room-food > img {
+    block-size: clamp(560px, 45cqi, 680px);
+  }
+
+  .kit-room-food-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .kit-room-food-title {
+    font-size: var(--kit-room-food-size, 34px);
+    line-height: 1.3;
+  }
+
+  .kit-room-food-lead {
+    margin-block-start: var(--space-3, 12px);
+  }
+
+  .kit-room-menu {
+    margin: var(--space-8, 32px) 0 var(--space-4, 16px);
+  }
+
+  .kit-room-more {
+    align-self: start;
+  }
+
+  .kit-room-others {
+    margin-block-start: 96px;
+  }
+
+  .kit-room-pair {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    margin-block-start: 20px;
+  }
+
+  /* 둘이면 큰 방에 더 넓은 칸 — 똑같이 나누면 두 방이 같은 크기로 읽힌다 */
+  .kit-room-pair:has(> :nth-child(2):last-child) {
+    grid-template-columns: 7fr 5fr;
+  }
+
+  .kit-room-pair img {
+    block-size: 420px;
+  }
+
+  .kit-room-pair-head {
+    margin-block-start: var(--space-4, 16px);
+    font-size: var(--text-body, 16px);
+  }
+
+  .kit-room-pair-head > b {
+    font-size: var(--text-heading, 20px);
+    line-height: 28px;
+  }
+
+  /* 예약 완료 — 반은 글, 반은 화면 끝까지 붙는 사진 */
+  .kit-room-done {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 50cqi;
+    min-block-size: clamp(520px, 40.6cqi, 680px);
+  }
+
+  .kit-room-done-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 var(--_gap) 0 var(--_gutter);
+  }
+
+  .kit-room-done-photo {
+    position: relative;
+  }
+
+  .kit-room-done-photo > img {
+    position: absolute;
+    inset: 0;
+    block-size: 100%;
+  }
+
+  .kit-room-done-status {
+    gap: var(--space-2, 8px);
+    font-size: var(--text-heading, 20px);
+    line-height: 28px;
+  }
+
+  .kit-room-done-status > svg {
+    inline-size: 24px;
+    block-size: 24px;
+  }
+
+  .kit-room-done-title {
+    margin-block-start: var(--space-4, 16px);
+    font-size: var(--kit-room-done-size, 42px); /* 반 칸이 좁아 48이 세 줄로 꺾인다 */
+    line-height: 1.28;
+  }
+
+  .kit-room-done-lead {
+    margin-block-start: var(--space-4, 16px);
+  }
+
+  .kit-room-done-facts {
+    margin-block-start: 36px;
+  }
+
+  .kit-room-done-actions {
+    margin-block-start: 28px;
+  }
+
+  .kit-room-visit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--_side);
+    column-gap: var(--_gap);
+    padding: 80px var(--_gutter) 0;
+  }
+
+  .kit-room-map {
+    align-self: start;
+    block-size: auto;
+    aspect-ratio: 768 / 520;
+  }
+
+  .kit-room-visit-text {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .kit-room-address {
+    margin-block-start: var(--space-4, 16px);
+    font-size: var(--text-section, 18px);
+  }
+
+  .kit-room-visit .kit-room-rows {
+    margin-block: 28px 24px;
+  }
+
+  .kit-room-visit .kit-room-rows > div {
+    grid-template-columns: 96px minmax(0, 1fr);
+    padding-block: var(--space-4, 16px);
+  }
+
+  /* 버튼의 아랫선이 지도의 아랫선과 만난다 */
+  .kit-room-visit .kit-button {
+    margin-block-start: auto;
+  }
+}
+
+/* 달력과 시간을 나란히 — 시간 칸 하나가 "18:00"보다 좁아지지 않는 폭부터 */
+@container kit (min-width: 1041px) {
+  .kit-room-when-grid {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .kit-room-days .kit-room-cal {
+    margin-inline-start: -4px; /* 숫자는 칸 가운데라 첫 열이 제목보다 안쪽에 선다 — 조금 당긴다 */
+  }
+}
+
+@container kit (min-width: 1181px) {
+  /* 바닥글의 링크 두 열을 예약 패널과 같은 폭에 담는다 — 사진 묶음의 오른쪽 칸·패널·링크 열이 한 세로선에서 시작한다(열 사이 24) */
+  .kit-screen:has(.kit-room, .kit-room-done) .kit-site-foot {
+    --kit-site-foot-column: calc((var(--kit-room-side, 392px) - 24px) / 2);
+  }
+
+  .kit-room-photos,
+  .kit-room,
+  .kit-room-food,
+  .kit-room-others,
+  .kit-room-done,
+  .kit-room-visit {
+    --_side: var(--kit-room-side, 392px);
+    --_gap: 56px;
+  }
+
+  .kit-room-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* 네 값의 길이가 달라 같은 폭으로 나누면 방 이름만 두 줄로 꺾인다 — 글자 폭대로 나누고 남는 자리를 똑같이 더한다 */
+  .kit-room-done-facts {
+    grid-template-columns: repeat(4, auto);
+    column-gap: var(--space-4, 16px);
+  }
+
+  .kit-room-when-grid {
+    grid-template-columns: 324px minmax(0, 1fr);
+    gap: 56px;
+  }
+
+  .kit-room-done-title {
+    font-size: var(--kit-room-done-size, 48px);
+    line-height: 1.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-room-round {
+    transition: none;
+  }
+}
+
+/* 고대비(forced-colors)에서는 칠이 지워져 고른 날짜·시간이 사라진다 — 시스템 색으로 다시 칠한다 */
+@media (forced-colors: active) {
+  /* 투명한 테두리가 글자색으로 칠해져 고르지 않은 탭에도 밑줄이 선다 */
+  .kit-room-tab {
+    border-block-end-color: Canvas;
+  }
+
+  .kit-room-tab:has(:checked) {
+    border-block-end-color: Highlight;
+  }
+
+  /* 덩어리 위의 투명한 버튼 — 테두리가 되살아나 한 덩어리가 둘로 갈라져 보인다 */
+  .kit-room-slot[aria-pressed='true'] {
+    forced-color-adjust: none;
+  }
+
+  .kit-room-strip > [aria-pressed='true'],
+  .kit-room-strip > [aria-pressed='true'] > small,
+  .kit-room-day[aria-pressed='true'] > .kit-room-day-number,
+  .kit-room-run {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .kit-room-slot:disabled,
+  .kit-room-strip > button:disabled,
+  .kit-room-day[aria-disabled],
+  .kit-room-round[aria-disabled='true'],
+  .kit-room-step[aria-disabled='true'] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .kit-room-photos-count,
+  .kit-room-photos-all {
+    border: 1px solid CanvasText;
+  }
+}

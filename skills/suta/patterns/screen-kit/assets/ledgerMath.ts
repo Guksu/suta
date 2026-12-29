@@ -166,6 +166,14 @@ export const answerOf = (rows: CategoryRow[]): { kind: 'over' | 'within' | 'with
   return { kind: 'most', ids: [spent.reduce((most, row) => (row.top.amount > most.top.amount ? row : most)).top.id] }
 }
 
+const overBy = ({ state }: CategoryRow) => (state.kind === 'over' ? state.diff : 0)
+
+/** 예산을 넘은 분류를 앞으로 — 넘은 돈이 큰 순서. 나머지는 넘겨받은 순서 그대로다. 제목이 말한 분류가 목록에서도 맨 먼저 보이게 */
+export const overFirst = (rows: CategoryRow[]) => [...rows].sort((a, b) => overBy(b) - overBy(a))
+
+/** 넘은 돈의 합 — 덜 쓴 분류로 메우지 않는다(그건 남은 예산이 말한다) */
+export const overTotal = (rows: CategoryRow[]) => rows.reduce((sum, row) => sum + overBy(row), 0)
+
 /** 받침에 맞는 조사 — 분류 이름은 쓰는 사람이 정하므로 "재료비가"·"카페·간식이"를 미리 적어 둘 수 없다.
  * pair는 [받침 있을 때, 없을 때]. 끝이 한글이 아니면 "OTT이(가)"처럼 둘 다 적는다 */
 export const withParticle = ({ word, pair: [closed, open] }: { word: string; pair: [string, string] }) => {

@@ -28,7 +28,11 @@
     "관리자 웹 이번 주 판매 현황 페이지, 지난주랑 비교하는 막대 그래프랑 최근 주문 표",
     "직원 계정 관리 페이지, 역할 바꾸고 초대하는 표",
     "build a shopping cart page with quantity, item removal and an order total",
-    "build a monthly budget screen with spending by category and recent transactions"
+    "build a monthly budget screen with spending by category and recent transactions",
+    "국숫집 홈페이지 만들어줘, 첫 화면에 큰 사진 깔고 메뉴 격자랑 매장 안내",
+    "생면 정기배송 소개 페이지 만들어줘, 사진 위주로 하고 아래에서 세트 골라 신청하게",
+    "별실 예약 웹사이트 만들어줘, 방 사진이랑 달력, 시간 고르고 오른쪽에 예약 패널",
+    "build a restaurant website homepage with a full-width photo and a menu grid"
   ],
   "shouldNot": [
     "탭 바꿀 때 밑줄 움직이게 해줘",

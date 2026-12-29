@@ -3,7 +3,7 @@ import './screen-kit.css'
 import './screen-kit-app.css'
 import './screen-kit-ledger.css'
 
-import { budgetState, type CategorySlot } from './ledgerMath'
+import { budgetState, type BudgetState, type CategorySlot } from './ledgerMath'
 
 export {
   answerOf,
@@ -17,6 +17,8 @@ export {
   groupByDay,
   monthLabel,
   monthNav,
+  overFirst,
+  overTotal,
   shares,
   shiftMonth,
   slotOf,
@@ -106,17 +108,20 @@ type BudgetBarProps = {
   label: string
   /** 왼쪽 — "예산 2,400,000원" */
   budgetText: ReactNode
-  /** 오른쪽 — "213,600원 남음"·"62,000원 넘었어요"·"딱 맞게 썼어요"(budgetState의 kind로 고른다) */
+  /** 오른쪽 — "213,600원 남음"·"62,000원 넘었어요"·"딱 맞게 썼어요"(budgetState의 kind로 고른다).
+   * 위 문장이 분류의 초과를 말했으면 무엇이 남았는지 함께 적는다("전체 예산은 671,100원 남음") — 넘었다면서 남았다는 말로 읽히지 않게 */
   restText: ReactNode
+  /** ink — 높이 12의 진한 회색. 첫 덩어리(FirstAnswer)의 큰 금액 아래에 둔다 — 색은 넘은 몫의 빨강에만 남긴다 */
+  look?: 'ink'
   className?: string
 }
 
 /** 값을 말하는 그림 하나(role="img") + 양 끝 글자. 넘으면 빨강이고 예산이 끝나는 자리에 틈을 둔다 */
-export const BudgetBar = ({ spent, budget, label, budgetText, restText, className }: BudgetBarProps) => {
+export const BudgetBar = ({ spent, budget, label, budgetText, restText, look, className }: BudgetBarProps) => {
   const state = budgetState({ spent, budget })
   if (state.kind === 'none') return null
   return (
-    <div className={className ? `kit-ledger-budget ${className}` : 'kit-ledger-budget'}>
+    <div className={className ? `kit-ledger-budget ${className}` : 'kit-ledger-budget'} data-look={look}>
       <div className="kit-ledger-bar" role="img" aria-label={label} data-state={state.kind} style={{ '--kit-ledger-value': state.fill } as CSSProperties} />
       <p className="kit-ledger-line">
         <span className="kit-ledger-budget-text">{budgetText}</span>
@@ -137,11 +142,13 @@ type IncomeBoxProps = {
   sub?: ReactNode
   /** "+3,420,000원" */
   amount: ReactNode
+  /** row — 회색 상자 없이 줄 하나. 위에 이미 큰 문장이나 막대가 있을 때(상자가 둘째 답처럼 보이지 않게) */
+  look?: 'row'
   className?: string
 }
 
-export const IncomeBox = ({ title, sub, amount, className }: IncomeBoxProps) => (
-  <div className={className ? `kit-ledger-income ${className}` : 'kit-ledger-income'}>
+export const IncomeBox = ({ title, sub, amount, look, className }: IncomeBoxProps) => (
+  <div className={className ? `kit-ledger-income ${className}` : 'kit-ledger-income'} data-look={look}>
     <p className="kit-ledger-income-text">
       {title}
       {sub && <small>{sub}</small>}
@@ -160,7 +167,8 @@ type CategoryStackProps = {
   className?: string
 }
 
-/** 칸은 낭독하지 않고 마우스 설명도 붙이지 않는다 — 같은 값이 바로 아래 행에 이름·금액 글자로 있다 */
+/** 몫을 견주는 막대 — 예산이 물음이면 쓰지 않는다(BudgetBar 하나 + 넘은 행의 막대). 여덟 칸으로 나뉜 회색 막대에서는 칸과 분류가 이어지지 않는다.
+ * 칸은 낭독하지 않고 마우스 설명도 붙이지 않는다 — 같은 값이 바로 아래 행에 이름·금액 글자로 있다 */
 export const CategoryStack = ({ label, parts, className }: CategoryStackProps) => {
   const shown = parts.filter(({ amount }) => amount > 0)
   if (shown.length === 0) return null
@@ -177,9 +185,10 @@ export const CategoryStack = ({ label, parts, className }: CategoryStackProps) =
 
 type LedgerRowProps = {
   /** 분류의 색 자리(slotOf) — 내역 행도 그 분류의 자리를 쓴다. 번 돈은 income(무채색) */
-  slot: CategorySlot | 'income'
-  /** 선 아이콘 20 — 분류마다 다른 모양. 이름이 옆 글자로 있어 장식이다 */
-  icon: ReactNode
+  slot?: CategorySlot | 'income'
+  /** 선 아이콘 20(원 없이 두는 목록 data-marks="plain"에서는 24) — 분류마다 다른 모양. 이름이 옆 글자로 있어 장식이다.
+   * 없으면 이름부터 시작한다 — 날짜로 되짚는 내역은 원이 줄마다 서면 이름보다 원이 먼저 보인다 */
+  icon?: ReactNode
   name: ReactNode
   /** 분류 행 "예산의 96%", 내역 행 "재료비 · 밀가루 20포" */
   sub?: ReactNode
@@ -188,15 +197,19 @@ type LedgerRowProps = {
   value: ReactNode
   /** 들어온 돈만 — 강조색. 값에 +를 함께 적는다 */
   valueTone?: 'in'
+  /** 분류 행의 예산 상태(categoryRows의 row.state) — 넘었을 때만 행 아래에 막대 4를 그린다: 예산만큼 진한 회색, 틈 2, 넘은 몫 빨강 */
+  state?: BudgetState
   className?: string
 }
 
 /** ul.kit-ledger-rows 안의 li 하나 */
-export const LedgerRow = ({ slot, icon, name, sub, subTone, value, valueTone, className }: LedgerRowProps) => (
+export const LedgerRow = ({ slot, icon, name, sub, subTone, value, valueTone, state, className }: LedgerRowProps) => (
   <li className={className ? `kit-ledger-row ${className}` : 'kit-ledger-row'}>
-    <span className="kit-ledger-mark" data-slot={slot} aria-hidden="true">
-      {icon}
-    </span>
+    {icon && (
+      <span className="kit-ledger-mark" data-slot={slot} aria-hidden="true">
+        {icon}
+      </span>
+    )}
     <span className="kit-ledger-text">
       <span className="kit-ledger-name">{name}</span>
       {sub && (
@@ -208,6 +221,7 @@ export const LedgerRow = ({ slot, icon, name, sub, subTone, value, valueTone, cl
     <span className="kit-ledger-value" data-tone={valueTone}>
       {value}
     </span>
+    {state?.kind === 'over' && <span className="kit-ledger-bar" data-state="over" aria-hidden="true" style={{ '--kit-ledger-value': state.fill } as CSSProperties} />}
   </li>
 )
 

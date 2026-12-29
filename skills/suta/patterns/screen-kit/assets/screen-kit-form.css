@@ -26,6 +26,7 @@
  *             <li><button type="button" class="kit-slot" aria-pressed="false">11:00</button></li>
  *             <li><button type="button" class="kit-slot" disabled aria-label="11:30 예약됨">11:30</button></li>
  *             <li><button type="button" class="kit-slot" aria-pressed="true">12:00</button></li>
+ *             (정원이 있는 수업·상영)<li><button type="button" class="kit-slot" aria-pressed="false">19:00<small>3자리 남음</small></button></li>
  *           </ul></div>
  *       </section>
  *       <section class="kit-section" aria-labelledby="s3">
@@ -320,6 +321,21 @@
   cursor: pointer;
 }
 
+/* 정원이 있는 수업 — 시각 아래에 남은 자리. 잠긴 칸도 글자로 "마감"이라고 적는다 */
+.kit-slot:has(> small) {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px; /* layout-audit-ignore: spacing-off-scale — 한 칸 안의 시각과 자리 수는 한 덩어리다 */
+  min-block-size: 60px;
+}
+
+.kit-slot > small {
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-regular, 400);
+  line-height: 16px;
+}
+
 /* 마우스를 올린 칸 — 고른 칸·잠긴 칸 규칙보다 앞에 두어 그 둘이 이긴다 */
 @media (hover: hover) and (pointer: fine) {
   .kit-slot:hover {
@@ -342,11 +358,23 @@
   font-weight: var(--weight-semibold, 600);
 }
 
+/* 가게 웹의 신청 칸 — 옆에 선 고르는 칸(.kit-site-choice)이 진한 테두리라, 날짜·시간도 채우지 않고 같은 표시로 맞춘다 */
+.kit-site-apply :is(.kit-slot[aria-pressed='true'], .kit-slot[aria-checked='true'], .kit-day[aria-pressed='true'] .kit-day-date, .kit-day[aria-checked='true'] .kit-day-date) {
+  border: 2px solid var(--color-accent, #181818);
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #181818);
+}
+
 .kit-slot:disabled {
   background: none;
   color: var(--color-text-tertiary, #6a6a6a);
   text-decoration: line-through;
   cursor: not-allowed;
+}
+
+/* "마감"이라고 적었으면 줄을 긋지 않는다 — 줄이 그 글자까지 지운다 */
+.kit-slot:disabled:has(> small) {
+  text-decoration: none;
 }
 
 .kit-slot:focus-visible {
@@ -578,6 +606,11 @@ textarea.kit-field-input {
 
   .kit-slots {
     --_slot-cols: var(--kit-slot-columns-wide, 6);
+  }
+
+  /* 여섯 칸으로 놓으면 둘째 줄에 한두 칸만 남는 수 — 네 칸씩 두 줄이 고르다 */
+  .kit-slots:has(> :is(:nth-child(7), :nth-child(8)):last-child) {
+    --_slot-cols: var(--kit-slot-columns-wide, 4);
   }
 
   .kit-field {

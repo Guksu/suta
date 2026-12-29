@@ -3,127 +3,143 @@ import { TopBar } from '@skills/screen-kit/assets/ScreenKitApp'
 import { ProfileRow, SettingsGroup, SettingsRow } from '@skills/screen-kit/assets/ScreenKitSettings'
 import { Switch } from '@skills/switch/assets/Switch'
 import { defineCopy, useDemoLang } from '../../demoLang'
+import { sitePhotoSrc } from '../../shared/sitePhotos'
 
-/* 설정 — 상단 바(뒤로 + 가운데 제목) · 프로필 줄(내 정보 수정) · 폭 가득한 흰 구역(묶음 이름 14/500 회색 + 행 56, 행 사이 선 없음) ·
- * 구역 사이 8px 회색 띠 · 맨 아래 글자 링크. 하위 화면이라 하단 탭 바는 두지 않는다.
- * 스위치는 switch 패턴을 행 안에 넣는다. 켜진 스위치는 강조색 토큰(--color-accent)이다 */
+/* 사장님 앱의 설정 — 사장님이 여기서 가장 자주 하는 일은 "지금 주문을 받을지 말지" 하나다. 그 스위치가 가장 크다.
+ * 상단 바 → 가게(사진 48 + 이름) → 선 → "주문 받기" 큰 스위치 → 띠 한 번 → 묶음 넷(이름 14/500 회색 + 행 56, 묶음 사이는 간격) → 글자 링크.
+ * 하위 화면이라 하단 탭 바는 두지 않는다. 스위치는 switch 패턴을 행 안에 넣는다. 켜진 스위치는 강조색 토큰(--color-accent)이다.
+ * 주문 받기를 끄면 배달·포장·예약 주문도 함께 멈춘다(잠김 색 + 묶음 이름 옆 한마디). 저마다의 값은 그대로 두어, 다시 켜면 살아난다.
+ * 영업 시간·쉬는 날·진행 중인 주문 수는 매출 대시보드(DashboardScreen)와 같은 가게다 */
 
-type AlertId = 'order' | 'review' | 'promo'
-const ALERTS: AlertId[] = ['order', 'review', 'promo']
+type SwitchId = 'open' | 'delivery' | 'pickup' | 'preorder' | 'newOrder' | 'review'
 
 const COPY = defineCopy({
   ko: {
     back: '뒤로',
     title: '설정',
-    name: '김국수',
-    phone: '010-****-2817',
-    edit: '내 정보 수정',
+    shop: '성수 국수집',
+    owner: '김국수 사장님',
+    names: { open: '주문 받기', delivery: '배달', pickup: '포장', preorder: '예약 주문', newOrder: '새 주문', review: '새 리뷰' } as Record<SwitchId, string>,
+    open: '오늘 21:00까지, 4건 진행 중',
+    closed: '새 주문 멈춤, 4건 진행 중',
+    desc: { delivery: '3km까지, 15,000원부터', preorder: '하루 전까지 받는 주문', newOrder: '확인할 때까지 소리 반복' } as Partial<Record<SwitchId, string>>,
+    turned: (name: string, on: boolean) => `${name} ${on ? '켜짐' : '꺼짐'}`,
+    wayGroup: '주문 방식',
+    wayPaused: '주문을 받지 않는 동안 멈춤',
     alertGroup: '알림',
-    alerts: { order: '주문 알림', review: '리뷰 답글 알림', promo: '혜택·이벤트 알림' } as Record<AlertId, string>,
-    alertDesc: { order: '접수·조리·픽업 준비를 알려 드려요', promo: '밤 9시부터 아침 8시까지는 보내지 않아요' } as Partial<Record<AlertId, string>>,
-    turned: (name: string, on: boolean) => `${name}을 ${on ? '켰어요' : '껐어요'}`,
-    payGroup: '결제',
-    payment: '결제 수단',
-    paymentValue: '카드 2개',
-    receipt: '현금영수증',
-    receiptValue: '휴대폰 번호',
-    appGroup: '앱 설정',
+    shopGroup: '가게',
+    hours: '영업 시간',
+    hoursValue: '11:00~21:00',
+    dayOff: '쉬는 날',
+    dayOffValue: '화요일',
+    account: '정산 계좌',
+    accountValue: '끝자리 2817',
+    staff: '직원',
+    staffValue: '3명',
+    appGroup: '앱',
     theme: '화면 테마',
     themeValue: '기기 설정',
     textSize: '글자 크기',
     textSizeValue: '보통',
-    helpGroup: '도움말',
     help: '고객센터',
     terms: '약관 및 정책',
     version: '앱 버전',
     versionValue: '3.2.0 최신',
     logout: '로그아웃',
-    leave: '탈퇴하기',
   },
   en: {
     back: 'Back',
     title: 'Settings',
-    name: 'Alex Kim',
-    phone: '010-****-2817',
-    edit: 'Edit profile',
+    shop: 'Seongsu Noodle House',
+    owner: 'Owner: Alex Kim',
+    names: { open: 'Taking orders', delivery: 'Delivery', pickup: 'Pickup', preorder: 'Pre-orders', newOrder: 'New orders', review: 'New reviews' } as Record<SwitchId, string>,
+    open: 'Until 9:00 PM today, 4 in progress',
+    closed: 'New orders paused, 4 in progress',
+    desc: { delivery: 'Up to 3 km, from ₩15,000', preorder: 'Up to a day ahead', newOrder: 'Repeats until you confirm' } as Partial<Record<SwitchId, string>>,
+    turned: (name: string, on: boolean) => `${name} ${on ? 'on' : 'off'}`,
+    wayGroup: 'Order types',
+    wayPaused: 'Paused while orders are off',
     alertGroup: 'Notifications',
-    alerts: { order: 'Order updates', review: 'Review replies', promo: 'Offers and events' } as Record<AlertId, string>,
-    alertDesc: { order: 'Received, cooking and ready for pickup', promo: 'Never between 9 PM and 8 AM' } as Partial<Record<AlertId, string>>,
-    turned: (name: string, on: boolean) => `${name} turned ${on ? 'on' : 'off'}`,
-    payGroup: 'Payment',
-    payment: 'Payment methods',
-    paymentValue: '2 cards',
-    receipt: 'Cash receipts',
-    receiptValue: 'Phone number',
+    shopGroup: 'Shop',
+    hours: 'Opening hours',
+    hoursValue: '11 AM – 9 PM',
+    dayOff: 'Closed on',
+    dayOffValue: 'Tuesdays',
+    account: 'Payout account',
+    accountValue: 'Ending in 2817',
+    staff: 'Staff',
+    staffValue: '3 people',
     appGroup: 'App',
     theme: 'Theme',
     themeValue: 'Match device',
     textSize: 'Text size',
     textSizeValue: 'Default',
-    helpGroup: 'Help',
     help: 'Help center',
     terms: 'Terms and policies',
     version: 'App version',
     versionValue: '3.2.0 (latest)',
     logout: 'Log out',
-    leave: 'Delete account',
   },
 })
 
 export const SettingsScreen = () => {
   const t = COPY[useDemoLang()]
   // 예시 상태는 켜짐·꺼짐을 섞는다 — 모두 켜져 있으면 스위치가 상태로 읽히지 않는다(화면 관례 "설정·마이")
-  const [alerts, setAlerts] = useState<Record<AlertId, boolean>>({ order: true, review: true, promo: false })
+  const [on, setOn] = useState<Record<SwitchId, boolean>>({ open: true, delivery: true, pickup: true, preorder: false, newOrder: true, review: false })
   const [status, setStatus] = useState('')
 
-  const toggle = ({ id, on }: { id: AlertId; on: boolean }) => {
-    setAlerts((previous) => ({ ...previous, [id]: on }))
-    setStatus(t.turned(t.alerts[id], on))
+  const toggle = ({ id, next }: { id: SwitchId; next: boolean }) => {
+    setOn((previous) => ({ ...previous, [id]: next }))
+    setStatus(id === 'open' && !next ? `${t.turned(t.names[id], next)}. ${t.wayGroup}: ${t.wayPaused}` : t.turned(t.names[id], next))
   }
+  const row = ({ id, disabled }: { id: SwitchId; disabled?: boolean }) => (
+    <li key={id} className="kit-row">
+      <Switch
+        className="kit-row-switch"
+        label={
+          <>
+            {t.names[id]}
+            {t.desc[id] && <span className="kit-row-desc">{t.desc[id]}</span>}
+          </>
+        }
+        checked={on[id]}
+        disabled={disabled}
+        onChange={(next) => toggle({ id, next })}
+      />
+    </li>
+  )
 
   return (
-    <div className="kit-screen kit-app kit-canvas skd-app">
+    <div className="kit-screen kit-app skd-app">
       <div className="kit-column">
         <TopBar title={t.title} backHref="#/screen-kit" backLabel={t.back} level={2} />
-        <ProfileRow
-          name={t.name}
-          sub={t.phone}
-          action={
-            <a className="kit-profile-action" href="#/screen-kit">
-              {t.edit}
-            </a>
+        <ProfileRow name={t.shop} sub={t.owner} photo={sitePhotoSrc('inner-a')} shape="square" href="#/screen-kit" />
+        <Switch
+          className="kit-row-switch kit-switch-lead"
+          label={
+            <>
+              {t.names.open}
+              <span className="kit-row-desc">{on.open ? t.open : t.closed}</span>
+            </>
           }
+          checked={on.open}
+          onChange={(next) => toggle({ id: 'open', next })}
         />
+        <div className="kit-band" />
 
-        <SettingsGroup label={t.alertGroup}>
-          {ALERTS.map((id) => (
-            <li key={id} className="kit-row">
-              <Switch
-                className="kit-row-switch"
-                label={
-                  <>
-                    {t.alerts[id]}
-                    {t.alertDesc[id] && <span className="kit-row-desc">{t.alertDesc[id]}</span>}
-                  </>
-                }
-                checked={alerts[id]}
-                onChange={(on) => toggle({ id, on })}
-              />
-            </li>
-          ))}
+        <SettingsGroup label={t.wayGroup} aside={on.open ? undefined : t.wayPaused}>
+          {(['delivery', 'pickup', 'preorder'] as const).map((id) => row({ id, disabled: !on.open }))}
         </SettingsGroup>
-
-        <SettingsGroup label={t.payGroup}>
-          <SettingsRow label={t.payment} value={t.paymentValue} href="#/screen-kit" />
-          <SettingsRow label={t.receipt} value={t.receiptValue} href="#/screen-kit" />
+        <SettingsGroup label={t.alertGroup}>{(['newOrder', 'review'] as const).map((id) => row({ id }))}</SettingsGroup>
+        <SettingsGroup label={t.shopGroup}>
+          <SettingsRow label={t.hours} value={t.hoursValue} href="#/screen-kit" />
+          <SettingsRow label={t.dayOff} value={t.dayOffValue} href="#/screen-kit" />
+          <SettingsRow label={t.account} value={t.accountValue} href="#/screen-kit" />
+          <SettingsRow label={t.staff} value={t.staffValue} href="#/screen-kit" />
         </SettingsGroup>
-
         <SettingsGroup label={t.appGroup}>
           <SettingsRow label={t.theme} value={t.themeValue} href="#/screen-kit" />
           <SettingsRow label={t.textSize} value={t.textSizeValue} href="#/screen-kit" />
-        </SettingsGroup>
-
-        <SettingsGroup label={t.helpGroup}>
           <SettingsRow label={t.help} href="#/screen-kit" />
           <SettingsRow label={t.terms} href="#/screen-kit" />
           <SettingsRow label={t.version} value={t.versionValue} />
@@ -133,9 +149,6 @@ export const SettingsScreen = () => {
           <button type="button" className="kit-text-link">
             {t.logout}
           </button>
-          <a className="kit-text-link kit-text-link-danger" href="#/screen-kit">
-            {t.leave}
-          </a>
         </div>
         <p className="kit-sr" role="status">
           {status}

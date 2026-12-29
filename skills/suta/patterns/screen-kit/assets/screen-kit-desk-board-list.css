@@ -1,0 +1,615 @@
+/* screen-kit — 업무 화면의 판(kit-desk-board) 가운데 줄에서 한 건을 꺼내 처리하는 두 꼴: queue(급한 차례 줄 | 펼친 첫 건) · case(줄 | 본문 | 사실과 처리).
+ * 공통 규칙은 screen-kit-desk-board.css, 바깥 틀과 처리 버튼은 screen-kit-desk-frame.css · screen-kit-desk-work.css — 함께 부른다.
+ *
+ * queue: section.kit-desk-board[data-layout=queue] > div.kit-queue-list(button.kit-queue-new · h2.kit-queue-group · button.kit-queue-row > .kit-queue-wait + span(.kit-queue-what .kit-queue-why))
+ *        + article.kit-queue-open(header.kit-queue-head · ol.kit-talk > li[data-from="them|us|note"] · form.kit-reply(.kit-reply-quick · textarea · .kit-reply-acts(p.kit-reply-result + 보내기 버튼)))
+ * case: section.kit-desk-board[data-layout=case] > div.kit-case-list + article.kit-case-body + div.kit-case-side(.kit-side 묶음)
+ *       본문은 .kit-paper 한 장, 또는 받은 그림과 옮겨 적은 표를 견주는 div.kit-case-spread[data-view="lines|source"](.kit-tabs.kit-case-tabs · figure.kit-case-source · .kit-paper)
+ *       — 본문 폭이 744 이상이면 그림 280 옆에 표, 좁으면 탭으로 하나씩 */
+
+/* ---------------- queue — 급한 차례 줄 | 펼친 첫 건 ---------------- */
+.kit-queue-list {
+  min-inline-size: 0;
+}
+
+/* 새로 온 것은 줄을 밀지 않고 띠로 모인다 */
+.kit-queue-new {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 36px;
+  border: 0;
+  border-block-end: 1px solid var(--color-line, #ededed);
+  border-radius: 0;
+  background: var(--color-accent-soft, #ebebeb);
+  color: var(--color-accent-text, var(--color-accent, #181818));
+  font: inherit;
+  font-weight: var(--weight-medium, 500);
+  cursor: pointer;
+}
+
+.kit-queue-group {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  margin: 0;
+  padding: var(--space-3, 12px) var(--space-4, 16px) var(--space-1, 4px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-regular, 400);
+}
+
+.kit-queue-row {
+  display: grid;
+  grid-template-columns: var(--kit-queue-anchor, 64px) minmax(0, 1fr);
+  gap: 0 var(--space-3, 12px);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 64px;
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border: 0;
+  border-block-end: 1px solid var(--color-line, #ededed);
+  border-radius: 0;
+  background: none;
+  color: var(--color-text, #181818);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* 닻 — 기다린 시간("95분째"). 약속을 넘긴 것만 빨강이고, 아래 줄(언제까지)은 회색 그대로다 — 한 줄에 빨강이 둘이면 셋째 줄부터 급한 것이 안 보인다 */
+.kit-queue-wait {
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-medium, 500);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.kit-queue-wait small {
+  display: block;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-regular, 400);
+  letter-spacing: 0;
+}
+
+.kit-queue-row[data-over] .kit-queue-wait {
+  color: var(--color-danger, #cf2626);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-queue-what,
+.kit-queue-why {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-queue-what {
+  font-weight: var(--weight-medium, 500);
+}
+
+.kit-queue-why {
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+.kit-queue-row:is([aria-current='true'], [aria-selected='true']) {
+  background: var(--color-accent-soft, #ebebeb);
+}
+
+.kit-queue-row:focus-visible,
+.kit-queue-new:focus-visible {
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+.kit-queue-open {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  min-block-size: 0;
+  border-block-start: 8px solid var(--color-canvas, #f4f4f4);
+}
+
+.kit-queue-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1, 4px) var(--space-2, 8px);
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border-block-end: 1px solid var(--color-line, #ededed);
+}
+
+.kit-queue-head > div {
+  flex: 1 1 180px;
+  min-inline-size: 0;
+}
+
+.kit-queue-back {
+  grid-row: 1;
+  padding-inline: var(--space-4, 16px);
+}
+
+.kit-queue-head {
+  grid-row: 2;
+}
+
+.kit-queue-open > .kit-talk {
+  grid-row: 3;
+}
+
+.kit-queue-open > .kit-reply {
+  grid-row: 4;
+}
+
+.kit-queue-title {
+  margin: 0;
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.kit-queue-sub {
+  margin: 2px 0 0;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+/* 주고받은 말 — 온 말은 왼쪽 회색, 보낸 말은 오른쪽 옅은 강조색, 우리끼리 메모는 테두리 */
+.kit-talk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+  margin: 0;
+  padding: var(--space-5, 20px) var(--space-4, 16px);
+  list-style: none;
+}
+
+.kit-talk > li {
+  align-self: flex-start; /* 짧은 말은 짧은 칸 — 모두 같은 폭이면 답하지 않은 입력칸처럼 보인다 */
+  max-inline-size: min(520px, 88%);
+}
+
+.kit-talk p {
+  margin: 0;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border-radius: var(--radius-card, 12px);
+  background: var(--color-surface-subtle, #f2f2f2);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.kit-talk small {
+  display: block;
+  margin-block-end: var(--space-1, 4px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+.kit-talk > [data-from='us'] {
+  align-self: flex-end;
+}
+
+.kit-talk > [data-from='us'] small {
+  text-align: end;
+}
+
+.kit-talk > [data-from='us'] p {
+  background: var(--color-accent-soft, #ebebeb);
+}
+
+.kit-talk > [data-from='note'] p {
+  border: 1px dashed var(--_edge);
+  background: none;
+}
+
+.kit-talk-file {
+  display: flex;
+  gap: var(--space-2, 8px);
+  margin-block-start: var(--space-2, 8px);
+}
+
+.kit-talk-file > * {
+  display: block;
+  inline-size: 112px;
+  block-size: 84px;
+  border-radius: var(--radius-media, var(--radius-tag, 6px));
+  object-fit: cover;
+}
+
+/* 답장 칸 — 늘 바닥, 같은 높이 */
+.kit-reply {
+  container: kit-reply / inline-size;
+  display: grid;
+  gap: var(--space-2, 8px);
+  margin: 0;
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border-block-start: 1px solid var(--color-line-control, #e0e0e0);
+}
+
+.kit-reply textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 88px;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border: 1px solid var(--color-line-control, #e0e0e0);
+  border-radius: var(--radius-panel, var(--radius-control, 8px));
+  background: var(--color-surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-body, 16px);
+  line-height: 1.5;
+  resize: none;
+}
+
+.kit-reply textarea:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+.kit-reply :is(.kit-reply-quick, .kit-reply-acts) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2, 8px);
+}
+
+.kit-reply-quick {
+  justify-content: flex-start;
+}
+
+/* 보낸 결과 — 누른 버튼의 왼쪽, 답장 칸 바로 아래 같은 줄에 5초. 화면 반대쪽에 적으면 놓친다 */
+.kit-reply-result {
+  flex: 1 1 160px;
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+/* 답장 칸이 좁으면 버튼 둘이 줄을 다 쓴다 — 결과는 그 위의 정해진 한 줄로(글자가 뜨고 져도 버튼은 제자리) */
+@container kit-reply (width < 440px) {
+  .kit-reply-result {
+    flex: 1 0 100%;
+    min-block-size: 20px;
+  }
+
+  .kit-reply-acts .kit-key {
+    display: none;
+  }
+}
+
+/* ---------------- case — 줄 | 본문 | 사실과 처리 ---------------- */
+.kit-case-list {
+  min-inline-size: 0;
+}
+
+.kit-case-body {
+  min-inline-size: 0;
+  padding: var(--space-5, 20px) var(--space-4, 16px);
+  background: var(--_past);
+}
+
+.kit-case-side {
+  min-inline-size: 0;
+}
+
+.kit-case-side [data-lit] {
+  scroll-margin-block: 112px var(--space-4, 16px);
+}
+
+/* 받은 그림 | 옮겨 적은 표 — 옮긴 값이 맞는지는 그림 옆에서만 가릴 수 있다. 본문이 좁으면 탭으로 하나씩 */
+.kit-case-body {
+  container: kit-case / inline-size;
+}
+
+.kit-case-spread {
+  display: grid;
+  scroll-margin-block-start: 112px; /* 좁은 화면 위에 붙은 "지금 할 일" 아래로 */
+  gap: var(--space-4, 16px);
+  max-inline-size: calc(var(--kit-paper, 680px) + 296px);
+  margin-inline: auto;
+}
+
+.kit-case-tabs {
+  --kit-tab-height: 40px;
+  --kit-inline: 0px;
+}
+
+.kit-case-spread[data-view='lines'] > .kit-case-source,
+.kit-case-spread[data-view='source'] > :not(.kit-case-tabs, .kit-case-source) {
+  display: none;
+}
+
+.kit-case-source {
+  max-inline-size: 420px;
+  margin: 0;
+}
+
+.kit-case-source > :first-child {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: auto;
+  background: var(--color-surface, #fff);
+  box-shadow: 0 0 0 1px var(--color-line-control, #e0e0e0);
+}
+
+.kit-case-source figcaption {
+  margin-block-start: var(--space-2, 8px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+@container kit-case (min-width: 744px) {
+  .kit-case-spread[data-view] {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: var(--kit-case-source, 280px) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .kit-case-spread[data-view] > .kit-case-tabs {
+    display: none;
+  }
+
+  .kit-case-spread[data-view] > .kit-case-source {
+    position: sticky;
+    inset-block-start: 0;
+    display: block;
+    grid-row: 1 / span 2;
+  }
+
+  .kit-case-spread[data-view] > .kit-paper {
+    display: block;
+    grid-column: 2;
+    margin: 0;
+    padding-inline: var(--space-5, 20px);
+  }
+}
+
+.kit-case-back,
+.kit-queue-back {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  min-block-size: 44px;
+}
+
+/* 받은 문서 — 회색 바탕 위의 종이 한 장 */
+.kit-paper {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--kit-paper, 680px);
+  margin: 0 auto;
+  padding: var(--space-5, 20px) var(--space-4, 16px);
+  border-radius: min(var(--radius-tag, 6px), 4px);
+  background: var(--color-surface, #fff);
+  box-shadow: 0 0 0 1px var(--color-line-control, #e0e0e0);
+}
+
+.kit-paper + .kit-paper {
+  margin-block-start: var(--space-3, 12px);
+}
+
+.kit-paper-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1, 4px) var(--space-4, 16px);
+  margin-block-end: var(--space-4, 16px);
+}
+
+.kit-paper-title {
+  margin: 0;
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.015em;
+}
+
+.kit-paper-sub {
+  margin: 0;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+/* 항목마다 청구한 값과 인정한 값 — 살필 줄에는 까닭을 그 줄 아래에 */
+.kit-case-lines {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-case-lines th {
+  block-size: 32px;
+  padding: 0 var(--space-2, 8px);
+  border-block-end: 1px solid var(--color-line-control, #e0e0e0);
+  color: var(--color-text-tertiary, #6a6a6a);
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-regular, 400);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.kit-case-lines td {
+  block-size: 40px;
+  padding: var(--space-1, 4px) var(--space-2, 8px);
+  border-block-end: 1px solid var(--color-line, #ededed);
+}
+
+.kit-case-lines :is(th, td)[data-num] {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.kit-case-lines small {
+  display: block;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+/* 까닭 안의 "네 번째" — 누르면 옆 칸의 그 줄들이 켜진다 */
+.kit-case-ref {
+  min-block-size: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text, #181818);
+  font: inherit;
+  font-weight: var(--weight-medium, 500);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.kit-case-ref:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.kit-case-lines tr[data-check] > td {
+  background: var(--color-warning-soft, var(--color-accent-soft, #ebebeb));
+}
+
+.kit-case-lines tfoot td {
+  border-block-end: 0;
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-case-input {
+  box-sizing: border-box;
+  inline-size: 96px;
+  min-block-size: 32px;
+  padding: 0 var(--space-2, 8px);
+  border: 1px solid var(--color-line-strong, #858585);
+  border-radius: min(var(--radius-tag, 6px), 6px);
+  background: var(--color-surface, #fff);
+  color: inherit;
+  font: inherit;
+  text-align: end;
+}
+
+.kit-case-input:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+@container kit (width < 1024px) {
+  .kit-desk-board[data-layout='case'][data-view='list'] > :is(.kit-case-body, .kit-case-side),
+  .kit-desk-board[data-layout='case'][data-view='case'] > .kit-case-list {
+    display: none;
+  }
+
+  .kit-desk-board[data-layout='queue'][data-view='list'] > .kit-queue-open,
+  .kit-desk-board[data-layout='queue'][data-view='open'] > .kit-queue-list {
+    display: none;
+  }
+
+  .kit-desk-board[data-layout='queue'][data-view] > .kit-queue-open {
+    border-block-start: 0;
+  }
+
+  .kit-case-side {
+    border-block-start: 8px solid var(--color-canvas, #f4f4f4);
+  }
+
+  /* 손가락으로 쓰는 폭 — 입력 글자 16(iOS 확대 막기), 누르는 높이 44 */
+  .kit-case-input {
+    min-block-size: 44px;
+    font-size: var(--text-body, 16px);
+  }
+
+  .kit-queue-row,
+  .kit-queue-new {
+    min-block-size: 68px;
+  }
+
+  .kit-queue-new {
+    min-block-size: 44px;
+  }
+}
+
+/* 1024 이상 — 창 높이에 맞춘 판. 넘치는 것은 그 칸 안에서만 넘긴다 */
+@container kit (min-width: 1024px) {
+  .kit-desk-board[data-layout='queue'] {
+    grid-template-columns: var(--kit-queue-list, 384px) minmax(0, 1fr);
+  }
+
+  .kit-queue-list {
+    overflow-y: auto;
+    border-inline-end: 1px solid var(--color-line-control, #e0e0e0);
+    overscroll-behavior: contain;
+  }
+
+  .kit-queue-open {
+    border-block-start: 0;
+  }
+
+  .kit-talk {
+    overflow-y: auto;
+    padding-inline: var(--space-5, 20px);
+    overscroll-behavior: contain;
+  }
+
+  .kit-queue-head,
+  .kit-reply {
+    padding-inline: var(--space-5, 20px);
+  }
+
+  .kit-desk-board[data-layout='case'] {
+    grid-template-columns: var(--kit-case-list, 264px) minmax(0, 1fr) var(--kit-case-side, 320px);
+  }
+
+  .kit-desk-board[data-layout='case'] > * {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .kit-case-list {
+    border-inline-end: 1px solid var(--color-line-control, #e0e0e0);
+  }
+
+  .kit-case-side {
+    border-inline-start: 1px solid var(--color-line-control, #e0e0e0);
+  }
+
+  .kit-case-back,
+  .kit-queue-back {
+    display: none;
+  }
+
+  .kit-case-body {
+    padding: var(--space-6, 24px);
+  }
+
+  .kit-paper {
+    padding: var(--space-6, 24px) var(--space-8, 32px);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit-queue-row:hover:not([aria-current='true'], [aria-selected='true']) {
+    background: color-mix(in srgb, transparent, var(--color-text, #181818) var(--hover-mix, 5%));
+  }
+
+  /* 마우스로 쓰는 화면의 입력 글자 14 — 손가락 화면은 16 그대로(iOS가 16px 미만 입력칸을 확대한다) */
+  .kit-desk :is(.kit-reply textarea, .kit-case-input) {
+    font-size: var(--text-small, 14px);
+  }
+}
+
+/* 고대비 — 지워지는 배경을 테두리로 다시 그린다 */
+@media (forced-colors: active) {
+  .kit-talk p,
+  .kit-queue-row:is([aria-current='true'], [aria-selected='true']) {
+    border: 1px solid CanvasText;
+  }
+}

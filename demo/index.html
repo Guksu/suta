@@ -3,12 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>suta: pattern demos</title>
-    <meta name="description" content="Pattern demos for suta, an agent skill for Claude Code and Codex that fixes the parts of a UI that look AI-made. 58 patterns with a dependency-free core and a React wrapper." />
+    <title>suta, a UI skill for Claude Code and Codex</title>
+    <meta name="description" content="suta is a skill Claude Code and Codex read when they build screens. See the requests, the first screens that came out of them, and 58 UI patterns you can try." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // 첫 화면의 큰 그림은 스크립트가 다 실린 뒤에야 그려진다. 패턴 페이지가 아닐 때만 미리 받는다
+      if (!/^#\/./.test(location.hash))
+        for (const [media, name, sizes] of [['(min-width: 721px)', 'flower-1440', '100vw'], ['(max-width: 720px)', 'flower-phone', '']]) {
+          const link = Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', type: 'image/webp', media, href: `%BASE_URL%home/${name}.webp` })
+          if (sizes) Object.assign(link, { imageSrcset: `%BASE_URL%home/flower-1440.webp 1440w, %BASE_URL%home/flower-2400.webp 2400w`, imageSizes: sizes })
+          document.head.append(link)
+        }
+    </script>
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="suta: pattern demos" />
-    <meta property="og:description" content="An agent skill that fixes the parts of a UI that look AI-made. Same request, without and with suta." />
+    <meta property="og:title" content="suta, a UI skill for Claude Code and Codex" />
+    <meta property="og:description" content="suta is a skill Claude Code and Codex read when they build screens. See the requests, the first screens that came out of them, and 58 UI patterns you can try." />
     <meta property="og:image" content="https://guksu.github.io/suta/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
