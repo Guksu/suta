@@ -33,7 +33,7 @@
 
 | 모습 | 고른다 | 쓰지 않는다 |
 |---|---|---|
-| `columns` (`SiteFooter`) | 안내와 갈래 링크를 여러 칸으로 나눌 만큼 큰 가게(상품 100개부터) | 링크가 서너 개뿐일 때 |
+| `columns` (`SiteFooter`) | 안내와 갈래 링크를 여러 칸으로 나눌 만큼 큰 가게(상품 100개부터) | 실을 링크가 열 개를 못 채울 때 — 명령이 주었어도 `--foot name`이나 `--foot cloth`로 바꾼다 |
 | `name` | 이름이 짧고(두 자~여섯 자) 그린 로고가 있을 때. 이름이 쪽의 마지막 획이 된다 | 이름이 길어 폭을 채워도 낮은 띠가 될 때 |
 | `cloth` | 파는 것을 가까이 찍어 무늬가 되는 사진이 있을 때(천·나무·종이·금속의 결) | 그런 사진이 없을 때 — `name`으로 바꾼다. 사람이나 글자가 든 사진은 깔지 않는다 |
 
@@ -141,10 +141,11 @@ name에 `art`가 없으면 `SiteEndFooter`(획의 폭을 재어 이름을 폭에
 
 | 변수 | 기본 | 뜻 |
 |---|---|---|
-| `--kit-shop-ground` | `--color-surface` | 머리와 펼친 칸의 바탕. 첫 장면의 벽과 같은 색을 주면 이어진다. 밝은 색만 |
+| `--kit-shop-ground` | `--color-surface` | 머리와 펼친 칸의 바탕. 첫 장면의 벽과 같은 색을 주면 이어진다. 글자가 `--color-text`라 밝은 색만 준다. 사진의 바탕이 거의 모두 검은 가게(돌·보석·유리)는 화면 틀에 `data-theme="dark"`를 붙이면 글자까지 함께 바뀐다 |
 | `--kit-shop-logo-height` / `-phone` | centre 38 / 30, finder 100 / 62 | 그린 이름의 높이 |
 | `--kit-shop-logo-size` / `-phone` | centre 30 / 24, finder 60 / 36 | 글자로 선 이름의 크기 |
 | `--kit-shop-foot-logo-height` / `-phone` | 190 / 120 | cloth의 이름 높이 |
+| `--kit-shop-foot-drop` | 0 | cloth의 이름을 위 끝에서 내리는 거리. ㅎ처럼 꼭지가 떨어진 이름은 위 끝에 붙이면 잘린 것으로 보인다(48~72) |
 | `--kit-shop-shade` | 62% | cloth 사진 위의 검은 막. 사진이 이미 어두우면 0%로 두고 대비를 잰다 |
 | `--kit-shop-on-photo-sub` | 흰색 88% | cloth의 작은 글자색 |
 | `--kit-shop-foot-gap` / `-phone` | 128 / 88 | 위 구역과의 사이 |

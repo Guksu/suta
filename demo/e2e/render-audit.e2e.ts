@@ -239,7 +239,7 @@ const PAGES: Record<string, string> = {
     <div class="shot"><img alt="" src="/photo.jpg"><p class="on-photo">잔치국수</p></div>`,
   ...Object.fromEntries(PHOTO_CASES.map(({ path, body }) => [path, body])),
   // 한 폭에 찍는 화면 수를 넘기는 쪽
-  '/photo-endless': `${SHOT}${longPage({ count: 60, light: 60 })}`,
+  '/photo-endless': `${SHOT}${longPage({ count: 140, light: 140 })}`,
   // 상자는 작아도 누르는 자리가 넓은 것(cell·row·exact)과 실제로 작은 것(tiny·covered·range)
   '/targets': `${BASE}<style>
       .cell { position: relative; width: 170px; margin: 16px }
@@ -430,6 +430,8 @@ for (const driver of ['Playwright', 'Chrome만']) {
     })
 
     test('다 재지 못할 만큼 긴 쪽은 남은 글자를 한 줄로 알리고 통과한다', async () => {
+      // 상한이 쪽 길이를 따라 늘어(화면 120개, 1분) 끝까지 찍는다
+      test.setTimeout(120_000)
       const { code, findings } = await audit({ path: '/photo-endless' })
       expect([code, rulesOf(findings)]).toEqual([0, ['warn unread-text']])
     })
@@ -489,8 +491,8 @@ for (const { lang, widths } of [
 ]) {
   for (const slug of ['', 'credits', ...SLUGS]) {
     test(`${slug || '첫 화면'} (${lang}) — ${widths}에서 렌더 검사를 통과한다`, async ({ baseURL }) => {
-      // 화면 바탕 부품은 한 쪽에 화면이 서른 개 넘게 있어 세 폭을 재는 데 1분쯤 걸린다
-      if (slug === 'screen-kit') test.setTimeout(150_000)
+      // 화면 바탕 부품은 한 쪽에 화면이 서른 개 넘게 있어 세 폭을 재는 데 2분쯤 걸린다
+      if (slug === 'screen-kit') test.setTimeout(360_000)
       // 들어오는 움직임이 끝난 뒤에 잰다
       const { findings, stderr } = await run({ args: [`${baseURL}?lang=${lang}#/${slug}`, '--widths', widths, '--wait', '1200'] })
       expect(stderr).toBe('')

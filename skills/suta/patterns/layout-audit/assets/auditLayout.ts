@@ -68,6 +68,10 @@ const MIN_TEXT_PX = 12
 const SIZE_VARIETY = 9
 /** 글자 크기 토큰(px) — 이 값만 쓰면 9종을 넘어도 역할로 고른 단계다 */
 const TEXT_SCALE: number[] = Object.values(TEXT)
+/** 이보다 큰 글자는 가게·매체 웹의 첫 장면 제목과 숫자다 — 화면마다 폭에 맞춰 정하므로 토큰 단계와 견주지 않는다 */
+const DISPLAY_SIZE_PX = 56
+/** 간격 토큰의 가장 큰 값 — 이보다 넓은 구역 사이는 4의 배수면 된다 */
+const MAX_SPACE_PX = 64
 /** 지표 칸의 값 — 네 칸이 한 줄에 서는 자리에 정해 둔 크기라 토큰 밖으로 세지 않는다(screen-kit 지표 칸) */
 const METRIC_SIZE_PX = 22
 /** 토큰 밖 글자 크기가 이만큼 섞여야 종류 수를 알린다 — 이유 있는 예외 하나(매체의 큰 제목 56px 등)는 역할로 본다 */
@@ -1623,7 +1627,7 @@ const summarizeTally = ({ tally, radiusVars, push }: { tally: Tally; radiusVars:
   const firstLine = (map: Map<string, number[]>) => linesOf(map)[0]
   const list = (map: Map<string, number[]>) => [...map.keys()].join('·')
   // 토큰 단계만 쓰면 역할로 고른 것이다 — 토큰 밖 값(눈대중 11·19·26px)이 둘 이상 섞여 9종 이상일 때만 알린다. 값을 모르는 종류(clamp 등)는 종류로만 센다
-  const offSizes = [...tally.sizes.keys()].map((key) => toPx(key)).filter((px): px is number => px != null && px !== METRIC_SIZE_PX && !TEXT_SCALE.includes(px))
+  const offSizes = [...tally.sizes.keys()].map((key) => toPx(key)).filter((px): px is number => px != null && px !== METRIC_SIZE_PX && px < DISPLAY_SIZE_PX && !TEXT_SCALE.includes(px))
   if (tally.sizes.size >= SIZE_VARIETY && offSizes.length >= SIZE_OFF_SCALE) {
     const nearestSize = (px: number) => TEXT_SCALE.reduce((best, step) => (Math.abs(step - px) < Math.abs(best - px) ? step : best))
     const examples = offSizes.slice(0, 3).map((px) => `${formatPx(px)} → ${formatPx(nearestSize(px))}`)
@@ -1659,7 +1663,7 @@ const summarizeTally = ({ tally, radiusVars, push }: { tally: Tally; radiusVars:
   if (tally.offScale.length > 0) {
     const sorted = [...tally.offScale].sort((a, b) => a.line - b.line)
     const lines = [...new Set(sorted.map((o) => o.line))]
-    const examples = [...new Set(sorted.map((o) => Math.abs(o.px)))].slice(0, 3).map((px) => `${formatPx(px)} → ${formatPx(nearestSpace(px))}`)
+    const examples = [...new Set(sorted.map((o) => Math.abs(o.px)))].slice(0, 3).map((px) => `${formatPx(px)} → ${formatPx(px > MAX_SPACE_PX ? Math.round(px / 4) * 4 : nearestSpace(px))}`)
     push({ line: lines[0], lines, rule: 'spacing-off-scale', severity: 'warn', message: `4px 격자 밖 간격 ${sorted.length}곳(${lines.slice(0, 8).join('·')}줄)`, fix: `척도(4·8·12·16·24·32·48·64)로 — ${examples.join(', ')} (P4·P10)` })
   }
   if (tally.tints.length > 0) {

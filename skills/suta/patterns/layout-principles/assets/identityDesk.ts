@@ -9,7 +9,7 @@
  *
  * 명령은 scripts/identity.mjs '이름' --menus 3 --side, 그리는 것은 screen-kit-desk-frame.css(틀)와 screen-kit-desk-work-look.css(꼴).
  */
-import { drawOf, normalizeName } from './identity.ts'
+import { normalizeName, rankOf } from './identity.ts'
 
 export type DeskFrameId = 'side' | 'top' | 'rail' | 'dark-top' | 'spine' | 'panel' | 'dock'
 export type DeskLookId = 'face' | 'edge' | 'ring' | 'tab'
@@ -56,18 +56,11 @@ export const DESK_LOOKS: Record<DeskLookId, { label: string; weight: number }> =
 export const deskFramesFor = (tool: DeskTool): DeskFrameId[] =>
   inDark(tool) ? ['dark-top'] : (Object.keys(DESK_FRAMES) as DeskFrameId[]).filter((id) => DESK_FRAMES[id].fits(tool))
 
-/** 후보마다 따로 뽑아 차례를 세운다(비중 있는 순위 뽑기) — 후보 하나가 빠져도 나머지의 차례가 그대로라, 메뉴가 하나 늘었다고 틀이 바뀌지 않는다 */
-const ranked = <T extends string>({ name, axis, options }: { name: string; axis: string; options: Array<[T, number]> }): T[] =>
-  options
-    .map(([id, weight]) => ({ id, score: Math.log(Math.max(drawOf({ name, axis: `${axis}:${id}` }), Number.EPSILON)) / weight }))
-    .sort((a, b) => b.score - a.score)
-    .map((one) => one.id)
-
 /** 서비스 이름 + 일의 조건 → 틀과 부속의 꼴. 같은 이름과 조건이면 늘 같다. variant를 올리면 틀도 꼴도 다른 다음 후보다 */
 export const pickDesk = ({ name, tool, variant = 1, fixed = {} }: { name: string; tool: DeskTool; variant?: number; fixed?: Partial<Desk> }): Desk => {
   const seed = normalizeName(name)
-  const frames = ranked({ name: seed, axis: 'desk-frame', options: deskFramesFor(tool).map((id) => [id, DESK_FRAMES[id].weight]) })
-  const looks = ranked({ name: seed, axis: 'desk-look', options: (Object.keys(DESK_LOOKS) as DeskLookId[]).map((id) => [id, DESK_LOOKS[id].weight]) })
+  const frames = rankOf({ name: seed, axis: 'desk-frame', options: deskFramesFor(tool).map((id) => [id, DESK_FRAMES[id].weight]) })
+  const looks = rankOf({ name: seed, axis: 'desk-look', options: (Object.keys(DESK_LOOKS) as DeskLookId[]).map((id) => [id, DESK_LOOKS[id].weight]) })
   return { frame: fixed.frame ?? frames[(variant - 1) % frames.length], look: fixed.look ?? looks[(variant - 1) % looks.length] }
 }
 

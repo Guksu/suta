@@ -86,8 +86,15 @@ const MASTHEAD_LINE = 5.4
 /** 글자 사이를 이만큼(em)보다 벌리면 한 낱말로 읽히지 않는다 */
 const MASTHEAD_SPREAD = 0.3
 
-/** 줄 수에 맞춘 제호의 폭과 가장 큰 크기 */
-export const mastheadFit = (lines: string[]) => ({ ...MASTHEAD_FIT, phone: { ...MASTHEAD_FIT.phone, max: lines.length > 1 ? MASTHEAD_STACKED : MASTHEAD_FIT.phone.max } })
+/** 두 글자까지인 제호의 가장 큰 크기 — 세 글자부터의 상한(23·26)을 쓰면 폭의 절반도 채우지 못해 표지가 아니라 로고로 보인다 */
+const MASTHEAD_SHORT = { wide: 34, phone: 42 }
+
+/** 줄 수와 글자 수에 맞춘 제호의 폭과 가장 큰 크기 */
+export const mastheadFit = (lines: string[]) => {
+  const isShort = [...lines.join('')].length <= 2
+  const phoneMax = lines.length > 1 ? MASTHEAD_STACKED : isShort ? MASTHEAD_SHORT.phone : MASTHEAD_FIT.phone.max
+  return { wide: { ...MASTHEAD_FIT.wide, max: isShort ? MASTHEAD_SHORT.wide : MASTHEAD_FIT.wide.max }, phone: { ...MASTHEAD_FIT.phone, max: phoneMax } }
+}
 
 /** 제호를 폰의 줄로 나눈다 — 두 줄의 폭이 가장 비슷해지는 띄어쓰기에서.
  * count를 비우면 긴 이름만 나누고 띄어쓰기가 없으면 자르지 않는다. 2로 정하면 짧은 이름도 나누고, 띄어쓰기가 없으면 글자의 가운데에서 나눈다("탐조 / 일지") */
@@ -108,12 +115,13 @@ export const mastheadLines = (name: string, count?: 1 | 2) => {
 export const mastheadSizes = (name: string, count?: 1 | 2) => {
   const lines = mastheadLines(name, count)
   const whole = nameLines(name).join(' ')
-  const wide = fitSize({ lines: [whole], ...MASTHEAD_FIT.wide })
+  const fit = mastheadFit(lines)
+  const wide = fitSize({ lines: [whole], ...fit.wide })
   const gaps = [...whole].length - 1
-  const left = gaps > 0 && wide === MASTHEAD_FIT.wide.max ? (MASTHEAD_FIT.wide.inline / wide - textEm({ text: whole })) / gaps : 0
+  const left = gaps > 0 && wide === fit.wide.max ? (MASTHEAD_FIT.wide.inline / wide - textEm({ text: whole })) / gaps : 0
   return {
     wide,
-    phone: fitSize({ lines, ...mastheadFit(lines).phone }),
+    phone: fitSize({ lines, ...fit.phone }),
     spread: floorTo({ value: Math.min(Math.max(left, 0), MASTHEAD_SPREAD), digits: 3 }),
   }
 }

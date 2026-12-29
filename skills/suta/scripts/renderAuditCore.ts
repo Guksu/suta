@@ -200,6 +200,20 @@ const UNREAD_REASONS: [UnreadReason, string][] = [
   ['limit', '쪽이 길어 남음'],
 ]
 
+// 글자 뒤의 색을 읽으려고 한 폭에 찍는 장수와 시간. 한 장에 0.2초 안팎이라 보통 쪽은 기본값에서 끝난다
+const BASE_SHOTS = 48
+const BASE_READ_MS = 12_000
+/** 아주 긴 쪽은 그리는 것도 무거워 한 장에 반 초쯤 걸린다 */
+const MS_PER_SCREEN = 500
+const MAX_SCREENS = 120
+
+/** 쪽이 길면 상한도 함께 늘린다 — 화면이 백 개 넘게 이어지는 쪽에서 아래쪽 글자를 재지 못한 채 끝나지 않게 */
+export const readBudget = ({ pageHeight, viewportHeight }: { pageHeight: number; viewportHeight: number }) => {
+  const screens = Math.ceil(pageHeight / viewportHeight)
+  const counted = Number.isFinite(screens) ? Math.min(screens, MAX_SCREENS) : 0
+  return { shots: Math.max(BASE_SHOTS, counted), ms: Math.max(BASE_READ_MS, counted * MS_PER_SCREEN) }
+}
+
 const OPAQUE_WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 }
 
 const clamp = ({ value, min, max }: { value: number; min: number; max: number }): number =>

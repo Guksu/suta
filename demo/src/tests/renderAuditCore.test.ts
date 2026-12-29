@@ -13,6 +13,7 @@ import {
   type Box,
   type TextProbe,
   type ViewportProbe,
+  readBudget,
 } from '../../../skills/suta/scripts/renderAuditCore'
 
 const box = ({ left, top, width, height }: { left: number; top: number; width: number; height: number }): Box => ({
@@ -560,5 +561,25 @@ describe('evaluateRenderReport & formatRenderReport — 다중 뷰포트 집계�
     expect(formatted).toContain('small-touch-target')
     expect(formatted).toContain('button.kit-desk-open')
     expect(formatted).toContain('21x21px')
+  })
+})
+
+describe('readBudget — 글자 뒤의 색을 찍는 장수와 시간', () => {
+  it('보통 길이의 쪽은 48장·12초다', () => {
+    expect(readBudget({ pageHeight: 900, viewportHeight: 900 })).toEqual({ shots: 48, ms: 12_000 })
+    expect(readBudget({ pageHeight: 900 * 24, viewportHeight: 900 })).toEqual({ shots: 48, ms: 12_000 })
+  })
+
+  it('화면이 마흔 개 넘게 이어지는 쪽은 길이만큼 늘어난다', () => {
+    expect(readBudget({ pageHeight: 900 * 60, viewportHeight: 900 })).toEqual({ shots: 60, ms: 30_000 })
+    expect(readBudget({ pageHeight: 900 * 100 + 1, viewportHeight: 900 })).toEqual({ shots: 101, ms: 50_500 })
+  })
+
+  it('끝없이 이어지는 쪽도 한 폭에 1분을 넘지 않는다', () => {
+    expect(readBudget({ pageHeight: 5_000_000, viewportHeight: 900 })).toEqual({ shots: 120, ms: 60_000 })
+  })
+
+  it('높이를 읽지 못하면 기본값이다', () => {
+    expect(readBudget({ pageHeight: Number.NaN, viewportHeight: 0 })).toEqual({ shots: 48, ms: 12_000 })
   })
 })

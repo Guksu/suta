@@ -8,7 +8,7 @@
  *
  * 명령은 scripts/identity.mjs '이름' --items 240 --by filter, 그리는 것은 screen-kit의 ScreenKitShopHead.tsx·screen-kit-shop-head.css(한 줄 머리와 여러 칸 바닥글은 ScreenKitSite.tsx).
  */
-import { drawOf, normalizeName } from './identity.ts'
+import { normalizeName, rankOf } from './identity.ts'
 
 export type ShopHeadId = 'bar' | 'centre' | 'finder'
 export type ShopToolsId = 'word' | 'icon'
@@ -61,20 +61,13 @@ export const SHOP_FOOTS: Record<ShopFootId, { label: string; weight: number; fit
 export const shopHeadsFor = (goods: ShopGoods) => (Object.keys(SHOP_HEADS) as ShopHeadId[]).filter((id) => SHOP_HEADS[id].fits(goods))
 export const shopFootsFor = (goods: ShopGoods) => (Object.keys(SHOP_FOOTS) as ShopFootId[]).filter((id) => SHOP_FOOTS[id].fits(goods))
 
-/** 후보마다 따로 뽑아 차례를 세운다(비중 있는 순위 뽑기) — 후보 하나가 빠져도 나머지의 차례가 그대로라, 상품을 더 들였다고 머리가 바뀌지 않는다 */
-const ranked = <T extends string>({ name, axis, options }: { name: string; axis: string; options: Array<[T, number]> }): T[] =>
-  options
-    .map(([id, weight]) => ({ id, score: Math.log(Math.max(drawOf({ name, axis: `${axis}:${id}` }), Number.EPSILON)) / weight }))
-    .sort((a, b) => b.score - a.score)
-    .map((one) => one.id)
-
 /** 서비스 이름 + 파는 것의 조건 → 머리·도구·바닥글. 같은 이름과 조건이면 늘 같다. variant를 올리면 머리도 바닥글도 다른 다음 후보다 */
 export const pickShop = ({ name, goods, variant = 1, fixed = {} }: { name: string; goods: ShopGoods; variant?: number; fixed?: Partial<Shop> }): Shop => {
   const seed = normalizeName(name)
   const at = <T,>(list: T[]) => list[(variant - 1) % list.length]
-  const head = fixed.head ?? at(ranked({ name: seed, axis: 'shop-head', options: shopHeadsFor(goods).map((id) => [id, SHOP_HEADS[id].weight]) }))
-  const foot = fixed.foot ?? at(ranked({ name: seed, axis: 'shop-foot', options: shopFootsFor(goods).map((id) => [id, SHOP_FOOTS[id].weight]) }))
-  const tools = fixed.tools ?? at(ranked({ name: seed, axis: 'shop-tools', options: SHOP_HEADS[head].tools.map((id) => [id, 1]) }))
+  const head = fixed.head ?? at(rankOf({ name: seed, axis: 'shop-head', options: shopHeadsFor(goods).map((id) => [id, SHOP_HEADS[id].weight]) }))
+  const foot = fixed.foot ?? at(rankOf({ name: seed, axis: 'shop-foot', options: shopFootsFor(goods).map((id) => [id, SHOP_FOOTS[id].weight]) }))
+  const tools = fixed.tools ?? at(rankOf({ name: seed, axis: 'shop-tools', options: SHOP_HEADS[head].tools.map((id) => [id, 1]) }))
   return { head, tools, foot }
 }
 

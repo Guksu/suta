@@ -36,6 +36,7 @@
  *   --kit-shop-ground(머리와 펼친 칸의 바탕, 기본 --color-surface) — 첫 장면의 벽과 같은 색을 주면 이어진다. 글자는 --color-text라 밝은 바탕만
  *   --kit-shop-logo-height · -phone(그린 이름의 높이: centre 38 · 30, finder 100 · 62) · --kit-shop-logo-size · -phone(글자로 선 이름의 크기)
  *   --kit-shop-foot-logo-height · -phone(cloth, 190 · 120) · --kit-shop-shade(cloth의 검은 막, 62%. 사진이 이미 어두우면 0%로 두고 대비를 잰다)
+ *   --kit-shop-foot-drop(cloth, 이름을 위 끝에서 내리는 거리, 0 — ㅎ처럼 꼭지가 떨어진 이름은 위 끝에 붙이면 잘린 것으로 보인다. 48~72)
  *   --kit-shop-on-photo-sub(cloth의 작은 글자) · --kit-shop-foot-gap · -phone(위 구역과의 사이, 128 · 88)
  *   --kit-site-gutter · --kit-site-max · --kit-site-brand-font · --kit-site-brand-weight — 사이트 부품과 같다
  */
@@ -449,7 +450,7 @@
   --_logo-size: clamp(48px, 17cqi, 72px);
   --_logo-room: 100%;
   isolation: isolate;
-  padding-block-end: 40px;
+  padding-block: var(--kit-shop-foot-drop, 0px) 40px;
   background: #181818;
   color: var(--kit-site-on-photo, #fff);
 }
@@ -483,7 +484,8 @@
 .kit-shop-foot[data-look='cloth'] .kit-shop-foot-tel {
   display: inline-block;
   margin-block-start: var(--space-5, 20px);
-  font-size: 32px;
+  font-size: clamp(20px, 8.2cqi, 32px); /* 번호 대신 메일을 적어도 좁은 폰에서 잘리지 않는다 */
+  overflow-wrap: anywhere;
   font-weight: 300; /* 토큰 밖: 굵은 말과 짝을 이루는 가는 번호 하나 */
   line-height: 1.3;
   letter-spacing: -0.02em;

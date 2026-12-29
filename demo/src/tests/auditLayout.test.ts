@@ -386,16 +386,31 @@ describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing
     expect(finding?.fix).toContain('32px → 30px')
   })
 
+  it('56px 이상 큰 제목·숫자는 토큰 밖 값으로 세지 않는다 — 가게·매체 웹의 첫 장면은 56~200px이다', () => {
+    const sizes = [12, 13, 14, 15, 16, 18, 20, 24].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+    expect(rules(audit('a.css', [...sizes, '.t { font-size: 72px; }', '.n { font-size: 168px; }'].join('\n')))).not.toContain('font-size-variety')
+    const mixed = audit('b.css', [...sizes, '.t { font-size: 72px; }', '.x { font-size: 26px; }', '.y { font-size: 34px; }'].join('\n')).find((f) => f.rule === 'font-size-variety')
+    expect(mixed?.message).toContain('26px·34px이')
+    expect(mixed?.fix).not.toContain('72px')
+  })
+
+  it('64px을 넘는 간격은 가까운 4의 배수를 권한다 — 구역 사이 150px을 64px로 줄이라고 하지 않는다', () => {
+    const finding = audit('a.css', '.a { margin-top: 150px; }\n.b { padding: 90px 0 10px; }').find((f) => f.rule === 'spacing-off-scale')
+    expect(finding?.fix).toContain('150px → 152px')
+    expect(finding?.fix).toContain('90px → 92px')
+    expect(finding?.fix).toContain('10px → ')
+  })
+
   it('글자 크기를 아무렇게나 쓴 화면은 여전히 잡는다 — 메시지는 토큰 밖 값을, 고칠 방법은 가까운 토큰을 든다', () => {
     // fidelity-pilot 일반 조건 빵집 픽업 화면의 글자 크기 12종
     const sizes = [20, 17, 11, 14, 44, 15, 48, 12, 72, 18, 13, 16].map((px, i) => `.s${i} { font-size: ${px}px; }`).join('\n')
     const finding = audit('a.css', sizes).find((f) => f.rule === 'font-size-variety')
     expect(finding?.message).toContain('12종')
-    expect(finding?.message).toContain('토큰 밖 11px·44px·48px·72px이')
+    expect(finding?.message).toContain('토큰 밖 11px·44px·48px이')
     expect(finding?.fix).toContain('11px → 12px')
     expect(finding?.fix).toContain('44px → 40px')
     expect(finding?.fix).toContain('12·13·14·15·16·17·18·20·24·30·40')
-    // Tailwind 기본 크기 열 가지 — 36·48·60이 토큰 밖
+    // Tailwind 기본 크기 열 가지 — 36·48이 토큰 밖(60은 첫 장면 제목)
     const tw = `const P = () => (\n  <div>\n${['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'].map((s) => `    <p className="text-${s}">국수</p>`).join('\n')}\n  </div>\n)`
     expect(rules(audit('P.tsx', tw))).toContain('font-size-variety')
   })

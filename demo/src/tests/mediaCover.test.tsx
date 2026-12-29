@@ -40,12 +40,12 @@ describe('제호가 표지인 홈 — 이름의 줄과 크기', () => {
   })
 
   it('넓은 화면과 폰의 크기가 이름을 본문 폭 안에 채운다', () => {
-    for (const name of ['탐조일지', '면 삶는 동안', 'While It Boils', '숲']) {
+    for (const name of ['탐조일지', '면 삶는 동안', 'While It Boils', '숲', '그믐']) {
       const { wide, phone, spread } = mastheadSizes(name)
       const lines = mastheadLines(name)
       expect(textEm({ text: lines.join(' ') }) * wide, name).toBeLessThanOrEqual(MASTHEAD_FIT.wide.inline + 0.1)
       for (const line of lines) expect(textEm({ text: line }) * phone, name).toBeLessThanOrEqual(MASTHEAD_FIT.phone.inline + 0.1)
-      expect(wide).toBeLessThanOrEqual(MASTHEAD_FIT.wide.max)
+      expect(wide).toBeLessThanOrEqual(mastheadFit(lines).wide.max)
       expect(spread).toBeGreaterThanOrEqual(0)
     }
   })
@@ -58,6 +58,14 @@ describe('제호가 표지인 홈 — 이름의 줄과 크기', () => {
     expect(mastheadSizes('숲길').spread).toBeLessThanOrEqual(0.3)
     expect(mastheadSizes('숲').spread).toBe(0)
     expect(mastheadSizes('면 삶는 동안').spread).toBe(0)
+  })
+
+  it('두 글자 제호는 더 크게 서서 화면 폭의 7할을 넘긴다', () => {
+    const { wide, phone, spread } = mastheadSizes('그믐')
+    expect(textEm({ text: '그믐' }) * wide + spread * wide).toBeGreaterThan(70)
+    expect(textEm({ text: '그믐' }) * phone).toBeGreaterThan(70)
+    // 세 글자부터는 지금까지의 크기다
+    expect(mastheadFit(['솥뚜껑'])).toEqual(MASTHEAD_FIT)
   })
 })
 

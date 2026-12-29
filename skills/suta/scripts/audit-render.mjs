@@ -35,6 +35,7 @@ import {
   normalizeTargetUrl,
   parseWidths,
   readBackdrop,
+  readBudget,
 } from './renderAuditCore.ts'
 
 const DEFAULT_WIDTHS = [320, 390, 1280]
@@ -1147,10 +1148,6 @@ const collectViewportProbe = async ({ width, height }) => {
 // 파일로 연 화면은 ES 모듈이 막혀 비어 버린다 — 로컬 파일을 잴 때만 허용한다. 그 화면의 스크립트가 다른 로컬 파일도 읽을 수 있게 된다
 const browserArgsFor = (targetUrl) => (targetUrl.startsWith('file:') ? ['--allow-file-access-from-files'] : [])
 
-// 한 폭에 찍는 화면 수와 시간 — 한 장에 0.2초 안팎이라 화면이 스무 개 넘게 이어지는 쪽까지 끝까지 잰다. 남으면 남았다고 알린다
-const MAX_SHOTS = 48
-const MAX_READ_MS = 12_000
-
 /**
  * 글자 뒤의 색을 찍은 화면에서 읽어 texts에 적고, 끝내 재지 못한 글자를 돌려준다. 보는 글자는 두 가지다.
  * 사진 위 글자는 자리마다 색이 달라 backdrop으로 적는다.
@@ -1162,11 +1159,13 @@ const readBackdrops = async ({ evaluate, capture, probe, photoTexts }) => {
   // 문서 순서로 훑는다 — 한 번 옮긴 화면에서 이웃한 글자를 함께 잰다
   let left = probe.texts.flatMap((text, id) => (kindOf.has(id) || isTooPale(text) ? [id] : []))
   if (left.length === 0) return []
-  const until = Date.now() + MAX_READ_MS
+  // 상한까지 재고도 남으면 남았다고 알린다
+  const budget = readBudget(await evaluate('({ pageHeight: document.documentElement.scrollHeight, viewportHeight: window.innerHeight })'))
+  const until = Date.now() + budget.ms
   const failed = new Map()
   const turnsOf = (id) => failed.get(id)?.turns ?? 0
   let shots = 0
-  for (let isFirst = true; left.length > 0 && shots < MAX_SHOTS && Date.now() < until; isFirst = false) {
+  for (let isFirst = true; left.length > 0 && shots < budget.shots && Date.now() < until; isFirst = false) {
     // 첫 장은 움직이지 않고 찍는다 — 내리면 색이 바뀌는 머리는 값을 모은 그 자리에서 재야 맞다.
     // 붙는 머리나 바에 가려 놓친 글자는 두 번째에 더 아래에 둔다
     const [head] = left

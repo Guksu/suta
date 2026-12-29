@@ -48,7 +48,7 @@ const COPY = defineCopy({
       { label: '식기세척기', value: '수저통에 넣고 돌려도 돼요' },
       { label: '바닥', value: '유약을 바르지 않고 갈아 두어서 식탁이 긁히지 않아요' },
     ],
-    ship: ['신문지에 두 번 싸서', '상자에 세워 보내요'],
+    ship: ['한 점만 사도', '두 번 싸서 보내요'],
     ways: ({ name, free, cost, from }: { name: string; free: boolean; cost: string; from: string }) => [
       { label: '보내는 날', value: '화요일과 금요일. 전날 밤 12시까지 주문하신 것' },
       { label: '배송비', value: free ? `${from}부터 무료라 이 그릇은 배송비가 없어요` : `${cost}. 다른 그릇과 함께 ${from}을 넘기면 무료` },
@@ -95,7 +95,7 @@ const COPY = defineCopy({
       { label: 'Dishwasher', value: 'It can go in the cutlery basket' },
       { label: 'Underside', value: 'Unglazed and ground smooth, so it will not scratch the table' },
     ],
-    ship: ['Two layers of newspaper,', 'packed upright'],
+    ship: ['Even a single bowl', 'is wrapped twice'],
     ways: ({ name, free, cost, from }: { name: string; free: boolean; cost: string; from: string }) => [
       { label: 'Ships on', value: 'Tuesdays and Fridays, for orders placed by midnight the day before' },
       { label: 'Shipping', value: free ? `Free on this one, since it is over ${from}` : `${cost}, or free when your bag passes ${from}` },

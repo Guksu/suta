@@ -133,7 +133,7 @@
 ```tsx
 <Catalog layout="swatchboard"><Swatchboard title={<><CatalogHead …/><CatalogKinds …/><CatalogBar …/></>}>{things.map(…<Ware/>)}<CatalogScene board …/></Swatchboard></Catalog>
 ```
-- `Swatchboard`: `title`(두 칸), `media='cover'\|'inside'`(타일·손잡이처럼 물건이 칸 안에 앉으면 inside), `children`, `style?`
+- `Swatchboard`: `title`(두 칸), `media='cover'\|'inside'`(타일·손잡이처럼 물건이 칸 안에 앉으면 inside. HTML은 `ul.kit-swatchboard[data-media="inside"]` — 빼면 흰 글 상자가 물건의 위쪽을 덮는다), `children`, `style?`
 - 열: `--kit-board-columns`(6, 1200부터) · `-mid`(4, 901~1199) · `-phone`(2). 칸 비율은 `--kit-ware-ratio`.
 - **빈칸 셈**: 제목 2 + 장면 4씩 + 상품 수가 6의 배수면 마지막 줄이 꽉 찬다(2 + 8 + 26 = 36).
 - 폭을 다 쓴다. 1440보다 넓은 화면에서 머리의 로고와 왼쪽 끝을 맞추려면 화면 틀에 `--kit-site-max: 1840px`을 준다.
