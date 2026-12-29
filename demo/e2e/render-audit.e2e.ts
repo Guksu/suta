@@ -15,7 +15,7 @@ import { SLUGS } from './helpers'
  */
 const SCRIPTS = fileURLToPath(new URL('../../skills/suta/scripts', import.meta.url))
 
-type Finding = { rule: string; severity: string; selector: string; detail?: string }
+type Finding = { rule: string; severity: string; selector: string; message?: string; detail?: string }
 
 const run = ({ args, cli = join(SCRIPTS, 'audit-render.mjs'), cwd, env }: { args: string[]; cli?: string; cwd?: string; env?: NodeJS.ProcessEnv }) =>
   new Promise<{ code: number; findings: Finding[]; stderr: string }>((done) => {
@@ -178,7 +178,65 @@ const PHOTO_CASES: { path: string; why: string; finds: string[]; body: string }[
   },
 ]
 
+const ROWS = Array.from({ length: 30 }, (_, i) => `<p>${i + 1}번 주문 잔치국수</p>`).join('')
+/** 아래에 붙은 바와 본문 — covered는 정말 가려져 끝까지 내려도 읽을 수 없는가 */
+const BAR_CASES: { path: string; why: string; covered: string[]; body: string }[] = [
+  {
+    path: '/bar-row-head',
+    why: '옆으로 넘기는 판의 왼쪽에 붙는 줄 머리(left: 0)는 하단 바가 아니다',
+    covered: [],
+    body: `<div style="height: 520px; overflow: auto; border: 1px solid #ccc"><div style="width: 900px">${Array.from({ length: 12 }, (_, i) => `<div style="display: flex; height: 96px"><b class="lane" style="position: sticky; left: 0; width: 120px; background: #fff">${i + 1}호차</b><p>성수 → 연무장길</p></div>`).join('')}</div></div>
+      <p style="margin: 270px 16px 0">마지막 갱신 10:24</p>`,
+  },
+  {
+    path: '/bar-frame-foot',
+    why: '창 높이에 맞춘 틀의 바닥 줄 — 목록은 그 위의 칸에서 따로 스크롤된다',
+    covered: [],
+    body: `<div style="display: flex; flex-direction: column; height: 100dvh"><main style="flex: 1; min-height: 0; overflow-y: auto">${ROWS}</main><footer style="position: sticky; bottom: 0; height: 56px; background: #eee">담당 3명 · 남은 주문 12건</footer></div>`,
+  },
+  {
+    path: '/bar-scroller-padded',
+    why: '안에서 스크롤되는 본문이 바 높이만큼 비워 두었으면 끝까지 내려 다 읽는다',
+    covered: [],
+    body: `<main style="height: 100dvh; overflow-y: auto; box-sizing: border-box; padding-bottom: 72px">${ROWS}</main><nav style="position: fixed; inset: auto 0 0; height: 56px; background: #fff">홈 · 메뉴 · 주문</nav>`,
+  },
+  {
+    path: '/bar-under-sheet',
+    why: '바보다 위에 뜬 창의 글자는 가려지지 않았다',
+    covered: [],
+    body: `<p>잔치국수</p><nav style="position: fixed; inset: auto 0 0; z-index: 1; height: 56px; background: #fff">홈 · 메뉴 · 주문</nav><div style="position: fixed; inset: auto 0 0; z-index: 2; height: 480px; background: #eee"><p style="margin-top: 440px">합계 14,500원</p></div>`,
+  },
+  {
+    path: '/bar-covers-page',
+    why: '쪽을 끝까지 내려도 바 밑에 남는 글자',
+    covered: ['nav.tabs'],
+    body: `${ROWS}<p>연무장길 48</p><nav class="tabs" style="position: fixed; inset: auto 0 0; height: 56px; background: #fff">홈 · 메뉴 · 주문</nav>`,
+  },
+  {
+    path: '/bar-covers-untouchable',
+    why: '누름을 받지 않게 둔 바(pointer-events: none)도 글자를 가린다',
+    covered: ['nav.tabs'],
+    body: `${ROWS}<p>연무장길 48</p><nav class="tabs" style="position: fixed; inset: auto 0 0; height: 56px; background: #fff; pointer-events: none">홈 · 메뉴 · 주문</nav>`,
+  },
+  {
+    path: '/bar-covers-scroller',
+    why: '안쪽 칸을 끝까지 내려도 바 밑에 남는 글자',
+    covered: ['nav.tabs'],
+    body: `<main style="height: 100dvh; overflow-y: auto">${ROWS}<p>연무장길 48</p></main><nav class="tabs" style="position: fixed; inset: auto 0 0; height: 56px; background: #fff">홈 · 메뉴 · 주문</nav>`,
+  },
+  {
+    path: '/bar-covers-sticky',
+    why: '아래에 붙는 바(sticky)를 음수 여백으로 본문 위에 올려 마지막 줄이 가려진다',
+    covered: ['footer.order'],
+    body: `${ROWS}<p>연무장길 48</p><footer class="order" style="position: sticky; bottom: 0; height: 72px; margin-top: -72px; background: #111; color: #fff">주문하기</footer>`,
+  },
+]
+
 const PAGES: Record<string, string> = {
+  ...Object.fromEntries(BAR_CASES.map(({ path, body }) => [path, `${BASE}${body}`])),
+  // 도형 위의 HTML 글자와 사진 위의 글자 — 같은 결함이라도 고칠 방법이 다르다
+  '/drawing': `${SHOT}<div class="shot"><svg viewBox="0 0 10 10" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%"><rect width="10" height="10" fill="${PAPER}"/></svg><p class="on-shape">가 구역</p></div>
+    <div class="shot"><img alt="" src="/photo.jpg"><p class="on-photo">잔치국수</p></div>`,
   ...Object.fromEntries(PHOTO_CASES.map(({ path, body }) => [path, body])),
   // 한 폭에 찍는 화면 수를 넘기는 쪽
   '/photo-endless': `${SHOT}${longPage({ count: 60, light: 60 })}`,
@@ -285,6 +343,8 @@ test.beforeAll(async () => {
     seen.set(path, visit)
     // 홀수 번째 요청에만 실패한다 — 새로고침한 뒤에는 받는다
     if (path === '/once.css') return response.writeHead(visit % 2 ? 504 : 200, { 'content-type': 'text/css', 'cache-control': 'no-store' }).end('')
+    // 이름은 사진이고 속은 한 색 그림이다 — 종류는 주소로 가린다
+    if (path === '/photo.jpg') return response.writeHead(200, { 'content-type': 'image/svg+xml' }).end(decodeURIComponent(photo(PAPER).split(',').slice(1).join(',')))
     if (path === '/late.svg') return setTimeout(() => response.writeHead(200, { 'content-type': 'image/svg+xml' }).end(decodeURIComponent(photo(NIGHT).split(',').slice(1).join(','))), 400)
     const body = PAGES[path]
     response.writeHead(body ? 200 : 404, { 'content-type': 'text/html; charset=utf-8' }).end(html(body ?? '<p>없는 주소</p>'))
@@ -356,6 +416,18 @@ for (const driver of ['Playwright', 'Chrome만']) {
         expect(findings.map(({ severity, rule, selector }) => `${severity} ${rule} ${selector}`)).toEqual(finds)
       })
     }
+
+    for (const { path, why, covered } of BAR_CASES) {
+      test(`하단 바 ${path} — ${why}`, async () => {
+        const { findings } = await audit({ path })
+        expect(findings.filter(({ rule }) => rule === 'occluded-content').map(({ selector }) => selector)).toEqual(covered)
+      })
+    }
+
+    test('도형 위 글자는 그림, 사진 위 글자는 사진이라고 부른다', async () => {
+      const { findings } = await audit({ path: '/drawing' })
+      expect(findings.map(({ selector, message }) => `${selector} ${message?.slice(0, 7)}`)).toEqual(['p.on-shape 그림 위 글자', 'p.on-photo 사진 위 글자'])
+    })
 
     test('다 재지 못할 만큼 긴 쪽은 남은 글자를 한 줄로 알리고 통과한다', async () => {
       const { code, findings } = await audit({ path: '/photo-endless' })

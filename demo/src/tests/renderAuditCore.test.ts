@@ -451,6 +451,36 @@ describe('evaluateViewport — 6가지 렌더 검사 규칙', () => {
     expect(docked.findings.filter((f) => f.rule === 'occluded-content')).toHaveLength(0)
   })
 
+  it('occluded-content: 본문을 잰 때가 다르면(바는 끝까지 스크롤한 자리, 옆 패널은 처음 자리) 짝이 맞는 것끼리만 견준다', () => {
+    const at = box({ left: 24, top: 752, width: 260, height: 24 })
+    const judge = (seenWith?: 'fixed-bar' | 'side-panel') =>
+      evaluateViewport({
+        viewport: { width: 390, height: 800 },
+        scrollWidth: 390,
+        occluders: [{ selector: 'nav.tabs', kind: 'fixed-bar', box: box({ left: 0, top: 740, width: 390, height: 60 }) }],
+        contentBoxes: [{ selector: 'p.note', kind: 'text', text: '성수동 직영점 안내', box: at, seenWith }],
+      }).findings.map((f) => f.rule)
+    expect(judge()).toEqual(['occluded-content'])
+    expect(judge('fixed-bar')).toEqual(['occluded-content'])
+    expect(judge('side-panel')).toEqual([])
+  })
+
+  it('low-contrast: 도형 위 글자는 사진이 아니라 그림이라 하고, 다른 사진 대신 글자색이나 바탕을 바꾸라고 한다', () => {
+    const judge = (kind?: 'photo' | 'drawing') => {
+      const text = makeText({ color: 'rgb(255, 255, 255)', background: '', backdrop: { typical: 'rgb(230, 230, 230)', worst: 'rgb(230, 230, 230)', kind } })
+      const [finding] = evaluateViewport({ viewport: { width: 390, height: 844 }, scrollWidth: 390, texts: [text] }).findings
+      return finding
+    }
+    expect(judge('drawing').message).toMatch(/^그림 위 글자/)
+    expect(judge('drawing').fix).toMatch(/글자색/)
+    expect(judge('drawing').fix).toMatch(/바탕/)
+    expect(judge('drawing').message + judge('drawing').fix).not.toMatch(/사진/)
+    for (const kind of ['photo', undefined] as const) {
+      expect(judge(kind).message).toMatch(/^사진 위 글자/)
+      expect(judge(kind).fix).toMatch(/다른 사진/)
+    }
+  })
+
   it('low-contrast: 일반 글자는 4.5:1, 큰 글자(24px 이상 또는 18.66px·700 이상)는 3.0:1 기준으로 판정한다', () => {
     const result = evaluateViewport({
       viewport: { width: 1280, height: 800 },

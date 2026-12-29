@@ -565,23 +565,30 @@ const collectViewportProbe = async ({ width, height }) => {
       const layer = getComputedStyle(el, name)
       return layer.content !== 'none' && hasPhoto(layer) && Number.parseFloat(layer.width) >= 120 && Number.parseFloat(layer.height) >= 60
     })
+  /** 사진이 아니라 그린 것 — SVG·캔버스와 SVG 파일. 색을 바꿔 고칠 수 있어 안내가 다르다 */
+  const isDrawing = (el) => {
+    if (/^(CANVAS|svg)$/.test(el.tagName)) return true
+    const source = el.tagName === 'IMG' ? el.currentSrc || el.src : hasPhoto(getComputedStyle(el)) ? getComputedStyle(el).backgroundImage : ''
+    return /^data:image\/svg|\.svg(?:[?#]|$)|url\(["']?(?:data:image\/svg|[^"')]*\.svg(?:[?#"')]|$))/i.test(source)
+  }
   const pictures = [document.documentElement, document.body, ...document.body.querySelectorAll('*')].flatMap((el) => {
     const isPage = el === document.documentElement || el === document.body
     const isPicture = /^(IMG|VIDEO|CANVAS|svg)$/.test(el.tagName) || hasPhoto(getComputedStyle(el)) || hasPhotoLayer(el)
     if (!isPicture || !isVisible(el)) return []
     // 쪽 전체에 깐 사진은 body의 상자를 넘어 화면 끝까지 칠해진다
     const box = isPage ? { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity } : boxOf(el.getBoundingClientRect())
-    return box.right - box.left >= 120 && box.bottom - box.top >= 60 ? [{ el, box }] : []
+    return box.right - box.left >= 120 && box.bottom - box.top >= 60 ? [{ el, box, isDrawing: isDrawing(el) }] : []
   })
   const isOpaque = (el) => (parseRgbColor(getComputedStyle(el).backgroundColor)?.a ?? 0) * traitsOf(el).opacity >= 0.999
-  const isOnPicture = ({ el, box }) => {
-    if (pictures.length === 0) return false
+  /** 글자가 걸친 그림 — 여럿이면 뒤에 적은(위에 그려진) 것. 없으면 null */
+  const pictureUnder = ({ el, box }) => {
+    if (pictures.length === 0) return null
     let host = el
     while (host && !isOpaque(host)) host = host.parentElement
-    return pictures.some((picture) => {
+    return pictures.findLast((picture) => {
       const both = intersect({ a: picture.box, b: box })
       return both.right - both.left >= 3 && both.bottom - both.top >= 3 && (!host || host.contains(picture.el))
-    })
+    }) ?? null
   }
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -593,7 +600,8 @@ const collectViewportProbe = async ({ width, height }) => {
     const rect = range.getBoundingClientRect()
     if (rect.width <= 0 || rect.height <= 0) continue
     for (const box of inkBoxesOf(node)) lines.push({ id: textNodes.length, box })
-    if (isOnPicture({ el, box: rect }) && areasOf(node)?.length !== 0) photoTexts.push(textNodes.length)
+    const picture = pictureUnder({ el, box: rect })
+    if (picture && areasOf(node)?.length !== 0) photoTexts.push({ id: textNodes.length, kind: picture.isDrawing ? 'drawing' : 'photo' })
     textNodes.push(node)
     const cs = getComputedStyle(el)
     const { clip, ellipsis } = clipOf(el)
@@ -689,69 +697,104 @@ const collectViewportProbe = async ({ width, height }) => {
     })
   }
 
-  // 4. 하단 고정·끈적임 바 수집 — 문서 끝까지 스크롤했을 때 마지막 본문과 겹치는지 문서 좌표계로 비교한다
+  /** 넘친 것을 자르는 칸(안에서 스크롤되는 판, 옆으로 넘기는 줄)까지 셈한, 실제로 보이는 상자 — 화면 끝으로는 자르지 않는다 */
+  const seenBoxOf = (el) => {
+    let box = boxOf(el.getBoundingClientRect())
+    let isLoose = false
+    for (let at = el; at && at !== document.body && at !== document.documentElement; at = at.parentElement) {
+      const cs = getComputedStyle(at)
+      // absolute는 자리를 잡아 주는 조상까지의 칸을 벗어나 그려진다
+      if (isLoose && cs.position === 'static' && cs.transform === 'none') continue
+      if (at !== el) {
+        const rect = at.getBoundingClientRect()
+        if (cs.overflowX !== 'visible') box = { ...box, left: Math.max(box.left, rect.left), right: Math.min(box.right, rect.right) }
+        if (cs.overflowY !== 'visible') box = { ...box, top: Math.max(box.top, rect.top), bottom: Math.min(box.bottom, rect.bottom) }
+      }
+      if (cs.position === 'fixed') break
+      isLoose = cs.position === 'absolute'
+    }
+    return box
+  }
+  const hasArea = (box) => box.right > box.left && box.bottom > box.top
+  /** 가려질 수 있는 본문 — 표의 칸과, 자기 글자가 있는 요소. under는 가리는 것들이라 그 안의 글자는 뺀다 */
+  const contentsOutside = (under) => {
+    const isOutside = (el) => isVisible(el) && getComputedStyle(el).position !== 'fixed' && !under.some((occ) => occ.contains(el))
+    const cells = [...document.body.querySelectorAll('td, th')].flatMap((el) => {
+      const text = (el.textContent ?? '').trim()
+      return isOutside(el) && (text || el.querySelector('button, a, input, select')) ? [{ el, kind: 'table-cell', text }] : []
+    })
+    const words = [...document.body.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, span, button, a')].flatMap((el) => {
+      const text = ownText(el)
+      return isOutside(el) && !el.closest('td, th') && text ? [{ el, kind: 'text', text }] : []
+    })
+    return [...cells, ...words]
+  }
+  const contentBoxes = []
+
+  // 4. 하단 고정 바 수집 — 더 내릴 곳이 없을 때까지 내린 화면에서, 그래도 바 밑에 남는 본문이 있는지 본다.
+  //    쪽을 끝까지 내리고, 바에 걸친 안쪽 스크롤 칸도 끝까지 내린다. 더 내리면 보이는 글자는 가려진 것이 아니다
   jumpTo(document.documentElement.scrollHeight)
   await nextFrames()
   const bottomScrollY = window.scrollY
   const bottomVh = window.innerHeight
+  /** 화면 바닥에 붙은 납작한 것 — 스크롤 칸에 잘려 보이지 않는 부분은 빼고 본다 */
+  const isAtBottom = (box) => {
+    const height = box.bottom - box.top
+    return box.right > box.left && height > 0 && height < bottomVh * 0.4 && box.bottom >= bottomVh - 2 && box.top > bottomVh * 0.5
+  }
   const bottomBarCandidates = []
   for (const el of document.body.querySelectorAll('*')) {
     if (!isVisible(el)) continue
     if (sidePanelEls.some((panel) => panel === el || panel.contains(el))) continue
     const cs = getComputedStyle(el)
-    if (cs.position !== 'fixed' && cs.position !== 'sticky') continue
-    const r = el.getBoundingClientRect()
-    if (r.height > 0 && r.height < bottomVh * 0.4 && r.bottom >= bottomVh - 2 && r.top > bottomVh * 0.5) {
-      bottomBarCandidates.push(el)
-    }
+    // sticky는 아래에 붙으라고 적은 것만 바다 — 줄 머리(left: 0)나 표 머리(top: 0)는 본문 위에 떠 있지 않다
+    if (cs.position !== 'fixed' && !(cs.position === 'sticky' && cs.bottom !== 'auto')) continue
+    if (isAtBottom(seenBoxOf(el))) bottomBarCandidates.push(el)
   }
   const bottomBarEls = bottomBarCandidates.filter(
     (el) => !bottomBarCandidates.some((other) => other !== el && other.contains(el)),
   )
-  for (const el of bottomBarEls) {
-    occluders.push({
-      selector: selectorOf(el),
-      kind: 'fixed-bar',
-      box: docBoxOf({ rect: el.getBoundingClientRect(), scrollY: bottomScrollY }),
-    })
+  if (bottomBarEls.length > 0) {
+    const meets = ({ a, b }) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom
+    const moved = []
+    // 문서 순서로 내린다 — 바깥 칸을 내려야 안쪽 칸이 바에 걸치는지 안다
+    for (const el of document.body.querySelectorAll('*')) {
+      if (el.scrollHeight <= el.clientHeight + 1 || el.tagName === 'TEXTAREA' || !/auto|scroll/.test(getComputedStyle(el).overflowY)) continue
+      const box = seenBoxOf(el)
+      if (!hasArea(box) || !bottomBarEls.some((bar) => meets({ a: seenBoxOf(bar), b: box }))) continue
+      moved.push([el, el.scrollTop])
+      el.scrollTo({ top: el.scrollHeight, behavior: 'instant' })
+    }
+    if (moved.length > 0) await nextFrames()
+    // 칸을 끝까지 내리면 제자리로 돌아가는 바(sticky)도 있다
+    const bars = bottomBarEls.map((el) => ({ el, box: seenBoxOf(el) })).filter(({ box }) => isAtBottom(box))
+    for (const { el, box } of bars) occluders.push({ selector: selectorOf(el), kind: 'fixed-bar', box: docBoxOf({ rect: box, scrollY: bottomScrollY }) })
+    // 누름을 받지 않게 둔 바(pointer-events: none)도 짚이게 한다
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync('* { pointer-events: auto !important }')
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+    for (const { el, kind, text } of bars.length > 0 ? contentsOutside([...sidePanelEls, ...bottomBarEls]) : []) {
+      const box = seenBoxOf(el)
+      const under = hasArea(box) ? bars.map((bar) => intersect({ a: bar.box, b: box })).filter(hasArea) : []
+      // 바보다 위에 그려진 것(바 위로 뜬 창의 글자)은 가려지지 않았다 — 겹친 자리의 맨 위가 그 글자 자신이다
+      const isOnTop = (area) => {
+        const at = document.elementFromPoint((area.left + area.right) / 2, (area.top + area.bottom) / 2)
+        return at != null && (el.contains(at) || (at.contains(el) && !bottomBarEls.some((bar) => at.contains(bar))))
+      }
+      if (under.length === 0 || under.every(isOnTop)) continue
+      contentBoxes.push({ selector: selectorOf(el), kind, text: text.slice(0, 40), box: docBoxOf({ rect: box, scrollY: bottomScrollY }), seenWith: 'fixed-bar' })
+    }
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((other) => other !== sheet)
+    for (const [el, top] of moved.reverse()) el.scrollTo({ top, behavior: 'instant' })
   }
 
-  // 스크롤 위치를 복원한 뒤 본문 콘텐츠 상자(표 셀·리프 글자 블록)를 같은 문서 좌표계로 수집한다
+  // 스크롤 위치를 되돌리고, 옆 패널에 가릴 수 있는 본문을 처음 화면에서 모은다
   jumpTo(initialScrollY)
   await nextFrames()
   const contentScrollY = window.scrollY
-  const allOccluderEls = [...sidePanelEls, ...bottomBarEls]
-  const contentBoxes = []
-
-  if (allOccluderEls.length > 0) {
-    const insideAnyOccluder = (el) => allOccluderEls.some((occ) => occ === el || occ.contains(el))
-
-    for (const cell of document.body.querySelectorAll('td, th')) {
-      if (!isVisible(cell) || insideAnyOccluder(cell)) continue
-      if (getComputedStyle(cell).position === 'fixed') continue
-      const text = (cell.textContent ?? '').trim()
-      if (!text && !cell.querySelector('button, a, input, select')) continue
-      contentBoxes.push({
-        selector: selectorOf(cell),
-        kind: 'table-cell',
-        text: text.slice(0, 40),
-        box: docBoxOf({ rect: cell.getBoundingClientRect(), scrollY: contentScrollY }),
-      })
-    }
-
-    for (const el of document.body.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, span, button, a')) {
-      if (!isVisible(el) || insideAnyOccluder(el)) continue
-      if (el.closest('td, th')) continue
-      if (getComputedStyle(el).position === 'fixed') continue
-      const text = ownText(el)
-      if (!text) continue
-      contentBoxes.push({
-        selector: selectorOf(el),
-        kind: 'text',
-        text: text.slice(0, 40),
-        box: docBoxOf({ rect: el.getBoundingClientRect(), scrollY: contentScrollY }),
-      })
-    }
+  for (const { el, kind, text } of sidePanelEls.length > 0 ? contentsOutside([...sidePanelEls, ...bottomBarEls]) : []) {
+    const box = seenBoxOf(el)
+    if (hasArea(box)) contentBoxes.push({ selector: selectorOf(el), kind, text: text.slice(0, 40), box: docBoxOf({ rect: box, scrollY: contentScrollY }), seenWith: 'side-panel' })
   }
 
   // 5. 글자끼리 겹침 — 좌표로 찾은 짝(findTextOverlaps)이 화면에서 정말 둘 다 보이는지 그 자리를 짚어 확인한다.
@@ -1114,10 +1157,10 @@ const MAX_READ_MS = 12_000
  * 조상의 바탕색으로는 기준에 못 미친 글자는 형제나 ::before가 깐 면 위에 있을 수 있다 — 읽은 색으로 background를 고친다
  */
 const readBackdrops = async ({ evaluate, capture, probe, photoTexts }) => {
-  const isPhotoText = new Set(photoTexts)
-  for (const id of photoTexts) probe.texts[id].background = ''
+  const kindOf = new Map(photoTexts.map(({ id, kind }) => [id, kind]))
+  for (const id of kindOf.keys()) probe.texts[id].background = ''
   // 문서 순서로 훑는다 — 한 번 옮긴 화면에서 이웃한 글자를 함께 잰다
-  let left = probe.texts.flatMap((text, id) => (isPhotoText.has(id) || isTooPale(text) ? [id] : []))
+  let left = probe.texts.flatMap((text, id) => (kindOf.has(id) || isTooPale(text) ? [id] : []))
   if (left.length === 0) return []
   const until = Date.now() + MAX_READ_MS
   const failed = new Map()
@@ -1135,7 +1178,7 @@ const readBackdrops = async ({ evaluate, capture, probe, photoTexts }) => {
       const text = probe.texts[id]
       const backdrop = readBackdrop({ pixels, color })
       if (!backdrop) continue
-      Object.assign(text, { color, parentOpacity }, isPhotoText.has(id) ? { backdrop } : { background: backdrop.typical })
+      Object.assign(text, { color, parentOpacity }, kindOf.has(id) ? { backdrop: { ...backdrop, kind: kindOf.get(id) } } : { background: backdrop.typical })
       done.add(id)
     }
     const reasons = new Map(missed.map(({ id, reason }) => [id, reason]))
@@ -1153,7 +1196,7 @@ const readBackdrops = async ({ evaluate, capture, probe, photoTexts }) => {
   for (const id of left) failed.set(id, { reason: 'limit' })
   return [...failed].flatMap(([id, { reason }]) => {
     // 접힌 칸에 든 글자는 보이지 않으니 잴 것이 없다. 사진 위가 아닌 돌아간 글자는 조상의 바탕색으로 판정한다
-    if (reason === 'unseen' || (reason === 'turned' && !isPhotoText.has(id))) return []
+    if (reason === 'unseen' || (reason === 'turned' && !kindOf.has(id))) return []
     const { selector, text } = probe.texts[id]
     probe.texts[id].background = ''
     return [{ selector, text, reason }]

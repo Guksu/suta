@@ -17,6 +17,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { findProjectTokens } from '../patterns/layout-audit/assets/projectTokens.mjs'
 import { auditAll, formatFindings, isAuditTarget, summarize } from './auditAll.ts'
 
 const args = process.argv.slice(2)
@@ -90,7 +91,7 @@ if (sources.length === 0) {
   console.error('CSS·마크업·스크립트 파일이 있는 폴더나 파일을 준다. 의존성·빌드 폴더와 테스트·타입 선언·압축 파일은 건너뛴다.')
   process.exit(2)
 }
-const all = auditAll(sources)
+const all = auditAll(sources, { project: findProjectTokens(sources) })
 const summary = summarize(all)
 const shown = warnOnly ? all.filter((f) => f.severity === 'warn') : errorsOnly ? all.filter((f) => f.severity === 'error') : all
 

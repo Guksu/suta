@@ -302,7 +302,7 @@ It measures seven things on the rendered page. All of them are errors, except tw
 | `tiny-text` | Text under 12px |
 | `small-touch-target` | Buttons, links and form controls under 24px wide or tall. Links inside a paragraph are excluded. Checkboxes and radios are measured by their label. Skip links that stay hidden until focused are excluded. A small box is not reported when the area that takes the press is at least 24px, such as a link stretched over its whole cell |
 | `clipped-text` | Text extends more than 1px past an `overflow: hidden` area or a cell that has a border or background. Text with `text-overflow: ellipsis` is excluded |
-| `occluded-content` | A bar fixed to the bottom, or a floating side panel, covers body text or table cells. For a bottom bar, it checks the overlap with the last content when the page is scrolled to the end. `aria-modal="true"` dialogs and panels that cover 85% or more of the viewport width are excluded |
+| `occluded-content` | A bar fixed to the bottom, or a floating side panel, covers body text or table cells. For a bottom bar, it checks whether any content stays under the bar after the page and its inner scroll areas are scrolled to the end. Text you can still scroll into view, and row or table headers that stick to the side or top, are not reported. `aria-modal="true"` dialogs and panels that cover 85% or more of the viewport width are excluded |
 | `low-contrast` | Text contrast against its background is under 4.5:1. Text 24px or larger, and bold (700 or more) text 18.66px or larger, is caught under 3.0:1. Text in `disabled` controls is exempt in WCAG, so it is reported as a warning |
 | `text-overlap` | Two different pieces of text overlap by 3px or more and both are visible, such as a long name running under its price. Text that is covered or clipped, symbols such as stars, faint decorative text and rotated text are excluded. So are overlaps where only one side is `fixed` or `sticky` |
 
@@ -372,7 +372,7 @@ The post-edit hook does not run the browser check. The hook runs the static audi
 - It does not measure hover or focus states. It measures the initial rendered state and the state after `--click`.
 - `--click` clicks one element once. It cannot reach a state that takes several clicks.
 - It does not measure text inside SVG.
-- Text over a photo is measured from the pixels behind it, in a screenshot taken with the text hidden. Only the frame on screen at that moment counts, so other frames of a video or a slideshow are not measured. It takes at most 48 screenshots, or 12 seconds, per width.
+- Text over a photo or a drawing (SVG, canvas) is measured from the pixels behind it, in a screenshot taken with the text hidden. Only the frame on screen at that moment counts, so other frames of a video or a slideshow are not measured. It takes at most 48 screenshots, or 12 seconds, per width.
 - It does not measure text inside an iframe or a web component (shadow DOM). It also misses dark text that sits on a dark panel when that panel is a sibling element, not an ancestor of the text, and the ancestors are white.
 - Side-panel occlusion is checked only for `aside`, `role="dialog"` and `.kit-desk-panel` elements with `position: fixed` or `absolute`.
 - It measures in Chromium only. It does not measure in Safari or Firefox.

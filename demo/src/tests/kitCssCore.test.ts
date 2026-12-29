@@ -185,6 +185,18 @@ describe('kit-css.mjs — 명령', () => {
     expect(run([]).code).toBe(2)
   })
 
+  it('--help는 머리 주석의 쓰는 법을 내고 0으로 끝난다 — 화면 파일이 없거나 다른 인자가 있어도', () => {
+    for (const args of [['--help'], ['-h'], [join(dir, 'none.html'), '--help']]) {
+      const { code, out, err } = run(args)
+      expect([args, code, err]).toEqual([args, 0, ''])
+      expect(out).toContain('node kit-css.mjs index.html > css/kit.css')
+      for (const option of ['--tokens', '--with', '--identity', '--help']) expect(out).toContain(option)
+      expect(out).not.toMatch(/^\s*\*|\/\*\*|\*\//m)
+    }
+    // 모르는 옵션은 그대로 2로 멈춘다
+    expect(run(['--helpme']).code).toBe(2)
+  })
+
   it('폴더와 값이 빠진 --with는 까닭을 한 줄로 알리고 종료 코드 2로 멈춘다', () => {
     const page = join(dir, 'index.html')
     writeFileSync(page, '<main class="kit-screen"></main>')

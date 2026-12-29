@@ -26,6 +26,7 @@ try {
   // 동적 import — Node가 .ts를 못 읽는 환경이면 여기서 실패하고, 아래 catch가 조용히 끝낸다
   const { changedLines, editedFiles, hookResponse } = await import('./hookCore.ts')
   const { auditAll, isAuditTarget } = await import('./auditAll.ts')
+  const { findProjectTokens } = await import('../patterns/layout-audit/assets/projectTokens.mjs')
   const cwd = typeof input.cwd === 'string' && input.cwd ? input.cwd : process.cwd()
   // 건너뛸 폴더인지는 작업 폴더 기준 경로로 정한다 — 프로젝트가 ~/build나 ~/out 아래에 있어도 돈다
   const files = editedFiles({ input, cwd }).filter((file) => isAuditTarget(relative(cwd, file)) && existsSync(file) && statSync(file).isFile())
@@ -37,7 +38,7 @@ try {
   }
   const sources = files.map((file) => ({ path: file, file: shown(file), text: readFileSync(file, 'utf8') }))
   const changed = new Map(sources.map((source) => [source.file, changedLines({ input, file: source.path, text: source.text })]))
-  const { exitCode, stdout, stderr } = hookResponse({ findings: auditAll(sources), changed })
+  const { exitCode, stdout, stderr } = hookResponse({ findings: auditAll(sources, { project: findProjectTokens(sources) }), changed })
   if (stdout) process.stdout.write(stdout)
   if (stderr) process.stderr.write(stderr)
   process.exitCode = exitCode

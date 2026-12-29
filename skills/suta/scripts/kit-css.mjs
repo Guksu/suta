@@ -6,6 +6,7 @@
  *   node kit-css.mjs index.html app.js --tokens > css/kit.css # 토큰(레이아웃·모션)과 쓴 톤 프리셋까지 한 파일로
  *   node kit-css.mjs index.html --with bottom-nav,quantity-stepper # 다른 패턴의 CSS도 함께(쉼표로 여럿) — 하단 탭 바도 여기 든다
  *   node kit-css.mjs index.html --tokens --identity '성수 국수집' # 그 이름의 모서리·글꼴 한 벌까지(identity.mjs의 첫 벌)
+ *   node kit-css.mjs --help                                   # 이 설명
  *
  * 클래스를 붙이는 스크립트·컴포넌트 파일도 함께 준다 — 글로 적힌 클래스와 data 값만 쓴 것으로 센다(판정은 kitCssCore.ts).
  * 마크업을 고쳤으면 다시 뽑는다. 뽑은 파일을 손으로 고치지 말고, 고칠 것은 뒤에 불러오는 화면 CSS에 적는다.
@@ -30,6 +31,12 @@ const patterns = ['screen-kit']
 let tokens = false
 let service = null
 const args = process.argv.slice(2)
+// 쓰는 법은 이 파일의 머리 주석 한 곳에만 적는다
+if (args.some((arg) => arg === '--help' || arg === '-h')) {
+  const [, header] = readFileSync(fileURLToPath(import.meta.url), 'utf8').match(/\/\*\*\n([\s\S]*?)\n \*\//)
+  console.log(header.replace(/^ \* ?/gm, ''))
+  process.exit(0)
+}
 for (let i = 0; i < args.length; i += 1) {
   if (args[i] === '--tokens') tokens = true
   else if (args[i] === '--with') {

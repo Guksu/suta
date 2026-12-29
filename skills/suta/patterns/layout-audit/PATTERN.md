@@ -24,15 +24,17 @@ warn은 두 종류다. 아래 규칙표의 "종류" 열이 그 구분이다.
 
 | 파일 | 층 | 복사 대상 |
 |------|-----|----------|
-| `assets/auditLayout.ts` | 코어 — 규칙 34개, `auditLayout(sources)` → `Finding[]`, `formatFindings`, `summarize` | 모든 프로젝트 |
+| `assets/auditLayout.ts` | 코어 — 규칙 35개, `auditLayout(sources)` → `Finding[]`, `formatFindings`, `summarize` | 모든 프로젝트 |
 | `assets/auditCore.ts` | 공통 코어 — 결과 형식, CSS 블록 자르기, 예외 주석 | 함께 복사 |
 | `assets/layoutTokens.ts` | 간격 척도·글자 하한 — `layout-principles`와 같은 파일 | 함께 복사 |
 | `assets/cvd.ts` | 색각 이상 시뮬레이션과 색 짝 거리(`cvd-pair`) — `layout-principles`와 같은 파일 | 함께 복사 |
+| `assets/tokenNames.ts` | suta 토큰의 이름 목록과 없는 이름을 가려내는 판단(`unknown-token`) | 함께 복사 |
+| `assets/projectTokens.mjs` | 검사 범위 밖의 파일에서 토큰 선언을 찾는다(`unknown-token`). CLI와 편집 후 훅만 쓴다 | Node 22.18+ |
 | `assets/audit.mjs` | CLI — 폴더 재귀, `--json`, `--warn-only`, error가 있으면 exit 1 | Node 22.18+ |
 
 ## 사용 방법
 
-1. `assets/` 다섯 파일을 프로젝트(예: `tools/layout-audit/`)에 복사한다.
+1. `assets/` 일곱 파일을 프로젝트(예: `tools/layout-audit/`)에 복사한다.
 2. 검사한다. 한 번에 넘긴 파일끼리는 클래스를 공유한다. CSS의 `.card`가 상자이면 TSX의 `className="card"`도 상자로 안다.
 
 ```bash
@@ -71,7 +73,7 @@ console.log(formatFindings(findings))
 | 규칙 | 심각도·종류 | 잡는 것 | 원칙 |
 |------|--------|---------|------|
 | `tiny-text` | 11px 미만 error, 11px대 warn · 사용 | CSS `font-size`·`font`, Tailwind `text-[10px]`, 인라인 스타일 `fontSize`. 화면 낭독기 전용(`sr-only`)과 아이콘 글꼴(`icon`·`fa-`·`material-icons` 등)은 뺀다 | P7 |
-| `nested-card` | warn · 취향 | 둥근 모서리 + 테두리·그림자·배경을 가진 요소 안의 같은 요소. JSX·HTML 태그 중첩(Tailwind 클래스, CSS가 상자로 정의한 클래스, `Card` 컴포넌트)과 CSS 자손 선택자·중첩으로 판정한다. 입력칸·버튼·링크·배지·컨트롤 부속은 뺀다. 높이 28px 이하의 작은 표시(개수 배지·꼬리표·순위 칩·상태 칩, 글자 옆에 놓인 `inline-flex`는 최소 높이로도 본다, Tailwind `h-7`까지)와 반경이 짧은 변의 절반 이상인 알약 모양(칩 안 글자 면)도 상자가 아니다 — 주문 바 버튼 안의 개수 배지를 상자 안 상자로 세던 오탐(0.25 시험 실행). 버튼·칩·분류 아이콘의 반경 역할(`--radius-button`·`-button-small`·`-cta`·`-chip`·`-mark`)로 둥글린 요소도 누르는 것·표식이라 뺀다 — 각진 벌에서는 칩도 4px라 모양만으로는 상자와 가를 수 없다. `role="img"`·`aria-hidden="true"` 안(제품 화면을 본뜬 그림)은 세지 않는다 | P5 |
+| `nested-card` | warn · 취향 | 둥근 모서리 + 테두리·그림자·배경을 가진 요소 안의 같은 요소. JSX·HTML 태그 중첩(Tailwind 클래스, CSS가 상자로 정의한 클래스, `Card` 컴포넌트)과 CSS 자손 선택자·중첩으로 판정한다. 자손 선택자(`.seg span`·`dialog .rows`)는 그 자리에서만 상자로 친다. 조작은 상자가 아니다 — 입력칸·버튼·셀렉트·링크·배지, 조작 역할(`role="button"`·`tab`·`option` 등)을 단 요소, `button`·`label` 안의 면, 입력칸만 감싼 테두리(검색칸·입력칸 묶음. 제목·목록·사진이 있으면 카드로 본다), 위아래 여백이 12px 이하인 `inline-flex` 칩, 높이 56px 이하에 `cursor: pointer`인 칸. 위에 뜬 것(`position: absolute`·`fixed`, `dialog`)은 다른 층이라 빼고, 그 안의 상자는 센다. 안이 빈 모양(그래프 막대)도 뺀다. 높이 28px 이하의 작은 표시(개수 배지·꼬리표·순위 칩·상태 칩, 글자 옆에 놓인 `inline-flex`는 최소 높이로도 본다, Tailwind `h-7`까지)와 반경이 짧은 변의 절반 이상인 알약 모양(칩 안 글자 면)도 상자가 아니다 — 주문 바 버튼 안의 개수 배지를 상자 안 상자로 세던 오탐(0.25 시험 실행). 버튼·칩·분류 아이콘의 반경 역할(`--radius-button`·`-button-small`·`-cta`·`-chip`·`-mark`)로 둥글린 요소도 누르는 것·표식이라 뺀다 — 각진 벌에서는 칩도 4px라 모양만으로는 상자와 가를 수 없다. `role="img"`·`aria-hidden="true"` 안(제품 화면을 본뜬 그림)은 세지 않는다 | P5 |
 | `effect-overuse` | warn · 취향 | 색 그라데이션·`backdrop-filter`·큰 그림자(흐림 16px 이상)가 한 파일에 3곳 이상. 검은 스크림·흰 반짝임, 전이의 시작 상태(`blur(0)`·완전히 투명한 그림자)는 세지 않는다 | P3 |
 | `gradient-text` | warn · 취향 | `background-clip: text`·`bg-clip-text` | P3 |
 | `glow-shadow` | warn · 취향 | 유채색이 번지는 바깥 그림자 — `box-shadow`·그림자 변수(`--*shadow*`)·`filter: drop-shadow()`의 흐림 8px 이상 + 채도(OKLCH) 0.08 이상, Tailwind `shadow-blue-500/50`·`shadow-[…]`. 높이가 아니라 빛나는 효과로 읽힌다. 포커스 링(흐림 0)·안쪽 그림자·투명한 시작 상태·푸른 회색 그림자는 뺀다 | `elevation.md` |
@@ -92,6 +94,7 @@ console.log(formatFindings(findings))
 | `muddy-accent` | warn · 취향 | 어둡고 탁한 강조색 — 이름이 `accent`·`primary`·`brand`·`point`·`main`인 CSS 변수와 JS 토큰 객체(`accent: '#…'`)의 값이 OKLCH 밝기 0.55 미만 + 채도 0.03\~0.12. 거의 검정처럼 읽힌다(잘 만든 앱 31곳 중 1곳, suta 0.6\~0.11 산출물 19개 중 12개). `scripts/palette.mjs`가 제안값을 낸다 | `tone.md` |
 | `neutral-temperature` | warn · 취향 | 강조색과 온도가 반대인 무채색. ① 따뜻한 강조색(빨강·주황·노랑) 옆의 푸른 회색 — 글자·면·선 변수(`--color-text`·`--canvas`·`--gray-*` 등)가 색상각 220~290·채도 0.005 이상이거나, Tailwind `bg-orange-500` 같은 채움과 `text-slate-*`·`text-gray-*`가 한 파일에 있을 때. ② 초록·청록·파랑 강조색 옆의 베이지 바탕 — 바탕 변수(`--color-canvas`·`--bg`·`--surface-*`·`--paper` 등)가 밝기 0.9 이상·색상각 40~110·채도 0.0045 이상일 때. 실제 앱 화면 46장에 베이지 바탕은 없었고, 보존 산출물 57개 중 이 짝은 6개였다. 베이지 바탕만으로는 알리지 않는다 — 따뜻한 강조색이나 거의 검정과 함께면 받은 브랜드의 종이색일 수 있다. 파일마다 한 번 요약 | `tone.md` |
 | `accent-contrast` | warn · 사용 | 한 파일에 함께 정의된 강조색과 그 위 글자(`--color-accent`↔`--color-on-accent`), 강조 글자와 바탕(`--color-accent-text`↔`--color-surface`·`--color-canvas`·`--color-accent-soft`)의 대비가 4.5:1 미만. 반올림하지 않고 잰다(4.495:1은 실패 — axe가 4.49로 본다). 짝이 없거나 반투명이면 건너뛴다 | `tone.md` |
+| `unknown-token` | warn · 사용 | suta 토큰의 앞머리(`--space-`·`--radius-`·`--text-`·`--color-`·`--motion-`·`--shadow-`·`--z-`·`--weight-` 등)를 단 이름을 대체값 없이 썼는데(`padding: var(--space-10)`) 토큰 파일에도, 프로젝트의 어느 선언에도 없다. 브라우저가 그 선언을 통째로 버려 여백은 0이 되고 색은 물려받은 값이 된다. 가까운 이름을 권한다(`--space-10` → `--space-8`이나 `--space-12`, `--color-border` → `--color-line`). 이름마다 파일에 한 번 알린다. 판단 기준은 아래 "없는 토큰" | 토큰 |
 | `meta-copy` | warn · 사실 정보 | 화면에 남은 개발·데모 문구 — `(데모)`·`테스트 계정`·`예시 데이터`·`가상의 데이터`·`Lorem ipsum`·`미리보기:`. 주석은 뺀다. 실제 서비스 화면이면 지운다. 명시적 가상 목업에서 지어낸 실적을 알리는 표시라면 화면에 남기고 예외 주석으로 이유를 적는다 — 그 구분을 README·주석에만 두지 않는다 | `copy.md` |
 | `mixed-tone` | warn · 취향 | 짧은 UI 문구(40자 이하)에 해요체와 합쇼체가 둘 이상씩 섞였다. 약관·개인정보 문장과 `<code>`·`<strong>`으로 끊긴 설명 문단은 세지 않는다. 적은 쪽의 줄을 알린다 | `copy.md` |
 | `numbered-markers` | warn · 취향 | 기능 목록의 01·02·03 번호 표식 — 화면 글자나 문자열이 `01`·`02`·`03`(뒤에 마침표 허용)인 것이 셋 이상. 시중 SaaS·서비스 랜딩 42곳 중 3곳만 이렇게 보였고, suta 0.6\~0.13 랜딩은 6번 모두 그랬다. 01\~09가 7개 이상이면 월·시 고르기 목록이라 뺀다. 파일마다 한 번 요약 | `screen-conventions.md` 랜딩 |
@@ -111,6 +114,15 @@ console.log(formatFindings(findings))
 - 실제로 글자의 절반 이상이 굵던 화면 27개 중 20개를 잡았다. 고치기 전 장바구니·예약·홈·대시보드·가계부 다섯 화면이 모두 들어 있다.
 - 실제 비율이 40% 이하인 화면 25개 중 1개(설정 화면, 25%)를 잘못 알렸다. 40~50% 사이의 11개는 2개만 알린다. 승인된 초안 6개는 모두 조용하다.
 - 놓치는 쪽과 잘못 알리는 쪽이 모두 있는 까닭: 규칙 하나가 글자 두 개에 쓰이는지 이백 개에 쓰이는지 코드로는 모른다. `h1`·`strong`의 브라우저 기본 굵기와 스크립트가 그려 넣는 글자도 세지 못한다. 조용해도 렌더한 화면에서 굵은 글자가 절반을 넘지 않는지 본다.
+
+**없는 토큰(`unknown-token`)의 판단:** 틀린 이름 하나를 놓치는 것보다, 다른 곳에 있는 이름을 없다고 하는 쪽이 나쁘다. 그래서 있을 수 있으면 조용하다.
+
+- 선언은 `--이름:`(CSS·인라인 스타일·템플릿 문자열), 따옴표로 적은 이름(`setProperty('--이름', …)`·style 객체·next/font의 `variable`), `@property`에서 찾는다. 이어 붙인 이름(`` `--space-${n}` ``)은 그 앞부분으로 시작하는 이름을 모두 있는 것으로 친다.
+- 검사한 파일에 선언이 없으면 CLI와 편집 후 훅은 프로젝트(저장소 맨 위, 없으면 `package.json`이 있는 폴더)의 스타일·마크업 파일과 화면 코드 폴더의 스크립트에서 찾아본다. 1.5초나 파일 3,000개를 넘기면 거기서 멈추고, 토큰 파일이 보일 때만 알린다. 함수 `auditLayout(sources)`만 쓰면 넘긴 파일이 전부다.
+- 같은 앞머리를 프로젝트가 따로 쓰면 말하지 않는다. 그 앞머리로 선언한 이름 가운데 suta의 이름이 셋 이상이고 절반 이상일 때만 suta의 앞머리로 본다. 토큰 파일을 통째로 옮겼으면(목록의 70% 이상) 제 이름을 얼마나 더했든 그렇다. 제 이름이 더 많은 체계에서는 빠진 이름이 npm 패키지나 빌드 결과에 있을 수 있고, 가릴 근거가 없다.
+- 선언이 보이지 않으면(토큰을 다른 곳에서 불러온다) 화면이 쓰는 이름으로 정한다. suta에만 있는 이름(`--color-text-tertiary`·`--text-meta` 등)을 셋 이상 쓰고, 목록에 없는 이름이 있는 이름의 3분의 1 이하일 때만 목록과 견준다.
+- Tailwind를 쓰면 Tailwind가 넣는 이름(`--color-red-500`·`--text-sm` 등)은 뺀다.
+- 목록에 있는 이름은 알리지 않는다. 토큰 파일을 아예 불러오지 않은 화면은 잡지 못한다 — 렌더한 화면에서 본다.
 
 **콘텐츠 그림:** `.art`·`.art--장면` 선택자(`layout-principles/assets/content-art.css`의 그림)와 `--art-*` 변수는 사진처럼 내용이다. 색(`hue-count`·`tinted-surface`)·효과(`effect-overuse`)·반경(`radius-variety`)·상자(`nested-card`)로 세지 않는다. 글자 크기·간격은 그대로 본다.
 
@@ -148,6 +160,7 @@ JSX는 `{/* layout-audit-ignore: nested-card — 이유 */}`로 적는다. 이�
 | 대상 | 방법 |
 |------|------|
 | 기준값 | `auditLayout.ts` 위쪽 상수 — `TINY_ERROR_PX`(11), `SIZE_VARIETY`(9), `SIZE_OFF_SCALE`(2), `WEIGHT_VARIETY`(4), `BOLD_SHARE`(0.6), `HEAVY_SHARE`(0.38), `FLAT_BOLD_SHARE`(0.75), `BOLD_MIN_RULES`(8), `RADIUS_VARIETY`(4), `EFFECT_LIMIT`(3), `LONG_TEXT_CHARS`(40) |
+| 토큰 이름 | `tokenNames.ts`의 `FAMILIES`(앞머리마다 있는 이름)·`SAME_ROLE`(다른 체계의 이름 → 권할 이름) — 프로젝트의 토큰 체계로 바꾸면 그 이름으로 검사한다 |
 | 간격 척도 | `layoutTokens.ts`의 `SPACE`·`isOnGrid` — 프로젝트가 8px 격자면 `isOnGrid`를 8의 배수로 |
 | 상자에서 뺄 요소 | `EXCLUDED_NAME`·`EXCLUDED_CLASS` 정규식에 프로젝트의 컨트롤 이름을 더한다 |
 | 검사 확장자·제외 폴더 | `audit.mjs`의 `EXT`·`SKIP` |

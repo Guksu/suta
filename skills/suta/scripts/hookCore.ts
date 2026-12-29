@@ -135,6 +135,7 @@ const IGNORE_GUIDE =
 export const USABILITY_WARN_RULES: ReadonlySet<string> = new Set([
   'tiny-text',
   'accent-contrast',
+  'unknown-token',
   'viewport-height',
   'input-zoom',
   'zoom-disabled',

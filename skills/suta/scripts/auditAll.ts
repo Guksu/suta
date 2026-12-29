@@ -5,6 +5,7 @@
  */
 import { auditMotion } from '../patterns/motion-audit/assets/auditMotion.ts'
 import { auditLayout } from '../patterns/layout-audit/assets/auditLayout.ts'
+import type { ProjectTokens } from '../patterns/layout-audit/assets/tokenNames.ts'
 import { sortFindings, type Finding, type Source } from '../patterns/motion-audit/assets/auditCore.ts'
 
 export type { Finding, Source } from '../patterns/motion-audit/assets/auditCore.ts'
@@ -21,5 +22,8 @@ const SKIPPED_FILE = /\.(test|spec)\.[cm]?[jt]sx?$|\.d\.ts$|\.min\.(css|js)$/i
  */
 export const isAuditTarget = (path: string) => TARGET.test(path) && !SKIPPED_DIR.test(path) && !SKIPPED_FILE.test(path)
 
-/** 모션 + 레이아웃 — 각 검사가 확장자로 자기 대상을 고르므로 같은 소스를 둘 다에 넘긴다 */
-export const auditAll = (sources: Source[]): Finding[] => sortFindings([...auditMotion(sources), ...auditLayout(sources)])
+/**
+ * 모션 + 레이아웃 — 각 검사가 확장자로 자기 대상을 고르므로 같은 소스를 둘 다에 넘긴다.
+ * project는 검사 범위 밖에서 찾은 토큰 선언이다(projectTokens.mjs). 파일 하나만 볼 때 다른 파일에 선언된 토큰을 없다고 하지 않게 한다
+ */
+export const auditAll = (sources: Source[], { project = null }: { project?: ProjectTokens | null } = {}): Finding[] => sortFindings([...auditMotion(sources), ...auditLayout(sources, { project })])

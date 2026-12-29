@@ -75,6 +75,8 @@ export type Backdrop = {
   typical: string
   /** 가장 안 읽히는 10%의 경계에 있는 픽셀 */
   worst: string
+  /** 글자 뒤가 사진인가 도형(SVG·캔버스)인가 — 고칠 방법이 다르다. 없으면 사진으로 본다 */
+  kind?: 'photo' | 'drawing'
 }
 
 /**
@@ -123,6 +125,8 @@ export type ContentBoxProbe = {
   box: Box
   insideOccluder?: boolean
   occluderSelector?: string | null
+  /** 이 자리를 잰 때에 맞는 가림 — 하단 바는 끝까지 내린 화면에서, 옆 패널은 처음 화면에서 잰 본문과 견준다. 없으면 모두와 견준다 */
+  seenWith?: OccluderKind
 }
 
 /** 받지 못한 것(문서는 오류 응답) — 빠지면 잰 화면이 실제 화면이 아닐 수 있다 */
@@ -598,13 +602,17 @@ export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
         if (worst < threshold) {
           // 글자 뒤 절반이 넘게 모자라면 못 읽는다. 밝은 결 몇 줄이 지나는 것은 눈으로 보고 정한다
           const lost = typical < threshold
+          const isDrawing = item.backdrop.kind === 'drawing'
           findings.push({
             viewport: viewport.width,
             rule: 'low-contrast',
             severity: lost && !item.disabled ? 'error' : 'warn',
             selector: item.selector,
-            message: `사진 위 글자의 명도 대비가 ${lost ? '' : '밝거나 어두운 자리에서 '}${(lost ? typical : worst).toFixed(2)}:1 — 기준 ${threshold.toFixed(1)}:1 미만(${size})`,
-            fix: '글자를 사진의 고른 쪽으로 옮기거나 다른 사진을 쓴다. 자리가 맞으면 글자가 지나는 곳의 결만 누른다(사진 전체를 어둡게 하거나 그라데이션으로 덮지 않는다)',
+            message: `${isDrawing ? '그림' : '사진'} 위 글자의 명도 대비가 ${lost ? '' : '밝거나 어두운 자리에서 '}${(lost ? typical : worst).toFixed(2)}:1 — 기준 ${threshold.toFixed(1)}:1 미만(${size})`,
+            // 도형의 색은 화면이 정한 것이라 바꿀 수 있다. 사진은 그럴 수 없어 자리나 사진을 고른다
+            fix: isDrawing
+              ? '글자색을 바꾸거나, 글자가 지나는 자리의 바탕(도형의 색)을 바꾼다'
+              : '글자를 사진의 고른 쪽으로 옮기거나 다른 사진을 쓴다. 자리가 맞으면 글자가 지나는 곳의 결만 누른다(사진 전체를 어둡게 하거나 그라데이션으로 덮지 않는다)',
             detail: `text="${previewText(cleanText)}", ratio=${typical.toFixed(2)}, worst=${worst.toFixed(2)}, threshold=${threshold.toFixed(1)}, fg=${item.color}, behind=${item.backdrop.typical}, worstBehind=${item.backdrop.worst}`,
           })
         }
@@ -685,6 +693,7 @@ export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
     const hits: Array<{ selector: string; x: number; y: number }> = []
     for (const content of contentBoxes) {
       if (content.insideOccluder) continue
+      if (content.seenWith && content.seenWith !== occluder.kind) continue
       if (content.occluderSelector && content.occluderSelector === occluder.selector) continue
       if (!hasPositiveArea(content.box)) continue
       const { x, y } = overlapSize({ a: occluder.box, b: content.box })
