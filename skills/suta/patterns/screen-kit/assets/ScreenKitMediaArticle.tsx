@@ -57,17 +57,19 @@ type MediaFigureProps = {
   width?: 'text' | 'wide' | 'full'
   /** 자를 비율 — "5 / 7". 없으면 사진 그대로다 */
   ratio?: string
+  /** 폰에서만 자를 비율 — 옆으로 긴 전폭 사진(3 : 1)은 390에서 높이 130의 띠가 된다. "4 / 3"쯤으로 자른다 */
+  phoneRatio?: string
   /** 크기가 뜻인 사진 — 본문 폭의 얼마를 쓰는지(0.25~1). 남은 자리 아래에 설명이 서고, 설명 안의 <b>는 그 비만큼 크다. width는 text여야 한다 */
   share?: number
   caption?: ReactNode
 }
 
-export const MediaFigure = ({ photo, width = 'text', ratio, share, caption }: MediaFigureProps) => (
+export const MediaFigure = ({ photo, width = 'text', ratio, phoneRatio, share, caption }: MediaFigureProps) => (
   <figure
     className="kit-media-photo"
     data-width={width}
     data-share={share === undefined ? undefined : share >= 1 ? 'whole' : share > 0.5 ? 'most' : 'part'}
-    style={ratio || share !== undefined ? ({ ...(ratio && { '--crop': ratio }), ...(share !== undefined && { '--share': share }) } as CSSProperties) : undefined}
+    style={ratio || phoneRatio || share !== undefined ? ({ ...(ratio && { '--crop': ratio }), ...(phoneRatio && { '--crop-phone': phoneRatio }), ...(share !== undefined && { '--share': share }) } as CSSProperties) : undefined}
   >
     <MediaPic photo={photo} bleed={width === 'full'} />
     {caption && <figcaption>{caption}</figcaption>}

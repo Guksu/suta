@@ -96,7 +96,7 @@
 | `Ware` | `item`, `chips?`, `blankIcon?`(사진 없는 칸의 선 아이콘), `wide?`(두 칸), `heading='h2'`(위에 h2가 있으면 `'h3'`), `eager?`(첫 줄) |
 | `WareGrid` | `children`, `style?`, `label?` |
 | `WareChips` | `colors: { id, label, fill }[]`, `value`, `onChange`, `look='strip'\|'square'\|'dot'`, `label`, `most=8`, `moreLabel?(남은 수)` — 셋째 자리에 고른 색 이름을 함께 적는다 |
-| `CatalogScene` | `photo`, `link?`, `board?`(표본판 안), `span?` — 열두 칸마다 한 번 끼우는 쓰는 장면 |
+| `CatalogScene` | `photo`, `link?`, `board?`(표본판 안), `span?` — 열두 칸마다 한 번 끼우는 쓰는 장면. HTML은 `li.kit-catalog-scene > img + a`(글과 링크는 바로 아래 자식). 4열에서 상품이 4·8개인 묶음에 끼울 때는 `--kit-scene-rows: 2`로 두 줄을 써야 마지막 줄이 찬다 |
 
 칸 전체가 이름의 링크로 눌린다. 견본은 그 위에 있어 따로 눌린다. 셋째 자리(`fact`)는 **모든 칸에 있거나 모든 칸에 없다.**
 
@@ -148,9 +148,10 @@
 ### facets — 조건 기둥과 격자
 ```tsx
 <Catalog layout="facets">
-  <FacetPanel id="f" groups={GROUPS} items={all} chosen={chosen} onToggle={(c) => setChosen(toggleFacet({ chosen, ...c }))} open={open} onDone={() => setOpen(false)} left={left.length} />
   <CatalogHead … />
   <FacetTabs open={open} onToggle={…} controls="f" count={고른 수} sort={<CatalogSort …/>} />     {/* 폰에만 */}
+  {/* 폰에서는 이 자리에서 펼쳐진다 — 제목보다 앞에 두면 제목 위로 열린다. 넓은 화면의 왼쪽 자리는 CSS가 잡는다 */}
+  <FacetPanel id="f" groups={GROUPS} items={all} chosen={chosen} onToggle={(c) => setChosen(toggleFacet({ chosen, ...c }))} open={open} onDone={() => setOpen(false)} left={left.length} />
   <CatalogBar count={`${left.length}가지`}><CatalogApplied …/><CatalogSort …/></CatalogBar>
   <WareGrid>…</WareGrid>  {left.length === 0 && <p className="kit-facets-none">…</p>}
 </Catalog>

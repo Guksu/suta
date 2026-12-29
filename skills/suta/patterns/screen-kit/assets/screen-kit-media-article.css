@@ -180,6 +180,14 @@
   border-radius: 0;
 }
 
+/* 옆으로 긴 사진(3 : 1)은 폰에서 얇은 띠가 된다 — --crop-phone을 주면 폰에서만 그 비율로 자른다 */
+@container kit (max-width: 900px) {
+  .kit-media-photo[style*='--crop-phone'] > .kit-media-pic > img {
+    aspect-ratio: var(--crop-phone);
+    object-fit: cover;
+  }
+}
+
 .kit-media-photo[data-width='pair'] {
   display: grid;
   grid-column: wide;

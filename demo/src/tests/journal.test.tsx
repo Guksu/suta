@@ -167,4 +167,12 @@ describe('매체 부품 — 값의 비로 나눈 단', () => {
     expect(marked('columnheader')).toEqual([true, true, false])
     expect(marked('cell')).toEqual([true, false, true, false])
   })
+
+  it('폰에서만 다르게 자를 비율을 따로 준다 — 옆으로 긴 사진이 얇은 띠가 되지 않게', () => {
+    const photo = { src: '/a.webp', alt: '밀밭', width: 2100, height: 672 }
+    const { container } = render(<MediaFigure photo={photo} width="full" phoneRatio="4 / 3" />)
+    const figure = container.querySelector('figure')!
+    expect(figure.style.getPropertyValue('--crop-phone')).toBe('4 / 3')
+    expect(figure.style.getPropertyValue('--crop')).toBe('')
+  })
 })
