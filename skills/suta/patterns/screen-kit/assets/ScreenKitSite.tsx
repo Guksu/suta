@@ -123,6 +123,15 @@ const CheckIcon = () => (
   </Line>
 )
 
+/** 장바구니 — 가게의 다른 머리(ScreenKitShopHead)도 같은 그림을 쓴다 */
+export const SiteBagIcon = () => (
+  <Line>
+    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+    <path d="M3 6h18" />
+    <path d="M16 10a4 4 0 0 1-8 0" />
+  </Line>
+)
+
 /** 화면의 사진 — 폰 크롭이 있으면 picture로 갈아 끼운다. 남길 자리는 CSS 변수로 넘겨 폭마다 다르게 쓴다 */
 const Picture = ({ photo, eager = false }: { photo: SitePhoto; eager?: boolean }) => {
   const focus = {
@@ -136,6 +145,8 @@ const Picture = ({ photo, eager = false }: { photo: SitePhoto; eager?: boolean }
     </picture>
   )
 }
+
+export { Picture as SitePicture }
 
 export type SiteAction = {
   label: ReactNode
@@ -277,6 +288,61 @@ const SiteAddedCard = ({ item, link, onClose }: SiteAddedCardProps) => {
   )
 }
 
+/** 담은 알림이 들어오는 낭독 영역 — 알림이 없을 때도 비어 있는 채로 있어야 나중에 들어온 글을 읽는다 */
+export const SiteAdded = ({ item, link, onClose, className }: { item: SiteAddedItem | null; className?: string } & Omit<SiteAddedCardProps, 'item'>) => (
+  <div role="status" className={className}>
+    {item && <SiteAddedCard key={item.key} item={item} link={link} onClose={onClose} />}
+  </div>
+)
+
+type SiteDropInput<Name extends string> = {
+  /** 이 밖을 누르면 닫는다 */
+  areaOf: (open: Name) => Element | null | undefined
+  /** Esc로 닫을 때 초점이 돌아갈 단추 */
+  openerOf: (open: Name) => HTMLElement | null
+  /** 펼치기 직전 — 같은 자리에 뜨는 알림을 먼저 접는다 */
+  onShow?: () => void
+  /** 펼친 것이 없을 때의 Esc */
+  onIdleEscape?: () => void
+}
+
+/** 머리 아래로 펼치는 것 — 한 번에 하나만 열고, 밖을 누르거나 Esc면 닫는다. SiteHeader와 ShopHead가 함께 쓴다 */
+export const useSiteDrop = <Name extends string>({ areaOf, openerOf, onShow, onIdleEscape }: SiteDropInput<Name>) => {
+  const [open, setOpen] = useState<Name | null>(null)
+  const areaRef = useRef(areaOf)
+
+  useEffect(function 새영역쓰기() {
+    areaRef.current = areaOf
+  })
+
+  // 펼친 것 밖을 누르면 닫는다 — 본문을 누르려던 손가락이 메뉴를 다시 찾지 않게
+  useEffect(
+    function 밖을누르면닫기() {
+      if (!open) return
+      const close = (event: PointerEvent) => {
+        if (!areaRef.current(open)?.contains(event.target as Node)) setOpen(null)
+      }
+      document.addEventListener('pointerdown', close)
+      return () => document.removeEventListener('pointerdown', close)
+    },
+    [open],
+  )
+
+  const show = (what: Name) => {
+    onShow?.()
+    setOpen(open === what ? null : what)
+  }
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return
+    if (!open) return onIdleEscape?.()
+    setOpen(null)
+    openerOf(open)?.focus()
+  }
+
+  return { open, setOpen, show, onKeyDown }
+}
+
 type SiteHeaderProps = {
   /** 글자 로고. 글꼴은 --kit-site-brand-font로 */
   brand: ReactNode
@@ -309,8 +375,6 @@ type SiteHeaderProps = {
 
 export const SiteHeader = ({ brand, brandHref = '/', links, pickup, end, tools, act, account, cart, added, onAddedClose, back, onMenu, line = true, labels, className }: SiteHeaderProps) => {
   const text = { ...HEADER_LABELS, ...labels }
-  // 폰의 전체 메뉴와 픽업 시간 칸은 같은 자리로 펼쳐진다 — 한 번에 하나만 연다
-  const [open, setOpen] = useState<'menu' | 'times' | null>(null)
   const rootRef = useRef<HTMLElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const pickRef = useRef<HTMLButtonElement>(null)
@@ -321,19 +385,17 @@ export const SiteHeader = ({ brand, brandHref = '/', links, pickup, end, tools, 
   const timesTitleId = useId()
   const count = cart?.count ?? 0
 
-  // 펼친 것 밖을 누르면 닫는다 — 본문을 누르려던 손가락이 메뉴를 다시 찾지 않게
-  useEffect(
-    function 밖을누르면닫기() {
-      if (!open) return
-      const close = (event: PointerEvent) => {
-        const inside = open === 'times' ? timesRef.current?.parentElement : rootRef.current
-        if (!inside?.contains(event.target as Node)) setOpen(null)
-      }
-      document.addEventListener('pointerdown', close)
-      return () => document.removeEventListener('pointerdown', close)
+  // 폰의 전체 메뉴와 픽업 시간 칸은 같은 자리로 펼쳐진다 — 한 번에 하나만 연다
+  const { open, setOpen, show, onKeyDown } = useSiteDrop<'menu' | 'times'>({
+    areaOf: (what) => (what === 'times' ? timesRef.current?.parentElement : rootRef.current),
+    openerOf: (what) => (what === 'times' ? pickRef.current : toggleRef.current),
+    onShow: onAddedClose,
+    onIdleEscape: () => {
+      if (!added) return
+      onAddedClose?.()
+      cartRef.current?.focus()
     },
-    [open],
-  )
+  })
 
   useEffect(
     function 고른시간에초점두기() {
@@ -343,24 +405,6 @@ export const SiteHeader = ({ brand, brandHref = '/', links, pickup, end, tools, 
     },
     [open],
   )
-
-  const show = (what: 'menu' | 'times') => {
-    // 같은 자리에 뜨는 알림을 먼저 접는다
-    onAddedClose?.()
-    setOpen(open === what ? null : what)
-  }
-
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return
-    if (open) {
-      const opener = open === 'times' ? pickRef.current : toggleRef.current
-      setOpen(null)
-      opener?.focus()
-    } else if (added) {
-      onAddedClose?.()
-      cartRef.current?.focus()
-    }
-  }
 
   const pickChip = pickup && (
     <>
@@ -465,11 +509,7 @@ export const SiteHeader = ({ brand, brandHref = '/', links, pickup, end, tools, 
           )}
           {cart && (
             <a ref={cartRef} className="kit-site-tool kit-site-cart" href={cart.href} onClick={cart.onClick}>
-              <Line>
-                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-                <path d="M3 6h18" />
-                <path d="M16 10a4 4 0 0 1-8 0" />
-              </Line>
+              <SiteBagIcon />
               <span className="kit-sr">{text.cart(count)}</span>
               {count > 0 && (
                 <span className="kit-site-badge" aria-hidden="true">
@@ -508,7 +548,7 @@ export const SiteHeader = ({ brand, brandHref = '/', links, pickup, end, tools, 
         </nav>
       )}
       {cart && added !== undefined && (
-        <div role="status">{added && <SiteAddedCard key={added.key} item={added} link={{ label: text.viewCart, href: cart.href, onClick: cart.onClick }} onClose={onAddedClose} />}</div>
+        <SiteAdded item={added} link={{ label: text.viewCart, href: cart.href, onClick: cart.onClick }} onClose={onAddedClose} />
       )}
     </header>
   )

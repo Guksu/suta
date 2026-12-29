@@ -1,4 +1,4 @@
-/* screen-kit 상품이 많은 가게의 상세 — 무엇이 결정을 만드는지로 고르는 세 꼴과 사는 칸·판단 도구·지나친 뒤의 막대.
+/* screen-kit 상품이 많은 가게의 상세 — 무엇이 결정을 만드는지로 고르는 세 꼴과 사는 칸·판단 도구·지나친 뒤의 막대. 짚는 상세는 -catalog-point.css, 감싼 띠는 -catalog-wrap.css다.
  * 함께 쓰는 파일: screen-kit.css(화면 틀·.kit-button) · screen-kit-site.css(머리·바닥글). 목록은 screen-kit-catalog.css다. 셈은 catalogBuy.ts·catalogScale.ts가 한다.
  *
  *   <section class="kit-buy" data-layout="flow | wall | columns">

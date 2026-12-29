@@ -1,0 +1,1250 @@
+/* screen-kit — 절정이 있는 기사. screen-kit-media.css → screen-kit-media-article.css 뒤에 부른다(여백·사진·표가 그 두 파일에 있다).
+ * React는 ScreenKitMediaPeak.tsx(괄호 안이 그 이름), 축척과 글자 크기의 셈은 mediaPeak.ts.
+ *
+ * 언제 — 한 가지 값을 여러 번 재며 가는 글이고, 그 값이 한 번 꺾이거나 뒤집힐 때(키·높이·무게·물의 깊이·남은 날). 사진을 넣지 않아도 값이 글의 뼈대가 된다.
+ *   읽는 사람은 첫 화면에서 값이 자라는 것과 마지막 칸이 빈 것을 본다. 그 빈칸을 채우는 자리가 절정이다. 값이 셋 이하이거나 끝까지 고르게 늘기만 하면 고르지 않는다.
+ *
+ * 순서 <article class="kit-article" data-layout="peak">
+ *   (PeakHead) <header class="kit-peak-head" data-copy="start|end|above" data-lines="2" style="--count: 9; --under: 0.1442; --size: 12.2cqi; --size-phone: 21.5cqi; --digit: 4.9cqi">
+ *     <h1 class="kit-peak-title">한 줄로 폭을 채우는 제목 <br data-for="phone">폰의 둘째 줄</h1>
+ *     <div class="kit-peak-copy"><p class="kit-peak-say">앞글</p><p class="kit-media-credits">글 윤해솔</p></div>
+ *     <figure class="kit-peak-line"><figcaption class="kit-peak-name">남긴 줄의 키 <span>cm</span></figcaption>
+ *       <ol><li style="--share: 0.0865"><b>9</b><picture class="kit-media-pic kit-peak-bar"><img alt=""></picture><time datetime><b>11월</b> <span>28일</span></time></li>…
+ *           <li data-blank><span class="kit-sr">아직 비어 있음</span><time datetime><b>6월</b> <span>11일</span></time></li></ol></figure></header>
+ *     --share는 값 ÷ 가장 큰 값(peakShare), --under는 앞글이 덮는 칸의 가장 높은 막대, data-copy는 막대가 낮은 쪽(peakCopy), --size는 peakTitle이 낸다. data-lines는 넓은 화면의 제목이 두 줄일 때만.
+ *     손으로 쓸 때 더하는 것 — --first(첫 값의 폭, em. 큰 값에서 줄어드는 글에서 첫 칸을 벌린다) · --pull(제목 첫 획의 왼쪽 빈틈, em) · 칸이 많아 폰에서 이름이 겹치면 건너뛸 칸에 data-skip(peakMarks).
+ *     막대 사진은 폭 440 안팎의 세로 사진이고 아래가 남는다. 사진이 없으면 <span class="kit-peak-bar">가 칠한 막대다. 결말의 칸은 때만 두고 비운다.
+ *   (PeakPart + PeakRow) <section class="kit-peak-part"><h2>장 제목</h2>
+ *     <div class="kit-peak-row" data-columns="2" data-aside><p class="kit-peak-note"><time>12월 28일</time> <b>14<small>cm</small></b></p><div class="kit-peak-text"><p>…</p></div><div class="kit-peak-aside">(사진)</div></div></section>
+ *     머리 바로 뒤의 첫 문단은 크게, 절정 바로 앞의 장은 넓게 비고 글자가 한 단계 크다 — 둘 다 자리가 정한다.
+ *   사이의 넓은 사진은 (MediaFigure) .kit-media-photo[data-width="wide"], 한 사람의 말은 (ArticleQuote) .kit-article-quote[data-hang]
+ *   (PeakSteps) <div class="kit-peak-steps"><section class="kit-peak-step" style="--count: 2"><p class="kit-peak-note"><time>3월 28일</time> <b style="--size: 69px">31</b> <span class="kit-peak-rival">손댄 줄 <i>26</i></span></p>
+ *     <div class="kit-peak-text"><p>…</p></div><ul class="kit-peak-pair" data-named aria-hidden="true"><li style="--share">(막대)<span class="kit-peak-pair-name">남긴 줄</span></li>…</ul></section></div>
+ *     숫자에 쉼표가 있으면 <b>에 --tail: 0.2(peakTail), 막대가 든 묶음에 --em(가장 긴 숫자의 폭, em)과 --lines(막대 이름의 줄 수).
+ *   (PeakScene) <section class="kit-peak-scene" data-place="top-start" data-ink="light">(사진 data-bleed)<div class="kit-peak-scene-copy"><p class="kit-peak-figure" style="--size: 33cqi; --size-phone: 56cqi"><b>31<small>cm</small></b></p><p class="kit-peak-when"><time>6월 11일</time> 남긴 줄의 키</p></div></section>
+ *     사진이 없으면 <section>에 data-bare — 막대 색의 면이 된다. 값이 없는 글은 <p class="kit-peak-words" style="--size; --size-phone">한마디</p>. 글자 뒤 사진의 가장 밝은 점도 글자와 4.5 : 1이 되게 사진을 먼저 어둡게 고친다(윗켜를 덧칠하지 않는다).
+ *   (PeakStand) <section class="kit-peak-stand"><div class="kit-peak-stand-copy">(값이나 한마디)<p class="kit-peak-when">같은 날, 바로 옆</p></div>(넓은 사진)</section>   첫 값을 뒤집는 값. 없으면 뺀다
+ *   (PeakRecord) <section class="kit-peak-record" aria-labelledby><div class="kit-peak-record-head"><h2 id>기록</h2><p class="kit-peak-record-note">어떻게 쟀는지</p></div><div class="kit-peak-record-tables">(표 .kit-article-legs 하나나 둘)</div></section>
+ *   끝은 (ArticleNext) .kit-article-next — 이 기사에서는 사진 288의 행으로 선다.
+ *
+ * 공개 변수: --kit-peak-tall(가장 큰 값의 막대 높이. 머리와 구간이 함께 쓴다) · --kit-peak-side(왼쪽 여백 열 360) · --kit-peak-measure(본문 폭 580) ·
+ *   --kit-peak-figure-font · -figure-weight(숫자·앞글·인용의 글꼴, 기본은 제목 글꼴과 400) · --kit-peak-foot(숫자가 밑선에서 떠 있는 만큼, em. 대개 0) ·
+ *   --kit-peak-track(큰 글자의 자간 -0.045em. 로마자 세리프는 -0.02em 안팎) · --kit-peak-bar · -bar-rival(사진 없는 막대의 색). 본문은 --kit-media-body-font · -body-size · -body-leading · -body-track.
+ */
+/* layout-audit-ignore-file: font-size-variety — 값의 크기가 글자의 크기인 꼴이다. 값이 아닌 글자는 제목·앞글·본문·설명 네 가지다 */
+
+.kit-article[data-layout='peak'] {
+  --_side: var(--kit-peak-side, 360px);
+  --_measure: var(--kit-peak-measure, 580px);
+  --_stretch: min(100%, 1680px, max(1200px, 50cqi + 480px)); /* 넓은 사진 — 1440보다 넓은 화면에서도 왼쪽 끝이 글의 여백 선에서 같은 자리에 선다 */
+  --_figure-font: var(--kit-peak-figure-font, var(--kit-media-title-font, inherit));
+  --_figure-weight: var(--kit-peak-figure-weight, var(--weight-regular, 400));
+  --_track: var(--kit-peak-track, -0.045em);
+  /* 첫 화면에 제목과 막대가 함께 들어오게 — 머리·제목·앞글·때 줄을 뺀 나머지다. 구간의 막대도 같은 값이라 두 곳의 높이를 견줄 수 있다 */
+  --_tall: var(--kit-peak-tall, max(240px, min(344px, 100svh - 516px)));
+}
+
+/* ---------------- 머리 ---------------- */
+.kit-peak-head {
+  display: grid;
+  grid-template: auto auto 1fr / minmax(0, 1fr);
+  min-block-size: min(100svh - 57px, 800px); /* 57은 폰 머리의 높이와 선 */
+  padding-block-start: var(--space-6, 24px);
+}
+
+.kit-peak-title {
+  margin: 0 var(--_gutter) 0 calc(var(--_gutter) - var(--pull, 0.05) * 1em); /* 첫 획을 여백 선에 — 화면이 뜨면 글자의 왼쪽 틈을 잰 값으로 바뀐다 */
+  font-family: var(--kit-media-title-font, inherit);
+  font-size: var(--size-phone);
+  font-weight: var(--kit-media-title-weight, var(--weight-bold, 700));
+  line-height: 1.04;
+  letter-spacing: var(--_track);
+  white-space: nowrap; /* 줄은 peakTitle이 나눈다 — 넓은 기기 글꼴로 서도 다시 꺾이지 않고 여백을 조금 쓴다 */
+}
+
+.kit-screen br[data-for='web'] {
+  display: none;
+}
+
+.kit-peak-copy {
+  padding: var(--space-5, 20px) var(--_gutter) var(--space-3, 12px);
+}
+
+.kit-peak-say {
+  max-inline-size: 27em;
+  margin: 0;
+  font-family: var(--_figure-font);
+  font-size: var(--text-price, 17px);
+  font-weight: var(--_figure-weight);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.kit-peak-copy > .kit-media-credits {
+  margin-block-start: var(--space-3, 12px);
+  font-size: var(--text-meta, 13px);
+  line-height: 1.5;
+}
+
+.kit-peak-copy > .kit-media-credits > span {
+  margin-inline-start: var(--space-3, 12px);
+}
+
+.kit-peak-line {
+  position: relative;
+  align-self: end;
+  margin: 0;
+}
+
+.kit-peak-line > ol {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  /* 첫 칸은 글자가 여백 선에서 시작하는 만큼 넓다 — 칸이 많거나 첫 값이 길어도 둘째 칸에 닿지 않는다 */
+  grid-template-columns: minmax(max((100% - var(--_gutter)) / var(--count, 9) + 16px, var(--_gutter) + var(--first, 0) * min(19px, var(--digit, 4.9cqi))), 1.25fr);
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-peak-line li {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.kit-peak-line li > b {
+  padding: 0 0 6px 4px; /* layout-audit-ignore: spacing-off-scale — 작은 숫자가 막대에 붙어 서는 틈 */
+  font-family: var(--_figure-font);
+  font-size: min(19px, var(--digit)); /* 토큰 밖: 칸이 많으면 --digit이 줄인다 */
+  font-weight: var(--_figure-weight);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.kit-peak-line time {
+  padding: var(--space-2, 8px) 0 var(--space-4, 16px) 4px;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.kit-peak-line time > b {
+  color: var(--color-text, #181818);
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* 폰의 칸은 40px 안팎이다 — 짧은 말만 보이고 나머지는 낭독으로 남는다. 칸이 더 좁으면 때도 건너뛴다(peakMarks) */
+.kit-peak-line li[data-skip] > time {
+  min-block-size: 42px;
+}
+
+/* 건너뛸 만큼 좁으면 결말의 때는 제 칸보다 넓다 — 화면 끝에서 안쪽으로 선다 */
+.kit-peak-line li[data-skip] ~ li:last-child > time {
+  align-self: flex-end;
+  padding-inline: 0 4px;
+}
+
+.kit-peak-line time > span,
+.kit-peak-line li[data-skip] > time > b {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.kit-peak-line li:first-child > :is(b, time) {
+  padding-inline-start: var(--_gutter);
+}
+
+.kit-peak-name {
+  position: absolute;
+  inset-block-end: calc(var(--under) * var(--_tall) + 88px); /* 때 줄 42 + 숫자 25 + 틈 */
+  inset-inline-start: var(--_gutter);
+  max-inline-size: calc(42cqi - var(--_gutter));
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.kit-peak-name > span {
+  margin-inline-start: 2px;
+  white-space: nowrap;
+}
+
+.kit-peak-head[data-copy='end'] .kit-peak-name {
+  inset-inline: auto var(--_gutter);
+  text-align: end;
+}
+
+.kit-peak-head[data-copy='above'] .kit-peak-name {
+  position: static;
+  max-inline-size: none;
+  margin: 0 var(--_gutter) var(--space-4, 16px);
+}
+
+/* 막대 — 높이가 곧 값이다 */
+.kit-peak-bar {
+  display: block;
+  block-size: calc(var(--share) * var(--_tall));
+  border-radius: 0;
+  background: var(--kit-peak-bar, var(--color-text, #181818));
+}
+
+.kit-peak-pair > li:nth-child(2) > .kit-peak-bar {
+  background: var(--kit-peak-bar-rival, var(--color-line-strong, #858585)); /* 흰 면에서 3.7 : 1 */
+}
+
+.kit-peak-bar > img {
+  object-position: 50% 100%;
+}
+
+/* ---------------- 글 ---------------- */
+.kit-peak-part {
+  padding-block-start: 96px;
+}
+
+.kit-peak-head + .kit-peak-part {
+  padding-block-start: 72px;
+}
+
+.kit-article[data-layout='peak'] > .kit-media-photo + .kit-peak-part {
+  padding-block-start: 64px;
+}
+
+.kit-peak-part > h2 {
+  margin: 0 var(--_gutter) 28px calc(var(--_gutter) - 0.03em);
+  font-family: var(--kit-media-title-font, inherit);
+  font-size: 40px; /* 토큰 밖: 폰의 장 제목 — 본문의 두 배 반 */
+  font-weight: var(--kit-media-title-weight, var(--weight-bold, 700));
+  line-height: 1.24;
+  letter-spacing: var(--_track);
+  text-wrap: balance; /* 끝 줄에 한 낱말만 남지 않게 */
+}
+
+.kit-peak-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: var(--_gutter);
+}
+
+.kit-peak-row + .kit-peak-row {
+  margin-block-start: 56px;
+}
+
+.kit-peak-note {
+  display: flex;
+  gap: var(--space-3, 12px);
+  align-items: baseline;
+  margin: 0 0 var(--space-4, 16px);
+  font-size: var(--text-name, 15px);
+  line-height: 1.5;
+}
+
+.kit-peak-note > time {
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-peak-note > b {
+  font-family: var(--_figure-font);
+  font-size: 44px; /* 토큰 밖: 폰의 여백 숫자 */
+  font-weight: var(--_figure-weight);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.kit-peak-note > b > small {
+  position: relative;
+  inset-block-start: calc(var(--kit-peak-foot, 0) * -1em / 0.36); /* 숫자가 떠 있는 만큼 단위도 올린다 */
+  margin-inline-start: 0.2em; /* layout-audit-ignore: spacing-off-scale — 숫자 크기를 따르는 틈 */
+  font-size: 0.36em;
+  letter-spacing: 0;
+}
+
+.kit-article .kit-peak-text > p:not([class]) {
+  margin: 0;
+  font-family: var(--kit-media-body-font, inherit);
+  font-size: var(--kit-media-body-size-phone, var(--text-price, 17px));
+  line-height: var(--kit-media-body-leading, 1.77);
+  letter-spacing: var(--kit-media-body-track, -0.02em);
+  text-wrap: pretty;
+}
+
+/* 문단은 빈 줄이 아니라 들여쓰기로 가른다 — 큰 숫자와 큰 여백이 많은 쪽이라 글은 한 덩어리로 묶인다 */
+.kit-article .kit-peak-text > p:not([class]) + p:not([class]) {
+  margin-block-start: 0;
+  text-indent: 1em;
+}
+
+.kit-article .kit-peak-head + .kit-peak-part > .kit-peak-row:first-child > .kit-peak-text > p:not([class]):first-child {
+  font-family: var(--_figure-font);
+  font-size: 23px; /* 토큰 밖: 글을 여는 첫 문단 */
+  font-weight: var(--_figure-weight);
+  line-height: 1.6;
+}
+
+.kit-article .kit-peak-head + .kit-peak-part > .kit-peak-row:first-child > .kit-peak-text > p:not([class]):first-child + p:not([class]) {
+  margin-block-start: var(--space-8, 32px);
+  text-indent: 0;
+}
+
+.kit-peak-aside {
+  inline-size: 72%;
+  margin: 36px 0 0 auto;
+}
+
+.kit-peak-aside .kit-media-pic {
+  border-radius: 0;
+}
+
+/* 넓은 사진 — 오른쪽 화면 끝까지 */
+.kit-article[data-layout='peak'] > .kit-media-photo {
+  margin-block-start: 64px;
+}
+
+.kit-article[data-layout='peak'] .kit-media-photo[data-width='wide'] {
+  inline-size: var(--_stretch);
+  margin-inline-start: auto;
+}
+
+.kit-article[data-layout='peak'] .kit-media-photo[data-width='wide'] > .kit-media-pic {
+  border-radius: 0;
+}
+
+.kit-article[data-layout='peak'] .kit-media-photo[data-width='wide'] > figcaption {
+  margin-inline: var(--_gutter);
+}
+
+/* 한 사람의 말 */
+.kit-article[data-layout='peak'] > .kit-article-quote {
+  margin: 112px var(--_gutter) 96px;
+  font-family: var(--_figure-font);
+  font-size: 36px; /* 토큰 밖: 폰에서 열 글자 한 줄 */
+  font-weight: var(--_figure-weight);
+  line-height: 1.4;
+  letter-spacing: var(--_track);
+}
+
+.kit-article[data-layout='peak'] > .kit-article-quote > footer {
+  margin-block-start: var(--space-5, 20px);
+  font-size: var(--text-name, 15px);
+  line-height: 1.5;
+}
+
+/* ---------------- 구간 ---------------- */
+.kit-peak-steps {
+  padding: 72px var(--_gutter) 0;
+}
+
+/* 인용은 제 아래를 이미 비웠다 */
+.kit-article-quote + .kit-peak-steps {
+  padding-block-start: 0;
+}
+
+/* 폰 — 숫자 오른쪽에 막대가 서고 글은 그 아래로 */
+.kit-peak-step {
+  --_bar: 60px;
+  --_between: 14px; /* layout-audit-ignore: spacing-off-scale — 숫자와 막대 둘이 한 줄에 드는 틈 */
+  display: grid;
+  /* 숫자가 먼저 제 폭을 갖고 막대가 남은 폭에 든다 — 글꼴이 넓거나 자릿수가 많아도 겹치지 않는다 */
+  grid-template: 'note pair' auto 'text text' auto / minmax(min-content, 1fr) auto;
+  gap: var(--space-5, 20px) var(--space-4, 16px);
+  align-items: end;
+}
+
+.kit-peak-step:has(.kit-peak-pair[data-named]) {
+  row-gap: calc(var(--lines, 1) * 19px + 25px); /* 막대 밑의 이름이 글에 닿지 않게 */
+}
+
+.kit-peak-step + .kit-peak-step {
+  margin-block-start: 64px;
+}
+
+.kit-peak-step > .kit-peak-note {
+  display: block;
+  grid-area: note;
+  margin: 0;
+}
+
+.kit-peak-step > .kit-peak-note > time {
+  display: block;
+}
+
+.kit-peak-step > .kit-peak-note > b {
+  display: block;
+  margin: var(--space-3, 12px) 0 var(--space-3, 12px) -0.04em; /* layout-audit-ignore: spacing-off-scale — 숫자의 왼쪽 획을 여백 선에 */
+  /* 막대가 제 폭을 지킨다 — 숫자가 막대를 밀면 구간마다 막대의 폭과 자리가 달라진다. --em은 숫자의 폭(peakText의 글자 수에서) */
+  font-size: min(var(--size) * 0.77, (100cqi - 2 * var(--_gutter) - 16px - var(--count, 2) * var(--_bar) - (var(--count, 2) - 1) * var(--_between)) / var(--em, 1.7));
+  padding-block-end: calc(var(--tail, 0) * 0.7em); /* 쉼표가 아래 줄에 닿지 않게 */
+  line-height: 0.86;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.kit-peak-rival {
+  display: flex;
+  gap: var(--space-2, 8px);
+  align-items: baseline;
+  line-height: 24px;
+}
+
+.kit-peak-rival > i {
+  position: relative;
+  inset-block-start: calc(var(--kit-peak-foot, 0) * 1em);
+  font-family: var(--_figure-font);
+  font-size: 26px; /* 토큰 밖: 견준 값 — 가장 작은 큰 숫자의 반 */
+  font-style: normal;
+  font-weight: var(--_figure-weight);
+  letter-spacing: -0.03em;
+}
+
+.kit-peak-step > .kit-peak-text {
+  grid-area: text;
+}
+
+.kit-peak-pair {
+  display: grid;
+  grid-area: pair;
+  grid-template-columns: repeat(var(--count, 2), minmax(0, var(--_bar)));
+  gap: var(--_between);
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-peak-pair > li {
+  position: relative;
+}
+
+.kit-peak-pair-name {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  padding-block-start: var(--space-2, 8px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.kit-peak-pair > li:not(:last-child) > .kit-peak-pair-name {
+  inset-inline-end: calc(4px - var(--_between));
+}
+
+/* ---------------- 절정 ---------------- */
+/* 숫자의 아랫선이 칸의 바닥이다 — 줄 높이를 0으로 두고 기둥(::before)이 높이를 대신해, 글꼴의 위아래 여백이 달라도 사진의 윗선에 닿는다 */
+.kit-peak-figure {
+  --_size: var(--size-phone);
+  margin: 0 0 0 calc(var(--_size) * -0.045);
+  padding-block-end: calc(var(--_size) * var(--tail, 0)); /* 쉼표와 단위의 꼬리 자리 — 꼬리가 없으면 0이라 사진을 바로 딛는다 */
+  font-size: 0;
+  line-height: 0;
+  white-space: nowrap;
+}
+
+.kit-peak-figure::before {
+  display: inline-block;
+  block-size: calc(var(--_size) * 0.74);
+  content: '';
+}
+
+.kit-peak-figure > b {
+  position: relative;
+  inset-block-start: calc(var(--kit-peak-foot, 0) * 1em);
+  font-family: var(--_figure-font);
+  font-size: var(--_size);
+  font-weight: var(--_figure-weight);
+  letter-spacing: -0.07em;
+}
+
+.kit-peak-figure > b > small {
+  position: relative;
+  inset-block-start: calc(var(--kit-peak-foot, 0) * -1em / 0.22); /* 숫자를 내린 만큼 되돌려 단위의 밑선을 숫자의 밑선에 */
+  margin-inline-start: 0.2em; /* layout-audit-ignore: spacing-off-scale — 숫자 크기를 따르는 틈 */
+  font-size: 0.22em;
+  letter-spacing: -0.02em;
+}
+
+.kit-peak-words {
+  margin: 0 0 0 calc(var(--pull, 0) * -1em);
+  font-family: var(--_figure-font);
+  font-size: var(--size-phone);
+  font-weight: var(--_figure-weight);
+  line-height: 1.16;
+  letter-spacing: var(--_track);
+  white-space: nowrap;
+}
+
+.kit-peak-when {
+  margin: 0;
+  font-family: var(--kit-media-body-font, inherit);
+  font-size: var(--text-price, 17px);
+  line-height: 1.5;
+  letter-spacing: var(--kit-media-body-track, -0.02em);
+  text-wrap: balance;
+}
+
+.kit-peak-when > time {
+  display: block;
+  font-family: var(--font-sans, inherit);
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: 0;
+}
+
+.kit-peak-scene {
+  position: relative;
+  block-size: min(176cqi, 800px);
+  overflow: hidden;
+  background: #1c1c1c;
+  color: #fff;
+}
+
+/* 사진이 없는 절정 — 머리의 막대와 같은 색이 화면 폭을 채워 비워 둔 칸을 메운다 */
+.kit-peak-scene[data-bare] {
+  block-size: auto;
+  min-block-size: 440px;
+  background: var(--kit-peak-bar, var(--color-text, #181818));
+  color: var(--color-surface, #fff);
+}
+
+.kit-peak-scene[data-bare] > .kit-peak-scene-copy {
+  position: static;
+  margin: 72px var(--_gutter);
+}
+
+:is(.kit-peak-steps, .kit-media-photo) + .kit-peak-scene {
+  margin-block-start: 112px;
+}
+
+.kit-peak-scene[data-ink='dark'] {
+  background: var(--color-surface-subtle, #f2f2f2);
+  color: var(--color-text, #181818);
+}
+
+.kit-peak-scene > .kit-media-pic {
+  block-size: 100%;
+}
+
+/* 폰은 사진이 좁고 길다 — 무엇의 값인지 먼저 읽고 값이 그 아래에 선다 */
+/* 옆이 잘리면 글자가 선 쪽을 남긴다 — 숫자 뒤를 어둡게 고친 자리가 밀려나지 않는다. 사진에 position을 주면 그쪽이 이긴다 */
+.kit-peak-scene[data-place$='start'] > .kit-media-pic > img {
+  object-position: var(--kit-media-focus-phone, var(--kit-media-focus, 0% 50%));
+}
+
+.kit-peak-scene[data-place$='end'] > .kit-media-pic > img {
+  object-position: var(--kit-media-focus-phone, var(--kit-media-focus, 100% 50%));
+}
+
+.kit-peak-scene-copy {
+  position: absolute;
+  inset: 36px var(--_gutter) auto;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-8, 32px);
+}
+
+.kit-peak-scene[data-place^='bottom'] > .kit-peak-scene-copy {
+  inset-block: auto 36px;
+}
+
+.kit-peak-scene[data-place$='end'] > .kit-peak-scene-copy {
+  align-items: flex-end;
+  text-align: end;
+}
+
+.kit-peak-scene[data-place$='end'] .kit-peak-words {
+  margin: 0;
+}
+
+.kit-peak-stand {
+  padding-block-start: var(--space-10, 40px);
+}
+
+.kit-peak-stand-copy {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 28px;
+  margin-inline: var(--_gutter);
+}
+
+.kit-peak-stand .kit-peak-figure {
+  --_size: min(var(--size-phone), 36cqi);
+}
+
+.kit-peak-stand-copy:has(> .kit-peak-words) + .kit-media-photo {
+  margin-block-start: var(--space-6, 24px);
+}
+
+/* 절정 바로 앞은 좁고 조용하게 — 크게 비워야 다음 사진이 크다 */
+.kit-peak-part:has(+ .kit-peak-scene) {
+  padding-block: 112px 144px;
+}
+
+.kit-article .kit-peak-part:has(+ .kit-peak-scene) .kit-peak-text > p:not([class]) {
+  font-size: calc(var(--kit-media-body-size-phone, var(--text-price, 17px)) + 1px);
+}
+
+.kit-peak-stand:has(.kit-media-photo) + .kit-peak-part {
+  padding-block-start: 72px;
+}
+
+/* ---------------- 기록 ---------------- */
+.kit-peak-record {
+  margin: 96px var(--_gutter) 0;
+}
+
+.kit-peak-record-head > h2 {
+  margin: 0;
+  font-family: var(--kit-media-title-font, inherit);
+  font-size: 28px; /* 토큰 밖: 24와 30 사이 — 장 제목보다 확실히 작게 */
+  font-weight: var(--kit-media-title-weight, var(--weight-semibold, 600));
+  line-height: 1.3;
+  letter-spacing: var(--_track);
+}
+
+.kit-peak-record-head > h2:last-child {
+  margin-block-end: var(--space-5, 20px);
+}
+
+.kit-peak-record-note {
+  margin: var(--space-4, 16px) 0 28px;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-small, 14px);
+  line-height: 1.7;
+}
+
+/* 폭을 나눠 정한다 — 글자 수대로 나누면 두 표의 열이 어긋난다 */
+.kit-peak-record .kit-article-legs {
+  table-layout: fixed;
+  line-height: 1.4;
+}
+
+.kit-peak-record .kit-article-legs :is(thead, tbody) :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.kit-peak-record .kit-article-legs thead th:first-child {
+  inline-size: 29%;
+}
+
+.kit-peak-record .kit-article-legs + .kit-article-legs {
+  margin-block-start: var(--space-10, 40px);
+}
+
+.kit-peak-record .kit-article-legs :is(th, td) {
+  block-size: auto;
+  padding: var(--space-3, 12px) 0 var(--space-3, 12px) var(--space-2, 8px);
+}
+
+
+.kit-peak-record .kit-article-legs thead th {
+  padding-block-start: 0;
+  padding-inline-start: 4px;
+  vertical-align: bottom;
+}
+
+.kit-peak-record .kit-article-legs td {
+  font-family: var(--_figure-font);
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--_figure-weight);
+  font-variant-numeric: normal;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.kit-peak-record .kit-article-legs td:not([data-text]) {
+  white-space: nowrap;
+}
+
+/* 줄 이름 뒤의 한마디 — "베었다" */
+.kit-peak-record .kit-article-legs tbody th > span {
+  display: block;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-regular, 400);
+}
+
+/* 결말의 줄 */
+.kit-peak-record .kit-article-legs:first-child tbody tr:last-child > * {
+  padding-block: var(--space-5, 20px);
+  border-block: 2px solid var(--color-text, #181818);
+}
+
+.kit-peak-record .kit-article-legs:first-child tbody tr:last-child > th {
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-peak-record .kit-article-legs:first-child tbody tr:last-child > td {
+  font-size: 28px; /* 토큰 밖: 폰 네 열에서 세 자리 값과 부호가 드는 크기 */
+}
+
+.kit-peak-record .kit-article-legs + .kit-article-legs td {
+  font-size: min(var(--text-section, 18px), 4.7cqi); /* 320에서 "1,394kg"이 칸 안에 든다 */
+}
+
+/* 끝의 두 편 — 기록표와 같은 폭의 행 */
+.kit-article[data-layout='peak'] .kit-article-next[data-photos] {
+  display: block;
+  margin-block-start: 96px;
+}
+
+.kit-article[data-layout='peak'] .kit-article-next[data-photos] > a {
+  display: grid;
+  grid-template: 1fr auto auto auto 1fr / 128px minmax(0, 1fr);
+  gap: 0 var(--space-4, 16px);
+  padding-block: var(--space-5, 20px);
+  border-block-start: 1px solid var(--_rule);
+}
+
+.kit-article[data-layout='peak'] .kit-article-next[data-photos] > a:last-child {
+  border-block-end: 1px solid var(--_rule);
+}
+
+.kit-article[data-layout='peak'] .kit-article-next[data-photos] .kit-media-pic {
+  grid-area: 1 / 1 / -1 / 2;
+  block-size: auto;
+  aspect-ratio: 8 / 5;
+  margin: 0;
+  border-radius: 0;
+}
+
+.kit-article[data-layout='peak'] .kit-article-next[data-photos] > a > .kit-article-next-name {
+  grid-area: 2 / 2;
+  font-family: var(--_figure-font);
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--_figure-weight);
+  line-height: 1.4;
+  letter-spacing: var(--_track);
+}
+
+.kit-article[data-layout='peak'] .kit-article-next[data-photos] > a > .kit-issue-by {
+  grid-area: 4 / 2;
+}
+
+.kit-article[data-layout='peak'] .kit-article-next[data-photos] > a > .kit-article-next-mark {
+  grid-area: 3 / 2;
+  margin-block-start: var(--space-1, 4px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+/* 머리가 따라오면 절정의 사진이 화면을 다 채우지 못한다 */
+.kit-screen:has(.kit-peak-head) .kit-site-head {
+  position: relative;
+}
+
+@container kit (max-width: 350px) {
+  .kit-peak-step {
+    --_bar: 52px;
+  }
+
+  .kit-peak-part > h2 {
+    font-size: 35px; /* 토큰 밖: 320에서 여덟 글자 한 줄 */
+    font-weight: var(--kit-media-title-weight, var(--weight-semibold, 600));
+  }
+
+  .kit-article[data-layout='peak'] > .kit-article-quote {
+    font-size: 32px; /* 토큰 밖: 320에서 아홉 글자 한 줄 */
+  }
+
+  .kit-peak-record .kit-article-legs:first-child tbody tr:last-child > td {
+    font-size: 26px; /* 토큰 밖: 320의 네 열 */
+  }
+
+  .kit-peak-record .kit-article-legs thead th {
+    font-size: var(--text-caption, 12px);
+    letter-spacing: -0.02em;
+  }
+
+  .kit-peak-record .kit-article-legs thead th:first-child {
+    inline-size: 26%;
+  }
+}
+
+/* ================ 웹 ================ */
+@container kit (min-width: 901px) {
+  .kit-article[data-layout='peak'] {
+    --_tall: var(--kit-peak-tall, min(480px, 33.4cqi, max(280px, 100svh - 420px)));
+  }
+
+  .kit-screen br[data-for='web'] {
+    display: inline;
+  }
+
+  .kit-screen br[data-for='phone'] {
+    display: none;
+  }
+
+  .kit-peak-head {
+    grid-template: auto 1fr / minmax(0, 1fr);
+    min-block-size: min(100svh - var(--kit-site-head-height, 76px), 964px);
+    padding-block-start: 44px;
+  }
+
+  .kit-peak-title {
+    font-size: var(--size);
+    line-height: 1;
+  }
+
+  /* 앞글과 막대가 한 칸에 겹쳐 선다. 아래 여백이 앞글 밑의 막대·숫자·이름만큼이라 화면이 낮아도 닿지 않는다 */
+  .kit-peak-copy,
+  .kit-peak-line {
+    grid-area: 2 / 1;
+  }
+
+  .kit-peak-copy {
+    padding-block: 36px calc(var(--under) * var(--_tall) + 160px);
+  }
+
+  .kit-peak-head[data-copy='end'] > .kit-peak-copy {
+    justify-self: end;
+    inline-size: calc(27em + 2 * var(--_gutter));
+  }
+
+  .kit-peak-head[data-copy='above'] {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .kit-peak-head[data-copy='above'] > .kit-peak-copy {
+    padding-block-end: var(--space-12, 48px);
+  }
+
+  .kit-peak-head[data-copy='above'] > .kit-peak-line {
+    grid-area: 3 / 1;
+  }
+
+  .kit-peak-say {
+    max-inline-size: min(27em, 41cqi);
+    font-size: var(--text-heading, 20px);
+    line-height: 1.75;
+  }
+
+  .kit-peak-copy > .kit-media-credits {
+    margin-block-start: var(--space-4, 16px);
+    font-size: var(--text-small, 14px);
+  }
+
+  /* 1440보다 넓으면 여백이 늘어난 만큼 막대도 안으로 들어온다 */
+  .kit-peak-line > ol {
+    grid-template-columns: minmax(max(136px, 56px + var(--first, 0) * min(34px, 2.4cqi, var(--digit, 4.9cqi))), 1fr);
+    padding-inline: calc(var(--_gutter) - 56px);
+  }
+
+  .kit-peak-line li > b {
+    padding: 0 0 var(--space-3, 12px) 14px; /* layout-audit-ignore: spacing-off-scale — 숫자의 왼쪽 획이 막대의 옆선보다 조금 안에 선다 */
+    font-size: min(34px, 2.4cqi, var(--digit)); /* 토큰 밖: 숫자가 막대의 머리글이다 */
+  }
+
+  .kit-peak-line time {
+    padding: var(--space-3, 12px) 0 22px 14px; /* layout-audit-ignore: spacing-off-scale — 숫자와 같은 선에 */
+    font-size: var(--text-small, 14px);
+  }
+
+  .kit-peak-line li[data-skip] ~ li:last-child > time {
+    align-self: auto;
+    padding-inline: 14px 0; /* layout-audit-ignore: spacing-off-scale — 숫자와 같은 선에 */
+  }
+
+  .kit-peak-line time > span,
+  .kit-peak-line li[data-skip] > time > b {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .kit-peak-line li:first-child > :is(b, time) {
+    padding-inline-start: 56px;
+  }
+
+  /* 제목이 두 줄이면 가장 높은 막대의 숫자가 둘째 줄 바로 아래에 온다 */
+  .kit-peak-head[data-lines] .kit-peak-line {
+    padding-block-start: var(--space-6, 24px);
+  }
+
+  .kit-peak-name {
+    inset-block-end: calc(var(--under) * var(--_tall) + 120px); /* 때 줄 54 + 숫자 46 + 틈 */
+    font-size: var(--text-small, 14px);
+  }
+
+  /* ---- 글 ---- */
+  .kit-peak-part {
+    padding-block-start: 160px;
+  }
+
+  .kit-peak-head + .kit-peak-part {
+    padding-block-start: 128px;
+  }
+
+  .kit-peak-part > h2 {
+    margin-block-end: 56px;
+    font-size: clamp(56px, 5cqi, 72px); /* 토큰 밖: 본문의 네 배 — 장이 바뀌는 것이 넘겨 보아도 보인다 */
+    line-height: 1.18;
+  }
+
+  .kit-peak-row {
+    grid-template-columns: var(--_side) minmax(0, var(--_measure));
+  }
+
+  .kit-peak-row[data-aside] {
+    grid-template-columns: var(--_side) minmax(0, var(--_measure)) minmax(0, 1fr);
+  }
+
+  .kit-peak-row[data-columns='2'] {
+    grid-template-columns: var(--_side) minmax(0, 1fr);
+  }
+
+  .kit-peak-row[data-columns='2'] > .kit-peak-text {
+    columns: 2;
+    column-gap: 56px;
+    orphans: 2;
+    widows: 2;
+  }
+
+  /* 넓은 사진 뒤의 장 — 사진이 이미 쉬게 했으므로 더 가깝게 선다 */
+  .kit-article[data-layout='peak'] > .kit-media-photo + .kit-peak-part {
+    padding-block-start: 88px;
+  }
+
+  .kit-peak-row + .kit-peak-row {
+    margin-block-start: 96px;
+  }
+
+  .kit-peak-row > .kit-peak-note {
+    display: block;
+    margin: 0;
+    padding-block-start: var(--space-1, 4px);
+  }
+
+  .kit-peak-row > .kit-peak-note > :is(time, b) {
+    display: block;
+  }
+
+  .kit-peak-row > .kit-peak-note > b {
+    margin-block-start: 6px; /* layout-audit-ignore: spacing-off-scale — 때와 값은 한 덩어리다 */
+    font-size: 60px; /* 토큰 밖: 여백에 선 값 */
+  }
+
+  .kit-article .kit-peak-text > p:not([class]) {
+    font-size: var(--kit-media-body-size, 18px);
+  }
+
+  .kit-peak-head + .kit-peak-part > .kit-peak-row:first-child > .kit-peak-note {
+    padding-block-start: 14px; /* layout-audit-ignore: spacing-off-scale — 큰 첫 문단의 첫 줄에 맞춘다 */
+  }
+
+  .kit-peak-head + .kit-peak-part > .kit-peak-row:first-child {
+    grid-template-columns: var(--_side) minmax(0, 725px);
+  }
+
+  .kit-peak-head + .kit-peak-part > .kit-peak-row:first-child > .kit-peak-text > p {
+    max-inline-size: var(--_measure);
+  }
+
+  .kit-article .kit-peak-head + .kit-peak-part > .kit-peak-row:first-child > .kit-peak-text > p:not([class]):first-child {
+    max-inline-size: none;
+    font-size: 29px; /* 토큰 밖: 글을 여는 첫 문단 */
+    line-height: 1.62;
+  }
+
+  .kit-article .kit-peak-head + .kit-peak-part > .kit-peak-row:first-child > .kit-peak-text > p:not([class]):first-child + p:not([class]) {
+    margin-block-start: 44px;
+  }
+
+  .kit-peak-aside {
+    inline-size: min(360px, 100% - 60px);
+    margin: var(--space-2, 8px) 0 0 auto;
+  }
+
+  .kit-article[data-layout='peak'] > .kit-media-photo {
+    margin-block-start: 96px;
+  }
+
+  .kit-article[data-layout='peak'] .kit-media-photo > figcaption {
+    margin-block-start: var(--space-3, 12px);
+    font-size: var(--text-small, 14px);
+    line-height: 1.55;
+  }
+
+  /* 사진이 화면 폭을 다 채우면 설명만 여백 선으로 */
+  .kit-article[data-layout='peak'] .kit-media-photo[data-width='wide'] > figcaption {
+    margin-inline-start: max(0px, var(--_gutter) - max(0px, 100cqi - var(--_stretch)));
+  }
+
+  .kit-article[data-layout='peak'] > .kit-article-quote {
+    max-inline-size: none;
+    margin: 200px var(--_gutter) 160px calc(var(--_gutter) + var(--_side));
+    font-size: clamp(44px, 4.7cqi, 72px); /* 토큰 밖: 장 제목과 같은 크기의 가는 글자 */
+    line-height: 1.38;
+  }
+
+  /* 여는 따옴표는 글줄 밖에 건다 */
+  .kit-article[data-layout='peak'] > .kit-article-quote[data-hang] > p {
+    text-indent: -0.42em;
+  }
+
+  .kit-article[data-layout='peak'] > .kit-article-quote > footer {
+    margin-block-start: 28px;
+  }
+
+  /* ---- 구간 ---- 글과 숫자와 막대가 한 바닥에 선다 */
+  .kit-peak-step {
+    --_bar: 140px;
+    --_between: 20px;
+    grid-template: '. . pair' 1fr 'note text pair' auto / var(--_side) minmax(0, 560px) minmax(0, 1fr);
+    gap: 0;
+    align-items: start;
+  }
+
+  .kit-peak-step:has(.kit-peak-pair[data-named]) {
+    row-gap: 0;
+  }
+
+  .kit-peak-step + .kit-peak-step {
+    margin-block-start: 96px;
+  }
+
+  .kit-peak-step > .kit-peak-note > b {
+    font-size: var(--size);
+  }
+
+  .kit-peak-pair {
+    align-self: end;
+    justify-self: end;
+  }
+
+  .kit-peak-pair-name {
+    padding-block-start: var(--space-3, 12px);
+    font-size: var(--text-small, 14px);
+  }
+
+  .kit-peak-steps {
+    padding-block-start: 128px;
+  }
+
+  .kit-article-quote + .kit-peak-steps {
+    padding-block-start: 0;
+  }
+
+  /* ---- 절정 ---- */
+  :is(.kit-peak-steps, .kit-media-photo) + .kit-peak-scene {
+    margin-block-start: 200px;
+  }
+
+  .kit-peak-scene[data-bare] {
+    block-size: auto;
+    min-block-size: 0;
+  }
+
+  .kit-peak-scene[data-bare] > .kit-peak-scene-copy {
+    margin-block: 128px 112px;
+  }
+
+  .kit-peak-scene {
+    block-size: clamp(640px, 62.5cqi, 1100px);
+  }
+
+  .kit-peak-scene-copy {
+    inset-block-start: 72px;
+    flex-direction: column;
+    gap: var(--space-10, 40px);
+  }
+
+  .kit-peak-scene[data-place$='start'] > .kit-media-pic > img {
+    object-position: var(--kit-media-focus, 0% 50%);
+  }
+
+  .kit-peak-scene[data-place$='end'] > .kit-media-pic > img {
+    object-position: var(--kit-media-focus, 100% 50%);
+  }
+
+  .kit-peak-scene[data-place^='bottom'] > .kit-peak-scene-copy {
+    inset-block-end: 72px;
+    flex-direction: column-reverse;
+  }
+
+  .kit-peak-figure {
+    --_size: min(var(--size), 560px);
+  }
+
+  .kit-peak-words {
+    font-size: min(var(--size), 176px);
+  }
+
+  .kit-peak-when {
+    font-size: var(--text-heading, 20px);
+  }
+
+  .kit-peak-when > time {
+    display: inline;
+    margin-inline-end: var(--space-3, 12px);
+    font-size: var(--text-price, 17px);
+  }
+
+  .kit-peak-stand {
+    padding-block-start: 72px;
+  }
+
+  .kit-peak-stand-copy {
+    flex-flow: row wrap;
+    gap: var(--space-4, 16px) 36px;
+    align-items: flex-end;
+    inline-size: var(--_stretch);
+    margin-inline: auto 0;
+  }
+
+  .kit-peak-stand .kit-peak-figure {
+    --_size: min(var(--size), 16.7cqi, 240px);
+  }
+
+  .kit-peak-stand .kit-peak-words {
+    font-size: min(var(--size), 7cqi, 100px);
+  }
+
+  .kit-peak-stand .kit-peak-when {
+    padding-block-end: var(--space-1, 4px);
+  }
+
+  /* 딛고 설 사진이 없으면 곁의 말이 숫자의 밑선에 선다 */
+  .kit-peak-stand:not(:has(.kit-media-photo)) > .kit-peak-stand-copy {
+    align-items: last baseline;
+  }
+
+  .kit-peak-part:has(+ .kit-peak-scene) {
+    padding-block: 200px 280px;
+  }
+
+  .kit-article .kit-peak-part:has(+ .kit-peak-scene) .kit-peak-text > p:not([class]) {
+    font-size: calc(var(--kit-media-body-size, 18px) + 2px);
+  }
+
+  .kit-peak-stand:has(.kit-media-photo) + .kit-peak-part {
+    padding-block-start: 112px;
+  }
+
+  /* ---- 기록 ---- */
+  .kit-peak-record {
+    display: grid;
+    grid-template-columns: var(--_side) minmax(0, 1fr);
+    align-items: start;
+    margin-block-start: 160px;
+  }
+
+  .kit-peak-record-note {
+    max-inline-size: 17em;
+    margin-block-end: 0;
+    margin-inline-end: var(--space-6, 24px);
+  }
+
+  .kit-peak-record .kit-article-legs {
+    font-size: var(--text-body, 16px);
+  }
+
+  .kit-peak-record .kit-article-legs :is(th, td) {
+    padding-inline-start: var(--space-4, 16px);
+  }
+
+  .kit-peak-record .kit-article-legs thead th:first-child {
+    inline-size: 37%;
+  }
+
+  .kit-peak-record .kit-article-legs thead th {
+    font-size: var(--text-small, 14px);
+  }
+
+  .kit-peak-record .kit-article-legs td,
+  .kit-peak-record .kit-article-legs + .kit-article-legs td {
+    font-size: var(--text-title, 24px);
+  }
+
+  .kit-peak-record .kit-article-legs tbody th > span {
+    display: inline;
+    margin-inline-start: var(--space-3, 12px);
+    font-size: var(--text-small, 14px);
+  }
+
+  .kit-peak-record .kit-article-legs:first-child tbody tr:last-child > td {
+    font-size: 40px; /* 토큰 밖: 결말의 값 */
+  }
+
+  .kit-article[data-layout='peak'] .kit-article-next[data-photos] {
+    margin: 160px var(--_gutter) 0 calc(var(--_gutter) + var(--_side));
+  }
+
+  .kit-article[data-layout='peak'] .kit-article-next[data-photos] > a {
+    grid-template-columns: 288px minmax(0, 1fr);
+    column-gap: var(--space-10, 40px);
+    padding-block: var(--space-6, 24px);
+  }
+
+  .kit-article[data-layout='peak'] .kit-article-next[data-photos] > a > .kit-article-next-name {
+    font-size: 34px; /* 토큰 밖: 사진 높이의 다섯에 하나 */
+    line-height: 1.35;
+  }
+
+  .kit-article[data-layout='peak'] .kit-article-next[data-photos] > a > .kit-article-next-mark {
+    margin-block-start: var(--space-2, 8px);
+    font-size: var(--text-small, 14px);
+  }
+}
+
+/* 좁은 웹 — 여백 열이 본문을 밀지 않게 */
+@container kit (min-width: 901px) and (max-width: 1159.98px) {
+  .kit-article[data-layout='peak'] {
+    --_side: var(--kit-peak-side, 200px);
+  }
+
+  .kit-peak-row[data-aside] {
+    grid-template-columns: var(--_side) minmax(0, var(--_measure));
+  }
+
+  .kit-peak-aside {
+    grid-column: 2;
+    inline-size: 300px;
+    margin: var(--space-8, 32px) 0 0;
+  }
+
+  .kit-peak-row[data-columns='2'] > .kit-peak-text {
+    columns: auto;
+    max-inline-size: var(--_measure);
+  }
+
+  .kit-peak-step {
+    --_bar: 90px;
+    grid-template-columns: var(--_side) minmax(0, 1fr) auto;
+  }
+
+  .kit-peak-step > .kit-peak-pair {
+    margin-inline-start: var(--space-8, 32px);
+  }
+
+  .kit-peak-step > .kit-peak-note > b {
+    font-size: calc(var(--size) * 0.7);
+  }
+
+  .kit-peak-stand-copy {
+    padding-inline-start: var(--_gutter);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-peak-head *,
+  .kit-peak-step * {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  span.kit-peak-bar {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}

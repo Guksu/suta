@@ -2,6 +2,8 @@
 
 어느 꼴을 세울지는 `patterns/layout-principles/references/catalog-shapes.md`에서 먼저 고른다. 이 문서는 고른 꼴의 파일·props·마크업·변수다(`kit-catalog` 일곱 꼴 · `kit-buy` 세 꼴).
 
+다른 꼴은 문서가 따로 있다. 다 꺼내 놓은 자리와 짚는 상세는 `catalog-scene.md`, 화면 폭이 축인 목록과 감싼 띠 상세는 `catalog-axis.md`, 가게의 머리와 바닥글은 `shop-head.md`다.
+
 파일은 이 패턴의 `assets/`에 있다.
 
 | 화면 | CSS(이 차례로) | React | 로직 |
@@ -11,7 +13,7 @@
 | 상세 세 꼴 | `screen-kit.css` → `screen-kit-site.css` → `screen-kit-catalog-buy.css`(아래에 목록 꼴을 더 놓으면 목록 CSS도) | `ScreenKitCatalogBuy.tsx` | `catalogBuy.ts`·`catalogScale.ts` |
 
 - 전부 `.kit-screen`(container: kit) 안에서 선다. 폰은 900 아래, 웹은 901부터다. 화면 폭 `@media`는 없다.
-- 머리와 바닥글은 `ScreenKitSite.tsx`의 `SiteHeader`·`SiteFooter`를 쓴다. `BuyBar`는 화면 틀의 **마지막 자식**이다(바닥글 다음).
+- 머리와 바닥글은 `shop-head.md`에서 고른다. `ScreenKitSite.tsx`의 `SiteHeader`·`SiteFooter`는 그중 하나다. `BuyBar`는 화면 틀의 **마지막 자식**이다(바닥글 다음).
 - React 없이 쓰면 아래 HTML을 그대로 쓰고, 진입 스킬의 `scripts/kit-css.mjs 화면.html --tokens`로 쓰는 규칙만 뽑는다(일곱 쪽을 스크립트 없이 열어 확인했다).
 
 ## 0. 꼴 고르기 — 한 쪽에 하나

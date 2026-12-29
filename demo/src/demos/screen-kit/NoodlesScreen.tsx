@@ -1,117 +1,166 @@
-import { useState } from 'react'
-import { Catalog, CatalogBar, CatalogHead, CatalogKinds, CatalogScene, CatalogSort, Swatchboard, Ware } from '@skills/screen-kit/assets/ScreenKitCatalog'
+import { useRef, useState } from 'react'
+import { AxisCut, AxisRack, ShareStrip, GradedRow, type AxisItem } from '@skills/screen-kit/assets/ScreenKitCatalogAxis'
+import { gradedRows } from '@skills/screen-kit/assets/catalogAxis'
 import { salePercent } from '@skills/screen-kit/assets/catalogBuy'
+import { CatalogSort } from '@skills/screen-kit/assets/ScreenKitCatalog'
+import { SitePicture } from '@skills/screen-kit/assets/ScreenKitSite'
 import { defineCopy, useDemoLang } from '../../demoLang'
-import type { Lang } from '../../i18n'
-import { noodleMore, noodlePhoto } from '../../shared/noodlePhotos'
-import { backOf, boardCells, findNoodles, KINDS, kindOf, listOf, sortNoodles, type KindFilter, type Noodle, type SceneId, type SortId } from './noodleData'
-import { kindHref, noodleHref, NoodleShell, TASTE_HREF, useNoodleShop, type SiteFrame } from './noodleShell'
+import { dishPhoto, hungStrand, laidStrands, noodlePhoto, ROD, tastePhoto } from '../../shared/noodlePhotos'
+import { BAND_STARTS, backShort, BANDS, bandWords, findNoodles, KINDS, listOf, listTitle, NOODLE_SHOP, NOODLES, sortNoodles, WIDTHS, type Noodle, type SortId } from './noodleData'
+import { noodleHref, NoodleShell, useNoodleShop } from './noodleShell'
 import { price } from './siteData'
-import { sitePhoto } from './siteShell'
 
-/* 면 목록 — 폭을 다 쓰는 표본판. 서른 칸이 모두 같은 거리에서 찍은 면발이라 아래로 갈수록 선이 굵어진다.
- * 제목·갈래·정렬이 왼쪽 위 두 칸에 앉고, 장면 넷이 사이에 끼어 마지막 줄이 꽉 찬다(셈은 noodleData의 boardCells). */
+/* 면 목록 — 첫 장면은 봉에 실제 굵기로 걸린 서른 가닥이다. 숫자를 누르면 그 구간만 남고, 한 가닥을 고르면 그 아래에 이름과 값이 붙는다.
+ * 그 아래는 사이 없이 붙은 띠 여섯. 칸의 폭과 숫자의 획이 면의 굵기를 따르고 아래로 갈수록 높아진다. */
 
 const COPY = defineCopy({
   ko: {
     screen: '면 목록',
-    title: '면 서른 가지',
-    lead: '모두 같은 거리에서 찍었어요. 사진에서 두 배면 실제로도 두 배예요.',
-    kinds: '먹는 법',
-    all: '모두',
-    count: (n: number) => `${n}가지`,
-    found: ({ words, n }: { words: string; n: number }) => (n > 0 ? `‘${words}’ 찾은 면 ${n}가지` : `‘${words}’에 맞는 면이 없어요. 모두를 누르면 서른 가지가 다시 보여요.`),
+    rack: '굵기로 고르기',
+    band: ({ width, n }: { width: string; n: number }) => `${width}, ${n}가지`,
+    between: "'~'",
+    added: '1봉지 담았어요.',
+    words: { add: '담기', addName: (name: string) => `${name} 담기` },
+    all: '모두 보기',
     sort: '차례',
-    sorts: { thin: '가는 것부터', wide: '굵은 것부터', fast: '빨리 삶기는 것부터', cheap: '값이 낮은 것부터' },
-    fact: ({ width, minutes }: Noodle) => `${width}mm, ${minutes}분`,
+    sorts: { thin: '가는 것부터', wide: '넓은 것부터', fast: '빨리 익는 것부터', cheap: '값이 낮은 것부터' },
+    minutes: (n: number) => `${n}분`,
     soldOut: (day: string) => `품절, ${day}에 들어와요`,
-    isNew: '12월에 새로 들였어요',
-    taste: '다섯 가지를 한 그릇씩, 6,500원',
+    isNew: '12월에 새로 만든 면',
+    none: '다른 재료나 굵기로 찾아보세요. ‘밀가루’, ‘메밀’, ‘1.2mm’처럼 적으면 돼요.',
+    ways: '어떻게 드실 거예요?',
+    kinds: (n: number) => `${n}가지`,
+    taste: { name: '맛보기 묶음', added: '담았어요.', title: ['0.9mm부터 7mm까지', '한 그릇씩'], body: '소면, 비트면, 메밀면, 시금치칼국수, 납작면을 100g씩 묶었어요. 굵기를 정하기 어려우면 다섯 끼 드셔 보고 고르세요.', cost: (amount: string) => `다섯 묶음 ${amount}`, add: '맛보기 묶음 담기' },
   },
   en: {
     screen: 'All noodles',
-    title: 'Thirty noodles',
-    lead: 'All shot from the same distance. If one looks twice as wide, it is.',
-    kinds: 'How you eat it',
-    all: 'All',
-    count: (n: number) => `${n} ${n === 1 ? 'noodle' : 'noodles'}`,
-    found: ({ words, n }: { words: string; n: number }) => (n > 0 ? `${n} for “${words}”` : `Nothing matches “${words}”. Press All to see the thirty again.`),
+    rack: 'Choose by width',
+    band: ({ width, n }: { width: string; n: number }) => `${width}, ${n} kinds`,
+    between: "'–'",
+    added: '1 bag added.',
+    words: { add: 'Add', addName: (name: string) => `Add ${name}` },
+    all: 'Show all',
     sort: 'Order',
-    sorts: { thin: 'Thinnest first', wide: 'Widest first', fast: 'Quickest to cook', cheap: 'Lowest price' },
-    fact: ({ width, minutes }: Noodle) => `${width}mm, ${minutes} min`,
+    sorts: { thin: 'Thinnest first', wide: 'Widest first', fast: 'Quickest first', cheap: 'Cheapest first' },
+    minutes: (n: number) => `${n} min`,
     soldOut: (day: string) => `Sold out, back ${day}`,
     isNew: 'New in December',
-    taste: 'Taste five, one bowl each, ₩6,500',
+    none: 'Try another ingredient or width: “wheat”, “buckwheat” or “1.2mm”.',
+    ways: 'How will you eat them?',
+    kinds: (n: number) => `${n} kinds`,
+    taste: { name: 'Tasting set', added: 'Added.', title: ['0.9mm to 7mm,', 'one bowl of each'], body: 'Thin wheat, beet, buckwheat, spinach and flat wheat, 100g of each. If you can’t decide on a width, try five dinners first.', cost: (amount: string) => `Five bundles, ${amount}`, add: 'Add the tasting set' },
   },
 })
 
-/** 갈래의 장면 — 그 갈래의 면으로 만든 실제 음식 */
-const scenePhoto = ({ scene, lang, frame }: { scene: SceneId; lang: Lang; frame: SiteFrame }) => {
-  if (scene === 'taste') return noodleMore({ id: 'taste', lang })
-  if (scene === 'fry') return noodleMore({ id: 'japchae', lang })
-  return sitePhoto({ spot: ({ clear: 'boardJanchi', thick: 'boardKal', mixed: 'menuBibim', cold: 'menuDongchi' } as const)[scene], lang, frame })
-}
+const LAID = laidStrands(BANDS.map(({ at, count }) => ({ widths: NOODLES.slice(at, at + count).map(({ width }) => width) })))
 
-export const NoodlesScreen = ({ frame }: { frame: SiteFrame }) => {
+export const NoodlesScreen = () => {
   const lang = useDemoLang()
   const t = COPY[lang]
-  const { kind, words } = useNoodleShop()
+  const shop = useNoodleShop()
+  const { kind, band, words } = shop.filter
+  const rootRef = useRef<HTMLDivElement>(null)
   const [by, setBy] = useState<SortId>('thin')
+  const [pulled, setPulled] = useState('jung')
 
-  const items = sortNoodles({ items: findNoodles({ items: listOf({ kind }), words }), by })
-  const cells = boardCells({ items, kind, words })
   const won = (amount: number) => price({ amount, lang })
-  // 갈래마다 여섯 가지씩이라 개수를 적지 않는다 — 같은 숫자 여섯 개는 아무것도 가르지 않는다
-  const kindLink = (id: KindFilter) => ({
-    label: id === 'all' ? t.all : kindOf(id).label[lang],
-    href: kindHref(id),
-    current: id === kind && !words,
-  })
+  const itemOf = (noodle: Noodle): AxisItem => {
+    const at = NOODLES.indexOf(noodle)
+    const name = noodle.name[lang]
+    return {
+      id: noodle.id,
+      name,
+      href: noodleHref(noodle.id),
+      value: noodle.width,
+      mark: `${noodle.width}`,
+      unit: 'mm',
+      fact: t.minutes(noodle.minutes),
+      price: won(noodle.price),
+      originalPrice: noodle.was && won(noodle.was),
+      discount: noodle.was && `${salePercent({ price: noodle.price, was: noodle.was })}%`,
+      soldOut: noodle.back && t.soldOut(backShort({ back: noodle.back, lang })),
+      note: noodle.isNew ? t.isNew : undefined,
+      photo: noodlePhoto({ id: noodle.id, view: 'full', lang, name }),
+      photoEnd: noodlePhoto({ id: noodle.id, view: 'fin', lang, name }),
+      art: <AxisCut {...hungStrand(at)} />,
+      artLaid: <AxisCut {...LAID[at]} axis="y" />,
+      onAdd: () => shop.add({ count: 1, item: { name, detail: t.added, photo: { ...noodlePhoto({ id: noodle.id, view: 'full', lang, name }), alt: '' } } }),
+    }
+  }
+
+  const all = NOODLES.map(itemOf)
+  const found = findNoodles({ items: listOf({ kind, band }), words })
+  const whole = found.length === NOODLES.length
+  const shown = sortNoodles({ items: found, by }).map((noodle) => all[NOODLES.indexOf(noodle)])
+  const lines = gradedRows({ items: shown, starts: whole && by === 'thin' ? BAND_STARTS : undefined })
+  const count = (id: (typeof KINDS)[number]['id']) => listOf({ kind: id }).length
+  // 고르는 법을 묻는 줄은 띠의 한가운데에 선다. 이미 골랐으면 다시 묻지 않는다
+  const ways = kind === 'all' && (
+    <ShareStrip
+      key="ways"
+      title={t.ways}
+      items={KINDS.map(({ id, label }) => ({ id, name: label[lang], note: t.kinds(count(id)), share: count(id), photo: dishPhoto({ kind: id, lang }), onClick: () => rootRef.current && shop.eat({ from: rootRef.current, kind: id }) }))}
+    />
+  )
+  const half = whole && by === 'thin' ? 3 : lines.length
 
   return (
     <NoodleShell name={t.screen} list>
-      <Catalog layout="swatchboard">
-        <Swatchboard
-          title={
-            <>
-              <CatalogHead title={kind === 'all' || words ? t.title : kindOf(kind).scene[lang]} lead={t.lead} />
-              <CatalogKinds label={t.kinds} kinds={[kindLink('all'), ...KINDS.map(({ id }) => kindLink(id))]} />
-              <CatalogBar count={words ? t.found({ words, n: items.length }) : t.count(items.length)}>
-                <CatalogSort label={t.sort} options={(Object.keys(t.sorts) as SortId[]).map((value) => ({ value, label: t.sorts[value] }))} value={by} onChange={(value) => setBy(value as SortId)} />
-              </CatalogBar>
-            </>
-          }
-        >
-          {cells.map((cell, index) =>
-            cell.type === 'scene' ? (
-              <CatalogScene
-                key={`scene-${cell.scene}`}
-                board
-                photo={scenePhoto({ scene: cell.scene, lang, frame })}
-                link={cell.scene === 'taste' ? { label: t.taste, href: TASTE_HREF } : cell.link ? { label: kindOf(cell.scene).scene[lang], href: kindHref(cell.scene) } : undefined}
-              />
-            ) : (
-              <Ware
-                key={cell.noodle.id}
-                eager={index < 10}
-                item={{
-                  id: cell.noodle.id,
-                  name: cell.noodle.name[lang],
-                  href: noodleHref(cell.noodle.id),
-                  photo: noodlePhoto({ id: cell.noodle.id, view: 'top', lang, name: cell.noodle.name[lang] }),
-                  hover: noodlePhoto({ id: cell.noodle.id, view: 'end', lang, name: cell.noodle.name[lang] }),
-                  fact: t.fact(cell.noodle),
-                  price: won(cell.noodle.price),
-                  originalPrice: cell.noodle.was && won(cell.noodle.was),
-                  discount: cell.noodle.was && `${salePercent({ price: cell.noodle.price, was: cell.noodle.was })}%`,
-                  soldOut: cell.noodle.back && t.soldOut(backOf({ back: cell.noodle.back, lang })),
-                  note: cell.noodle.isNew ? t.isNew : undefined,
-                }}
-              />
-            ),
+      <div ref={rootRef}>
+        <AxisRack
+          label={t.rack}
+          items={all}
+          bands={BANDS.map((each, at) => ({ ...each, label: t.band({ width: bandWords({ band: at, lang }), n: each.count }) }))}
+          band={band}
+          onBand={(next) => shop.narrow({ band: next })}
+          shown={found.map(({ id }) => id)}
+          pick={pulled}
+          onPick={setPulled}
+          words={t.words}
+          style={{ '--kit-axis-backdrop': `url("${ROD}") 0 0 / auto 100% repeat-x`, '--kit-axis-tail': '22px', '--kit-axis-between': t.between }}
+        />
+        <div className="skd-noodles-now">
+          <h1 data-part="title" tabIndex={-1} aria-live="polite">
+            {listTitle({ kind, band, words, count: found.length, lang })}
+          </h1>
+          {!whole && (
+            // 누르면 이 버튼이 사라진다 — 초점은 제목이 받는다
+            <button
+              type="button"
+              onClick={() => {
+                shop.clear()
+                rootRef.current?.querySelector<HTMLElement>('[data-part="title"]')?.focus({ preventScroll: true })
+              }}
+            >
+              {t.all}
+            </button>
           )}
-        </Swatchboard>
-      </Catalog>
+          {found.length > 1 && <CatalogSort label={t.sort} options={(Object.keys(t.sorts) as SortId[]).map((value) => ({ value, label: t.sorts[value] }))} value={by} onChange={(value) => setBy(value as SortId)} />}
+        </div>
+        {lines.slice(0, half).map((line, at) => (
+          <GradedRow key={line.items[0].id} line={line} range={WIDTHS} eager={at === 0} words={t.words} />
+        ))}
+        {!lines.length && <p className="skd-noodles-none">{t.none}</p>}
+        {ways}
+        {lines.slice(half).map((line) => (
+          <GradedRow key={line.items[0].id} line={line} range={WIDTHS} words={t.words} />
+        ))}
+        <section className="skd-noodles-taste" data-part="taste" tabIndex={-1} aria-label={t.taste.title.join(' ')}>
+          <div>
+            <h2>
+              {t.taste.title[0]}
+              <br />
+              {t.taste.title[1]}
+            </h2>
+            <p>{t.taste.body}</p>
+            <p className="skd-noodles-cost">{t.taste.cost(won(NOODLE_SHOP.taste))}</p>
+            <button type="button" className="kit-button" onClick={() => shop.add({ count: 1, item: { name: t.taste.name, detail: t.taste.added, photo: { ...tastePhoto(lang), alt: '' } } })}>
+              {t.taste.add}
+            </button>
+          </div>
+          <SitePicture photo={tastePhoto(lang)} />
+        </section>
+      </div>
     </NoodleShell>
   )
 }

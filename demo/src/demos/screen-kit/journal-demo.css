@@ -1,6 +1,6 @@
-/* 「면 삶는 동안」 세 화면(journalShell.tsx)의 데모 전용 값 — 화면의 모양은 모두 screen-kit-media.css·screen-kit-media-article.css가 그린다.
+/* 「면 삶는 동안」 세 화면(journalShell.tsx)의 데모 전용 값 — 화면의 모양은 모두 screen-kit-media*.css가 그린다.
  * 여기에는 이 읽을거리의 얼굴(글꼴)과 데모 틀 때문에 필요한 것만 둔다.
- * 글꼴 두 파일은 이 세 화면에 나오는 글자만 남긴 고운바탕이다(출처는 licenses/fonts-OFL.txt). 글을 고치면 글꼴도 다시 뽑는다 — 빠진 글자는 다른 글꼴로 보인다. */
+ * 글꼴 세 파일은 이 세 화면에 나오는 글자만 남긴 것이다 — 제목과 숫자는 고운바탕, 긴 기사의 본문은 굵기 460의 Noto Serif KR(고운바탕은 400 다음이 700이라 18px 본문이 옅다). 출처는 licenses/fonts-OFL.txt. 글을 고치면 글꼴도 다시 뽑는다 — 빠진 글자는 다른 글꼴로 보인다. */
 
 @font-face {
   font-family: 'Journal Title';
@@ -16,6 +16,13 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Journal Body';
+  src: url('/fonts/journal-body.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
 .skd-journal {
   --kit-media-title-font: 'Journal Title', serif;
   --kit-media-title-weight: 700;
@@ -24,13 +31,29 @@
   --kit-media-body-size: 18px;
   --kit-media-body-leading: 1.9;
   --kit-issue-side: calc(52.941% - 2.35px); /* 지난 호 목록의 왼쪽 끝이 6분 단의 왼쪽 끝에 선다 */
-  --kit-article-next-columns: minmax(0, 6fr) minmax(0, 3fr); /* 6분과 3분 */
-  --kit-article-title-size: clamp(56px, 5.3cqi, 76px); /* 두 줄로 꺾여 반쪽을 채운다 */
   --kit-site-brand-font: 'Journal Title', serif;
   --kit-site-brand-weight: 700;
   --kit-cover-lap-phone: 52px; /* 별책 표지 — 폰 사진의 아래 끝은 빈 어둠이라 글이 그 위로 올라온다 */
 
   outline: none; /* 화면을 옮길 때만 받는 초점(tabindex="-1") — 누를 수 있는 것이 아니다 */
+}
+
+/* 기사 */
+.skd-journal-story {
+  --kit-media-body-font: 'Journal Body', serif;
+  --kit-media-body-leading: 1.775;
+  --kit-peak-figure-font: 'Journal Text', serif;
+  --kit-peak-foot: 0.065; /* 고운바탕의 숫자는 밑선에서 이만큼 떠 있다 */
+}
+
+.skd-journal-story:lang(en) {
+  --kit-media-body-track: 0;
+  --kit-peak-track: -0.022em; /* 한글에 맞춘 자간이면 로마자의 세리프가 서로 닿는다 */
+}
+
+/* 두세 줄짜리 요약 — 끝 줄에 한 낱말만 남지 않게 */
+.skd-journal :is(.kit-issue-lead, .kit-cover-say) {
+  text-wrap: pretty;
 }
 
 /* 데모 셸이 단추에 주는 정렬이 폰 머리의 메뉴 단추로 새어 들어온다 */

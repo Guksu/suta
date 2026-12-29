@@ -139,6 +139,15 @@
   text-wrap: balance;
 }
 
+.kit-article-quote > footer {
+  margin-block-start: var(--space-3, 12px);
+  color: var(--color-text-secondary, #575757);
+  font-family: var(--font-sans, inherit);
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-regular, 400);
+  letter-spacing: 0;
+}
+
 /* ---- 사진 ---- */
 .kit-media-photo {
   margin: 0;
@@ -654,6 +663,15 @@
 .kit-article-next {
   margin: 72px var(--_gutter) 0;
   border-block-start: 1px solid var(--_rule);
+}
+
+.kit-article-next-title {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-block: var(--space-4, 16px);
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.5;
 }
 
 .kit-article-next > a {

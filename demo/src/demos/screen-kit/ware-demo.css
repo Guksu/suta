@@ -1,0 +1,57 @@
+/* 국수대접 두 화면(wareShell.tsx)의 데모 전용 값 — 화면의 모양은 모두 screen-kit-catalog-table.css·screen-kit-catalog-point.css가 그린다.
+ * 여기에는 이 가게의 것(글꼴·바탕)과 데모 틀 때문에 필요한 것만 둔다. */
+
+.skd-wares {
+  --font-sans: 'Wanted Sans Variable', 'Wanted Sans', system-ui, sans-serif;
+  --kit-shop-ground: #efefef; /* 그림의 바탕을 땄으므로 물건이 이 바탕 위에 바로 놓인다 */
+  --kit-spread-ground: #efefef;
+  /* 이 장면은 왼쪽 위와 아래 끝의 바닥이 비어 있다 — 비운 만큼만 겹쳐 앉힌다 */
+  --kit-spread-shift: clamp(38px, 118px - 5.55cqi, 70px); /* 좁아지면 장면은 낮아지고 제목은 그만큼 작아지지 않는다 */
+  --kit-spread-say: 37.5cqi;
+  --kit-spread-cut: -53px;
+  --kit-spread-shift-phone: 20px;
+  --kit-spread-cut-phone: -8px;
+
+  outline: none; /* 화면을 옮길 때만 받는 초점(tabindex="-1") — 누를 수 있는 것이 아니다 */
+  background: #efefef;
+  font-family: var(--font-sans);
+}
+
+/* 사업자등록번호는 줄이 바뀌어도 번호 가운데서 꺾이지 않는다. 폰에서는 제 줄에 서고, 줄 끝에 남을 가운뎃점은 빠진다 */
+.skd-wares-number {
+  white-space: nowrap;
+}
+
+@container kit (max-width: 900px) {
+  .skd-wares-number {
+    display: block;
+  }
+
+  .skd-wares-dot {
+    display: none;
+  }
+}
+
+/* 데모 셸이 단추에 주는 정렬과 올릴 때의 옅은 파랑 칸이 새어 들어온다 — 부품이 올린 모양을 정한 단추(더 구체적이다)는 제 것을 지킨다 */
+div:where(.skd-wares) button {
+  align-self: auto;
+}
+
+.skd-wares button:not(.kit-button):hover {
+  background: none;
+}
+
+.skd-wares .kit-spread-ask button:not([aria-pressed='true']):hover {
+  border-color: transparent;
+}
+
+.skd-wares .kit-along-add:not([data-added]):hover {
+  border-color: currentcolor;
+}
+
+/* 영어 이름은 글자가 일곱이라 좁은 데스크톱에서 갈래 줄에 닿는다 */
+@container kit (min-width: 901px) and (max-width: 1080px) {
+  .skd-wares > .kit-shop-head {
+    --kit-shop-logo-height: 28px;
+  }
+}

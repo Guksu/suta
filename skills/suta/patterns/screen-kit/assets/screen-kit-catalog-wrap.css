@@ -1,0 +1,609 @@
+/* screen-kit 값 하나로 줄을 서는 가게의 상세 — 고른 물건의 결이 화면 폭을 채우고 종이 띠 하나가 허리를 묶는다.
+ * 함께 쓰는 파일: screen-kit.css(화면 틀·.kit-button) · screen-kit-catalog-buy.css(고르는 칸·지나친 뒤의 막대). 목록은 screen-kit-catalog-axis.css다. 셈은 catalogAxis.ts가 한다.
+ *
+ *   <section class="kit-wrap" data-end aria-label="중면 한 봉지">                    아래 끝 사진이 있으면 data-end
+ *     <img class="kit-wrap-photo" width="1920" height="960"> <img class="kit-wrap-end" alt="">
+ *     <form class="kit-wrap-band">
+ *       <div class="kit-wrap-value"><p class="kit-wrap-mark" style="--wt: 241">1.2<small>mm</small></p>
+ *         <nav class="kit-wrap-steps"><a data-side="before">(화살표)<span>가늘게 <small>비트면 1</small></span></a><a data-side="after">…</a></nav></div>
+ *       <div class="kit-wrap-say"><h1>이름</h1><p>한두 문장</p><p class="kit-wrap-fact">쓰는 데 드는 것 한 줄</p></div>
+ *       <fieldset class="kit-buy-pick" data-look="rows">…</fieldset>                 묶음 고르기(BuyPick)
+ *       <div class="kit-wrap-pay"><p class="kit-wrap-price"><em>12%</em> <span>4,200원</span> <s>4,800원</s></p><p class="kit-wrap-when" role="status">받는 날</p>
+ *         <div class="kit-buy-act kit-wrap-act">(수량)<button class="kit-button">담기</button></div><p class="kit-wrap-note">배송비</p></div>
+ *     </form></section>
+ *   <section class="kit-wrap-all"><h2>…</h2><ul data-slim>                          칸이 좁아 이름을 세우면 data-slim
+ *     <li style="--share: 1.2"><a aria-current="true"><span class="kit-wrap-all-photo"><img></span><span class="kit-wrap-all-say"><span style="--wt: 180">1.2</span> <b>이름</b></span></a></li>
+ *
+ * 왜 띠 하나인가: 사진 옆에 흰 칸을 두면 여느 상세와 같다. 물건을 묶은 띠에 상품 정보가 다 적혀 있으면 사는 칸이 곧 그 물건의 포장이다.
+ * 왜 결과 아래 끝을 다른 사진으로 두는가: 결은 옆 상품으로 옮길 때마다 바뀌는 바탕이고, 아래 끝은 물건이 어디서 잘렸는지 보인다. 둘의 이음매는 띠가 가린다 — 그래서 아래 끝은 띠보다 낮아야 한다.
+ *
+ * 공개 변수: --kit-wrap-ground(물건 뒤의 면) · --kit-wrap-top(띠 위로 보이는 결 300)·-phone(196) · --kit-wrap-under(띠 아래 136)·-phone(100) · --kit-wrap-photo-phone(폰에서 결 사진의 폭 960) ·
+ *   --kit-wrap-shade(양옆 그늘의 세기 1 — 둥글게 말린 묶음이 아니면 0) · --kit-wrap-paper(띠의 색) · --kit-wrap-mark-size(값 150~208)·-phone(148) ·
+ *   --kit-wrap-all-block(벽의 높이 260)·-phone(84) · --kit-wrap-all-lift(튀어나오는 만큼 16)·-phone(8) · --kit-wrap-all-photo(벽 사진의 폭 760)·-phone(480) */
+
+.kit-wrap,
+.kit-wrap-all {
+  --_gutter: var(--kit-site-gutter, 20px);
+  --_soft: var(--color-text-secondary, #575757);
+  --_ground: var(--kit-wrap-ground, var(--color-surface-subtle, #f2f2f2));
+  background: var(--_ground);
+  color: var(--color-text, #181818);
+  word-break: keep-all;
+}
+
+.kit-wrap :where(p, h1),
+.kit-wrap-all :where(h2, ul) {
+  margin: 0;
+}
+
+:is(.kit-wrap, .kit-wrap-all) a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:is(.kit-wrap, .kit-wrap-all) a:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* ================ 결과 띠 ================ */
+
+.kit-wrap {
+  position: relative;
+  overflow: clip;
+  --_top: var(--kit-wrap-top-phone, 196px);
+  padding-block: var(--_top) var(--kit-wrap-under-phone, 100px);
+}
+
+.kit-wrap > img {
+  position: absolute;
+  inset-inline-start: 50%;
+  inline-size: max(var(--kit-wrap-photo-phone, 960px), 100%);
+  max-inline-size: none;
+  object-fit: cover;
+  transform: translateX(-50%);
+}
+
+.kit-wrap-photo {
+  inset-block-start: 0;
+  block-size: 100%;
+  object-position: 50% 0;
+}
+
+/* 아래 끝이 따로 있으면 결은 띠 위까지만 있으면 된다. 구역의 높이만큼 늘리면 결만 커져서 위아래 굵기가 달라진다 */
+.kit-wrap[data-end] > .kit-wrap-photo {
+  block-size: auto;
+  min-block-size: calc(var(--_top) + 24px);
+}
+
+/* 아래 끝 — 원본이 더 높아도 띠에 가려질 만큼만 쓴다 */
+.kit-wrap-end {
+  inset-block-end: 0;
+  block-size: auto;
+  aspect-ratio: 96 / 13;
+  object-position: 50% 100%;
+}
+
+/* 묶음은 둥글다 — 양옆으로 갈수록 어둡다. 물건 뒤의 면에는 그늘을 얹지 않는다 */
+.kit-wrap::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.4), transparent 16%, transparent 84%, rgb(0 0 0 / 0.42));
+  opacity: var(--kit-wrap-shade, 1);
+  pointer-events: none;
+}
+
+.kit-wrap[data-end]::before {
+  mask: linear-gradient(#000 calc(100% - 64px), transparent calc(100% - 40px));
+}
+
+.kit-wrap-band {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5, 20px);
+  padding: 22px var(--_gutter) var(--space-6, 24px); /* layout-audit-ignore: spacing-off-scale — 큰 숫자의 위 여백이 글자 안에 있어 22가 눈에는 24다 */
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.11), transparent 14%, transparent 86%, rgb(0 0 0 / 0.11)) var(--kit-wrap-paper, var(--color-surface, #fff));
+  /* layout-audit-ignore: shadow-variety, effect-overuse — 뜬 높이가 아니라 띠가 물건을 누른 자국이다. 사진의 일부라 층의 토큰을 쓰지 않는다 */
+  box-shadow: 0 -4px 10px -2px rgb(0 0 0 / 0.35), 0 14px 22px -6px rgb(0 0 0 / 0.55);
+}
+
+.kit-wrap-value {
+  display: grid;
+  gap: var(--space-4, 16px);
+}
+
+/* 숫자의 위아래 빈칸을 덜어 낸다 — 글자 상자가 아니라 글자가 띠의 위 끝에 맞는다 */
+.kit-wrap-mark {
+  block-size: 0.76em;
+  margin-inline-start: -0.045em; /* layout-audit-ignore: spacing-off-scale — 큰 숫자의 옆 여백을 이름의 왼쪽 끝에 맞춘다 */
+  font-size: var(--kit-wrap-mark-size-phone, 148px);
+  font-variant-numeric: proportional-nums;
+  font-weight: var(--wt, var(--weight-regular, 400));
+  letter-spacing: -0.055em;
+  line-height: 0.8;
+  white-space: nowrap;
+}
+
+.kit-wrap-mark > small {
+  margin-inline-start: var(--space-2, 8px);
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-regular, 400);
+  letter-spacing: 0;
+  line-height: 0;
+}
+
+.kit-wrap-steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 0 var(--space-3, 12px);
+  font-size: var(--text-name, 15px);
+}
+
+.kit-wrap-steps > a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-block-size: var(--tap-min, 44px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-wrap-steps > [data-side='after']:only-child {
+  margin-inline-start: auto;
+}
+
+.kit-wrap-steps svg {
+  flex: none;
+}
+
+@container kit (min-width: 360px) {
+  .kit-wrap-steps small {
+    margin-inline-start: 2px;
+  }
+}
+
+/* 두 줄이 되어도 글이 제 화살표 쪽에 붙는다 */
+.kit-wrap-steps > [data-side='after'] {
+  text-align: end;
+}
+
+.kit-wrap-steps small {
+  display: inline-block; /* 좁으면 이름만 통째로 아랫줄로 내려간다 */
+  color: var(--_soft);
+  font-size: inherit;
+  font-weight: var(--weight-regular, 400);
+}
+
+.kit-wrap-say > h1 {
+  font-size: 34px;
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.kit-wrap-say > p {
+  margin-block-start: var(--space-1, 4px);
+  font-size: var(--text-body, 16px);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.kit-wrap-say > .kit-wrap-fact {
+  margin-block-start: var(--space-2, 8px);
+  color: var(--_soft);
+  font-size: var(--text-name, 15px);
+}
+
+/* 고르는 칸 — 묶음 이름·양·값이 한 줄에 선다 */
+.kit-wrap .kit-buy-pick {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kit-wrap .kit-buy-pick > legend {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.kit-wrap .kit-buy-pick[data-look='rows'] .kit-buy-face {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  align-content: center;
+  column-gap: 6px; /* layout-audit-ignore: spacing-off-scale — 낱말 사이 한 칸 */
+  min-block-size: 54px;
+}
+
+.kit-wrap .kit-buy-pick[data-look='rows'] .kit-buy-face > :is(b, small, em) {
+  grid-row: 1;
+  align-self: baseline;
+}
+
+.kit-wrap .kit-buy-pick[data-look='rows'] .kit-buy-face > em {
+  font-size: var(--text-body, 16px);
+}
+
+.kit-wrap .kit-buy-pick[data-look='rows'] input:disabled {
+  opacity: 0.4;
+}
+
+.kit-wrap-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2, 8px);
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.kit-wrap-price > em {
+  color: var(--color-danger, #cf2626);
+  font-size: var(--text-title, 24px);
+  font-style: normal;
+}
+
+.kit-wrap-price > s {
+  color: var(--_soft); /* 양옆 그늘 위에도 앉는다 — 한 단계 옅은 회색은 거기서 4.5:1이 안 된다 */
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-regular, 400);
+  letter-spacing: 0;
+}
+
+.kit-wrap-when {
+  margin-block-start: var(--space-1, 4px);
+  font-size: var(--text-name, 15px);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.kit-wrap-when b {
+  display: inline-block; /* 날짜 가운데에서 꺾이지 않는다 */
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* 수량과 버튼이 한 덩어리로 붙는다 */
+.kit-wrap-act {
+  --qty-height: 56px;
+  --qty-radius: 0;
+  --qty-border: var(--color-text, #181818);
+  --qty-bg: transparent;
+  --qty-value-width: 36px;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.kit-wrap-act .qty-button {
+  inline-size: var(--tap-min, 44px);
+}
+
+.kit-wrap-act > .kit-button {
+  --kit-button-height: 56px;
+  --kit-button-radius: 0;
+}
+
+.kit-wrap-note {
+  margin-block-start: var(--space-2, 8px);
+  color: var(--_soft);
+  font-size: var(--text-small, 14px);
+}
+
+@container kit (min-width: 901px) {
+  .kit-wrap {
+    --_gutter: var(--kit-site-gutter, 40px);
+    --_top: var(--kit-wrap-top, clamp(216px, 20.8cqi, 300px));
+    padding-block: var(--_top) var(--kit-wrap-under, clamp(108px, 9.4cqi, 136px));
+  }
+
+  .kit-wrap > img {
+    inline-size: 100%;
+  }
+
+  .kit-wrap::before {
+    background: linear-gradient(90deg, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.13) 7%, transparent 20%, transparent 78%, rgb(0 0 0 / 0.16) 92%, rgb(0 0 0 / 0.46));
+  }
+
+  .kit-wrap[data-end]::before {
+    mask: linear-gradient(#000 calc(100% - 96px), transparent calc(100% - 60px));
+  }
+
+  .kit-wrap-band {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8, 32px);
+    padding-block: 30px 28px; /* layout-audit-ignore: spacing-off-scale — 큰 숫자의 위 끝과 이름의 위 끝을 맞춘 값 */
+    background: linear-gradient(90deg, rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.06) 6%, transparent 18%, transparent 80%, rgb(0 0 0 / 0.05) 93%, rgb(0 0 0 / 0.15)) var(--kit-wrap-paper, var(--color-surface, #fff));
+  }
+
+  .kit-wrap-value {
+    align-content: start;
+    gap: var(--space-5, 20px);
+    min-inline-size: 20cqi;
+  }
+
+  .kit-wrap-mark {
+    font-size: var(--kit-wrap-mark-size, clamp(150px, 14.4cqi, 208px));
+  }
+
+  .kit-wrap-mark > small {
+    font-size: var(--text-title, 24px);
+  }
+
+  .kit-wrap-steps {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0 var(--space-6, 24px);
+    font-size: var(--text-body, 16px);
+  }
+
+  .kit-wrap-steps > a {
+    min-block-size: 32px;
+  }
+
+  .kit-wrap-steps > [data-side='after']:only-child {
+    margin-inline-start: 0;
+  }
+
+  .kit-wrap-say > h1 {
+    font-size: clamp(34px, 3.05cqi, 44px);
+  }
+
+  .kit-wrap-say > p {
+    max-inline-size: 330px;
+    margin-block-start: var(--space-2, 8px);
+    font-size: clamp(16px, 1.18cqi, 17px);
+  }
+
+  .kit-wrap-act {
+    --qty-height: 60px;
+    --qty-value-width: 32px;
+  }
+
+  .kit-wrap-act .qty-button {
+    inline-size: 36px;
+  }
+
+  .kit-wrap-act > .kit-button {
+    --kit-button-height: 60px;
+    --kit-button-padding: var(--space-2, 8px);
+  }
+}
+
+/* 띠가 낮아야 결이 보인다 — 네 칸이 들어가는 폭부터는 한 줄이다. 이름 칸의 아래 한계가 있어야 다른 칸에 밀려 낱말이 끊기지 않는다 */
+@container kit (min-width: 1080px) {
+  .kit-wrap-band {
+    grid-template-columns: auto minmax(220px, 400px) minmax(212px, 300px) minmax(244px, 300px);
+    justify-content: space-between;
+    column-gap: clamp(22px, 3cqi, 44px);
+  }
+}
+
+/* 고르는 칸이 없으면 세 칸이다 — 값과 담기는 언제나 오른쪽 끝에 선다 */
+@container kit (min-width: 1080px) {
+  .kit-wrap-band:has(> .kit-wrap-say + .kit-wrap-pay) {
+    grid-template-columns: auto minmax(280px, 560px) minmax(244px, 300px);
+  }
+}
+
+@container kit (min-width: 1080px) and (max-width: 1319.98px) {
+  .kit-wrap-steps {
+    flex-direction: column;
+    gap: 0;
+    font-size: var(--text-name, 15px);
+  }
+}
+
+@container kit (min-width: 1320px) {
+  .kit-wrap-band {
+    grid-template-columns: auto minmax(280px, 400px) minmax(212px, 300px) minmax(292px, 300px);
+  }
+
+  /* 숫자의 폭이 달라도 옆 칸은 제자리다 — 이웃으로 넘길 때 이름이 좌우로 흔들리지 않는다 */
+  .kit-wrap-value {
+    min-inline-size: min(24.4cqi, 352px);
+  }
+
+  .kit-wrap-say > h1 {
+    font-weight: var(--weight-bold, 700);
+  }
+}
+
+/* ================ 전부의 벽 ================ */
+
+.kit-wrap-all {
+  padding-block: 14px 28px; /* layout-audit-ignore: spacing-off-scale — 위 결의 밑동과 한 벽이라 제목을 바짝 붙인다 */
+}
+
+.kit-wrap-all > h2 {
+  padding: 0 var(--_gutter) 18px; /* layout-audit-ignore: spacing-off-scale — 튀어나온 칸(8)을 빼면 10 */
+  font-size: var(--text-title, 24px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+
+.kit-wrap-all > ul {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px 2px; /* layout-audit-ignore: spacing-off-scale — 물건 사이는 틈 2, 줄 사이는 이름과 다음 줄이 붙지 않는 14 */
+  padding: 0;
+  list-style: none;
+}
+
+.kit-wrap-all a {
+  display: block;
+}
+
+.kit-wrap-all-photo {
+  --_w: var(--kit-wrap-all-photo-phone, 480px);
+  position: relative;
+  display: block;
+  block-size: var(--kit-wrap-all-block-phone, 84px);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--_ground), var(--color-text, #181818) 8%); /* 사진이 없거나 오는 동안에도 칸이 보인다 */
+}
+
+.kit-wrap-all-photo > img {
+  position: absolute;
+  inset: 50% auto auto 20%;
+  inline-size: max(var(--_w), 100%);
+  max-inline-size: none;
+  block-size: auto;
+  transform: translate(-20%, -50%);
+}
+
+.kit-wrap-all-say {
+  display: block;
+  padding-block-start: 6px; /* layout-audit-ignore: spacing-off-scale — 84 높이 사진에 붙은 두 줄 이름 */
+  text-align: center;
+}
+
+.kit-wrap-all-say > span {
+  display: block;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--wt);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.kit-wrap-all-say > b {
+  display: block;
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-regular, 400);
+  letter-spacing: -0.03em;
+  line-height: 1.35;
+  overflow-wrap: normal; /* 좁은 칸에서도 낱말 가운데를 끊지 않는다 */
+}
+
+/* 지금 보는 것 — 색을 칠하지 않는다. 벽에서 빠져나온 것이 곧 고른 것이다 */
+.kit-wrap-all a[aria-current] > .kit-wrap-all-photo {
+  --_lift: var(--kit-wrap-all-lift-phone, 8px);
+  z-index: 1;
+  block-size: calc(var(--kit-wrap-all-block-phone, 84px) + var(--_lift) * 2);
+  margin-block: calc(var(--_lift) * -1);
+  box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
+}
+
+.kit-wrap-all a[aria-current] > .kit-wrap-all-say {
+  padding-block-start: 14px; /* layout-audit-ignore: spacing-off-scale — 위 6 + 빠져나온 8 */
+}
+
+.kit-wrap-all a[aria-current] > .kit-wrap-all-say > * {
+  font-weight: var(--weight-semibold, 600);
+}
+
+@container kit (min-width: 901px) {
+  .kit-wrap-all {
+    --_gutter: var(--kit-site-gutter, 40px);
+    padding-block-end: 44px;
+  }
+
+  .kit-wrap-all > h2 {
+    padding-block-end: 34px; /* layout-audit-ignore: spacing-off-scale — 튀어나온 칸(16)을 빼면 18 */
+  }
+
+  .kit-wrap-all > ul {
+    display: flex;
+    gap: 2px;
+  }
+
+  .kit-wrap-all li {
+    flex: var(--share) 1 0;
+    min-inline-size: 24px; /* 누르는 자리의 하한 */
+  }
+
+  /* 양 끝의 사진은 화면 끝에 닿고 글자만 안으로 들어온다 */
+  .kit-wrap-all li:first-child {
+    flex-basis: 26px;
+  }
+
+  .kit-wrap-all li:first-child .kit-wrap-all-say {
+    padding-inline-start: 26px; /* layout-audit-ignore: spacing-off-scale — 첫 칸에 더 준 폭과 같다 */
+  }
+
+  .kit-wrap-all li:last-child {
+    flex-basis: 30px;
+  }
+
+  .kit-wrap-all li:last-child .kit-wrap-all-say {
+    padding-inline-end: 30px; /* layout-audit-ignore: spacing-off-scale — 끝 칸에 더 준 폭과 같다 */
+  }
+
+  .kit-wrap-all-photo {
+    --_w: var(--kit-wrap-all-photo, 760px);
+    block-size: var(--kit-wrap-all-block, clamp(200px, 18cqi, 260px));
+  }
+
+  .kit-wrap-all-say {
+    padding-block-start: var(--space-3, 12px);
+  }
+
+  .kit-wrap-all-say > span {
+    font-size: 17px;
+  }
+
+  .kit-wrap-all-say > b {
+    font-size: var(--text-name, 15px);
+  }
+
+  /* 칸이 이름보다 좁다 — 이름을 세운다 */
+  .kit-wrap-all > [data-slim] .kit-wrap-all-say {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-block-size: 146px;
+  }
+
+  .kit-wrap-all > [data-slim] .kit-wrap-all-say > b {
+    margin-inline-start: var(--space-2, 8px); /* 세운 글자의 시작은 위다 */
+    max-inline-size: 148px; /* 세운 글자의 길이 — 더 긴 이름은 두 줄로 선다 */
+    letter-spacing: 0.02em;
+    writing-mode: vertical-rl;
+  }
+
+  .kit-wrap-all a[aria-current] > .kit-wrap-all-photo {
+    --_lift: var(--kit-wrap-all-lift, 16px);
+    block-size: calc(var(--kit-wrap-all-block, clamp(200px, 18cqi, 260px)) + var(--_lift) * 2);
+  }
+
+  .kit-wrap-all a[aria-current] > .kit-wrap-all-say {
+    padding-block-start: 28px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit-wrap-steps > a:hover {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+
+  .kit-wrap-all a:hover b {
+    font-weight: var(--weight-semibold, 600);
+  }
+
+  .kit-wrap-all a:not([aria-current]):hover > .kit-wrap-all-photo {
+    opacity: 0.86;
+  }
+}
+
+/* 결 사진과 띠의 그늘은 움직이지 않는다 — 여기서 움직이는 것은 버튼의 눌림뿐이고, 그것은 screen-kit.css가 멈춘다 */
+@media (prefers-reduced-motion: reduce) {
+  .kit-wrap-act > .kit-button {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .kit-wrap-all a[aria-current] > .kit-wrap-all-photo {
+    outline: 3px solid Highlight;
+  }
+}

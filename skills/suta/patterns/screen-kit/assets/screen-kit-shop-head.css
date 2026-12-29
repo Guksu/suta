@@ -1,0 +1,773 @@
+/* screen-kit — 상품이 많은 가게의 머리 둘과 바닥글 둘
+ *
+ * 왜: 파는 것이 달라도 머리가 모두 "왼쪽 이름 · 회색 검색칸 · 가방"이고 바닥글이 회색 네 칸이면 한 회사의 가게로 보인다.
+ * 무엇을 고르나: scripts/identity.mjs '이름' --items <상품 수> --by eye|number|filter. 'bar'는 SiteHeader(screen-kit-site.css), 여러 칸 바닥글은 SiteFooter다.
+ * React는 ScreenKitShopHead.tsx의 ShopHead · ShopFindWords · ShopFinder · ShopFoot. 머리는 화면 틀(.kit-screen)의 바로 아래에 둔다.
+ * 함께 불러온다: screen-kit.css · screen-kit-site.css(담은 알림·배지·사진). 그린 이름 없이 쓰는 name 바닥글은 screen-kit-site-sections.css의 큰 이름 바닥글이다.
+ *
+ * 머리 centre — 이름이 가운데. 폰은 찾기 | 이름 | 장바구니이고 갈래는 찾는 칸 안에 있다
+ *   <header class="kit-shop-head" data-look="centre" data-tools="word">
+ *     <a class="kit-shop-logo" href="/"><span class="kit-shop-logo-art" aria-hidden="true"><svg viewBox fill="currentColor">…</svg></span><span class="kit-sr">저녁 조명</span></a>
+ *     <nav class="kit-shop-nav" aria-label="상품 갈래"><ul><li><a class="kit-shop-link" href aria-current="page">펜던트</a></li>…</ul></nav>
+ *     <div class="kit-shop-tools"><button class="kit-shop-tool kit-shop-find-open" aria-expanded="false" aria-controls="find">찾기</button>
+ *       <a class="kit-shop-tool kit-shop-cart" href><span>장바구니 2<span class="kit-sr">개</span></span></a></div>
+ *     <div id="find" class="kit-shop-panel" hidden>
+ *       <form class="kit-shop-words" role="search"><label for="q">이름이나 지름</label><input id="q" type="search">
+ *         <ul class="kit-shop-hits"><li><a href><span>낮은 갓</span> <small>지름 32cm</small></a></li></ul><p role="status" class="kit-shop-none"></p></form>
+ *       <nav class="kit-shop-panel-nav" aria-label="상품 갈래 메뉴"><ul>…같은 갈래…</ul></nav></div>
+ *   </header>
+ *   <div class="kit-shop-notice"><div role="status">(담은 알림 .kit-site-added)</div></div>
+ *   그림이 없으면 <span class="kit-shop-logo-name">저녁 조명</span> 하나. 도구가 아이콘이면 data-tools="icon", 단추 안은 svg + .kit-sr
+ *
+ * 머리 finder — 두 층. 큰 이름이 창의 위 끝에 붙고, 찾는 칸이 늘 서 있다
+ *   <header class="kit-shop-head" data-look="finder" data-tools="word">(이름)(갈래 줄)
+ *     <div class="kit-shop-tools">(장바구니)<button class="kit-shop-tool kit-shop-menu-open" aria-expanded="false" aria-controls="menu">메뉴</button></div>
+ *     <form class="kit-shop-finder" role="search" aria-label="상품 찾기" data-fields="2">
+ *       <label class="kit-shop-field"><span>지름</span><select>…</select><svg 꺾쇠 12×8/></label>…(0~3)
+ *       <label class="kit-shop-field" data-words><span>이름</span><input type="search"></label><button class="kit-shop-go">찾기</button></form>
+ *     <nav id="menu" class="kit-shop-panel" aria-label="상품 갈래 메뉴" hidden><ul>…갈래…</ul></nav></header>
+ *   그린 이름은 위 끝이 viewBox의 위 끝에 닿아야 걸려 보인다(글자의 세로획을 위로 늘려 그리면 더 좋다). 폭이 높이의 네 배를 넘으면 svg에 preserveAspectRatio="xMinYMin"도 준다
+ *
+ * 바닥글 name — <footer class="kit-shop-foot" data-look="name"><div class="kit-shop-foot-main"><div><p class="kit-shop-foot-say">…</p><a class="kit-shop-foot-tel" href="tel:">…</a></div>
+ *     <div><p class="kit-shop-foot-legal">상호 …</p><nav aria-label="약관"><ul class="kit-shop-foot-links"><li><a href data-strong>개인정보처리방침</a></li></ul></nav></div></div>(이름)</footer>
+ * 바닥글 cloth — <footer class="kit-shop-foot" data-look="cloth"><picture class="kit-site-photo">…</picture>(이름)<div class="kit-shop-foot-main"><p class="kit-shop-foot-say">…</p><a class="kit-shop-foot-tel">…</a></div>(약관)(사업자 정보)</footer>
+ *
+ * 공개 변수
+ *   --kit-shop-ground(머리와 펼친 칸의 바탕, 기본 --color-surface) — 첫 장면의 벽과 같은 색을 주면 이어진다. 글자는 --color-text라 밝은 바탕만
+ *   --kit-shop-logo-height · -phone(그린 이름의 높이: centre 38 · 30, finder 100 · 62) · --kit-shop-logo-size · -phone(글자로 선 이름의 크기)
+ *   --kit-shop-foot-logo-height · -phone(cloth, 190 · 120) · --kit-shop-shade(cloth의 검은 막, 62%. 사진이 이미 어두우면 0%로 두고 대비를 잰다)
+ *   --kit-shop-on-photo-sub(cloth의 작은 글자) · --kit-shop-foot-gap · -phone(위 구역과의 사이, 128 · 88)
+ *   --kit-site-gutter · --kit-site-max · --kit-site-brand-font · --kit-site-brand-weight — 사이트 부품과 같다
+ */
+/* layout-audit-ignore-file: font-size-variety — 한 화면에 함께 서지 않는 머리 둘과 바닥글 둘이 한 파일에 있다. 토큰 밖은 찾는 낱말(36·64)과 바닥글의 큰 말(26·32)뿐이다 */
+/* layout-audit-ignore-file: font-weight-variety — 700은 글자로 선 이름, 300은 바닥글의 전화번호에만 쓴다. 나머지는 400·500·600이다 */
+
+.kit-shop-head,
+.kit-shop-notice,
+.kit-shop-foot {
+  --_site-gutter: var(--kit-site-gutter, 20px);
+  --_site-line: var(--kit-site-line, var(--color-line, #ededed));
+}
+
+.kit-shop-head :where(ul, p),
+.kit-shop-foot :where(ul, p) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------------- 이름 ---------------- */
+.kit-shop-logo {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-shop-logo-art,
+.kit-shop-logo-art > svg {
+  display: block;
+}
+
+/* 높이가 폭을 정한다. 아주 긴 이름은 폭에서 멈추고 그림이 그 안에서 줄어든다 */
+.kit-shop-logo-art > svg {
+  inline-size: auto;
+  block-size: var(--_logo-height);
+  max-inline-size: var(--_logo-room);
+}
+
+.kit-shop-logo-name {
+  display: block;
+  font-family: var(--kit-site-brand-font, inherit);
+  font-size: var(--_logo-size);
+  font-weight: var(--kit-site-brand-weight, 700); /* 토큰 밖: 글자 로고의 굵기 — 제목이 아니라 표식이다 */
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+/* ---------------- 머리 ---------------- */
+.kit-shop-head {
+  --_ground: var(--kit-shop-ground, var(--color-surface, #fff));
+  position: relative;
+  z-index: var(--z-sticky, 30);
+  display: grid;
+  align-items: center;
+  padding-inline: var(--_site-gutter);
+  background: var(--_ground);
+  color: var(--color-text, #181818);
+}
+
+.kit-shop-nav {
+  display: none; /* 폰의 갈래는 펼친 칸 안에 있다 */
+}
+
+.kit-shop-nav > ul,
+.kit-shop-tools {
+  display: flex;
+  align-items: center;
+}
+
+.kit-shop-link,
+.kit-shop-tool {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min, 44px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-medium, 500);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kit-shop-head[data-tools='icon'] .kit-shop-tool {
+  justify-content: center;
+  inline-size: var(--tap-min, 44px);
+}
+
+/* 지금 있는 갈래와 연 칸 — 채움 대신 밑줄 하나 */
+:is(.kit-shop-nav .kit-shop-link, .kit-shop-head[data-tools='word'] .kit-shop-tool)::after {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 8px;
+  block-size: 1.5px;
+  background: currentColor;
+  content: '';
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-duration-fast-plus, 200ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+:is(.kit-shop-nav .kit-shop-link[aria-current], .kit-shop-head[data-tools='word'] .kit-shop-tool[aria-expanded='true'])::after {
+  transform: none;
+}
+
+.kit-shop-panel {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  max-block-size: calc(100dvh - 60px);
+  padding: var(--space-4, 16px) var(--_site-gutter) 28px;
+  overflow-y: auto;
+  border-block-end: 2px solid currentColor;
+  background: var(--_ground);
+  animation: kit-site-drop var(--motion-duration-fast-plus, 200ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.kit-shop-panel[hidden] {
+  display: none;
+}
+
+.kit-shop-panel .kit-shop-link {
+  min-block-size: 48px;
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-shop-panel .kit-shop-link[aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 6px;
+}
+
+/* 붙어 내려가는 높이 0의 줄 — 머리는 붙지 않으므로, 목록 한가운데서 담아도 알림은 보이게 */
+.kit-shop-notice {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-sticky, 30);
+  block-size: 0;
+}
+
+/* 이름이 가운데 */
+.kit-shop-head[data-look='centre'] {
+  --_logo-height: var(--kit-shop-logo-height-phone, 30px);
+  --_logo-size: var(--kit-shop-logo-size-phone, 24px);
+  --_logo-room: 34cqi;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  block-size: 60px;
+}
+
+.kit-shop-head[data-look='centre'] > .kit-shop-logo {
+  grid-area: 1 / 2;
+}
+
+.kit-shop-head[data-look='centre'] > .kit-shop-tools {
+  display: contents;
+}
+
+.kit-shop-find-open {
+  grid-area: 1 / 1;
+  justify-self: start;
+}
+
+.kit-shop-head[data-look='centre'] .kit-shop-cart {
+  grid-area: 1 / 3;
+  justify-self: end;
+}
+
+/* 44 칸 안 24 아이콘의 끝이 본문 끝선에 닿게 — 담은 수가 붙으면 그 배지의 끝이 닿는다 */
+.kit-shop-head[data-look='centre'][data-tools='icon'] .kit-shop-find-open {
+  margin-inline-start: -10px; /* layout-audit-ignore: spacing-off-scale — 보이는 끝선 맞춤 */
+}
+
+.kit-shop-head[data-look='centre'][data-tools='icon'] .kit-shop-cart:not(:has(.kit-site-badge)) {
+  margin-inline-end: -10px; /* layout-audit-ignore: spacing-off-scale — 보이는 끝선 맞춤 */
+}
+
+.kit-shop-panel-nav {
+  margin-block-start: var(--space-4, 16px);
+}
+
+/* 큰 이름과 두 층 */
+.kit-shop-head[data-look='finder'] {
+  --_logo-height: min(var(--kit-shop-logo-height-phone, 62px), 17cqi);
+  --_logo-size: var(--kit-shop-logo-size-phone, 36px);
+  --_logo-room: 48cqi;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-block-end: var(--space-3, 12px);
+}
+
+.kit-shop-head[data-look='finder'] > .kit-shop-logo {
+  align-self: start; /* 창의 위 끝에 걸린다 */
+}
+
+.kit-shop-head[data-look='finder'] .kit-shop-logo-name {
+  margin-block-start: -0.02em; /* layout-audit-ignore: spacing-off-scale — 글자의 윗머리가 창의 끝에 닿게 */
+}
+
+.kit-shop-head[data-look='finder'] > .kit-shop-tools {
+  gap: var(--space-4, 16px);
+}
+
+.kit-shop-head[data-look='finder'][data-tools='icon'] > .kit-shop-tools {
+  gap: 0;
+  margin-inline-end: -10px; /* layout-audit-ignore: spacing-off-scale — 보이는 끝선 맞춤 */
+}
+
+.kit-shop-head[data-look='finder'] .kit-shop-cart {
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* ---------------- 찾는 칸 — 낱말 하나를 크게(centre) ---------------- */
+.kit-shop-words > label {
+  display: block;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-name, 15px);
+}
+
+.kit-shop-words > input {
+  inline-size: 100%;
+  padding: var(--space-1, 4px) 0 var(--space-3, 12px);
+  border: 0;
+  border-block-end: 1px solid currentColor;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 36px;
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+
+.kit-shop-words > input::placeholder,
+.kit-shop-field > input::placeholder {
+  color: color-mix(in srgb, var(--color-text, #181818) 66%, var(--_ground));
+  font-weight: var(--weight-regular, 400);
+  opacity: 1;
+}
+
+.kit-shop-words > input::-webkit-search-cancel-button,
+.kit-shop-field > input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* 낱말을 치는 동안 칸의 높이가 출렁이지 않게 한 줄을 비워 둔다 */
+.kit-shop-hits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin-block-start: var(--space-4, 16px);
+}
+
+.kit-shop-hits a {
+  display: block;
+  padding-block: 6px; /* layout-audit-ignore: spacing-off-scale — 두 줄 링크의 누르는 자리 */
+  color: inherit;
+  font-weight: var(--weight-medium, 500);
+  text-decoration: none;
+}
+
+.kit-shop-hits small {
+  display: block;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-regular, 400);
+}
+
+.kit-shop-none {
+  color: var(--color-text-secondary, #575757);
+}
+
+/* ---------------- 찾는 칸 — 상자 없이 밑줄만(finder) ---------------- */
+.kit-shop-finder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px) 14px; /* 토큰 밖: 390에서 세 칸이 한 줄에 서는 사이 */ /* layout-audit-ignore: spacing-off-scale — 좁은 칸 사이 */
+  grid-column: 1 / -1;
+  margin-block-start: 14px; /* layout-audit-ignore: spacing-off-scale — 걸린 이름과 찾는 칸이 한 덩이로 */
+}
+
+.kit-shop-field {
+  position: relative;
+  display: block;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  border-block-end: 1.5px solid currentColor;
+}
+
+.kit-shop-field[data-words] {
+  flex-grow: 1.3;
+}
+
+/* 고르는 칸이 셋이면 낱말은 아래 줄로 */
+.kit-shop-finder[data-fields='3'] .kit-shop-field:not([data-words]) {
+  flex-basis: 26%;
+}
+
+.kit-shop-finder[data-fields='3'] .kit-shop-field[data-words] {
+  flex-basis: 100%;
+}
+
+.kit-shop-field > span {
+  display: block;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  line-height: 18px;
+}
+
+.kit-shop-field > :is(select, input) {
+  appearance: none;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-semibold, 600);
+  text-overflow: ellipsis;
+}
+
+.kit-shop-field > select {
+  padding-inline-end: 18px; /* layout-audit-ignore: spacing-off-scale — 꺾쇠 자리 */
+  cursor: pointer;
+}
+
+.kit-shop-field > select > option {
+  color: #181818; /* 펼친 목록은 기기의 흰 판이다 */
+}
+
+.kit-shop-field > svg {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 12px;
+  pointer-events: none;
+}
+
+/* 폰은 자판의 찾기로 보낸다 — 낱말 칸이 하나라 단추가 없어도 폼이 보내진다 */
+.kit-shop-go {
+  display: none;
+}
+
+/* ---------------- 바닥글 ---------------- */
+.kit-shop-foot {
+  position: relative;
+  margin-block-start: var(--kit-shop-foot-gap-phone, 88px);
+  padding-inline: var(--_site-gutter);
+  overflow-x: clip;
+}
+
+.kit-shop-foot a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-shop-foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1, 4px) 22px; /* layout-audit-ignore: spacing-off-scale — 약관 링크 사이 */
+}
+
+.kit-shop-foot-links a {
+  display: inline-block;
+  line-height: 32px;
+}
+
+.kit-shop-foot-links a[data-strong] {
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* 화면 폭을 채우는 이름 — 쪽의 마지막 획이다 */
+.kit-shop-foot[data-look='name'] {
+  color: var(--color-text, #181818);
+  font-size: var(--text-name, 15px);
+  line-height: 1.7;
+}
+
+.kit-shop-foot[data-look='name'] > .kit-shop-foot-main {
+  display: grid;
+  gap: 14px; /* layout-audit-ignore: spacing-off-scale — 두 덩이 글 사이 */
+  padding-block-end: 28px;
+}
+
+.kit-shop-foot[data-look='name'] .kit-shop-foot-tel {
+  display: inline-block;
+  line-height: 32px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.kit-shop-foot[data-look='name'] .kit-shop-logo-art > svg {
+  inline-size: 100%;
+  block-size: auto;
+  max-inline-size: none;
+}
+
+/* 파는 것이 깔린 어두운 면 */
+.kit-shop-foot[data-look='cloth'] {
+  --_logo-height: var(--kit-shop-foot-logo-height-phone, 120px);
+  --_logo-size: clamp(48px, 17cqi, 72px);
+  --_logo-room: 100%;
+  isolation: isolate;
+  padding-block-end: 40px;
+  background: #181818;
+  color: var(--kit-site-on-photo, #fff);
+}
+
+.kit-shop-foot[data-look='cloth'] > .kit-site-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+/* 막 — 사진이 새하얘도 작은 글자가 4.5:1을 넘는다 */
+.kit-shop-foot[data-look='cloth'] > .kit-site-photo::after {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  content: '';
+  opacity: var(--kit-shop-shade, 62%);
+}
+
+.kit-shop-foot[data-look='cloth'] > .kit-shop-foot-main {
+  margin-block-start: 56px;
+}
+
+.kit-shop-foot[data-look='cloth'] .kit-shop-foot-say {
+  font-size: 26px;
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+
+.kit-shop-foot[data-look='cloth'] .kit-shop-foot-tel {
+  display: inline-block;
+  margin-block-start: var(--space-5, 20px);
+  font-size: 32px;
+  font-weight: 300; /* 토큰 밖: 굵은 말과 짝을 이루는 가는 번호 하나 */
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.kit-shop-foot[data-look='cloth'] .kit-shop-foot-links {
+  margin-block-start: 36px;
+  font-size: var(--text-body, 16px);
+}
+
+.kit-shop-foot[data-look='cloth'] .kit-shop-foot-legal {
+  margin-block-start: var(--space-3, 12px);
+  color: var(--kit-shop-on-photo-sub, color-mix(in srgb, var(--kit-site-on-photo, #fff) 88%, #000));
+  font-size: var(--text-small, 14px);
+  line-height: 1.6;
+}
+
+/* ---------------- 포커스와 호버 ---------------- */
+:is(.kit-shop-logo, .kit-shop-link, .kit-shop-tool, .kit-shop-hits a, .kit-shop-go, .kit-shop-foot a):focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* 창의 위 끝에 붙은 이름은 바깥 링이 잘린다 */
+.kit-shop-head[data-look='finder'] > .kit-shop-logo:focus-visible {
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+.kit-shop-foot[data-look='cloth'] a:focus-visible {
+  outline-color: currentColor;
+}
+
+/* 밑줄이 곧 칸이라 링 대신 밑줄이 굵어진다 */
+.kit-shop-words > input:focus-visible,
+.kit-shop-field > :is(select, input):focus-visible {
+  outline: none;
+}
+
+.kit-shop-words > input:focus-visible {
+  padding-block-end: 10px; /* layout-audit-ignore: spacing-off-scale — 굵어진 밑줄만큼 덜어 아래 글이 밀리지 않게 */
+  border-block-end-width: 3px;
+}
+
+.kit-shop-field:has(:focus-visible) {
+  margin-block-end: -2px;
+  border-block-end-width: 3.5px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.kit-shop-nav .kit-shop-link, .kit-shop-head[data-tools='word'] .kit-shop-tool):hover::after {
+    transform: none;
+  }
+
+  :is(.kit-shop-panel .kit-shop-link, .kit-shop-hits a > span, .kit-shop-foot-links a, .kit-shop-foot[data-look='cloth'] .kit-shop-foot-tel):hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+  }
+}
+
+/* ---------------- 넓은 화면 ---------------- */
+@container kit (min-width: 901px) {
+  .kit-shop-head,
+  .kit-shop-notice,
+  .kit-shop-foot {
+    --_site-gutter: var(--kit-site-gutter, max(40px, calc((100cqi - var(--kit-site-max, 1360px)) / 2)));
+  }
+
+  .kit-shop-nav {
+    display: block;
+  }
+
+  .kit-shop-nav > ul,
+  .kit-shop-tools {
+    gap: 26px; /* layout-audit-ignore: spacing-off-scale — 머리의 글자 사이 */
+  }
+
+  .kit-shop-head[data-tools='icon'] > .kit-shop-tools {
+    gap: 0;
+    margin-inline-end: -10px; /* layout-audit-ignore: spacing-off-scale — 보이는 끝선 맞춤 */
+  }
+
+  .kit-shop-head[data-tools='icon'] > .kit-shop-tools:has(.kit-site-badge) {
+    margin-inline-end: 0;
+  }
+
+  .kit-shop-head[data-look='centre'] {
+    --_logo-height: var(--kit-shop-logo-height, 38px);
+    --_logo-size: var(--kit-shop-logo-size, 30px);
+    --_logo-room: 24cqi;
+    block-size: 84px;
+  }
+
+  .kit-shop-head[data-look='centre'] > .kit-shop-nav {
+    grid-area: 1 / 1;
+  }
+
+  .kit-shop-head[data-look='centre'] > .kit-shop-tools {
+    display: flex;
+    grid-area: 1 / 3;
+    justify-content: flex-end;
+  }
+
+  .kit-shop-head[data-look='centre'][data-tools='icon'] :is(.kit-shop-find-open, .kit-shop-cart) {
+    margin-inline: 0;
+  }
+
+  .kit-shop-head[data-look='centre'] > .kit-shop-panel {
+    padding-block: 28px 44px;
+  }
+
+  .kit-shop-panel-nav {
+    display: none;
+  }
+
+  .kit-shop-words > input {
+    font-size: 64px;
+  }
+
+  .kit-shop-hits {
+    gap: 0 44px;
+    min-block-size: 56px;
+  }
+
+  .kit-shop-head[data-look='finder'] {
+    --_logo-height: var(--kit-shop-logo-height, 100px);
+    --_logo-size: var(--kit-shop-logo-size, 60px);
+    --_logo-room: 30cqi;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: 48px 1fr;
+    column-gap: 28px;
+    block-size: 116px;
+    padding-block-end: 0;
+  }
+
+  .kit-shop-head[data-look='finder'] > .kit-shop-logo {
+    grid-area: 1 / 1 / 3 / 2;
+    margin-inline-end: 44px;
+  }
+
+  .kit-shop-head[data-look='finder'] > .kit-shop-nav {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+
+  .kit-shop-head[data-look='finder'] > .kit-shop-nav > ul {
+    gap: 28px;
+  }
+
+  .kit-shop-head[data-look='finder'] > .kit-shop-tools {
+    grid-area: 1 / 3;
+  }
+
+  .kit-shop-head[data-look='finder'] :is(.kit-shop-link, .kit-shop-tool) {
+    font-size: var(--text-name, 15px);
+  }
+
+  .kit-shop-head[data-look='finder'] .kit-shop-menu-open,
+  .kit-shop-head[data-look='finder'] > .kit-shop-panel {
+    display: none;
+  }
+
+  .kit-shop-finder {
+    flex-wrap: nowrap;
+    gap: 28px;
+    grid-area: 2 / 2 / 3 / 4;
+    align-self: end;
+    margin-block: 0 15px; /* layout-audit-ignore: spacing-off-scale — 이름의 아래 끝과 밑줄을 맞춘다 */
+  }
+
+  .kit-shop-field,
+  .kit-shop-finder[data-fields='3'] .kit-shop-field:not([data-words]) {
+    display: flex;
+    flex: 0 1 210px;
+    align-items: baseline;
+    gap: 10px; /* layout-audit-ignore: spacing-off-scale — 이름과 값 사이 */
+    min-inline-size: 104px;
+  }
+
+  .kit-shop-field[data-words],
+  .kit-shop-finder[data-fields='3'] .kit-shop-field[data-words] {
+    flex: 1 0 140px;
+  }
+
+  .kit-shop-field > span {
+    flex: none;
+    font-size: var(--text-name, 15px);
+  }
+
+  .kit-shop-field > :is(select, input) {
+    flex: 1;
+    block-size: 36px;
+    font-size: var(--text-section, 18px);
+  }
+
+  .kit-shop-field > svg {
+    inset-block-end: 14px;
+  }
+
+  .kit-shop-go {
+    display: block;
+    position: relative;
+    flex: none;
+    padding: 0 var(--space-1, 4px);
+    border: 0;
+    border-block-end: 1.5px solid currentColor;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--text-section, 18px);
+    font-weight: var(--weight-semibold, 600);
+    cursor: pointer;
+  }
+
+  .kit-shop-foot {
+    margin-block-start: var(--kit-shop-foot-gap, 128px);
+  }
+
+  .kit-shop-foot-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 40px;
+  }
+
+  .kit-shop-foot[data-look='name'] > .kit-shop-foot-main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .kit-shop-foot[data-look='name'] > .kit-shop-foot-main > div:last-child {
+    text-align: end;
+  }
+
+  .kit-shop-foot[data-look='name'] .kit-shop-foot-links {
+    justify-content: flex-end;
+  }
+
+  .kit-shop-foot[data-look='cloth'] {
+    --_logo-height: var(--kit-shop-foot-logo-height, 190px);
+    --_logo-size: 120px;
+  }
+
+  .kit-shop-foot[data-look='cloth'] > .kit-shop-foot-main {
+    margin-block-start: 88px;
+  }
+
+  .kit-shop-foot[data-look='cloth'] :is(.kit-shop-foot-say, .kit-shop-foot-tel) {
+    margin-block-start: 0;
+    font-size: var(--text-hero, 40px);
+  }
+
+  .kit-shop-foot[data-look='cloth'] .kit-shop-foot-links {
+    column-gap: var(--space-8, 32px);
+    margin-block-start: 56px;
+  }
+}
+
+@container kit (min-width: 901px) and (max-width: 1199px) {
+  .kit-shop-nav > ul,
+  .kit-shop-head[data-tools='word'] > .kit-shop-tools,
+  .kit-shop-head[data-look='finder'] > .kit-shop-nav > ul {
+    gap: 18px; /* layout-audit-ignore: spacing-off-scale — 머리의 글자 사이 */
+  }
+
+  .kit-shop-head[data-look='finder'] {
+    column-gap: 22px; /* layout-audit-ignore: spacing-off-scale — 칸 사이 */
+  }
+
+  .kit-shop-head[data-look='finder'] > .kit-shop-logo {
+    margin-inline-end: 20px;
+  }
+
+  .kit-shop-finder {
+    gap: 22px; /* layout-audit-ignore: spacing-off-scale — 칸 사이 */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-shop-panel {
+    animation: none;
+  }
+
+  :is(.kit-shop-nav .kit-shop-link, .kit-shop-head[data-tools='word'] .kit-shop-tool)::after {
+    transition: none;
+  }
+}

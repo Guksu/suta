@@ -11,6 +11,7 @@ import { DishPhoto } from './shared/DishPhoto'
 import { JournalCredits } from './shared/JournalCredits'
 import { NoodleCredits } from './shared/NoodleCredits'
 import { SITE_CREDITS, SITE_PHOTOS, siteCreditPhotos, sitePhotoSrc, type SiteCreditId } from './shared/sitePhotos'
+import { WareCredits } from './shared/WareCredits'
 
 // 결과 메시지를 검사 코어가 만들어 한국어로만 나오는 데모 — 영어 화면에서 이 둘에만 안내를 붙인다
 const KOREAN_OUTPUT_DEMOS = new Set(['layout-audit', 'motion-audit'])
@@ -298,6 +299,7 @@ const Credits = ({ lang }: { lang: Lang }) => {
       </ul>
       <JournalCredits lang={lang} />
       <NoodleCredits lang={lang} />
+      <WareCredits lang={lang} />
       <h2>{t.creditsIcons}</h2>
       <p className="credits-note">{t.creditsIconsBody}</p>
       <h2>{t.creditsFonts}</h2>

@@ -190,6 +190,7 @@
 
 .kit-issue-lead {
   display: block;
+  text-wrap: pretty;
   color: var(--color-text-secondary, #575757);
   font-size: var(--text-name, 15px);
   line-height: 1.6;

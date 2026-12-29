@@ -1,6 +1,6 @@
 # 매체의 홈과 기사 — 쓰는 법
 
-어느 꼴을 세울지는 `patterns/layout-principles/references/media-shapes.md`에서 먼저 고른다. 이 문서는 고른 꼴의 파일·props·마크업·변수다(홈 여덟 꼴 · 기사 네 꼴).
+어느 꼴을 세울지는 `patterns/layout-principles/references/media-shapes.md`에서 먼저 고른다. 이 문서는 고른 꼴의 파일·props·마크업·변수다(홈 여덟 꼴 · 기사 네 꼴). 잰 값이 꺾이는 기사의 머리와 절정(`layout="peak"`)은 `media-peak.md`에 있다.
 
 파일은 이 패턴의 `assets/`: `screen-kit-media.css`(홈·공용) · `screen-kit-media-cover.css`(제호가 표지인 홈과 글마다 다른 지면) · `screen-kit-media-article.css`(기사) · `ScreenKitMedia.tsx` · `ScreenKitMediaCover.tsx`(`useFitName.ts`·`fitText.ts` 필요) · `ScreenKitMediaArticle.tsx` · `mediaLine.ts`(선과 자리의 셈).
 
