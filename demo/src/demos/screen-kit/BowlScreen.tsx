@@ -6,6 +6,7 @@ import { JOURNAL_PATH, JournalShell } from './journalShell'
 import { Lines, type SiteFrame } from './siteShell'
 
 /* 별책 「한 그릇」 — 매체의 이름이 표지다. 이름이 "면 삶는 동안"이라 물이 끓는 냄비가 글자 앞에 서고, 김이 글자를 지나 올라간다.
+ * 이름이 가리키는 때(물이 끓는 순간)가 호를 둘로 가른다: 불을 켜기 전의 글 셋은 흰 바탕, 물이 끓은 뒤의 글 둘은 냄비 사진에서 딴 어두운 바탕이다.
  * 달마다 나오는 홈(JournalScreen)은 글을 읽는 시간으로 나누고, 별책은 한 그릇을 이루는 것 다섯을 저마다 다른 지면에 놓는다. */
 
 const COPY = defineCopy({
@@ -17,6 +18,8 @@ const COPY = defineCopy({
     lead: { title: ['같은 면인데', '집에서는 왜 다를까'], lead: '같은 면과 같은 육수를 들고 여섯 집의 부엌에 갔다. 다른 것은 냄비였다.' },
     more: '대표 글 읽기',
     others: '별책의 다른 글',
+    before: ['불을', '켜기 전에'],
+    boiling: ['물이', '끓으면'],
     broth: {
       title: '멸치는 찬물에 넣는다',
       body: [
@@ -42,7 +45,7 @@ const COPY = defineCopy({
       ],
       by: '글 서하린',
     },
-    ready: { title: '물을 올리기 전에 꺼내 둘 것', items: ['지름 24센티미터 냄비', '찬물 한 컵', '체와 큰 그릇', '얼음물 1리터', '3분을 잴 시계'] },
+    ready: { title: '면을 넣기 전에 꺼내 둘 것', items: ['긴 나무젓가락', '넘칠 때 부을 찬물 한 컵', '체와 큰 그릇', '얼음물 1리터', '3분을 잴 시계'] },
   },
   en: {
     name: 'Special issue',
@@ -52,6 +55,8 @@ const COPY = defineCopy({
     lead: { title: ['Same noodles.', 'Why not at home?'], lead: 'We took the same noodles and broth to six home kitchens. The only thing that changed was the pot.' },
     more: 'Read the lead story',
     others: 'Also in this special',
+    before: ['Before', 'the flame'],
+    boiling: ['Once', 'it boils'],
     broth: {
       title: 'Anchovies go into cold water',
       body: [
@@ -77,7 +82,7 @@ const COPY = defineCopy({
       ],
       by: 'Words by Harin Seo',
     },
-    ready: { title: 'Set these out before the water goes on', items: ['A 24 cm pot', 'A cup of cold water', 'A strainer and a big bowl', 'A liter of ice water', 'Something to time three minutes'] },
+    ready: { title: 'Set these out before the noodles go in', items: ['Long wooden chopsticks', 'A cup of cold water for when it foams up', 'A strainer and a big bowl', 'A liter of ice water', 'Something to time three minutes'] },
   },
 })
 
@@ -92,7 +97,7 @@ export const BowlScreen = ({ frame }: { frame: SiteFrame }) => {
   const cover = journalPhoto({ id: 'pot', lang })
   const at = (id: string) => `${JOURNAL_PATH.bowl}#bowl-${id}`
   const site = (id: SitePhotoId) => ({ src: sitePhotoSrc(id), width: SITE_PHOTOS[id].width, height: SITE_PHOTOS[id].height, alt: sitePhotoAlt({ id, lang }) })
-  const pages: IssuePage[] = [
+  const before: IssuePage[] = [
     { kind: 'photo', id: 'bowl-broth', href: `${JOURNAL_PATH.bowl}/broth`, ...t.broth, photo: site('broth') },
     {
       kind: 'set',
@@ -102,6 +107,8 @@ export const BowlScreen = ({ frame }: { frame: SiteFrame }) => {
       items: t.greens.items.map((item, index) => ({ ...item, photo: [site('land-scallion'), site('land-zucchini'), journalPhoto({ id: 'radish', lang })][index] })),
     },
     { kind: 'quote', id: 'bowl-dough', href: `${JOURNAL_PATH.bowl}/dough`, ...t.dough, photo: site('pull-phone') },
+  ]
+  const boiling: IssuePage[] = [
     { kind: 'figure', id: 'bowl-water', href: `${JOURNAL_PATH.bowl}/water`, value: '1 : 10', ...t.water },
     { kind: 'list', id: 'bowl-ready', href: `${JOURNAL_PATH.bowl}/ready`, ...t.ready, photo: { ...site('land-counter'), position: '100% 0%' }, ground: COUNTER_GROUND, over: true },
   ]
@@ -124,7 +131,8 @@ export const BowlScreen = ({ frame }: { frame: SiteFrame }) => {
         stories={(['broth', 'greens', 'dough', 'water', 'ready'] as const).map((id) => ({ href: at(id), title: t[id].title }))}
         storiesLabel={t.others}
       />
-      <IssuePages pages={pages} />
+      <IssuePages title={<Lines of={t.before} />} pages={before} />
+      <IssuePages title={<Lines of={t.boiling} />} ground={POT_GROUND} ink="light" pages={boiling} />
     </JournalShell>
   )
 }

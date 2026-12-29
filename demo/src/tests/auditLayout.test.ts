@@ -292,6 +292,15 @@ describe('auditLayout — 강조와 효과 (effect-overuse·gradient-text)', () 
     expect(found).toContain('gradient-text')
     expect(audit('a.css', '.t { -webkit-background-clip: text; background-clip: text; }').filter((f) => f.rule === 'gradient-text')).toHaveLength(1)
   })
+
+  it('사진으로 채운 글자는 그라데이션 글자가 아니다', () => {
+    const clip = '-webkit-background-clip: text; background-clip: text; color: transparent;'
+    const found = (background: string) => audit('a.css', `.name { ${background} ${clip} }`).filter((f) => f.rule === 'gradient-text')
+    expect(found("background: url('/photos/moss.jpg') center / cover;")).toHaveLength(0)
+    expect(found("background-image: url('/photos/moss.jpg');")).toHaveLength(0)
+    // 사진 위에 색 그라데이션을 겹쳤으면 그대로 알린다
+    expect(found("background: linear-gradient(90deg, #7c3aed, #2563eb), url('/noise.png');")).toHaveLength(1)
+  })
 })
 
 describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing 척도)', () => {

@@ -123,13 +123,13 @@ export type IssuePage = PageBase &
 
 const paragraphs = (body: ReactNode[] = []) => body.map((line, index) => <p key={index}>{line}</p>)
 
-const PageBody = ({ page }: { page: IssuePage }) => {
+const PageBody = ({ page, Heading }: { page: IssuePage; Heading: 'h2' | 'h3' }) => {
   const title = (
-    <h2 className="kit-page-title">
+    <Heading className="kit-page-title">
       <a href={page.href} onClick={page.onClick}>
         {page.title}
       </a>
-    </h2>
+    </Heading>
   )
   const by = page.by && <p className="kit-page-by">{page.by}</p>
   switch (page.kind) {
@@ -153,8 +153,8 @@ const PageBody = ({ page }: { page: IssuePage }) => {
             {by}
           </div>
           <ul className="kit-page-set">
-            {page.items.map(({ photo, name, note }) => (
-              <li key={photo.src} style={{ '--pic': photo.width && photo.height ? photo.width / photo.height : 1 } as CSSProperties}>
+            {page.items.map(({ photo, name, note }, index) => (
+              <li key={index} style={{ '--pic': photo.width && photo.height ? photo.width / photo.height : 1 } as CSSProperties}>
                 <MediaPic photo={photo} />
                 <b>{name}</b> {note && <span>{note}</span>}
               </li>
@@ -224,10 +224,26 @@ const sidesOf = (pages: IssuePage[]) => {
   })
 }
 
-export const IssuePages = ({ pages }: { pages: IssuePage[] }) => {
+type IssuePagesProps = {
+  pages: IssuePage[]
+  /** 묶음의 이름 — 매체 이름의 뜻이 호를 둘로 가를 때("불을 켜기 전에" / "물이 끓으면") 묶음마다 하나씩 부른다 */
+  title?: ReactNode
+  /** 묶음의 바탕. 이름이 가른 두 묶음은 바탕도 다르다 */
+  ground?: string
+  ink?: CoverInk
+}
+
+export const IssuePages = ({ pages, title, ground, ink }: IssuePagesProps) => {
+  const id = useId()
   const sides = sidesOf(pages)
+  const Part = title ? 'section' : 'div'
   return (
-    <div className="kit-pages">
+    <Part className="kit-pages" data-ink={ink} aria-labelledby={title ? id : undefined} style={ground ? ({ '--kit-pages-ground': ground } as CSSProperties) : undefined}>
+      {title && (
+        <h2 className="kit-pages-title" id={id}>
+          {title}
+        </h2>
+      )}
       {pages.map((page, index) => (
         <article
           key={page.href}
@@ -239,9 +255,9 @@ export const IssuePages = ({ pages }: { pages: IssuePage[] }) => {
           data-ink={page.kind === 'list' ? (page.ink ?? 'light') : undefined}
           style={page.kind === 'list' ? ({ '--kit-page-ground': page.ground } as CSSProperties) : undefined}
         >
-          <PageBody page={page} />
+          <PageBody page={page} Heading={title ? 'h3' : 'h2'} />
         </article>
       ))}
-    </div>
+    </Part>
   )
 }

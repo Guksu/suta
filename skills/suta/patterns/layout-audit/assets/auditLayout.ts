@@ -10,7 +10,7 @@
  *  nested-card         warn — 둥근 모서리 + 테두리·그림자·배경을 가진 상자 안의 같은 상자(JSX·HTML·CSS 선택자). role="img"·aria-hidden 그림 안, 높이 28px 이하 표시·알약 모양은 뺀다  P5
  *  interactive-in-picture error — role="img" 그림이나 aria-hidden 영역 안의 키보드가 닿는 컨트롤(버튼·링크·입력칸)   접근성
  *  effect-overuse      warn — 색 그라데이션·backdrop-filter·큰 그림자가 한 파일에 3곳 이상(blur(0)·투명 그림자 같은 시작 상태는 뺀다)   P3
- *  gradient-text       warn — background-clip: text·bg-clip-text                                            P3
+ *  gradient-text       warn — background-clip: text·bg-clip-text(사진 url로 채운 글자는 뺀다)                                            P3
  *  glow-shadow         warn — 유채색이 번지는 바깥 그림자(흐림 8px 이상) — 빛나는 효과로 읽힌다. 포커스 링·안쪽 그림자는 뺀다   층
  *  shadow-variety      warn — 한 파일의 바깥 그림자 값 4종 이상(링·안쪽·투명·토큰 참조는 뺀다)                       층·P10
  *  font-size-variety   warn — 한 파일의 글자 크기 9종 이상이고 토큰(12·13·14·15·16·17·18·20·24·30·40) 밖 값이 2종 이상 섞임(지표 칸의 22는 뺀다, 토큰 사슬 var(--x, var(--text-*, 값))·내부 변수는 값으로 푼다)  P2·P10
@@ -1079,7 +1079,9 @@ const auditCssFacts = ({ facts, boxRules, isFloating, tally, push, remBase }: { 
     const art = splitTopLevel(block.fullSelector).every(isArtSelector)
     // 같은 블록에 dvh·svh 짝이 있으면 100vh는 옛 브라우저용 대비 값이다
     const dynamicHeights = new Set(decls.filter((d) => DYNAMIC_VIEWPORT.test(d.value)).map((d) => d.prop))
-    let clipReported = false
+    // 사진으로 채운 글자(url만 있고 그라데이션이 없음)는 그라데이션 글자가 아니다
+    const fills = decls.filter((d) => /^background(-image)?$/.test(d.prop)).map((d) => d.value).join(' ')
+    let clipReported = /url\(/i.test(fills) && !GRADIENT.test(fills)
     let backdropCounted = false
     const mark = markShapeOf(fact)
     const own = new Map(decls.filter((d) => d.prop.startsWith('--')).map((d) => [d.prop, d.value] as const))

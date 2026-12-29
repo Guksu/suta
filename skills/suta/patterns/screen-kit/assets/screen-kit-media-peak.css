@@ -28,7 +28,7 @@
  *   끝은 (ArticleNext) .kit-article-next — 이 기사에서는 사진 288의 행으로 선다.
  *
  * 공개 변수: --kit-peak-tall(가장 큰 값의 막대 높이. 머리와 구간이 함께 쓴다) · --kit-peak-side(왼쪽 여백 열 360) · --kit-peak-measure(본문 폭 580) ·
- *   --kit-peak-figure-font · -figure-weight(숫자·앞글·인용의 글꼴, 기본은 제목 글꼴과 400) · --kit-peak-foot(숫자가 밑선에서 떠 있는 만큼, em. 대개 0) ·
+ *   --kit-peak-figure-font · -figure-weight(숫자·앞글·인용의 글꼴, 기본은 제목 글꼴과 400) · --kit-peak-foot(숫자가 밑선에서 떠 있는 만큼, em. 대개 0) · --kit-peak-copy-start-phone(폰 절정의 글이 서는 높이 36) · --kit-peak-note-size · -phone(행의 여백 숫자 60 · 44) ·
  *   --kit-peak-track(큰 글자의 자간 -0.045em. 로마자 세리프는 -0.02em 안팎) · --kit-peak-bar · -bar-rival(사진 없는 막대의 색). 본문은 --kit-media-body-font · -body-size · -body-leading · -body-track.
  */
 /* layout-audit-ignore-file: font-size-variety — 값의 크기가 글자의 크기인 꼴이다. 값이 아닌 글자는 제목·앞글·본문·설명 네 가지다 */
@@ -117,7 +117,7 @@
 .kit-peak-line li > b {
   padding: 0 0 6px 4px; /* layout-audit-ignore: spacing-off-scale — 작은 숫자가 막대에 붙어 서는 틈 */
   font-family: var(--_figure-font);
-  font-size: min(19px, var(--digit)); /* 토큰 밖: 칸이 많으면 --digit이 줄인다 */
+  font-size: min(19px, var(--digit, 4.9cqi)); /* 토큰 밖: 칸이 많으면 --digit이 줄인다 */
   font-weight: var(--_figure-weight);
   line-height: 1;
   letter-spacing: -0.03em;
@@ -252,7 +252,7 @@
 
 .kit-peak-note > b {
   font-family: var(--_figure-font);
-  font-size: 44px; /* 토큰 밖: 폰의 여백 숫자 */
+  font-size: var(--kit-peak-note-size-phone, 44px); /* 토큰 밖: 폰의 여백 숫자 */
   font-weight: var(--_figure-weight);
   line-height: 1;
   letter-spacing: -0.04em;
@@ -544,7 +544,7 @@
 
 .kit-peak-scene-copy {
   position: absolute;
-  inset: 36px var(--_gutter) auto;
+  inset: var(--kit-peak-copy-start-phone, 36px) var(--_gutter) auto;
   display: flex;
   flex-direction: column-reverse;
   gap: var(--space-8, 32px);
@@ -572,6 +572,7 @@
   flex-direction: column-reverse;
   gap: 28px;
   margin-inline: var(--_gutter);
+  padding-block-end: var(--kit-peak-stand-gap, 0px);
 }
 
 .kit-peak-stand .kit-peak-figure {
@@ -650,6 +651,11 @@
   vertical-align: bottom;
 }
 
+/* 글자 열은 왼쪽에 맞으므로 머리와 칸의 왼쪽이 같아야 한다 */
+.kit-peak-record .kit-article-legs thead th[data-text]:not(:first-child) {
+  padding-inline-start: var(--space-2, 8px);
+}
+
 .kit-peak-record .kit-article-legs td {
   font-family: var(--_figure-font);
   font-size: var(--text-heading, 20px);
@@ -661,6 +667,15 @@
 
 .kit-peak-record .kit-article-legs td:not([data-text]) {
   white-space: nowrap;
+}
+
+/* 글자가 든 칸("회관 외등")은 숫자의 큰 글꼴을 따르지 않는다 */
+.kit-peak-record .kit-article-legs tbody td[data-text] {
+  font-family: inherit;
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-regular, 400);
+  line-height: 1.4;
+  letter-spacing: 0;
 }
 
 /* 줄 이름 뒤의 한마디 — "베었다" */
@@ -681,7 +696,7 @@
   font-weight: var(--weight-semibold, 600);
 }
 
-.kit-peak-record .kit-article-legs:first-child tbody tr:last-child > td {
+.kit-peak-record .kit-article-legs:first-child tbody tr:last-child > td:not([data-text]) {
   font-size: 28px; /* 토큰 밖: 폰 네 열에서 세 자리 값과 부호가 드는 크기 */
 }
 
@@ -839,7 +854,7 @@
 
   .kit-peak-line li > b {
     padding: 0 0 var(--space-3, 12px) 14px; /* layout-audit-ignore: spacing-off-scale — 숫자의 왼쪽 획이 막대의 옆선보다 조금 안에 선다 */
-    font-size: min(34px, 2.4cqi, var(--digit)); /* 토큰 밖: 숫자가 막대의 머리글이다 */
+    font-size: min(34px, 2.4cqi, var(--digit, 4.9cqi)); /* 토큰 밖: 숫자가 막대의 머리글이다 */
   }
 
   .kit-peak-line time {
@@ -898,6 +913,11 @@
     grid-template-columns: var(--_side) minmax(0, var(--_measure)) minmax(0, 1fr);
   }
 
+  /* 여백에 적을 때가 없는 행도 글은 본문 자리에 선다 */
+  .kit-peak-row > .kit-peak-text {
+    grid-column: 2;
+  }
+
   .kit-peak-row[data-columns='2'] {
     grid-template-columns: var(--_side) minmax(0, 1fr);
   }
@@ -930,7 +950,7 @@
 
   .kit-peak-row > .kit-peak-note > b {
     margin-block-start: 6px; /* layout-audit-ignore: spacing-off-scale — 때와 값은 한 덩어리다 */
-    font-size: 60px; /* 토큰 밖: 여백에 선 값 */
+    font-size: var(--kit-peak-note-size, 60px); /* 토큰 밖: 여백에 선 값 */
   }
 
   .kit-article .kit-peak-text > p:not([class]) {
@@ -1148,8 +1168,13 @@
     font-size: var(--text-body, 16px);
   }
 
-  .kit-peak-record .kit-article-legs :is(th, td) {
+  .kit-peak-record .kit-article-legs :is(th, td),
+  .kit-peak-record .kit-article-legs thead th[data-text]:not(:first-child) {
     padding-inline-start: var(--space-4, 16px);
+  }
+
+  .kit-peak-record .kit-article-legs tbody td[data-text] {
+    font-size: var(--text-price, 17px);
   }
 
   .kit-peak-record .kit-article-legs thead th:first-child {
@@ -1171,7 +1196,7 @@
     font-size: var(--text-small, 14px);
   }
 
-  .kit-peak-record .kit-article-legs:first-child tbody tr:last-child > td {
+  .kit-peak-record .kit-article-legs:first-child tbody tr:last-child > td:not([data-text]) {
     font-size: 40px; /* 토큰 밖: 결말의 값 */
   }
 

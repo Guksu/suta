@@ -143,4 +143,20 @@ describe('글마다 다른 지면', () => {
     render(<IssuePages pages={[page('/a'), page('/b'), page('/c', 'end'), page('/d')]} />)
     expect([...document.querySelectorAll<HTMLElement>('.kit-page')].map(({ dataset }) => dataset.side)).toEqual(['end', 'start', 'end', 'start'])
   })
+
+  it('묶음에 이름이 있으면 그 이름이 구역의 제목이 되고 지면의 제목은 한 단계 내려간다', () => {
+    render(
+      <IssuePages
+        title="물이 끓으면"
+        ground="#1d2222"
+        ink="light"
+        pages={[{ kind: 'photo', href: '/a', title: '소면은 삼 분', photo: pic }]}
+      />,
+    )
+    const part = screen.getByRole('region', { name: '물이 끓으면' })
+    expect(within(part).getByRole('heading', { level: 2 }).textContent).toBe('물이 끓으면')
+    expect(within(part).getByRole('heading', { level: 3 }).textContent).toBe('소면은 삼 분')
+    expect(part.dataset.ink).toBe('light')
+    expect(part.style.getPropertyValue('--kit-pages-ground')).toBe('#1d2222')
+  })
 })

@@ -41,6 +41,8 @@
 
 ## 쓰는 법
 
+`Article` 안에서 구간마다 바탕을 칠하려고 구역 상자로 감싸면 인용·사진·절정의 앞 여백이 풀린다(바로 아래 자식만 잡는다). 감싼 상자에 `grid`나 여백을 직접 준다. 머리 칸을 직접 짤 때는 `.kit-peak-head`의 제목·앞글·`.kit-peak-line`의 때 줄은 그대로 쓰고 막대(`li`의 사진과 `--count`·`--under`·`--digit`)만 바꾼다. 화면을 채우는 장면 둘을 맞붙이려면 `PeakScene`을 사이 0으로 두 번 부른다.
+
 부르는 순서: `screen-kit.css` → `screen-kit-site.css` → `screen-kit-media.css` → `screen-kit-media-article.css` → `screen-kit-media-peak.css`. 셈은 `mediaPeak.ts`(의존성 없음, `fitText.ts`·`mediaLine.ts`를 쓴다). 바깥은 `<Article layout="peak">`.
 
 ```tsx
@@ -126,9 +128,12 @@
 |---|---|
 | `--kit-peak-tall` | 가장 큰 값의 막대 높이. 머리와 구간이 함께 쓴다 |
 | `--kit-peak-side` · `--kit-peak-measure` | 왼쪽 여백 열 360 · 본문 폭 580 |
-| `--kit-peak-figure-font` · `--kit-peak-figure-weight` | 숫자·앞글의 글꼴(제목 글꼴) · 400 |
+| `--kit-peak-figure-font` · `--kit-peak-figure-weight` | 숫자·앞글의 글꼴(제목 글꼴) · 400. 제목이 굵은 고딕이면 숫자도 그 굵기로 올린다 |
 | `--kit-peak-track` | 제목·장 제목·인용·절정의 말의 자간 -0.045em. 로마자 세리프는 -0.02em 안팎 |
-| `--kit-peak-foot` | 숫자가 밑선에서 떠 있는 만큼(em). 대개 0 |
+| `--kit-peak-copy-start-phone` | 폰에서 절정의 글이 사진 위 끝에서 떨어진 거리 36px. 숫자가 사진 속 물건과 겹치면 늘린다 |
+| `--kit-peak-note-size` · `-phone` | `PeakRow`의 여백 숫자 60 · 44. 저절로 커지는 것은 `PeakSteps`의 숫자뿐이다. 행의 값이 7에서 41로 뛰면 행마다 이 값을 준다 |
+| `--kit-peak-stand-gap` | `PeakStand`의 값과 사진 사이. 기본 0(값이 사진을 딛고 선다). 단위가 받침 있는 한글(`송이`·`명`)이면 24px |
+| `--kit-peak-foot` | 숫자가 밑선에서 떠 있는 만큼(em). 대개 0. 양수를 주면 숫자가 **내려간다** |
 | `--kit-peak-bar` · `--kit-peak-bar-rival` | 사진 없는 막대의 색 — `--color-text` · `--color-line-strong` |
 | `--kit-media-title-font` · `--kit-media-title-weight` · `--kit-media-body-font` · `-size` · `-leading` · `-track` | 매체 공통 |
 
