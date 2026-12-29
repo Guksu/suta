@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ImgHTMLAttributes } from 'react'
 
 /** 이만큼 다가오면 받기 시작한다. loading="lazy"는 화면 밖 1,250px부터 받아 첫 화면을 여는 데 아래 그림까지 끼어든다 */
-const AHEAD = '700px 400px'
+const AHEAD = '700px'
 
 type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'srcSet' | 'width' | 'height'> & {
   src: string
@@ -26,7 +26,8 @@ export const LateImage = ({ src, srcSet, sizes, width, height, alt, phone, ...re
     function receiveWhenClose() {
       if (come || !ref.current) return
       const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setCome(true), { rootMargin: AHEAD })
-      observer.observe(ref.current)
+      // 옆으로 넘기는 줄 안에서는 여유 거리가 듣지 않는다. 줄이 다가오면 그 줄의 그림을 함께 받는다
+      observer.observe(ref.current.closest('.apps-row') ?? ref.current)
       return () => observer.disconnect()
     },
     [come],
