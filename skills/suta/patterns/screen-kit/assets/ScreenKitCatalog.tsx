@@ -205,7 +205,7 @@ export const CatalogSearch = ({ placeholder, label = '상품 찾기', row, look 
     onSearch(String(new FormData(event.currentTarget).get(name) ?? ''))
   }
   return (
-    <form className="kit-catalog-search" role="search" data-row={row ? '' : undefined} data-look={look === 'line' ? 'line' : undefined} action={action} onSubmit={submit}>
+    <form className="kit-catalog-search" role="search" aria-label={label} data-row={row ? '' : undefined} data-look={look === 'line' ? 'line' : undefined} action={action} onSubmit={submit}>
       <Line d={LENS} size={18} />
       <input type="search" name={name} aria-label={label} placeholder={placeholder} enterKeyHint="search" />
     </form>

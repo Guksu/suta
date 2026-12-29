@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { QuantityStepper } from '@skills/quantity-stepper/assets/QuantityStepper'
 import { cartWords, salePercent } from '@skills/screen-kit/assets/catalogBuy'
-import { Buy, BuyBar, BuyFacts, BuyFold, BuyNear, BuyPanel, BuyPart, BuyPhotos, BuyPick, BuyRead } from '@skills/screen-kit/assets/ScreenKitCatalogBuy'
+import { Buy, BuyBar, BuyFacts, BuyFold, BuyNear, BuyPanel, BuyPart, BuyPhotos, BuyPick, BuySteps } from '@skills/screen-kit/assets/ScreenKitCatalogBuy'
 import { SiteSplit } from '@skills/screen-kit/assets/ScreenKitSite'
 import { defineCopy, useDemoLang } from '../../demoLang'
 import { noodleMore, noodlePhoto, type NoodleView } from '../../shared/noodlePhotos'
@@ -11,7 +11,7 @@ import { price } from './siteData'
 import { sitePhoto } from './siteShell'
 
 /* 면 하나 — 목록에서 누른 면이 열린다. 왼쪽은 봉지 · 같은 거리의 면발 · 자른 끝, 오른쪽은 사는 칸.
- * 아래는 굵기가 이웃한 다섯을 붙여 견주는 구역 하나와, 그 면의 삶는 시간이 제목인 구역 하나다. */
+ * 아래는 굵기가 이웃한 다섯을 붙여 견주는 구역 하나와, 먹는 법에 맞춘 삶는 차례 하나다. */
 
 const PANEL_ID = 'noodle-buy'
 const KIND_SPOT = { clear: 'boardJanchi', thick: 'boardKal', mixed: 'menuBibim', cold: 'menuDongchi' } as const satisfies Partial<Record<KindId, string>>
@@ -41,14 +41,12 @@ const COPY = defineCopy({
     nearLabel: '굵기가 이웃한 면 다섯',
     now: '지금 보는 면',
     fact: ({ width, minutes }: Noodle) => `${width}mm, ${minutes}분`,
-    cook: (n: number) => `${n}분 삶아요`,
-    steps: ({ noodle, soak }: { noodle: Noodle; soak?: string }) => [
-      ...(soak ? [{ do: soak, much: '삶기 전에' }] : []),
-      { do: noodle.boil === 'plain' ? '소금 없이 물을 끓여요' : '물을 끓이고 소금을 조금 넣어요', much: '한 그릇에 1L' },
-      { do: noodle.id === 'memil' ? '면을 넣고 한 번만 뒤집어요' : '면을 넣고 바닥에 붙지 않게 저어요', much: `${noodle.minutes}분` },
-      { clear: { do: '찬물에 한 번 헹궈 뜨거운 국물에 담아요', much: '바로' }, thick: { do: '헹구지 않고 국물에 넣어 한 번 더 끓여요', much: '1분' }, mixed: { do: '찬물에 비벼 헹구고 물기를 꼭 짜요', much: '세 번' }, cold: { do: '얼음물에 헹궈 물기를 빼요', much: '세 번' }, fry: { do: '1분 일찍 건져 팬에서 마저 익혀요', much: '센 불 1분' } }[noodle.kind],
+    steps: (noodle: Noodle) => [
+      { much: '1L', say: noodle.boil === 'plain' ? '한 그릇마다 물을 끓여요. 소금은 넣지 않아요' : '한 그릇마다 물을 끓여 소금을 조금 넣어요' },
+      { much: `${noodle.minutes}분`, say: noodle.id === 'memil' ? '면을 넣고 한 번만 뒤집어요' : '면을 넣고 바닥에 붙지 않게 저어요' },
+      { clear: { much: '한 번', say: '찬물에 헹궈 뜨거운 국물에 담아요' }, thick: { much: '1분', say: '헹구지 않고 국물에 넣어 한 번 더 끓여요' }, mixed: { much: '세 번', say: '찬물에 비벼 헹구고 물기를 꼭 짜요' }, cold: { much: '세 번', say: '얼음물에 헹궈 물기를 빼요' }, fry: { much: '1분', say: '덜 익었을 때 건져 센 불 팬에서 마저 익혀요' } }[noodle.kind],
     ],
-    added: ({ pack, count }: { pack: string; count: number }) => `${pack} ${count > 1 ? `${count}묶음 ` : ''}담았어요.`,
+    added: ({ pack, count }: { pack: string; count: number }) => `${pack} ${count > 1 ? `${count}개 ` : ''}담았어요.`,
     region: '면 담기',
   },
   en: {
@@ -73,14 +71,12 @@ const COPY = defineCopy({
     fold: { keep: 'Storing', keepBody: 'Unopened, it keeps for two years from the day it was made. Once opened, wrap the band around it again and stand it somewhere dry.', back: 'Returns', backBody: 'Send it back within 7 days of delivery. We can’t take opened bags, but if the noodles arrive broken, send us a photo and we’ll ship new ones.' },
     near: 'One step thinner, one step wider',
     nearLabel: 'Five noodles of neighboring widths',
-    now: 'You are here',
+    now: 'This one',
     fact: ({ width, minutes }: Noodle) => `${width}mm, ${minutes} min`,
-    cook: (n: number) => (n === 1 ? 'Boil for 1 minute' : `Boil for ${n} minutes`),
-    steps: ({ noodle, soak }: { noodle: Noodle; soak?: string }) => [
-      ...(soak ? [{ do: soak, much: 'First' }] : []),
-      { do: noodle.boil === 'plain' ? 'Bring water to a boil, no salt' : 'Bring lightly salted water to a boil', much: '1L a bowl' },
-      { do: noodle.id === 'memil' ? 'Add the noodles and turn them once' : 'Add the noodles and stir them off the bottom', much: `${noodle.minutes} min` },
-      { clear: { do: 'Rinse once in cold water, then into hot broth', much: 'Right away' }, thick: { do: 'Don’t rinse. Finish them in the broth', much: '1 min' }, mixed: { do: 'Rub them clean in cold water and squeeze dry', much: '3 times' }, cold: { do: 'Rinse in ice water and drain', much: '3 times' }, fry: { do: 'Lift them out 1 minute early and finish in the pan', much: '1 min, high' } }[noodle.kind],
+    steps: (noodle: Noodle) => [
+      { much: '1L', say: noodle.boil === 'plain' ? 'Bring this much water to a boil for each bowl. No salt' : 'Bring this much lightly salted water to a boil for each bowl' },
+      { much: `${noodle.minutes} min`, say: noodle.id === 'memil' ? 'Add the noodles and turn them once' : 'Add the noodles and stir them off the bottom' },
+      { clear: { much: 'Once', say: 'Rinse in cold water, then into hot broth' }, thick: { much: '1 min', say: 'Skip the rinse and finish them in the broth' }, mixed: { much: '3 times', say: 'Rub them clean in cold water and squeeze dry' }, cold: { much: '3 times', say: 'Rinse in ice water and drain' }, fry: { much: '1 min', say: 'Lift them out early and finish over high heat' } }[noodle.kind],
     ],
     added: ({ pack, count }: { pack: string; count: number }) => `${pack}${count > 1 ? ` × ${count}` : ''} added.`,
     region: 'Add to cart',
@@ -134,7 +130,7 @@ const OneNoodle = ({ id, frame }: { id: string; frame: SiteFrame }) => {
           { label: kindOf(noodle.kind).label[lang], href: kindHref(noodle.kind) },
         ]}
       >
-        <BuyPhotos label={t.photos(name)} columns={2} photos={[{ ...photo({ view: 'band' }), wide: true, position: '24% 50%' }, photo({ view: 'top' }), { ...photo({ view: 'end' }), caption: t.end }]} />
+        <BuyPhotos label={t.photos(name)} columns={2} photos={[{ ...photo({ view: 'band' }), wide: true, position: '12% 50%' }, photo({ view: 'top' }), { ...photo({ view: 'end' }), caption: t.end }]} />
         <BuyPanel
           id={PANEL_ID}
           name={name}
@@ -189,17 +185,12 @@ const OneNoodle = ({ id, frame }: { id: string; frame: SiteFrame }) => {
         />
       </BuyPart>
 
-      <SiteSplit photo={dish} title={t.cook(noodle.minutes)} copy="wide">
-        <BuyRead column={false}>
-          <ol>
-            {t.steps({ noodle, soak: noodle.soak?.[lang] }).map((step) => (
-              <li key={step.do}>
-                <span>{step.do}</span>
-                <span>{step.much}</span>
-              </li>
-            ))}
-          </ol>
-        </BuyRead>
+      <SiteSplit photo={dish} title={kindOf(noodle.kind).cook[lang]} bleed copy="wide">
+        <BuySteps steps={[...(noodle.soak ? [{ much: noodle.soak.much[lang], say: noodle.soak.say[lang] }] : []), ...t.steps(noodle)]} />
+        {/* 삶는 법까지 읽었으면 같은 자리에 먹는 다른 면으로 — 목록의 장면 이름표와 같은 말이다 */}
+        <a className="kit-site-link skd-noodles-more" href={kindHref(noodle.kind)}>
+          {kindOf(noodle.kind).scene[lang]}
+        </a>
       </SiteSplit>
     </NoodleShell>
   )

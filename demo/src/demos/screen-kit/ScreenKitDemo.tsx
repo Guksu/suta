@@ -100,7 +100,7 @@ const COPY = defineCopy({
     mallWidths: { noodles: '면 목록(웹) 틀', noodle: '면 상세(웹) 틀' },
     mallCaptions: {
       noodles: '면 목록(웹) — 면을 굵기로 고르는 가게라서 서른 장을 모두 같은 거리에서 찍었다. 아래로 갈수록 선이 굵어지고, 가게 이름의 획도 같은 차례로 굵어진다 · 갈래를 고르면 여섯 가지와 그 음식만 남는다',
-      noodle: '면 상세(웹) — 굵기가 적힌 띠, 같은 거리의 면발, 자른 끝 · 봉지를 고르면 값과 받는 날이 함께 바뀐다 · 굵기가 이웃한 다섯을 붙여 견주기 · 삶는 시간이 제목인 구역',
+      noodle: '면 상세(웹) — 굵기가 적힌 띠, 같은 거리의 면발, 자른 끝 · 봉지를 고르면 값과 받는 날이 함께 바뀐다 · 굵기가 이웃한 다섯을 붙여 견주기 · 먹는 법에 맞춘 삶는 차례',
     },
     appTitle: '앱과 업무 도구',
     homeWidth: '홈·메뉴 목록 틀',
@@ -216,7 +216,7 @@ const COPY = defineCopy({
     mallWidths: { noodles: 'Noodle list (web) frame', noodle: 'Noodle detail (web) frame' },
     mallCaptions: {
       noodles: 'Noodle list (web): people here choose by width, so all thirty are photographed from one distance and the strands get wider as you scroll. The shop name thickens in the same order. Pick a way of eating and only its six noodles and that dish remain',
-      noodle: 'Noodle detail (web): the band with the width printed on it, the strands from that same distance, the cut end. Choosing bags changes the price and the arrival date together. Five neighboring widths sit edge to edge, and the cooking time is the title of the last section',
+      noodle: 'Noodle detail (web): the band with the width printed on it, the strands from that same distance, the cut end. Choosing bags changes the price and the arrival date together. Five neighboring widths sit edge to edge, and the last section is how to cook it for that dish',
     },
     appTitle: 'Apps and work tools',
     homeWidth: 'Home and menu frame',

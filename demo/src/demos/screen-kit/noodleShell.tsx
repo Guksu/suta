@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { CatalogSearch } from '@skills/screen-kit/assets/ScreenKitCatalog'
 import { SiteFooter, SiteHeader, type SiteAddedItem } from '@skills/screen-kit/assets/ScreenKitSite'
 import { defineCopy, useDemoLang } from '../../demoLang'
@@ -66,7 +67,11 @@ export const NoodleShopProvider = ({ children }: { children: ReactNode }) => {
     }
     const id = path.startsWith(`${PATH.list}/`) ? path.slice(PATH.list.length + 1) : ''
     if (!NOODLES.some((noodle) => noodle.id === id)) return // 이 데모에 없는 쪽(장바구니·맛보기 묶음 등)은 제자리에 있다
-    setPicked(id)
+    // 다른 면이면 상세가 새로 그려진다 — 다 그린 뒤에 옮겨야 초점이 새 화면에 남는다
+    flushSync(() => {
+      setPicked(id)
+      setAdded(null)
+    })
     moveTo({ from, screen: 'noodle', top: true })
   }
 

@@ -11,7 +11,8 @@ const COPY = {
     render: '면 서른 가지와 맛보기 묶음',
     renderBody: '직접 만든 3D 그림이고, 실제 상품을 찍은 사진이 아닙니다. 폭과 두께를 mm 그대로 만들고 모두 같은 거리에서 그렸습니다.',
     source: '원본',
-    changes: 'WebP로 바꿨습니다.',
+    noAuthor: '원본에 작가 이름 없음',
+    changes: '크기를 줄이고 WebP로 바꿨습니다.',
   },
   en: {
     title: 'Photos and typeface in the dried noodle shop demo',
@@ -20,7 +21,8 @@ const COPY = {
     render: 'The thirty noodles and the tasting set',
     renderBody: '3D renders made for this site, not photos of real products. Each noodle is modeled at its width and depth in millimeters and drawn from the same distance.',
     source: 'Original',
-    changes: 'Converted to WebP.',
+    noAuthor: 'No author named at the source',
+    changes: 'Resized and converted to WebP.',
   },
 }
 
@@ -47,7 +49,7 @@ export const NoodleCredits = ({ lang }: { lang: Lang }) => {
             <span className="credits-body">
               <strong>{lang === 'en' ? credit.nameEn : credit.name}</strong>
               <span>
-                {credit.author} ·{' '}
+                {credit.author ?? t.noAuthor} ·{' '}
                 <a href={credit.licenseUrl} target="_blank" rel="noreferrer">
                   {credit.license}
                 </a>{' '}

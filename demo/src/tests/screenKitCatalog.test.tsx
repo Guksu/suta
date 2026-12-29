@@ -26,7 +26,7 @@ import {
   type ScaleItem,
   type WareItem,
 } from '@skills/screen-kit/assets/ScreenKitCatalog'
-import { Buy, BuyBar, BuyFacts, BuyNear, BuyPanel, BuyPart, BuyPhotos, BuyPick, BuyWall, Measure, YearBand } from '@skills/screen-kit/assets/ScreenKitCatalogBuy'
+import { Buy, BuyBar, BuyFacts, BuyNear, BuyPanel, BuyPart, BuyPhotos, BuyPick, BuySteps, BuyWall, Measure, YearBand } from '@skills/screen-kit/assets/ScreenKitCatalogBuy'
 import { cartWords, filterByFacets, toggleFacet, type Chosen } from '@skills/screen-kit/assets/catalogBuy'
 import { auditAll } from '../../../skills/suta/scripts/auditAll'
 
@@ -392,6 +392,15 @@ describe('이웃한 단계를 붙여 견주기', () => {
   })
 })
 
+describe('쓰는 차례', () => {
+  it('차례가 있는 목록이고, 한 줄은 하는 일과 양으로 읽힌다', () => {
+    render(<BuySteps steps={[{ much: '1L', say: '물을 끓여요' }, { much: '4분', say: '면을 넣고 저어요' }]} />)
+    const list = screen.getByRole('list')
+    expect(list.tagName).toBe('OL')
+    expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['1L 물을 끓여요', '4분 면을 넣고 저어요'])
+  })
+})
+
 /* ---------------- CSS ---------------- */
 
 describe('상품 많은 가게의 CSS', () => {
@@ -402,6 +411,23 @@ describe('상품 많은 가게의 CSS', () => {
     // 움직이는 것이 있으면 동작 줄이기를 따른다(벽과 진열은 움직이는 것이 없다)
     if (/transition:|animation:/.test(css)) expect(css).toMatch(/prefers-reduced-motion: reduce/)
     expect(statSync(resolve(assetsDir, file)).size).toBeLessThanOrEqual(46_080)
+  })
+
+  it('사진에 준 height 속성이 비율을 이기지 않는다 — 크기가 다른 사진을 넘겨도 줄의 높이가 같다', () => {
+    const rule = stripComments(read('screen-kit-catalog-buy.css')).match(/\.kit-buy-photos img \{[^}]*\}/)?.[0] ?? ''
+    expect(rule).toMatch(/aspect-ratio:/)
+    expect(rule).toMatch(/block-size: auto/)
+  })
+
+  it('품절이어도 둘째 사진은 숨어 있다 — 옅어지는 것은 첫 사진뿐이다', () => {
+    const style = document.createElement('style')
+    style.textContent = stripComments(read('screen-kit-catalog.css')).replace(/@[a-z-]+[^{;]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '') // 쿼리 밖의 규칙만 — 마우스를 올리지 않은 상태
+    document.head.append(style)
+    const photo = (src: string) => ({ src, width: 560, height: 560, alt: '' })
+    const { container } = render(<ul><Ware item={{ id: 'tot', name: '톳면', href: '/noodles/tot', price: '7,200원', soldOut: '품절', photo: photo('a.webp'), hover: photo('b.webp') }} /></ul>)
+    const [first, second] = [...container.querySelectorAll('.kit-ware-photo img')].map((image) => getComputedStyle(image).opacity)
+    style.remove()
+    expect({ first, second }).toEqual({ first: '0.45', second: '0' })
   })
 
   it('바탕·사이트 부품과 이어 붙여도 검사가 조용하다', () => {

@@ -145,15 +145,16 @@ describe('매체 부품 — 값의 비로 나눈 단', () => {
     expect(screen.getByRole('link', { name: '무' })).toBeInTheDocument()
   })
 
-  it('기사 사진은 본문 폭의 일부만 쓰고 설명이 곁에 선다', () => {
+  it('기사 사진은 본문 폭의 일부만 쓴다 — 반을 넘으면 폰에서 설명이 아래로 내려간다', () => {
     render(
       <>
         <MediaFigure photo={pic} share={3 / 8} caption={<b>3분</b>} />
+        <MediaFigure photo={pic} share={6 / 8} caption={<b>6분</b>} />
         <MediaFigure photo={pic} share={1} caption={<b>8분</b>} />
       </>,
     )
     const figures = [...document.querySelectorAll<HTMLElement>('.kit-media-photo')]
-    expect(figures.map(({ dataset }) => dataset.share)).toEqual(['part', 'whole'])
+    expect(figures.map(({ dataset }) => dataset.share)).toEqual(['part', 'most', 'whole'])
     expect(figures[0].style.getPropertyValue('--share')).toBe('0.375')
   })
 })

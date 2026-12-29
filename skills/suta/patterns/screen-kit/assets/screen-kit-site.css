@@ -1812,7 +1812,8 @@ button.kit-site-pick {
   min-inline-size: 28px; /* 두 글자 메뉴도 24px 넘게 눌린다 */
   color: var(--color-text-secondary, #575757);
   font-size: var(--text-small, 14px);
-  line-height: 32px;
+  padding-block: var(--space-1, 4px);
+  line-height: 24px; /* 한 줄이면 32, 긴 이름이 두 줄이 되어도 한 항목으로 붙어 보인다 */
   text-decoration: none;
   vertical-align: top;
 }

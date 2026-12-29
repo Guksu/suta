@@ -416,6 +416,17 @@ export const YearBand = ({ rows, now, monthLabel = (month) => `${month}` }: { ro
   </div>
 )
 
+/** 쓰는 차례 — 삶기·우리기·조립하기·바르기처럼 양이나 시간이 답인 두세 단계. 양이 먼저 크게 선다(번호를 붙이지 않는다 — 양이 차례를 가른다) */
+export const BuySteps = ({ steps }: { steps: { much: ReactNode; say: ReactNode }[] }) => (
+  <ol className="kit-buy-steps">
+    {steps.map((step, index) => (
+      <li key={index}>
+        <b>{step.much}</b> <span>{step.say}</span>
+      </li>
+    ))}
+  </ol>
+)
+
 export type NearItem = {
   id: string
   name: string
@@ -441,8 +452,17 @@ export const BuyNear = ({ items, currentLabel = '지금 보는 것', label = '�
     function 지금것을가운데에두기() {
       // 폰에서는 옆으로 넘기는 줄이다 — 양쪽 이웃이 함께 보이는 자리에서 시작한다. 줄 안에서만 옮기고 화면은 움직이지 않는다
       const list = listRef.current
-      const now = list?.querySelector<HTMLElement>('[data-current]')
-      if (list && now) list.scrollLeft = now.offsetLeft - (list.clientWidth - now.offsetWidth) / 2
+      if (!list) return
+      const center = () => {
+        const now = list.querySelector<HTMLElement>('[data-current]')
+        if (now) list.scrollLeft = now.offsetLeft - (list.clientWidth - now.offsetWidth) / 2
+      }
+      center()
+      if (typeof ResizeObserver === 'undefined') return
+      // 넓은 화면에서 폰 폭으로 줄거나 화면을 돌리면 그때부터 넘기는 줄이 된다 — 폭이 바뀌면 다시 가운데에 둔다
+      const watch = new ResizeObserver(center)
+      watch.observe(list)
+      return () => watch.disconnect()
     },
     [current],
   )

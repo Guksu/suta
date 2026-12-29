@@ -13,9 +13,9 @@ const COPY = defineCopy({
     name: '매체 홈',
     title: '면 삶는 동안, 2026년 12월',
     minutes: (count: number) => `${count}분`,
-    until: { dumplings: '손만두가 나올 때까지', knife: '칼국수가 나올 때까지', feast: '잔치국수가 나올 때까지' },
+    until: { dumplings: '손만두가 나올 때까지 읽는 글', knife: '칼국수까지', feast: '잔치국수까지' },
     long: [
-      { slug: 'wheat', title: '겨울에는 밀을 밟는다', lead: '서리가 뿌리를 들어 올리면 사람이 발로 되눌러 준다. 지난겨울 구례에서 여섯 줄을 밟았고, 그 밀이 지금 만두피가 되었다. 밭 하나에서 밀가루 마흔아홉 포대가 나왔고, 만두를 빚으면 한 주에 한 포대씩 비어 간다.', by: '글 한지우', photo: 'field' },
+      { slug: 'wheat', title: '겨울에는 밀을 밟는다', lead: '괭이로 흙을 고르고 시월에 씨를 뿌린다. 서리가 뿌리를 들어 올리면 사람이 발로 되눌러 준다. 지난겨울 구례에서 여섯 줄을 밟았고, 그 밀이 지금 만두피가 되었다.', by: '글 한지우', photo: 'field' },
     ] as Item[],
     middle: [
       { slug: 'jars', title: '고추장은 뚜껑을 여는 사람이 만든다', lead: '볕이 드는 아침에 열고 해가 지기 전에 닫는다. 산청의 돌담 아래에 우리 항아리가 아홉 개 있다.', by: '글 서하린', photo: 'jars' },
@@ -37,15 +37,15 @@ const COPY = defineCopy({
       { mark: '6월', title: '밀 베는 날', place: '전남 구례' },
     ] as Back[],
     next: '1월호는 바다로 가요',
-    when: '육수에 넣는 멸치를 보러 남해에서 배를 탔어요. 1월 4일 월요일, 가게 식탁에 먼저 놓여요.',
+    when: '남해에서 새벽 배를 탔어요. 1월 4일 월요일, 가게 식탁에 먼저 놓여요.',
   },
   en: {
     name: 'Magazine home',
     title: 'While It Boils, December 2026',
     minutes: (count: number) => `${count} min`,
-    until: { dumplings: 'for handmade dumplings', knife: 'for knife-cut noodles', feast: 'for feast noodles' },
+    until: { dumplings: 'of reading while your dumplings steam', knife: 'for knife-cut noodles', feast: 'for feast noodles' },
     long: [
-      { slug: 'wheat', title: 'In winter you walk on the wheat', lead: 'Frost lifts the roots, and people push them back down with their feet. I trod six rows in Gurye last winter, and that wheat is now our dumpling skins. One field gave forty-nine sacks of flour, and we empty one a week.', by: 'Words by Jiwoo Han', photo: 'field' },
+      { slug: 'wheat', title: 'In winter you walk on the wheat', lead: 'The soil is worked by hoe and sown in October. When frost lifts the roots, people push them back down with their feet. I trod six rows in Gurye last winter, and that wheat is now our dumpling skins.', by: 'Words by Jiwoo Han', photo: 'field' },
     ] as Item[],
     middle: [
       { slug: 'jars', title: 'Gochujang is made by whoever opens the lid', lead: 'Open on a sunny morning, closed before sunset. Nine of our jars stand under a stone wall in Sancheong.', by: 'Words by Harin Seo', photo: 'jars' },
@@ -67,7 +67,7 @@ const COPY = defineCopy({
       { mark: 'June', title: 'The day the wheat was cut', place: 'Gurye' },
     ] as Back[],
     next: 'In January we go to sea',
-    when: 'We took a boat off Namhae to see the anchovies in our broth. Monday, January 4, on the shop tables first.',
+    when: 'We took the early boat out off Namhae. Monday, January 4, on the shop tables first.',
   },
 })
 

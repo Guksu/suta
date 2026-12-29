@@ -1232,6 +1232,7 @@ button.kit-lane-gap {
 /* 옆 띠 — 가장 오래된 것·평균·되부르기 */
 .kit-ticket-rail {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4, 16px);
   padding: var(--space-3, 12px) var(--space-4, 16px);
@@ -1363,7 +1364,7 @@ button.kit-lane-gap {
   }
 
   .kit-ticket-rail {
-    flex-direction: column;
+    flex-flow: column;
     align-items: stretch;
     gap: var(--space-5, 20px);
     padding: var(--space-4, 16px) var(--space-2, 8px);

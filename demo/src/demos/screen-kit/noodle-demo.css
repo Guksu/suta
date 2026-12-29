@@ -13,6 +13,7 @@
   --kit-site-brand-font: 'Strand Mark', sans-serif;
   --kit-site-max: 1840px; /* 표본판은 폭을 다 쓴다 — 넓은 창에서도 로고와 판의 왼쪽 끝이 맞는다 */
   --kit-buy-photo-gap: 0px; /* 상세의 사진도 목록처럼 사이 없이 붙는다 */
+  --kit-buy-photo-ratio: 1; /* 같은 거리에서 찍은 정사각 사진 — 자르면 견주는 폭이 달라진다 */
   --kit-buy-options-min: 96px; /* 봉지 셋이 한 줄에 선다 */
 
   outline: none; /* 화면을 옮길 때만 받는 초점(tabindex="-1") — 누를 수 있는 것이 아니다 */
@@ -25,4 +26,9 @@
 /* 데모 셸이 단추에 주는 정렬이 폰 머리의 메뉴 단추로 새어 들어온다 */
 div:where(.skd-noodles) button {
   align-self: auto;
+}
+
+/* 삶는 구역 끝의 길 — 차례와 한 덩어리로 붙지 않게 띄운다 */
+.skd-noodles-more {
+  margin-block-start: var(--space-8, 32px);
 }

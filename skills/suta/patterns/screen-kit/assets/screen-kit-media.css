@@ -628,7 +628,7 @@
   gap: var(--space-3, 12px);
   margin: 0 0 var(--space-4, 16px);
   font-size: var(--text-name, 15px);
-  font-weight: var(--weight-regular, 400);
+  font-weight: inherit;
 }
 
 .kit-issue-share-head > b {
@@ -1484,7 +1484,7 @@
   }
 
   .kit-issue-rows[data-size='large'] .kit-issue-name {
-    font-size: 28px; /* 토큰 밖: 24와 30 사이 */
+    font-size: clamp(22px, 1.9cqi, 28px);
   }
 
   .kit-issue-section[data-side],

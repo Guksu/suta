@@ -2,7 +2,7 @@
 import type { Lang } from '../i18n'
 /* 말린 면 가게(서른가락 — 목록·상세 데모)의 사진. 파일은 demo/public/photos/noodles/.
  * 면 서른 가지는 사진이 아니라 직접 만든 3D 그림이다. 폭·두께(mm)를 그대로 물체의 크기로 쓰고 카메라와 빛을 고정해,
- * 두 면의 그림을 나란히 놓으면 실제 굵기의 비율이 맞는다. 음식 사진은 가게 사진(sitePhotos.ts)을 쓰고, 잡채 한 장만 새로 받았다. */
+ * 두 면의 그림을 나란히 놓으면 실제 굵기의 비율이 맞는다. 음식 사진은 가게 사진(sitePhotos.ts)을 쓰고, 볶은 당면 한 장만 새로 받았다. */
 
 /** top — 위에서 60mm 칸을 채운 면발. end — 끝에서 본 다발. band — 종이 띠로 묶은 한 봉지 */
 export const NOODLE_VIEWS = ['top', 'end', 'band'] as const
@@ -26,7 +26,7 @@ export const noodlePhoto = ({ id, view, lang, name }: { id: string; view: Noodle
 
 const MORE = {
   taste: { width: 960, height: 960, alt: '흰 종이 띠로 묶은 작은 면 다발 다섯', altEn: 'Five small noodle bundles in white paper bands' },
-  japchae: { width: 640, height: 480, alt: '접시에 담은 잡채. 볶은 당면 위에 당근과 버섯, 깨가 보인다', altEn: 'A plate of japchae: stir-fried glass noodles with carrot, mushroom and sesame' },
+  japchae: { width: 1000, height: 903, alt: '검은 팬에서 볶는 당면. 어묵과 양파, 시금치, 파프리카가 섞여 있다', altEn: 'Glass noodles in a black pan with fish cake, onion, spinach and peppers' },
 }
 export const noodleMore = ({ id, lang }: { id: keyof typeof MORE; lang: Lang }) => {
   const { width, height, alt, altEn } = MORE[id]
@@ -37,13 +37,14 @@ export const noodleMore = ({ id, lang }: { id: keyof typeof MORE; lang: Lang }) 
 export const NOODLE_CREDITS = [
   {
     src: 'photos/noodles/japchae.webp',
-    name: '잡채',
-    nameEn: 'Japchae',
-    title: 'Korean cuisine japchae.jpg',
-    author: 'jetalone',
-    license: 'CC BY 2.0',
-    licenseUrl: 'https://creativecommons.org/licenses/by/2.0/',
-    source: 'https://commons.wikimedia.org/wiki/File:Korean_cuisine_japchae.jpg',
+    name: '볶은 당면',
+    nameEn: 'Stir-fried glass noodles',
+    title: 'PxHere 1069799',
+    /** 원본에 작가 이름이 없다 */
+    author: undefined as string | undefined,
+    license: 'CC0',
+    licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    source: 'https://pxhere.com/en/photo/1069799',
   },
 ]
 /** 3D 그림의 견본으로 보일 한 장 */

@@ -16,7 +16,7 @@ const COPY = defineCopy({
   ko: {
     screen: '면 목록',
     title: '면 서른 가지',
-    lead: '모두 같은 거리에서 찍었어요. 옆 칸과 견주면 그게 실제 굵기 차이예요.',
+    lead: '모두 같은 거리에서 찍었어요. 사진에서 두 배면 실제로도 두 배예요.',
     kinds: '먹는 법',
     all: '모두',
     count: (n: number) => `${n}가지`,
@@ -31,7 +31,7 @@ const COPY = defineCopy({
   en: {
     screen: 'All noodles',
     title: 'Thirty noodles',
-    lead: 'Every photo is taken from the same distance. Compare one with its neighbor and you see the real difference in width.',
+    lead: 'All shot from the same distance. If one looks twice as wide, it is.',
     kinds: 'How you eat it',
     all: 'All',
     count: (n: number) => `${n} ${n === 1 ? 'noodle' : 'noodles'}`,
@@ -61,10 +61,10 @@ export const NoodlesScreen = ({ frame }: { frame: SiteFrame }) => {
   const items = sortNoodles({ items: findNoodles({ items: listOf({ kind }), words }), by })
   const cells = boardCells({ items, kind, words })
   const won = (amount: number) => price({ amount, lang })
+  // 갈래마다 여섯 가지씩이라 개수를 적지 않는다 — 같은 숫자 여섯 개는 아무것도 가르지 않는다
   const kindLink = (id: KindFilter) => ({
     label: id === 'all' ? t.all : kindOf(id).label[lang],
     href: kindHref(id),
-    count: listOf({ kind: id }).length,
     current: id === kind && !words,
   })
 
@@ -74,7 +74,7 @@ export const NoodlesScreen = ({ frame }: { frame: SiteFrame }) => {
         <Swatchboard
           title={
             <>
-              <CatalogHead title={t.title} lead={t.lead} />
+              <CatalogHead title={kind === 'all' || words ? t.title : kindOf(kind).scene[lang]} lead={t.lead} />
               <CatalogKinds label={t.kinds} kinds={[kindLink('all'), ...KINDS.map(({ id }) => kindLink(id))]} />
               <CatalogBar count={words ? t.found({ words, n: items.length }) : t.count(items.length)}>
                 <CatalogSort label={t.sort} options={(Object.keys(t.sorts) as SortId[]).map((value) => ({ value, label: t.sorts[value] }))} value={by} onChange={(value) => setBy(value as SortId)} />

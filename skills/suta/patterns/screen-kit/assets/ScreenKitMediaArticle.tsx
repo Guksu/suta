@@ -66,7 +66,7 @@ export const MediaFigure = ({ photo, width = 'text', ratio, share, caption }: Me
   <figure
     className="kit-media-photo"
     data-width={width}
-    data-share={share === undefined ? undefined : share < 1 ? 'part' : 'whole'}
+    data-share={share === undefined ? undefined : share >= 1 ? 'whole' : share > 0.5 ? 'most' : 'part'}
     style={ratio || share !== undefined ? ({ ...(ratio && { '--crop': ratio }), ...(share !== undefined && { '--share': share }) } as CSSProperties) : undefined}
   >
     <MediaPic photo={photo} bleed={width === 'full'} />

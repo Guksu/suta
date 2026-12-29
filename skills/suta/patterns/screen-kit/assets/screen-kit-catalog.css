@@ -123,7 +123,6 @@
 
 /* 한 글자 갈래("시"·"줄")도 누르는 폭 24를 지킨다 */
 .kit-catalog-kinds[data-look='words'] a {
-  justify-content: center;
   min-inline-size: 24px;
 }
 
@@ -563,7 +562,7 @@
   font-weight: var(--weight-regular, 400);
 }
 
-.kit-ware[data-soldout] .kit-ware-photo img {
+.kit-ware[data-soldout] .kit-ware-photo img:first-child {
   opacity: 0.45;
 }
 
@@ -636,6 +635,7 @@
 
 .kit-swatchboard-title {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* 갈래 줄의 폭이 칸을 밀어내지 않는다 */
   grid-column: 1 / -1;
   align-content: space-between;
   gap: var(--space-5, 20px);

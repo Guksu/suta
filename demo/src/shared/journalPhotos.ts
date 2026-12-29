@@ -16,10 +16,10 @@ export const JOURNAL_PHOTOS = {
   radish: { width: 480, height: 480, alt: '쌓아 둔 흰 무', altEn: 'A pile of white radishes' },
   salt: { width: 480, height: 480, alt: '나무 절구에 담은 굵은소금', altEn: 'Coarse salt in a wooden mortar' },
   garlic: { width: 480, height: 480, alt: '통마늘', altEn: 'Whole garlic bulbs' },
-  shoal: { width: 1200, height: 800, alt: '맑은 바다에 모여든 작은 물고기 떼', altEn: 'A shoal of small fish in clear water' },
+  shoal: { width: 1064, height: 740, alt: '맑은 바다에 모여든 작은 물고기 떼', altEn: 'A shoal of small fish in clear water' },
   hands: { width: 715, height: 794, alt: '흙이 잔뜩 묻은 손바닥', altEn: 'An open palm covered in soil' },
-  fog: { width: 1800, height: 1007, alt: '안개가 낀 겨울 아침의 푸른 밭', altEn: 'A green field on a foggy winter morning' },
-  half: { width: 1120, height: 747, alt: '반은 갈아 놓은 흙이고 반은 푸른 싹이 난 밭', altEn: 'A field, half plowed soil and half green shoots' },
+  fog: { width: 1800, height: 781, alt: '안개가 낀 겨울 아침의 푸른 밭', altEn: 'A green field on a foggy winter morning' },
+  half: { width: 1120, height: 540, alt: '반은 갈아 놓은 흙이고 반은 푸른 싹이 난 밭', altEn: 'A field, half plowed soil and half green shoots' },
   ripe: { width: 900, height: 601, alt: '누렇게 익은 밀 이삭 위에 얹은 손', altEn: 'A hand resting on ripe ears of wheat' },
   dough: { width: 1440, height: 960, alt: '밀가루를 뿌린 나무 상 위에서 반죽 덩이를 받쳐 든 두 손', altEn: 'Two hands holding a ball of dough over a floured board' },
 } satisfies Record<string, { width: number; height: number; alt: string; altEn: string }>

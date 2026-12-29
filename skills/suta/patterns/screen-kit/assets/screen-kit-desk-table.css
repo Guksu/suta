@@ -1249,17 +1249,11 @@
   }
 
   .kit-desk-rows[data-density='tight'] > .kit-desk-row {
-    grid-template-columns: minmax(0, 1fr) 44px;
-    grid-template-areas: 'body toggle' 'value due' 'tally tally';
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    grid-template-areas: 'body body toggle' 'value due due' 'tally tally tally';
     gap: var(--space-1, 4px) var(--space-2, 8px);
     margin-inline: calc(var(--space-4, 16px) * -1);
     padding: var(--space-3, 12px) var(--space-4, 16px);
-  }
-
-  .kit-desk-rows[data-density='tight'] > .kit-desk-row > .kit-desk-row-due {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: end;
   }
 
   .kit-desk-rows[data-density='tight'] > .kit-desk-row > .kit-tally {

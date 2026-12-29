@@ -39,6 +39,27 @@ describe('서른가락 — 표본판', () => {
     expect(size % 4).toBe(0)
   })
 
+  // 개수가 맞아도 장면의 자리가 틀리면 가운데에 구멍이 난다 — 브라우저의 dense 채우기를 그대로 따라가 본다
+  it.each(['all', ...KINDS.map(({ id }) => id)] as const)('%s — 두·네·여섯 열에 놓아도 구멍이 없다', (kind) => {
+    const cells = boardCells({ items: listOf({ kind }), kind })
+    for (const columns of [2, 4, 6]) {
+      const used = new Set<string>()
+      const put = ({ wide, tall }: { wide: number; tall: number }) => {
+        for (let row = 0; ; row += 1)
+          for (let column = 0; column + wide <= columns; column += 1) {
+            const spots = Array.from({ length: wide * tall }, (_, at) => `${row + Math.floor(at / wide)}:${column + (at % wide)}`)
+            if (spots.some((spot) => used.has(spot))) continue
+            spots.forEach((spot) => used.add(spot))
+            return
+          }
+      }
+      put({ wide: 2, tall: 1 })
+      cells.forEach(({ type }) => put(type === 'scene' ? { wide: 2, tall: 2 } : { wide: 1, tall: 1 }))
+      const rows = Math.max(...[...used].map((spot) => Number(spot.split(':')[0]))) + 1
+      expect({ columns, used: used.size }).toEqual({ columns, used: rows * columns })
+    }
+  })
+
   it('면의 차례는 장면이 끼어도 바뀌지 않는다', () => {
     const ids = boardCells({ items: NOODLES, kind: 'all' }).flatMap((cell) => (cell.type === 'noodle' ? [cell.noodle.id] : []))
     expect(ids).toEqual(NOODLES.map(({ id }) => id))

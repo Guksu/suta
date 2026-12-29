@@ -8,6 +8,7 @@
  *     half에 data-side="end" data-top을 주면 사진이 화면 위 끝까지 올라가고 머리(SiteHeader)가 글 쪽 반에 앉는다.
  *   몸 <div class="kit-article-body"> 안에 <p>, <h2>, 사진을 순서대로 놓는다. 칸은 CSS가 정한다.
  *     사진(MediaPhoto·MediaPair) <figure class="kit-media-photo" data-width="text|wide|full|pair">(사진 1~2장)<figcaption>설명</figcaption></figure>
+ *       크기가 뜻이면 data-width="text" data-share="part|most|whole" style="--share: 0.375"와 <figcaption><b>3분</b> 잔치국수 나왔어요</figcaption>
  *     인용 <blockquote class="kit-article-quote"> — 그 글에 실제로 있는 말만
  *   path (ArticleBand + ArticleLeg) — 위에 붙는 띠 <div class="kit-article-band">, 구간마다 <section class="kit-article-leg"><h2>문장</h2><p class="kit-article-leg-note">0.6km, 18분</p><p>…</p></section>
  *     곁글(ArticleBeside) <div class="kit-article-beside"><div>(문단)</div><aside data-bleed>(사진·곁글)</aside></div> data-bleed는 곁 사진이 화면 끝까지   구간의 셈(ArticleLegs) <table class="kit-article-legs">
@@ -17,7 +18,7 @@
  *   plates — 사진 폭을 text · wide · full · pair로 번갈아. 전폭은 한 편에 두 장에서 넷
  *   끝(ArticleNext) <nav class="kit-article-next">같은 묶음의 앞뒤 글 두 행 <a href><span>앞 글</span><span>제목</span></a>. 사진이 있으면 data-photos와 폭이 다른 두 칸 <a>(사진)<span>지난달 버들내</span><span>제목</span><span>4.6km, 1시간 10분</span></a>
  *
- * 공개 변수(+는 폰 값 -phone이 따로 있다): --kit-article-title-size+ · --kit-media-measure(본문 폭 — 640, path 620, talk 700, plates 680) · --kit-media-body-font · -body-size+ · -body-leading · --kit-article-head-ratio(반반 사진의 비율).
+ * 공개 변수(+는 폰 값 -phone이 따로 있다): --kit-article-title-size+ · --kit-media-measure(본문 폭 — 640, path 620, talk 700, plates 680) · --kit-article-next-columns(끝의 두 칸 비) · --kit-media-body-font · -body-size+ · -body-leading · --kit-article-head-ratio(반반 사진의 비율).
  */
 /* layout-audit-ignore-file: font-size-variety — 한 화면에 서는 것은 기사 네 가지 중 하나다 */
 
@@ -229,6 +230,13 @@
 
 .kit-media-photo[data-share='part'] > figcaption {
   margin: 0;
+}
+
+/* 본문의 반을 넘는 사진은 폰에서 곁에 글자 앉을 자리가 없다 — 설명이 아래로 내려간다 */
+@container kit (max-width: 900px) {
+  .kit-media-photo[data-share='most'] > .kit-media-pic {
+    inline-size: calc(var(--share) * 100%);
+  }
 }
 
 .kit-media-photo[data-share] > figcaption > b {
@@ -648,6 +656,7 @@
 }
 
 .kit-article-next-name {
+  text-wrap: balance;
   font-family: var(--kit-media-title-font, inherit);
   font-size: var(--text-section, 18px);
   font-weight: var(--kit-media-name-weight, var(--weight-semibold, 600));
@@ -886,6 +895,17 @@
     margin-block-start: var(--space-3, 12px);
     font-size: var(--text-small, 14px);
     line-height: 22px;
+  }
+
+  .kit-media-photo[data-share='most'] {
+    display: grid;
+    grid-template-columns: calc(var(--share) * 100%) minmax(0, 1fr);
+    gap: var(--space-4, 16px);
+    align-items: end;
+  }
+
+  .kit-media-photo[data-share='most'] > figcaption {
+    margin: 0;
   }
 
   .kit-media-photo[data-share] > figcaption {
