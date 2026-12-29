@@ -44,7 +44,31 @@ export const blank = (part: string) => part.replace(/[^\n]/g, ' ')
 /** 주석을 공백으로 지우되 줄바꿈은 남긴다 — 줄 번호가 어긋나면 file:line이 거짓말을 한다 */
 export const blankComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, blank)
 
-export const lineOf = (text: string, index: number) => text.slice(0, index).split('\n').length
+const breaksIn = new Map<string, number[]>()
+
+/** 글마다 줄바꿈의 자리를 한 번만 모은다. 원문·주석 지운 글을 번갈아 물으므로 여럿을 기억한다 */
+const breaksOf = (text: string) => {
+  const known = breaksIn.get(text)
+  if (known) return known
+  const breaks: number[] = []
+  for (let at = text.indexOf('\n'); at >= 0; at = text.indexOf('\n', at + 1)) breaks.push(at)
+  if (breaksIn.size >= 8) breaksIn.delete(breaksIn.keys().next().value!)
+  breaksIn.set(text, breaks)
+  return breaks
+}
+
+/** index가 있는 줄(1부터). 물을 때마다 처음부터 세면 1MB짜리 CSS 한 장에 7초가 걸린다 */
+export const lineOf = (text: string, index: number) => {
+  const breaks = breaksOf(text)
+  let low = 0
+  let high = breaks.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (breaks[middle] < index) low = middle + 1
+    else high = middle
+  }
+  return low + 1
+}
 
 const GROUP = /^@(media|supports|container|layer)/i
 

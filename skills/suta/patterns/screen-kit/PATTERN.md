@@ -28,7 +28,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·�
 | 웹 판매 현황·관리 대시보드 | `screen-kit-dashboard.css` + `screen-kit-desk.css` | `ScreenKitDashboard.tsx`·`ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [웹 판매 현황](#웹-판매-현황) |
 | 웹 직원 계정·팀원·고객 표 | `screen-kit-desk.css` + `screen-kit-dashboard.css` | `ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [직원 표·고객 표](#직원-표고객-표) |
 | 웹 작업 목록·채용 공고 | `screen-kit-desk.css` + `screen-kit-dashboard.css` | `ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [작업 목록·채용 공고](#작업-목록채용-공고) |
-| 하루 종일 켜 두는 업무 도구의 판(접수·예약판·주방·재고·배차·상담·심사) | `screen-kit-desk.css` → `-desk-frame.css` → `-desk-work.css` → `-desk-board.css` → 쓰는 것만 `-desk-board-list.css`(급한 줄·한 건)·`-desk-board-map.css`(자리·날짜 막대·경로) | `ScreenKitDeskFrame.tsx`·`ScreenKitDeskBoard.tsx`·`-BoardList.tsx`·`-BoardMap.tsx` | `deskBoard.ts`·`deskKeys.ts` | [업무 도구의 판](#업무-도구의-판) |
+| 하루 종일 켜 두는 업무 도구의 판(접수·예약판·주방·재고·배차·상담·심사) | `screen-kit-desk.css` → `-desk-frame.css` → `-desk-work.css` → `-desk-work-look.css` → `-desk-board.css` → 쓰는 것만 `-desk-board-list.css`(급한 줄·한 건)·`-desk-board-map.css`(자리·날짜 막대·경로) | `ScreenKitDeskFrame.tsx`·`ScreenKitDeskBoard.tsx`·`-BoardList.tsx`·`-BoardMap.tsx` | `deskBoard.ts`·`deskKeys.ts` | [업무 도구의 판](#업무-도구의-판) |
 | 가게·브랜드 웹(홈·상세·먹고 쓰는 물건의 소개) | `screen-kit-site.css` + 첫 화면 `screen-kit-site-heroes.css` + 아래 구역·닫는 장면 `screen-kit-site-sections.css` + 상세는 `screen-kit-detail.css` | `ScreenKitSite.tsx`·`ScreenKitSiteHeroes.tsx`·`ScreenKitSiteSections.tsx`·`ScreenKitDetail.tsx` | `fitText.ts`(폭을 채우는 글자)와 래퍼 앞쪽의 순수 함수 | [가게·브랜드 웹](#가게브랜드-웹) |
 | 예약 웹(방·스튜디오·숙소)·예약 완료 | `screen-kit-room.css` + 머리와 바닥글은 `screen-kit-site.css` | `ScreenKitRoom.tsx`·`ScreenKitSite.tsx` | `monthGrid.ts`·`slotRange.ts` | [예약 웹](#예약-웹) |
 | 상품이 서른 개를 넘는 웹 가게의 목록·상세 | `screen-kit-site.css`(머리·바닥글) → 목록 `screen-kit-catalog.css`(실제 크기로 견주는 꼴이면 `-catalog-scale.css`도) · 상세 `screen-kit-catalog-buy.css` | `ScreenKitCatalog.tsx`·`ScreenKitCatalogBuy.tsx`·`ScreenKitSite.tsx` | `catalogBuy.ts`·`catalogScale.ts`(`fitText.ts`) | `references/catalog.md` |
@@ -96,7 +96,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·�
 | `assets/takeFold.ts` | 펼친 수량 조절을 접는 타이머. `ScreenKit.tsx`(상품 칸)와 `ScreenKitAppFirst.tsx`(진열대)가 import한다 |
 | `assets/ringGeometry.ts`·`assets/carouselCore.ts` | `progress-ring`·`carousel`에서 복사한 공유 코어. 첫 줄의 `@shared-core` 헤더를 남긴다 |
 | `references/app-first.md` | 앱 홈의 첫 덩어리 아홉 꼴과 둘째 구역의 마크업·변수·props 전부 |
-| `references/desk-board.md` | 업무 도구의 바깥 틀 넷·처리하는 자리·판 여덟 꼴·단축키·셈의 props와 변수 전부 |
+| `references/desk-board.md` | 업무 도구의 바깥 틀 일곱·부속의 꼴 넷·처리하는 자리·판 여덟 꼴·표의 축 넷·단축키·셈의 props와 변수 전부 |
 | `references/catalog.md` | 상품이 많은 가게의 목록 일곱 꼴·상세 세 꼴의 props·마크업·변수·셈·함정 |
 | `references/media.md` | 매체의 홈 일곱 꼴·기사 네 꼴의 조립 순서·props·마크업·변수·함정 |
 | `references/markup.md` | React 없이 쓰는 세부 마크업 |
@@ -909,10 +909,10 @@ const jobRow = (
 | 어떤 차례로 도나 | `route` | `RouteBoard` | `bestInsert`·`routeProgress` |
 | 이 한 건을 어떻게 정하나 | `case` | `CaseBoard` | — |
 
-- **틀을 일에 맞춰 고른다**(`DeskFrame kind`): 메뉴 일곱 이상이면 `side`, 판이 넓어야 하면 `rail`, 메뉴 여섯 이하면 `top`, 어두운 곳이나 회차가 늘 보여야 하면 `dark-top`. 찾기·사람·설정의 자리는 틀이 정한다.
+- **틀은 일의 조건으로 거르고 서비스 이름이 고른다**(`DeskFrame kind`). 진입 스킬의 `scripts/identity.mjs '이름' --menus 2 --side`가 틀 일곱 가운데 하나와 부속의 꼴(`data-suta-desk`)을 알려 준다. 메뉴가 적다고 늘 `top`을 쓰면 업종이 달라도 한 회사의 제품으로 보인다. 찾기·사람·설정의 자리는 틀이 정한다.
 - **처리 하나를 끝까지 만든다.** 버튼과 단축키가 같은 `usePressGate`의 `press`를 쓰고, 되돌리기는 `useUndo`, 결과는 버튼 곁 한 줄(`result`)에 5초 남는다.
 - **이름 함정:** `.kit-board`·`.kit-board-full`은 [웹 판매 현황](#웹-판매-현황)의 것이다. 업무 도구의 판은 `.kit-desk-board`다.
-- CSS 순서가 바뀌면 버튼 높이와 찾기 칸 폭이 틀어진다: `screen-kit.css` → `-app.css` → `-desk.css` → `-desk-frame.css` → `-desk-work.css` → `-desk-board.css` → 쓰는 것만 `-desk-board-list.css`·`-desk-board-map.css`.
+- CSS 순서가 바뀌면 버튼 높이와 찾기 칸 폭이 틀어진다: `screen-kit.css` → `-app.css` → `-desk.css` → `-desk-frame.css` → `-desk-work.css` → `-desk-work-look.css` → `-desk-board.css` → 쓰는 것만 `-desk-board-list.css`·`-desk-board-map.css`·`-desk-table.css`.
 
 ## 가게·브랜드 웹
 

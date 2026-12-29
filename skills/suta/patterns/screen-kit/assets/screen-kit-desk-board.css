@@ -401,7 +401,7 @@ button.kit-lane-item {
 }
 
 /* 지금 선이 지나는 막대의 글 — 선에 닿으면 취소선 그은 이름으로 읽힌다. 글이 걸리는 높이(--_text)면 선 아래 6px에서 시작하고, 아래에 한 줄도 안 남으면 위에 둔다.
- * 남은 높이에 다 못 들어가는 줄은 반쯤 잘리지 않고 통째로 빠진다 */
+ * 다 못 들어가는 줄은 반쯤 잘리지 않고 통째로 빠진다 */
 .kit-desk-board:not([data-axis='rows']) .kit-lane-item[data-through] > .kit-lane-in {
   --_line: calc(var(--kit-now, 0) * 100cqb);
   --_from: max(4px, min(var(--_line) + 6px, (var(--_text, 70px) - var(--_line)) * 999, (100cqb - var(--_line) - 26px) * 999));
@@ -439,7 +439,7 @@ button.kit-lane-item {
   }
 }
 
-/* 넓고 낮은 막대 — 이름과 하는 일을 한 줄로. 지금 선이 지나 글이 내려온 막대는 조금 더 높아도 한 줄이다 */
+/* 넓고 낮은 막대 — 이름과 하는 일을 한 줄로. 지금 선이 지나는 막대는 92까지, 48보다 낮으면 좁아도 한 줄 */
 @container kit-item (height <= 66px) and (width >= 220px) {
   .kit-lane-in {
     --_text: 30px;
@@ -449,8 +449,8 @@ button.kit-lane-item {
   }
 }
 
-@container kit-item (height < 92px) and (width >= 220px) {
-  [data-through] > .kit-lane-in {
+@container kit-item ((height < 92px) and (width >= 220px)) or (height < 48px) {
+  :is([data-through], [data-state='missing']) > .kit-lane-in {
     --_text: 30px;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: baseline;
@@ -526,7 +526,7 @@ button.kit-lane-item {
   background: var(--_fill, var(--_busy));
 }
 
-/* 올 때가 지났는데 안 온 약속 — 들어온 것이 아니므로 흰 면 그대로, 시작부터 지금 선까지만 빗금. 글자는 빗금 아래에서 시작한다 */
+/* 올 때가 지났는데 안 온 약속 — 흰 면 그대로, 시작부터 지금 선까지만 빗금. 글자는 빗금 아래에서 시작한다 */
 .kit-lane-item[data-state='missing'] {
   border-color: var(--_edge);
   --_fill: var(--color-surface, #fff);

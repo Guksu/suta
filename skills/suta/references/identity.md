@@ -25,6 +25,7 @@ node <스킬 폴더>/scripts/identity.mjs '성수 국수집' --n 2            # 
 node <스킬 폴더>/scripts/identity.mjs '성수 국수집' --corner square  # 받은 근거는 고정
 node <스킬 폴더>/scripts/identity.mjs 'Moa' --lang en                # 영어 화면이면 영문 글꼴에서
 node <스킬 폴더>/scripts/identity.mjs '성수 국수집' --json           # 값만 — React Native·디자인 도구
+node <스킬 폴더>/scripts/identity.mjs '결헤어' --menus 2 --side      # 하루 종일 켜 두는 업무 도구 — 바깥 틀과 부속의 꼴까지
 ```
 
 - **이름은 서비스 이름이다.** 요청에 없으면 `package.json`의 `name`이나 화면 머리에 쓸 이름을 쓴다. 화면 이름("장바구니")을 넣지 않는다 — 화면마다 다른 벌이 나온다. 띄어쓰기와 대소문자는 달라도 같은 벌이다.
@@ -44,6 +45,15 @@ node <스킬 폴더>/scripts/identity.mjs '성수 국수집' --json           # 
 | 글꼴 | 한국어 5종, 영어 5종(모두 SIL OFL 1.1) | `--font-sans`. 획이 가는 SUIT는 굵기 토큰(`--weight-*`)도 한 단계씩 올린다 — 같은 600이 다른 글꼴의 500보다 가늘어 제목과 금액이 묻힌다 |
 | 탭 | 밑줄 · 회색 통 | 폭을 나눠 갖는 2~3칸 탭 줄(`.kit-tabs[data-fill]`). 넘기는 탭 줄은 늘 밑줄이다 |
 | 하단 탭 바 | 선(`line`) · 고른 칸만 채움(`fill`) · 늘 채움(`solid`) · 고른 칸 뒤에 옅은 알약(`pill`) | `bottom-nav`의 아이콘. 색은 그대로고 `pill`만 바 높이가 52 → 64다. 각진 모서리에는 `pill`이 나오지 않는다 — 네모난 바탕은 눌린 버튼처럼 보인다 |
+
+**업무 도구는 두 축이 더 있다.** 접수·예약판·재고처럼 하루 종일 켜 두는 도구는 모서리와 글꼴이 달라도 머리줄이 같으면 한 회사 제품으로 보인다. `--menus`(도구 전체의 메뉴 수)를 주면 함께 나온다. 앞의 축은 이 옵션과 상관없이 그대로다.
+
+| 축 | 벌 | 무엇이 바뀌나 |
+|---|---|---|
+| 바깥 틀 | `side`·`top`·`rail`·`spine`·`panel`·`dock`·`dark-top` | 이름·메뉴·찾기·시각·사람의 자리. 메뉴 수와 옆 칸(`--side`)으로 먼저 거른다. `dark-top`은 `--dark`(어두운 곳)나 `--passes`(오늘의 회차)를 준 때만 나온다 |
+| 부속의 꼴 | 옅은 면·`edge`·`ring`·`tab` | 고른 줄·찾기·지금 시각·처리 버튼·쇠 표시. `data-suta-desk`를 `data-suta-tone`과 같은 요소에 붙인다 |
+
+받은 근거는 `--frame`·`--look`으로 고정한다. 값과 조건은 `patterns/layout-principles/references/desk-boards.md` 3절, 쓰는 법은 `patterns/screen-kit/references/desk-board.md` 3절.
 
 | 역할 토큰 | 쓰는 곳 | 각진 | 중간 | 둥근 |
 |---|---|---|---|---|

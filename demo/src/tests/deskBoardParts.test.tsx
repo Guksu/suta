@@ -13,7 +13,7 @@ import { DeskCheck, DeskPanel, DeskTableHead } from '@skills/screen-kit/assets/S
 import { LoadWeek, Tally, WhenAxis } from '@skills/screen-kit/assets/ScreenKitDeskTable'
 
 const assetsDir = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
-const FILES = ['screen-kit-desk-frame.css', 'screen-kit-desk-work.css', 'screen-kit-desk-board.css', 'screen-kit-desk-board-list.css', 'screen-kit-desk-board-map.css']
+const FILES = ['screen-kit-desk-frame.css', 'screen-kit-desk-work.css', 'screen-kit-desk-work-look.css', 'screen-kit-desk-board.css', 'screen-kit-desk-board-list.css', 'screen-kit-desk-board-map.css']
 const read = (file: string) => readFileSync(resolve(assetsDir, file), 'utf8')
 const bare = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '')
 
@@ -32,7 +32,7 @@ describe('판 부품의 CSS', () => {
 
   it('래퍼가 자기 CSS를 차례대로 부른다 — 틀 다음에 판', () => {
     const calls = (file: string) => [...read(file).matchAll(/^import '\.\/([\w-]+\.css)'/gm)].map((found) => found[1])
-    expect(calls('ScreenKitDeskFrame.tsx')).toEqual(['screen-kit.css', 'screen-kit-app.css', 'screen-kit-desk.css', 'screen-kit-desk-frame.css', 'screen-kit-desk-work.css'])
+    expect(calls('ScreenKitDeskFrame.tsx')).toEqual(['screen-kit.css', 'screen-kit-app.css', 'screen-kit-desk.css', 'screen-kit-desk-frame.css', 'screen-kit-desk-work.css', 'screen-kit-desk-work-look.css'])
     for (const [file, own] of [['ScreenKitDeskBoard.tsx', []], ['ScreenKitDeskBoardList.tsx', ['screen-kit-desk-board-list.css']], ['ScreenKitDeskBoardMap.tsx', ['screen-kit-desk-board-map.css']]] as const) {
       expect(calls(file)).toEqual(['screen-kit-desk-board.css', ...own])
       // 틀을 먼저 부른다 — 판의 규칙이 버튼과 메뉴 규칙 뒤에 쌓인다
@@ -40,9 +40,9 @@ describe('판 부품의 CSS', () => {
     }
   })
 
-  it('판 여덟 꼴과 바깥 틀 네 가지가 있다', () => {
+  it('판 여덟 꼴과 바깥 틀 일곱 가지가 있다', () => {
     for (const layout of ['lanes', 'stages', 'tickets', 'queue', 'case', 'seats', 'span', 'route']) expect(all).toContain(`[data-layout='${layout}']`)
-    for (const frame of ['side', 'top', 'rail', 'dark-top']) expect(`${all}${frame === 'top' ? `[data-frame='top']` : ''}`).toContain(`[data-frame='${frame}']`)
+    for (const frame of ['side', 'top', 'rail', 'spine', 'panel', 'dock', 'dark-top']) expect(`${all}${frame === 'top' ? `[data-frame='top']` : ''}`).toContain(`[data-frame='${frame}']`)
   })
 
   it('지금 선은 막대 위를 지나는 1px 한 줄이다 — 막대마다 제 안에 따로 그리면 칸 사이에서 토막 난다', () => {
@@ -171,10 +171,38 @@ describe('useUndo · usePressGate · useHotkeys', () => {
   })
 })
 
+/* ---------------- 부속의 꼴 ---------------- */
+
+describe('부속의 꼴(data-suta-desk)', () => {
+  const look = bare(read('screen-kit-desk-work-look.css'))
+  const part = look.slice(look.indexOf("[data-suta-desk='edge'] {"))
+
+  it('속성이 없거나 face면 아무것도 바꾸지 않는다 — 모든 규칙이 속성에 걸려 있다', () => {
+    const rules = [...part.matchAll(/([^{}]+)\{[^{}]*:[^{}]*\}/g)].map((found) => found[1].trim()).filter((one) => !one.startsWith('@'))
+    expect(rules.length).toBeGreaterThan(30)
+    for (const one of rules) expect(one).toMatch(/\[data-suta-desk/)
+    expect(part).not.toMatch(/\[data-suta-desk='face'\][^)\]]*\{/)
+  })
+
+  it('세 꼴이 메뉴·줄·찾기·쇠·되돌리기·처리·지금 시각을 모두 정한다', () => {
+    for (const id of ['edge', 'ring', 'tab']) {
+      const own = [...part.matchAll(new RegExp(`[^{}]*\\[data-suta-desk='${id}'\\][^{}]*\\{`, 'g'))].map((found) => found[0]).join('\n')
+      for (const name of ['kit-desk-nav-item', 'kit-key', 'kit-undo', 'kit-act-m', 'kit-lanes-axis']) expect(own, `${id} ${name}`).toContain(name)
+      expect(part).toMatch(new RegExp(`\\[data-suta-desk='${id}'\\] \\{[^}]*--_pick`))
+    }
+  })
+
+  it('뜻이 있는 색은 건드리지 않는다 — 채운 강조색과 빨강을 새로 칠하지 않는다', () => {
+    expect(part).not.toMatch(/background(-color)?: var\(--color-(accent|danger)/)
+    expect(part).not.toMatch(/--color-danger/)
+  })
+})
+
 /* ---------------- 바깥 틀 ---------------- */
 
 const nav = [{ label: '오늘', current: true, count: 3 }, { label: '예약', count: 0 }]
-const frame = (kind: 'side' | 'top' | 'rail' | 'dark-top', extra = {}) => (
+type FrameKind = 'side' | 'top' | 'rail' | 'spine' | 'panel' | 'dock' | 'dark-top'
+const frame = (kind: FrameKind, extra = {}) => (
   <DeskFrame kind={kind} brand="모루 정비소" nav={nav} keys={[['Enter', '올리기']]} user={{ seat: '접수대', name: '노은결' }} settings={{ label: '설정', icon: '*' }} menu={{ label: '메뉴 열기', icon: '=' }} clock={{ time: '10:14' }} {...extra}>
     <DeskWork title="리프트" count="19대" now={<DeskNow label="2번이 비었어요" title="64도 3958" />}>
       판
@@ -183,7 +211,7 @@ const frame = (kind: 'side' | 'top' | 'rail' | 'dark-top', extra = {}) => (
 )
 
 describe('DeskFrame', () => {
-  it.each(['side', 'top', 'rail', 'dark-top'] as const)('%s — 메뉴·쓰는 사람·설정·본문이 있고 지금 메뉴를 알린다', (kind) => {
+  it.each(['side', 'top', 'rail', 'spine', 'panel', 'dock', 'dark-top'] as const)('%s — 메뉴·쓰는 사람·설정·본문이 있고 지금 메뉴를 알린다', (kind) => {
     const { container } = render(frame(kind))
     expect(container.querySelector('.kit-desk-frame')).toHaveAttribute('data-frame', kind)
     const menu = screen.getByRole('navigation', { name: '메뉴' })
@@ -195,7 +223,7 @@ describe('DeskFrame', () => {
     expect(screen.getAllByText('노은결').length).toBeGreaterThan(0)
   })
 
-  it.each([['side', false], ['rail', false], ['top', true], ['dark-top', true]] as const)('%s — 사람과 설정의 자리는 틀이 정한다(위 줄 끝 또는 메뉴 바닥)', (kind, inBar) => {
+  it.each([['side', false], ['rail', false], ['spine', false], ['panel', false], ['dock', false], ['top', true], ['dark-top', true]] as const)('%s — 사람과 설정의 자리는 틀이 정한다(위 줄 끝 또는 메뉴 바닥)', (kind, inBar) => {
     const { container } = render(frame(kind))
     expect(container.querySelector('.kit-desk-frame-bar > .kit-desk-frame-user') !== null).toBe(inBar)
     expect(container.querySelector('.kit-desk-frame-self .kit-desk-frame-user')).not.toBeNull()
@@ -235,8 +263,32 @@ describe('DeskFrame', () => {
     expect(document.activeElement).toBe(button)
   })
 
-  it('아이콘 메뉴는 0건을 적지 않는다', () => {
-    const { container } = render(frame('rail'))
+  it('spine — 위 줄이 없어 찾기는 도구 줄에, 시각은 띠 바닥에 선다. 도구 줄을 숨긴 화면도 찾기가 있으면 줄을 그린다', () => {
+    const search = { lead: <button type="button">차 찾기</button>, clock: { date: '10월 20일 화요일', time: '10:14' } }
+    const { container, unmount } = render(frame('spine', search))
+    const tools = container.querySelector('.kit-work-tools')
+    expect(tools?.querySelector('.kit-desk-frame-lead')).toHaveTextContent('차 찾기')
+    expect(container.querySelector('.kit-desk-frame-bar .kit-desk-frame-lead')).toBeNull()
+    expect(screen.getAllByRole('button', { name: '차 찾기' })).toHaveLength(1)
+    expect(container.querySelector('.kit-desk-frame-self > .kit-desk-frame-when')).toHaveTextContent('10월 20일 화요일 10:14')
+    unmount()
+    const bare = render(
+      <DeskFrame kind="spine" brand="모루" nav={nav} user={{ seat: '접수대', name: '노은결' }} settings={{ label: '설정', icon: '*' }} menu={{ label: '메뉴 열기', icon: '=' }} {...search}>
+        <DeskWork title="리프트" bare>판</DeskWork>
+      </DeskFrame>,
+    )
+    expect(bare.container.querySelector('.kit-work-tools > .kit-desk-frame-lead')).not.toBeNull()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+
+  it.each(['top', 'rail', 'panel', 'dock'] as const)('%s — 찾기는 머리에 남는다', (kind) => {
+    const { container } = render(frame(kind, { lead: <button type="button">차 찾기</button> }))
+    expect(container.querySelector('.kit-desk-frame-bar > .kit-desk-frame-lead')).toHaveTextContent('차 찾기')
+    expect(container.querySelector('.kit-work-tools > .kit-desk-frame-lead')).toBeNull()
+  })
+
+  it.each(['rail', 'spine'] as const)('%s — 아이콘 메뉴는 0건을 적지 않는다', (kind) => {
+    const { container } = render(frame(kind))
     expect([...container.querySelectorAll('.kit-desk-nav-count')].map((one) => one.textContent)).toEqual(['3'])
   })
 })

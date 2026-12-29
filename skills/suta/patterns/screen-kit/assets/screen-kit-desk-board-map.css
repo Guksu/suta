@@ -33,7 +33,7 @@
   max-inline-size: 100%;
   margin: 0 0 var(--space-6, 24px);
   padding-block: var(--space-2, 8px);
-  border-radius: 0 0 50% 50% / 0 0 12px 12px; /* 토큰 밖: 모서리가 아니라 무대 앞 선의 휜 모양 — 각진 벌에서도 휘어 있다 */
+  border-radius: 0 0 50% 50% / 0 0 34% 34%; /* 토큰 밖: 모서리가 아니라 무대 앞 선의 휜 모양 — 각진 벌에서도 휘어 있다 */
   background: var(--color-surface, #fff);
   box-shadow: 0 0 0 1px var(--_edge);
   color: var(--color-text-secondary, #575757);

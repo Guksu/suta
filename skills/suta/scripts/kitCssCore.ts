@@ -244,18 +244,24 @@ export const classesOf = (css: string): Map<string, boolean> => {
   return found
 }
 
-/** 클래스 하나와 data 값으로 꼴을 정하는 선택자(`.kit-site-hero[data-layout='card']`) — 스크립트가 만드는 값(true·false·숫자)은 꼴이 아니라 상태다 */
+/** 클래스 하나와 data 값으로 꼴을 정하는 선택자(`.kit-site-hero[data-layout='card']`) — 스크립트가 만드는 값(true·false·숫자)은 꼴이 아니라 상태다.
+ * 서비스의 꼴은 화면 전체에 붙는 속성이라 클래스 없이도 선다(`[data-suta-desk='edge']`) */
 const layoutsOf = (css: string): string[] =>
   itemsOf(css).flatMap((item) => {
     if (item.kind !== 'block' || KEYFRAMES.test(item.head)) return []
     const head = item.head.replace(/\/\*[\s\S]*?\*\//g, '')
-    const own = head.trim().startsWith('@') ? [] : splitList(head).filter((selector) => /^\.[\w-]+(?:\[data-[\w-]+=(["']?)(?!(?:true|false|\d+)\1\])[\w-]+\1\])+$/.test(selector))
+    const own = head.trim().startsWith('@') ? [] : splitList(head).filter((selector) => /^(?:\.[\w-]+|(?=\[data-suta-))(?:\[data-[\w-]+=(["']?)(?!(?:true|false|\d+)\1\])[\w-]+\1\])+$/.test(selector))
     return [...own, ...layoutsOf(item.body)]
   })
+
+/** 이 파일이 그 클래스의 공통 규칙을 값 없는 속성 하나로 두었나 — `.kit-desk-board[data-layout] { … }` */
+const sharesRule = ({ css, name }: { css: string; name: string }): boolean =>
+  itemsOf(css).some((item) => item.kind === 'block' && splitList(item.head.replace(/\/\*[\s\S]*?\*\//g, '')).some((selector) => new RegExp(`^\\.${name}\\[data-[\\w-]+\\]$`).test(selector)))
 
 /**
  * 화면이 쓰는 부품 파일만 고른다 — 쓴 클래스를 정하는 파일이다. 여러 파일이 정하는 클래스(.kit-screen처럼 파일마다 제 변수를 얹는 것)는
  * 맨 앞(바탕) 파일만 부르고, 아무 파일도 홀로 정하지 않은 클래스는 그것이 나오는 파일을 부른다.
+ * 홀로 정하지 않고 값 없는 속성을 단 선택자(`.kit-desk-board[data-layout]`)로 공통 규칙을 두었으면 그 파일이 바탕이다.
  * 클래스는 바탕 파일이 정하고 값마다의 꼴은 다른 파일에 있기도 하다(첫 화면 열한 꼴) — 쓴 값의 꼴을 정하는 파일도 부른다.
  * 공용 부품을 고쳐 쓰는 다른 화면의 파일이 딸려 오지 않게 한다. 순서는 받은 그대로다
  */
@@ -266,7 +272,9 @@ export const usedFiles = <T extends { css: string }>({ files, words }: { files: 
   for (const name of new Set(listed.flatMap((classes) => [...classes.keys()]))) {
     if (!isNameUsed({ name, words })) continue
     const homes = listed.flatMap((classes, index) => (classes.get(name) ? [index] : []))
+    const shared = homes.length > 0 ? -1 : files.findIndex((file, index) => listed[index].has(name) && sharesRule({ css: file.css, name }))
     if (homes.length > 0) chosen.add(homes[0])
+    else if (shared >= 0) chosen.add(shared)
     else loose.push(listed.flatMap((classes, index) => (classes.has(name) ? [index] : [])))
   }
   files.forEach(({ css }, index) => {

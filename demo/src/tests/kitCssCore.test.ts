@@ -152,6 +152,25 @@ describe('usedFiles — 화면이 쓰는 부품 파일만 고른다', () => {
     expect(called('<section class="hero" data-layout="card">')).toEqual([])
   })
 
+  it('서비스의 꼴 속성만으로 정하는 파일은 그 값을 붙인 화면이 부른다 — 클래스는 모두 다른 파일의 것이다', () => {
+    const work = { name: 'work', css: '.kit-line { top: 0; }' }
+    const look = { name: 'look', css: "[data-suta-desk='edge'] { --_pick: 1; }\n[data-suta-desk='edge'] .kit-line { top: 1px; }\n[data-layout='edge'] .kit-line { top: 2px; }" }
+    const called = (html: string) => usedFiles({ files: [work, look], words: wordsOf([html]) }).map(({ name }) => name)
+    expect(called('<main data-suta-desk="edge"><li class="kit-line">')).toEqual(['work', 'look'])
+    expect(called('<main><li class="kit-line">')).toEqual(['work'])
+    expect(called('<main data-suta-desk="ring"><li class="kit-line">')).toEqual(['work'])
+  })
+
+  it('값 없는 속성을 단 선택자가 공통 규칙이면 그 파일도 부른다 — 값마다의 꼴만 부르면 바탕이 빠진다', () => {
+    const board = { name: 'board', css: '.kit-board[data-layout] { top: 0; }\n.kit-lane { top: 0; }' }
+    const list = { name: 'list', css: ".kit-board[data-layout='queue'] { top: 1px; }\n.kit-queue-row { top: 0; }" }
+    const called = (html: string) => usedFiles({ files: [board, list], words: wordsOf([html]) }).map(({ name }) => name)
+    expect(called('<section class="kit-board" data-layout="queue"><li class="kit-queue-row">')).toEqual(['board', 'list'])
+    // 홀로 정하는 파일이 있으면 그것이 바탕이다 — 고쳐 쓰는 다른 화면의 파일은 부르지 않는다
+    const base = { name: 'base', css: '.kit-board { top: 0; }' }
+    expect(usedFiles({ files: [base, board], words: wordsOf(['<section class="kit-board" data-layout="x">']) }).map(({ name }) => name)).toEqual(['base'])
+  })
+
   it('부품을 쓰지 않으면 아무 파일도 부르지 않는다', () => {
     expect(names('<main class="page">')).toEqual([])
   })

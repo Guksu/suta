@@ -9,6 +9,7 @@
  * 어울리지 않았다(사용자 결정 2026-12-26). 글자 크기·굵기 단계·간격·구조는 화면 유형이 정한다(한 회사 안에서도 바뀌는 값이다).
  * 보조 버튼은 어느 서비스나 윤곽선이다 — 회색 면으로 바꾸는 축도 재 봤지만 실제 앱의 보조 행동은 윤곽선이 훨씬 많았다(tone.md 4절).
  *
+ * 하루 종일 켜 두는 업무 도구의 바깥 틀과 부속의 꼴은 identityDesk.ts가 따로 정한다(메뉴 수 같은 일의 조건이 먼저다).
  * 명령은 scripts/identity.mjs, 안내는 references/identity.md.
  */
 import { FONT, RADIUS, RADIUS_ROLE } from './layoutTokens.ts'
@@ -112,11 +113,14 @@ const murmur = ({ text, seed }: { text: string; seed: number }) => {
 }
 
 /** 같은 서비스는 같은 벌 — 띄어쓰기·대소문자·한글 조합 방식의 차이를 지운다(한국어 이름은 요청마다 띄어쓰기가 흔들린다) */
-const normalizeName = (name: string) => name.normalize('NFC').replace(/\s+/g, '').toLowerCase()
+export const normalizeName = (name: string) => name.normalize('NFC').replace(/\s+/g, '').toLowerCase()
+
+/** 이름과 축에서 0 이상 1 미만의 수 하나 — 업무 틀(identityDesk.ts)도 이 수로 고른다 */
+export const drawOf = ({ name, axis }: { name: string; axis: string }) => murmur({ text: name, seed: murmur({ text: axis, seed: 0 }) }) / 2 ** 32
 
 const pick = <T,>({ name, axis, options }: { name: string; axis: string; options: Array<[T, number]> }): T => {
   const total = options.reduce((sum, [, weight]) => sum + weight, 0)
-  let rest = (murmur({ text: name, seed: murmur({ text: axis, seed: 0 }) }) / 2 ** 32) * total
+  let rest = drawOf({ name, axis }) * total
   for (const [value, weight] of options) {
     rest -= weight
     if (rest < 0) return value

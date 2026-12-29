@@ -1,0 +1,785 @@
+/* screen-kit — 업무 화면에서 서비스마다 갈리는 것 둘. screen-kit-desk-frame.css·screen-kit-desk-work.css 뒤에 부른다.
+ *   1. 틀 셋(data-frame) — spine 왼쪽 띠 · panel 옆 칸의 머리 · dock 큰 날짜와 아래 띠
+ *   2. 부속의 꼴 넷(data-suta-desk) — 고른 메뉴 · 고른 줄 · 찾기 칸 · 지금 시각 · 처리 버튼의 짜임 · 쇠 표시 · 되돌리기.
+ *      톤(data-suta-tone)을 붙인 요소에 함께 붙인다. 속성이 없으면(옅은 면) 아무것도 바꾸지 않는다
+ * 어느 것인지는 서비스 이름이 고른다 — node scripts/identity.mjs '이름' --menus 3 --side
+ *
+ * 왜 있는가: 판과 틀이 달라도 부속이 같으면(파란 폭 가득 버튼 속 테두리 친 Enter · 옅은 파랑 줄 · 검은 알약 시각) 한 회사의 제품으로 읽힌다.
+ *   (없음)  옅은 면      고른 줄은 옅은 강조색 면, 메뉴는 밑줄·회색 면, 버튼은 옆 칸 폭 가득
+ *   edge    막대         고른 줄과 메뉴의 옆에 3px 잉크 막대, 찾기는 밑줄만, 버튼은 회색 띠의 오른쪽 끝, 되돌리기는 글자
+ *   ring    테두리       고른 줄은 안쪽 2px 테두리, 메뉴는 테두리 상자, 찾기는 회색 칸, 버튼은 제 폭으로 나란히, 되돌리기는 그림만
+ *   tab     이어지는 면  메뉴 띠가 회색이고 고른 메뉴만 판과 같은 흰 면으로 이어진다. 고른 줄은 회색 면, 쇠는 버튼 오른쪽 끝의 채운 칸
+ *
+ * 뜻은 바꾸지 않는다: 채운 강조색은 지금 할 처리 하나, 빨강은 한도를 넘긴 값. 어느 꼴에서도 색을 더하지 않는다. */
+
+/* ---------------- 틀 셋 — 이름·메뉴·시각이 위 줄이 아닌 자리로 간다 ---------------- */
+@container kit (min-width: 1024px) {
+  /* 왼쪽 띠 72 — 이름은 간판처럼 두 줄까지 접힌다 */
+  .kit-desk-frame[data-frame='spine'] {
+    grid-template: auto minmax(0, 1fr) / var(--kit-desk-frame-spine, 72px) minmax(0, 1fr);
+    grid-template-areas: 'bar main' 'nav main';
+  }
+
+  .kit-desk-frame[data-frame='spine'] > .kit-desk-frame-bar {
+    display: block;
+    min-block-size: 0;
+    padding: var(--space-4, 16px) var(--space-1, 4px) var(--space-2, 8px);
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--color-line, #ededed);
+  }
+
+  .kit-desk-frame[data-frame='spine'] > .kit-desk-frame-bar > .kit-desk-frame-brand {
+    max-inline-size: none;
+    font-size: var(--text-small, 14px);
+    line-height: 1.3;
+    text-align: center;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .kit-desk-frame[data-frame='spine'] .kit-desk-frame-place {
+    display: block;
+    margin: 0;
+    font-size: var(--text-caption, 12px);
+  }
+
+  .kit-desk-frame:is([data-frame='spine'], [data-frame='panel']) > .kit-desk-frame-bar > .kit-desk-frame-clock > span {
+    display: inline;
+  }
+
+  .kit-desk-frame[data-frame='spine'] > .kit-desk-frame-bar > .kit-desk-frame-clock {
+    display: none;
+  }
+
+  .kit-desk-frame[data-frame='spine'] .kit-desk-frame-when {
+    display: flex;
+    flex-direction: column-reverse;
+    margin: 0 0 var(--space-2, 8px);
+    color: var(--color-text-secondary, #575757);
+    font-size: var(--text-caption, 12px);
+    line-height: 1.35;
+    text-align: center;
+    word-break: keep-all;
+  }
+
+  .kit-desk-frame[data-frame='spine'] .kit-desk-frame-when time {
+    color: var(--_ink);
+    font-size: var(--text-heading, 20px);
+    font-weight: var(--weight-semibold, 600);
+    letter-spacing: -0.02em;
+  }
+
+  .kit-desk-frame[data-frame='spine'] > .kit-desk-frame-keys {
+    inset-inline-start: calc(var(--kit-desk-frame-spine, 72px) + 4px);
+  }
+
+  /* 판은 창 꼭대기에서 큰 제목으로 시작한다 */
+  .kit-desk-frame[data-frame='spine'] .kit-work > .kit-work-tools {
+    min-block-size: 64px;
+  }
+
+  .kit-desk-frame[data-frame='spine'] .kit-work-title {
+    font-size: var(--text-title, 24px);
+    letter-spacing: -0.02em;
+  }
+
+  .kit-desk-frame[data-frame='spine'] .kit-work-tools > .kit-desk-frame-lead {
+    margin-inline: 0 var(--space-2, 8px);
+  }
+
+  /* 옆 칸의 머리 — 머리(이름 64 · 메뉴 40 · 찾기 48)가 옆 칸 위에 얹히고, 옆 칸은 그만큼 내려간다. 폭은 옆 칸이 정한다 */
+  .kit-desk-frame[data-frame='panel'] {
+    --_head: 104px;
+    grid-template: 64px 40px minmax(0, 1fr) / auto minmax(0, 1fr);
+    grid-template-areas: none;
+  }
+
+  .kit-desk-frame[data-frame='panel']:has(> .kit-desk-frame-bar > .kit-desk-frame-lead > .kit-search) {
+    --_head: 160px;
+  }
+
+  .kit-desk-frame[data-frame='panel']:not(:has(> .kit-desk-frame-main > .kit-work > .kit-work-side)) {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-bar {
+    position: relative;
+    z-index: 1;
+    grid-area: 1 / 1 / 4 / 2;
+    display: grid;
+    grid-template: 28px 24px / auto minmax(0, 1fr);
+    place-content: start stretch;
+    place-items: center start;
+    align-self: start;
+    gap: 0 var(--space-3, 12px);
+    inline-size: 0;
+    min-inline-size: 100%;
+    block-size: var(--_head);
+    padding-block: var(--space-2, 8px) 0;
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--color-line, #ededed);
+  }
+
+  .kit-desk-frame[data-frame='panel']:not(:has(> .kit-desk-frame-main > .kit-work > .kit-work-side)) > .kit-desk-frame-bar {
+    align-self: stretch;
+    block-size: auto;
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-bar > .kit-desk-frame-brand {
+    grid-column: 1 / -1;
+    max-inline-size: calc(100% - 112px); /* 오른쪽의 사람·물음표·톱니 */
+    font-size: var(--text-section, 18px);
+    letter-spacing: -0.015em;
+    line-height: 28px;
+  }
+
+  /* 이름 아래 한 줄 — 날짜 옮기기와 시각 */
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-bar > .kit-desk-frame-clock {
+    grid-row: 2;
+    margin: 0;
+  }
+
+  .kit-desk-frame[data-frame='panel'] .kit-desk-frame-day {
+    grid-area: 2 / 1;
+    margin-inline-start: -12px; /* 화살표의 획이 이름과 같은 선에 선다 */
+    font-size: var(--text-meta, 13px);
+  }
+
+  .kit-desk-frame[data-frame='panel'] .kit-desk-frame-day .kit-desk-icon {
+    min-block-size: 24px;
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-bar > .kit-desk-frame-clock time {
+    font-size: inherit;
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-bar > .kit-desk-frame-lead {
+    display: contents;
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-bar .kit-search {
+    position: absolute;
+    inset-block-start: 116px;
+    inset-inline: var(--space-4, 16px);
+    inline-size: auto;
+    margin: 0;
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-nav,
+  .kit-desk-frame[data-frame='panel'][data-nav-open] > .kit-desk-frame-nav {
+    position: relative;
+    z-index: 2;
+    grid-area: 1 / 1 / 3 / 2;
+    display: grid;
+    grid-template-rows: subgrid;
+    inline-size: 0;
+    min-inline-size: 100%;
+    pointer-events: none; /* 빈 자리가 이름을 가리지 않게 — 글자를 끌어 고를 수 있다 */
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-nav > * {
+    pointer-events: auto;
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-nav > .kit-desk-frame-list {
+    grid-row: 2;
+    display: flex;
+    gap: var(--space-5, 20px);
+    margin: 0;
+    padding-inline: var(--space-4, 16px);
+    border-block-end: 1px solid var(--color-line, #ededed);
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-nav > .kit-desk-frame-self {
+    grid-row: 1;
+    align-self: start;
+    justify-self: end;
+    margin: var(--space-1, 4px) var(--space-2, 8px) 0 0;
+  }
+
+  /* 글자 메뉴 — 위 줄의 것과 같은 꼴 */
+  .kit-desk-frame[data-frame='panel'] .kit-desk-nav-item {
+    position: relative;
+    gap: var(--space-1, 4px);
+    min-block-size: 40px;
+    margin-block-end: -1px; /* 밑줄이 아래 선 위에 앉는다 */
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    white-space: nowrap;
+  }
+
+  .kit-desk-frame[data-frame='panel'] .kit-desk-nav-item svg {
+    display: none;
+  }
+
+  .kit-desk-frame[data-frame='panel'] .kit-desk-nav-item[aria-current='page'] {
+    box-shadow: inset 0 -2px 0 currentColor;
+    font-weight: var(--weight-semibold, 600);
+  }
+
+  .kit-desk-frame[data-frame='panel'] .kit-desk-nav-count {
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-main {
+    grid-area: 1 / 1 / 4 / 3;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: subgrid;
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-main > :not(.kit-work) {
+    grid-column: 2;
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-main > .kit-work.kit-work {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-main > .kit-work > * {
+    grid-column: 2;
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-main > .kit-work > .kit-work-side {
+    box-sizing: border-box;
+    grid-column: 1;
+    inline-size: var(--_side, var(--kit-work-side, 320px));
+    margin-block-start: var(--_head);
+    border-inline-start: 0;
+    border-inline-end: 1px solid var(--color-line, #ededed);
+  }
+
+  /* 큰 날짜와 아래 띠 — 이름 | 날짜 · 시각 | 찾기 */
+  .kit-desk-frame[data-frame='dock'] {
+    --_bar: 56px;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template-areas: 'bar' 'main' 'nav';
+  }
+
+  .kit-desk-frame[data-frame='dock'] > .kit-desk-frame-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    gap: 0 var(--space-4, 16px);
+  }
+
+  .kit-desk-frame[data-frame='dock'] > .kit-desk-frame-bar > .kit-desk-frame-brand {
+    max-inline-size: none;
+  }
+
+  .kit-desk-frame[data-frame='dock'] > .kit-desk-frame-bar > .kit-desk-frame-lead {
+    display: contents;
+  }
+
+  .kit-desk-frame[data-frame='dock'] .kit-desk-frame-day {
+    grid-area: 1 / 2;
+    font-size: var(--text-heading, 20px);
+    font-weight: var(--weight-semibold, 600);
+    letter-spacing: -0.02em;
+  }
+
+  .kit-desk-frame[data-frame='dock'] > .kit-desk-frame-bar > .kit-desk-frame-clock {
+    grid-area: 1 / 3;
+    gap: var(--space-3, 12px);
+    margin: 0;
+    color: var(--_ink);
+    font-size: var(--text-heading, 20px);
+    font-weight: var(--weight-semibold, 600);
+    letter-spacing: -0.02em;
+  }
+
+  .kit-desk-frame[data-frame='dock'] > .kit-desk-frame-bar > .kit-desk-frame-clock time {
+    font-size: inherit;
+  }
+
+  .kit-desk-frame[data-frame='dock'] > .kit-desk-frame-bar .kit-search {
+    grid-area: 1 / 4;
+    justify-self: end;
+    inline-size: min(100%, var(--kit-desk-frame-search, 260px));
+  }
+
+  .kit-desk-frame[data-frame='dock'] > .kit-desk-frame-nav {
+    grid-area: nav;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-6, 24px);
+    min-block-size: 56px;
+    padding-inline: var(--space-2, 8px);
+    border-block-start: 1px solid var(--color-line-control, #e0e0e0);
+    background: var(--color-surface, #fff);
+  }
+
+  .kit-desk-frame[data-frame='dock'] .kit-desk-frame-list {
+    display: flex;
+    gap: var(--space-1, 4px);
+  }
+
+  .kit-desk-frame[data-frame='dock'] .kit-desk-nav-item {
+    gap: var(--space-2, 8px);
+    min-block-size: 40px;
+    padding-inline: var(--space-3, 12px);
+    white-space: nowrap;
+  }
+
+  .kit-desk-frame[data-frame='dock'] .kit-desk-nav-count {
+    margin: 0;
+  }
+
+  .kit-desk-frame:is([data-frame='dock'], [data-frame='panel']) > .kit-desk-frame-nav > .kit-desk-frame-self {
+    display: flex;
+    align-items: center;
+    padding: 0;
+    border: 0;
+  }
+
+  .kit-desk-frame[data-frame='dock'] > .kit-desk-frame-nav > .kit-desk-frame-self {
+    margin: 0;
+  }
+
+  .kit-desk-frame[data-frame='panel'] .kit-desk-frame-self > .kit-desk-frame-user {
+    min-block-size: 32px;
+    font-size: var(--text-meta, 13px);
+  }
+
+  /* 이름만 — 자리("접수대")는 title과 낭독에 남는다 */
+  .kit-desk-frame[data-frame='panel'] .kit-desk-frame-self > .kit-desk-frame-user > :is(svg, span) {
+    display: none;
+  }
+
+  /* dock·panel의 톱니와 물음표는 그림만 — 이름은 낭독에 남는다 */
+  .kit-desk-frame:is([data-frame='dock'], [data-frame='panel']) .kit-desk-frame-self > .kit-desk-frame-tool {
+    position: relative;
+    justify-content: center;
+    inline-size: 28px;
+    min-block-size: 32px;
+    padding: 0;
+  }
+
+  .kit-desk-frame:is([data-frame='dock'], [data-frame='panel']) .kit-desk-frame-tool > span {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+
+  .kit-desk-frame:is([data-frame='dock'], [data-frame='panel']) .kit-desk-frame-tool > svg {
+    margin: 0;
+  }
+
+  .kit-desk-frame[data-frame='dock'] > .kit-desk-frame-keys {
+    inset-block: auto 60px;
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-keys {
+    inset-block-start: 48px;
+    inset-inline: var(--space-4, 16px) auto;
+  }
+}
+
+/* 표가 가운데인 화면 — 표는 840까지, 남는 폭은 옆 칸이 받는다(다른 틀과 같다) */
+@container kit (min-width: 1024px) {
+  .kit-desk-frame[data-frame='panel']:has(> .kit-desk-frame-main > .kit-work[data-fit='table'] > .kit-work-side) {
+    grid-template-columns: minmax(auto, 1fr) minmax(0, var(--kit-work-fit, 840px));
+  }
+
+  .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-main > .kit-work[data-fit='table'] > .kit-work-side {
+    inline-size: auto;
+    min-inline-size: var(--_side, var(--kit-work-side, 320px));
+  }
+}
+
+/* ---------------- 부속의 꼴 ---------------- */
+[data-suta-desk='edge'] {
+  --kit-search-bg: transparent;
+  --kit-search-line: inset 0 -1px 0 var(--color-line-strong, #858585);
+  --kit-search-radius: 0px;
+  --kit-search-padding: 2px;
+  --_pick: var(--color-canvas, #f4f4f4);
+}
+
+[data-suta-desk='ring'] {
+  --kit-search-bg: var(--color-canvas, #f4f4f4);
+  --kit-search-line: none;
+  --_pick: transparent;
+}
+
+[data-suta-desk='tab'] {
+  --_pick: color-mix(in srgb, var(--color-surface-hover, #ebebeb) 85%, var(--color-surface, #fff)); /* 그대로 쓰면 그 위의 빨강 글자가 4.5:1에 못 미친다 */
+}
+
+/* ---------------- 고른 줄 — 줄·표·작업·경로가 같은 표시를 쓴다 ---------------- */
+[data-suta-desk]:not([data-suta-desk=''], [data-suta-desk='face'])
+  :is(
+    :is(.kit-line, .kit-lanes-row, .kit-queue-row, .kit-stage-card, .kit-route-stop):is([aria-current='true'], [aria-pressed='true'], [aria-selected='true']),
+    .kit-lines > li[data-acts]:has(> .kit-line[aria-current='true']),
+    :is(.kit-desk-table, .kit-span-table) tbody tr:is([data-selected], [data-open]),
+    :is(.kit-desk-table, .kit-span-table) tbody tr:is([data-selected], [data-open]) > td,
+    :is(.kit-desk-task, .kit-desk-row)[data-open],
+    .kit-route-late[data-current]
+  ) {
+  background-color: var(--_pick);
+}
+
+/* 처리가 붙은 줄 — 면과 표시는 묶음(li)이 갖는다 */
+[data-suta-desk]:not([data-suta-desk=''], [data-suta-desk='face']) .kit-lines > li[data-acts] > .kit-line[aria-current='true'] {
+  background-color: transparent;
+}
+
+[data-suta-desk='edge']
+  :is(
+    :is(.kit-lines > li:not([data-acts]) > .kit-line, .kit-lanes-row, .kit-queue-row, .kit-stage-card, .kit-route-stop):is([aria-current='true'], [aria-pressed='true'], [aria-selected='true']),
+    .kit-lines > li[data-acts]:has(> .kit-line[aria-current='true']),
+    :is(.kit-desk-table, .kit-span-table) tbody tr:is([data-selected], [data-open]) > td:first-child,
+    :is(.kit-desk-task, .kit-desk-row)[data-open],
+    .kit-route-late[data-current]
+  ) {
+  box-shadow: inset 3px 0 0 var(--color-text, #181818);
+}
+
+[data-suta-desk]:not([data-suta-desk=''], [data-suta-desk='face']) .kit-line[aria-current='true'] .kit-line-name {
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* 테두리 — 줄 끝에서 1 안쪽의 둥근 테두리. 초점 링은 모서리가 곧고 이름이 굵어지지 않아 둘이 헷갈리지 않는다 */
+[data-suta-desk='ring']
+  :is(
+    :is(.kit-lines > li:not([data-acts]) > .kit-line, .kit-lanes-row, .kit-queue-row, .kit-route-stop):is([aria-current='true'], [aria-pressed='true'], [aria-selected='true']):not(:focus-visible),
+    .kit-lines > li[data-acts]:has(> .kit-line[aria-current='true']),
+    :is(.kit-desk-task, .kit-desk-row)[data-open],
+    .kit-route-late[data-current]
+  ) {
+  outline: 2px solid var(--color-accent, #181818);
+  outline-offset: -3px;
+  border-radius: min(var(--radius-card, 12px), 12px); /* 테두리는 3px 안쪽에 그려져 모서리도 그만큼 줄어 보인다 */
+}
+
+[data-suta-desk='ring'] :is(.kit-desk-table, .kit-span-table) tbody tr:is([data-selected], [data-open]) {
+  outline: 2px solid var(--color-accent, #181818);
+  outline-offset: -2px;
+}
+
+[data-suta-desk='ring'] .kit-stage-card[aria-pressed='true'] {
+  border-color: var(--color-accent, #181818);
+  box-shadow: inset 0 0 0 1px var(--color-accent, #181818);
+}
+
+/* ---------------- 쇠 표시 ---------------- */
+[data-suta-desk='edge'] .kit-key {
+  padding: 0;
+  box-shadow: none;
+  font-weight: var(--weight-regular, 400);
+}
+
+[data-suta-desk='tab'] .kit-key {
+  background: color-mix(in srgb, var(--color-text, #181818) 16%, transparent); /* 강조색 위에서도 글자 대비가 오르는 쪽 */
+  box-shadow: none;
+}
+
+/* 흰 면 위의 쇠는 옅게 — 채움이 짙으면 강조색 글자가 4.5:1에 못 미친다 */
+[data-suta-desk='tab'] .kit-button-outline .kit-key {
+  background: color-mix(in srgb, var(--color-text, #181818) 8%, transparent);
+}
+
+/* 버튼이 제 폭이라 쇠까지 넣으면 말이 묻힌다 — Enter는 바닥 줄이나 "?" 목록에 적는다. 줄마다 다른 쇠(1·2·3)는 남는다 */
+[data-suta-desk='ring'] :is(.kit-act, .kit-deck-acts) .kit-key {
+  display: none;
+}
+
+/* ---------------- 되돌리기 ---------------- */
+[data-suta-desk='edge'] .kit-undo {
+  --kit-button-padding: var(--space-2, 8px);
+  box-shadow: none;
+}
+
+[data-suta-desk='tab'] .kit-undo {
+  background: var(--color-canvas, #f4f4f4);
+  box-shadow: none;
+}
+
+/* ---------------- 넓은 화면 — 처리 버튼의 짜임 · 메뉴 · 지금 시각 ---------------- */
+@container kit (min-width: 1024px) {
+  [data-suta-desk='ring'] .kit-undo {
+    --kit-button-padding: 0;
+    inline-size: 32px;
+  }
+
+  [data-suta-desk='ring'] .kit-undo-label {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+
+  /* 막대 — 버튼은 옆 칸을 가로지르는 회색 띠의 오른쪽 끝, 다른 길은 왼쪽 */
+  [data-suta-desk='edge'] .kit-act-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    margin-inline: calc(var(--space-4, 16px) * -1);
+    padding: var(--space-2, 8px) var(--space-4, 16px);
+    background: var(--color-canvas, #f4f4f4);
+  }
+
+  [data-suta-desk='edge'] .kit-act-main > :is(p, dl, div:not(.kit-act-more)) {
+    flex: 1 0 100%;
+  }
+
+  [data-suta-desk='edge'] .kit-act-main > .kit-button {
+    inline-size: auto;
+    min-inline-size: 128px;
+  }
+
+  [data-suta-desk='edge'] .kit-act-more {
+    display: flex;
+    order: -1;
+    margin-inline-end: auto;
+  }
+
+  /* 테두리 — 앞에서부터 제 폭으로 나란히 */
+  [data-suta-desk='ring'] .kit-act-main {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  [data-suta-desk='ring'] .kit-act-main > .kit-button {
+    --kit-button-height: 36px;
+    inline-size: auto;
+    min-inline-size: 112px;
+  }
+
+  [data-suta-desk='ring'] .kit-act-more {
+    --kit-button-height: 36px;
+    display: flex;
+  }
+
+  /* 이어지는 면 — 말은 왼쪽, 쇠는 오른쪽 끝. 다른 길이 위에, 주 처리는 맨 아래 */
+  [data-suta-desk='tab'] .kit-act-main > .kit-button {
+    --kit-button-height: 44px;
+    justify-content: space-between;
+  }
+
+  [data-suta-desk='tab'] .kit-act-more {
+    order: -1;
+  }
+
+  /* ---- 판의 머리와 바닥 줄 — 막대는 굵은 줄로, 이어지는 면은 회색 띠로 나눈다 ---- */
+  [data-suta-desk='edge'] :is(.kit-lane-head, .kit-queue-head, .kit-work-foot, .kit-ticket-head, .kit-desk-table thead th, .kit-span-table thead th) {
+    border-color: var(--color-text, #181818);
+  }
+
+  [data-suta-desk='tab'] :is(.kit-lane-head, .kit-queue-head, .kit-work-foot, .kit-desk-table thead th, .kit-span-table thead th) {
+    background: var(--color-canvas, #f4f4f4);
+  }
+
+  /* 버튼에 쇠가 없으니 바닥 줄에서 쇠가 먼저 읽힌다 */
+  [data-suta-desk='ring'] .kit-work-foot > .kit-keys {
+    order: -1;
+    margin-inline: 0 var(--space-4, 16px);
+  }
+
+  /* ---- 지금 시각 ---- */
+  [data-suta-desk='edge'] :is(.kit-lanes-axis, .kit-route-axis) > b {
+    border-radius: 0;
+  }
+
+  [data-suta-desk='edge'] .kit-desk-board:not([data-axis='rows']) .kit-lanes-axis > b {
+    inset-inline: 0;
+    padding-inline-end: var(--space-2, 8px);
+    text-align: end;
+  }
+
+  [data-suta-desk='edge'] .kit-desk-board[data-now] .kit-lane-track::after {
+    border-width: 2px;
+  }
+
+  [data-suta-desk='ring'] :is(.kit-lanes-axis, .kit-route-axis) > b {
+    background: var(--color-surface, #fff);
+    color: var(--color-text, #181818);
+  }
+
+  [data-suta-desk='ring'] .kit-desk-board:not([data-axis='rows']) .kit-lanes-axis > b {
+    padding-inline-end: var(--space-2, 8px);
+  }
+
+  [data-suta-desk='ring'] .kit-desk-board:not([data-axis='rows']) .kit-lanes-axis > b::after {
+    position: absolute;
+    inset-block-start: calc(50% - 4px);
+    inset-inline-end: -4px;
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: var(--radius-full, 999px);
+    background: var(--color-text, #181818);
+    content: '';
+  }
+
+  [data-suta-desk='tab'] :is(.kit-lanes-axis, .kit-route-axis) > b {
+    background: var(--color-surface, #fff);
+    box-shadow: inset 0 0 0 1px var(--color-text, #181818);
+    color: var(--color-text, #181818);
+  }
+
+  /* ---- 메뉴: 막대 — 칸의 바깥쪽 끝에 3px. 면은 없다 ---- */
+  [data-suta-desk='edge'] .kit-desk-frame-nav .kit-desk-nav-item[aria-current='page'] {
+    background: none;
+    font-weight: var(--weight-semibold, 600);
+  }
+
+  [data-suta-desk='edge'] .kit-desk-frame:is([data-frame='rail'], [data-frame='spine'], [data-frame='side']) .kit-desk-nav-item[aria-current='page']::after,
+  [data-suta-desk='edge'] .kit-desk-frame[data-frame='dock'] .kit-desk-nav-item[aria-current='page']::after {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--_reach) * -1);
+    inline-size: 3px;
+    background: var(--color-text, #181818);
+    content: '';
+  }
+
+  [data-suta-desk='edge'] .kit-desk-frame {
+    --_reach: var(--space-1, 4px);
+  }
+
+  [data-suta-desk='edge'] .kit-desk-frame[data-frame='side'] {
+    --_reach: var(--space-3, 12px);
+  }
+
+  [data-suta-desk='edge'] .kit-desk-frame:is([data-frame='side'], [data-frame='dock']) .kit-desk-nav-item {
+    position: relative;
+  }
+
+  [data-suta-desk='edge'] .kit-desk-frame[data-frame='dock'] .kit-desk-nav-item[aria-current='page']::after {
+    inset-block: -8px auto;
+    inset-inline: var(--space-3, 12px);
+    inline-size: auto;
+    block-size: 3px;
+  }
+
+  /* 위 줄의 글자 메뉴 — 막대가 창 꼭대기에 붙는다 */
+  [data-suta-desk='edge'] .kit-desk-frame-bar .kit-desk-nav-item[aria-current='page'] {
+    box-shadow: inset 0 3px 0 currentColor;
+  }
+
+  [data-suta-desk='edge'] .kit-desk-frame[data-frame='panel'] .kit-desk-nav-item[aria-current='page'] {
+    box-shadow: inset 0 -3px 0 currentColor;
+  }
+
+  /* ---- 메뉴: 테두리 상자 ---- */
+  [data-suta-desk='ring'] .kit-desk-frame-nav .kit-desk-nav-item[aria-current='page'] {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--_ink);
+    font-weight: var(--weight-semibold, 600);
+  }
+
+  /* 두 줄 이름과 두 자리 개수도 테두리에 닿지 않게 */
+  [data-suta-desk='ring'] .kit-desk-frame:is([data-frame='rail'], [data-frame='spine']) .kit-desk-nav-item {
+    margin-inline: calc(var(--space-1, 4px) / -2);
+    padding-block: var(--space-2, 8px);
+  }
+
+  [data-suta-desk='ring'] .kit-desk-frame:is([data-frame='rail'], [data-frame='spine']) .kit-desk-nav-count {
+    inset-block-start: 8px;
+    inset-inline-start: calc(50% + 11px);
+  }
+
+  [data-suta-desk='ring'] .kit-desk-frame:is([data-frame='top'], [data-frame='dark-top'], [data-frame='panel']) .kit-desk-nav-item {
+    align-self: center;
+    min-block-size: 32px;
+    padding-inline: var(--space-3, 12px);
+    border-radius: var(--radius-chip, 999px);
+  }
+
+  [data-suta-desk='ring'] .kit-desk-frame:is([data-frame='top'], [data-frame='dark-top'], [data-frame='panel']) .kit-desk-frame-list {
+    align-items: center;
+    gap: var(--space-1, 4px);
+  }
+
+  [data-suta-desk='ring'] .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-nav > .kit-desk-frame-list {
+    padding-inline: var(--space-3, 12px);
+    border-block-end: 0;
+  }
+
+  /* ---- 메뉴: 이어지는 면 — 띠는 회색, 고른 메뉴만 판과 한 면이 된다 ---- */
+  [data-suta-desk='tab'] .kit-desk-frame {
+    --_band: var(--color-surface-hover, #ebebeb);
+  }
+
+  [data-suta-desk='tab'] .kit-desk-frame:not([data-frame='dark-top']) > .kit-desk-frame-nav,
+  [data-suta-desk='tab'] .kit-desk-frame:is([data-frame='top'], [data-frame='spine'], [data-frame='side']) > .kit-desk-frame-bar,
+  [data-suta-desk='tab'] .kit-desk-frame > .kit-desk-frame-nav > .kit-desk-frame-self {
+    background: var(--_band);
+  }
+
+  [data-suta-desk='tab'] .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-nav {
+    background: none;
+  }
+
+  /* 고른 메뉴가 아래의 찾기와 옆 칸으로 이어진다 */
+  [data-suta-desk='tab'] .kit-desk-frame[data-frame='panel'] > .kit-desk-frame-bar::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    block-size: 104px;
+    background: var(--_band);
+    content: '';
+  }
+
+  /* 고른 메뉴가 위의 바닥 줄로 이어진다 — 바닥 줄까지 회색이면 흰 칸이 떠 보인다 */
+  [data-suta-desk='tab'] .kit-desk-frame[data-frame='dock'] .kit-work-foot {
+    background: var(--color-surface, #fff);
+  }
+
+  [data-suta-desk='tab'] .kit-desk-frame-nav .kit-desk-nav-item[aria-current='page'] {
+    background: var(--color-surface, #fff);
+    box-shadow: none;
+    font-weight: var(--weight-semibold, 600);
+  }
+
+  [data-suta-desk='tab'] .kit-desk-frame:is([data-frame='rail'], [data-frame='spine'], [data-frame='side']) .kit-desk-nav-item[aria-current='page'] {
+    margin-inline-end: calc((var(--_reach, 4px) + 1px) * -1);
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  [data-suta-desk='tab'] .kit-desk-frame[data-frame='side'] {
+    --_reach: var(--space-3, 12px);
+  }
+
+  [data-suta-desk='tab'] .kit-desk-frame[data-frame='side'] .kit-desk-nav-item[aria-current='page'] {
+    padding-inline-end: calc(var(--space-2, 8px) + var(--_reach) + 1px); /* 개수가 다른 줄과 같은 선에 선다 */
+  }
+
+  [data-suta-desk='tab'] .kit-desk-frame[data-frame='top'] .kit-desk-frame-list {
+    gap: 0;
+    align-self: end;
+  }
+
+  [data-suta-desk='tab'] .kit-desk-frame:is([data-frame='top'], [data-frame='panel']) .kit-desk-nav-item {
+    min-block-size: 40px;
+    padding-inline: var(--space-4, 16px);
+    border-radius: min(var(--radius-button-small, var(--radius-tag, 6px)), 12px) min(var(--radius-button-small, var(--radius-tag, 6px)), 12px) 0 0;
+  }
+
+  [data-suta-desk='tab'] .kit-desk-frame[data-frame='top'] .kit-desk-nav-item[aria-current='page'] {
+    margin-block-end: -1px;
+  }
+
+  [data-suta-desk='tab'] .kit-desk-frame[data-frame='dock'] .kit-desk-nav-item[aria-current='page'] {
+    margin-block-start: calc(var(--space-2, 8px) * -1 - 1px);
+    min-block-size: 48px;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+}
+
+/* 고대비 — 지워지는 면과 막대를 테두리로 다시 그린다 */
+@media (forced-colors: active) {
+  [data-suta-desk] :is(.kit-line, .kit-queue-row, .kit-lanes-row, .kit-route-stop, .kit-desk-nav-item):is([aria-current='true'], [aria-pressed='true'], [aria-selected='true'], [aria-current='page']) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

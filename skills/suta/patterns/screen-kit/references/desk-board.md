@@ -1,19 +1,21 @@
 # 업무 화면의 판 — 쓰는 법
 
-어느 꼴을 가장 크게 세울지는 `patterns/layout-principles/references/desk-boards.md`에서 먼저 고른다. 이 문서는 고른 꼴의 파일·props·마크업·변수다. 파일은 이 패턴의 `assets/`에 있다. 바깥 틀 넷, 일하는 자리(도구 줄·옆 칸·아래 띠·바닥 줄·처리 버튼), 가운데 판 여덟 꼴, 의존성 0인 셈(`deskBoard.ts`)과 단축키(`deskKeys.ts`)로 나뉜다. 값이나 꼴이 서로 다르면 CSS 파일과 그 머리 주석이 맞다.
+어느 꼴을 가장 크게 세울지는 `patterns/layout-principles/references/desk-boards.md`에서 먼저 고른다. 이 문서는 고른 꼴의 파일·props·마크업·변수다. 파일은 이 패턴의 `assets/`에 있다. 바깥 틀 일곱과 부속의 꼴 넷, 일하는 자리(도구 줄·옆 칸·아래 띠·바닥 줄·처리 버튼), 가운데 판 여덟 꼴과 표의 축 넷, 의존성 0인 셈(`deskBoard.ts`)과 단축키(`deskKeys.ts`)로 나뉜다. 값이나 꼴이 서로 다르면 CSS 파일과 그 머리 주석이 맞다.
 
 ## 1. 파일과 부르는 차례
 
 | 차례 | CSS | 무엇 |
 |---|---|---|
 | 1 | `layout-tokens.css` → `screen-kit.css` → `screen-kit-app.css` → `screen-kit-desk.css` | 토큰, 버튼·탭·제목, 찾기 칸·칩, 메뉴 줄·아이콘 버튼·이름-값·고르는 버튼·체크 |
-| 2 | `screen-kit-desk-frame.css` | 바깥 틀 넷 |
+| 2 | `screen-kit-desk-frame.css` | 바깥 틀의 공통과 side·top·rail·dark-top |
 | 3 | `screen-kit-desk-work.css` | 도구 줄·옆 칸·아래 띠·바닥 줄·처리 버튼·되돌리기·견본·줄 목록·좁은 화면의 지금 할 일 |
-| 4 | `screen-kit-desk-board.css` | 판의 공통 + lanes·stages·tickets |
-| 5 | `screen-kit-desk-board-list.css` | queue·case를 쓸 때만 |
-| 5 | `screen-kit-desk-board-map.css` | seats·span·route를 쓸 때만 |
+| 4 | `screen-kit-desk-work-look.css` | 틀 spine·panel·dock과 부속의 꼴(`data-suta-desk`) |
+| 5 | `screen-kit-desk-board.css` | 판의 공통 + lanes·stages·tickets |
+| 6 | `screen-kit-desk-board-list.css` | queue·case를 쓸 때만 |
+| 6 | `screen-kit-desk-board-map.css` | seats·span·route를 쓸 때만 |
+| 6 | `screen-kit-desk-table.css` | 판이 표나 목록일 때(때 띠·권한·날마다 찬 시간·단계마다의 수) |
 
-1~4는 늘 함께, 5는 쓰는 것만. 차례를 바꾸면 버튼 높이와 찾기 칸 폭이 틀어진다. 빌드 도구 없이 HTML 한 장으로 만들 때는 파일을 하나씩 부르지 않고 진입 스킬의 `scripts/kit-css.mjs`로 추린다. 클래스를 붙이는 JS 파일도 함께 넘긴다(`node kit-css.mjs first.html app.js --tokens > kit.css`).
+1~4는 늘 함께, 5는 판이 여덟 꼴일 때, 6은 쓰는 것만. React 래퍼는 이 차례로 스스로 부른다. 차례를 바꾸면 버튼 높이와 찾기 칸 폭이 틀어진다. 빌드 도구 없이 HTML 한 장으로 만들 때는 파일을 하나씩 부르지 않고 진입 스킬의 `scripts/kit-css.mjs`로 추린다. 클래스를 붙이는 JS 파일도 함께 넘긴다(`node kit-css.mjs first.html app.js --tokens > kit.css`). **틀과 꼴의 속성(`data-frame`·`data-suta-desk`)을 화면에 먼저 붙이고 추린다** — 붙은 값의 규칙만 나온다.
 
 **변수는 틀 바깥에 적는다.** 판의 색(`--kit-desk-board-*`)은 `.kit-desk-frame`에서 한 번 풀린다. 판이나 `.kit-work`에 적으면 듣지 않으니 `.kit-screen`에 적는다. 가로로 누운 판의 줄 높이를 못박으려면 `--kit-lane-row`와 `--kit-lane-row-max`를 같은 값으로 함께 준다.
 
@@ -23,6 +25,7 @@
 | `ScreenKitDeskBoard.tsx` | `LanesBoard` `StagesBoard` `TicketsBoard` |
 | `ScreenKitDeskBoardList.tsx` | `QueueBoard` `QueueHead` `Talk` `ReplyBox` `CaseBoard` `CaseSpread` |
 | `ScreenKitDeskBoardMap.tsx` | `SeatsBoard` `AccessIcon` `SpanBoard` `SpanDays` `SpanGroup` `SpanBar` `RouteBoard` `RouteLate` |
+| `ScreenKitDeskTable.tsx` | `WhenAxis` `WhenStrip` `CanCell` `CanCheck` `LoadWeek` `DayPick` `Tally` `DeskChoice` |
 
 이미 있던 것에서 함께 쓴다: `ChoiceMenu`·`DeskCheck`(`ScreenKitDesk.tsx`), `SearchField`(`ScreenKitApp.tsx`), `Icon`(layout-principles). 폭 전환은 모두 화면 틀의 컨테이너 쿼리(`@container kit`)다.
 
@@ -44,18 +47,42 @@
 
 ## 3. 바깥 틀 — `DeskFrame`
 
-| 꼴 `kind` | 고르는 때 | 찾기 | 시각 | 사람·설정 |
+메뉴 수로 고르지 않는다. 일의 조건으로 거르고 서비스 이름이 고른다 — `node <스킬 폴더>/scripts/identity.mjs '이름' --menus 2 --side`. 고르는 표와 이유는 `desk-boards.md` 3절.
+
+| 꼴 `kind` | 쓸 수 있는 때 | 찾기 | 시각 | 사람·설정 |
 |---|---|---|---|---|
 | `side` | 메뉴 일곱 이상. 옆 메뉴 224, 위 막대 없음 | 메뉴의 이름 아래 | 메뉴 바닥 | 메뉴 바닥 |
-| `rail` | 여섯 이하 + 판이 넓어야 함. 위 48 + 왼쪽 56 | 위 막대 왼쪽 | 위 막대 오른쪽 18/600 | 아이콘 줄 바닥(아이콘 + 이름 12) |
 | `top` | 여섯 이하. 위 줄 48에 글자 메뉴 | 메뉴 옆 | 오른쪽 끝 | 오른쪽 끝 |
+| `rail` | 셋에서 여섯. 위 48 + 왼쪽 56 | 위 막대 왼쪽 | 위 막대 오른쪽 18/600 | 아이콘 줄 바닥(아이콘 + 이름 12) |
+| `spine` | 여덟 이하. 왼쪽 띠 72, 위 막대 없음 | 도구 줄의 제목 24 옆 | 띠 바닥 20/600 + 날짜 | 띠 바닥 |
+| `panel` | 넷 이하 + 화면마다 `side`. 옆 칸의 머리에 이름 18·글자 메뉴, 위 막대 없음 | 메뉴 아래 한 줄 | 이름 아래 줄, 날짜 곁 | 이름 오른쪽 |
+| `dock` | 다섯 이하. 위 줄 56 + 아래 띠 56 | 위 오른쪽 | 위 가운데 20/600, 날짜와 나란히 | 아래 띠 오른쪽 |
 | `dark-top` | 어두운 곳이나 오늘의 회차·지점. 띠 64, 회차가 두 줄이면 88 | 띠 안 | 오른쪽 끝 18/600 | 오른쪽 끝 |
 
 부속의 자리는 틀이 정한다. 쓰는 쪽은 자리를 넘기지 않는다.
 
+- `rail`·`spine`·`dock`은 `nav`마다 `icon`이 있어야 한다.
+- `spine`의 `lead`는 위 막대가 아니라 `DeskWork`의 도구 줄에 그려진다. `bare`인 화면도 `lead`가 있으면 도구 줄이 선다. 날짜 옮기기(`.kit-desk-frame-day`)도 `lead`에 함께 넘긴다.
+- `panel`은 옆 칸이 늘 왼쪽이다(`sideAt`을 보지 않는다). 옆 칸이 없는 화면은 머리만 240 폭으로 선다. 관리 표(`fit="table"`)는 본문 최대 840을 지키고 옆 칸이 남는 폭을 받는다. `DeskWork`를 `DeskFrame` 바로 안에 둔다 — 사이에 상자를 끼우면 머리와 옆 칸의 폭이 어긋난다.
+- `dock`의 메뉴는 보이는 자리만 아래다. 낭독과 Tab은 메뉴가 먼저다.
+- 1024 미만은 일곱 틀이 모두 위 줄과 메뉴 버튼으로 접힌다.
+
+**부속의 꼴 — `data-suta-desk="edge | ring | tab"`.** `data-suta-tone`을 붙인 요소에 함께 붙인다. 없으면 지금 모습(옅은 면)이다. 고른 메뉴와 줄, 찾기 칸, 지금 시각, 처리 버튼의 짜임, 쇠 표시, 되돌리기, 판의 머리와 바닥 줄이 한 벌로 바뀐다. 마크업과 props는 그대로다.
+
+| | `edge` 막대 | `ring` 테두리 | `tab` 이어지는 면 |
+|---|---|---|---|
+| 고른 줄 | 왼쪽 3px 잉크 막대 + 회색 면 | 안쪽 2px 강조색 테두리, 이름 600 | 회색 면 |
+| 고른 메뉴 | 3px 잉크 막대(띠면 옆, 줄이면 밑) | 1.5px 테두리 상자 | 회색 띠에서 흰 면으로 판과 이어진다 |
+| 처리 버튼 | 회색 띠 오른쪽 끝, 다른 길은 왼쪽 | 제 폭으로 나란히 | 다른 길이 위, 주 버튼 44가 맨 아래 |
+| 버튼 안의 쇠 | 테두리 없이 글자만 | 숨는다 — 바닥 줄의 `keys`가 맨 앞에 선다 | 버튼 오른쪽 끝의 채운 칸 |
+| 지금 시각 | 축 폭 가득한 네모 + 2px 선 | 점 + 글자 | 윤곽 꼬리표 |
+
+- `ring`을 쓰는 화면은 `BoardFoot keys`나 `DeskFrame keys`에 쇠를 적는다. 둘 다 없으면 단축키가 어디에도 보이지 않는다.
+- 색은 바꾸지 않는다. 채운 강조색과 빨강의 뜻은 네 꼴에서 같다.
+
 | prop | 형 | 뜻 |
 |---|---|---|
-| `kind` | `'side' \| 'rail' \| 'top' \| 'dark-top'` | 위 표 |
+| `kind` | `'side' \| 'top' \| 'rail' \| 'spine' \| 'panel' \| 'dock' \| 'dark-top'` | 위 표 |
 | `brand` · `place?` | ReactNode | 이름, 지점 |
 | `nav` | `{ label, icon?, href?, count?, current?, onSelect? }[]` | `href`가 있으면 링크, 없으면 버튼 |
 | `navLabel?` | `'메뉴'` | 메뉴의 낭독 이름 |
@@ -71,11 +98,12 @@
 
 ## 4. 일하는 자리
 
-**`DeskWork`** `{ now?, title, count?, bare?, tools?, side?, sideLabel?, sideAt?='end', deck?, foot?, style?, children }`
+**`DeskWork`** `{ now?, title, count?, bare?, tools?, side?, sideLabel?, sideAt?='end', fit?: 'table', narrow?: { open, onBack, backLabel }, deck?, foot?, style?, children }`
 - 메뉴에 지금 화면의 이름(과 수)이 같은 말로 서 있으면 제목은 낭독으로만 남는다(`data-told`). 같은 말을 두 번 보이지 않는다.
 - `tools`의 오른쪽 끝 버튼들은 `<span className="kit-work-end">`로 묶는다. 묶음째 다음 줄로 내려간다. (`.kit-push`는 버튼 하나일 때)
 - `bare`는 도구 줄이 없다. 되돌리기는 `lead`나 판 안에 둔다.
 - `side`(옆 칸 320)와 `deck`(아래 띠) 가운데 하나만.
+- `fit="table"`은 표가 840(`--kit-work-fit`)에서 멈추고 남는 폭을 옆 칸이 받는다. `narrow`는 줄이 많은 판의 좁은 화면 — 줄을 누르면 옆 칸이 한 화면이 되고 `backLabel` 버튼으로 돌아온다.
 
 **`DeskNow`** `{ label, title, sub?, children? }` — 1024 미만에서만 보인다.
 
@@ -169,6 +197,22 @@
 - `RouteLate` `{ id, name, sub, current?, onSelect, children? }`를 `children` 맨 위에. 늦는 분만 `.kit-over`, 할 수 있는 일은 윤곽선 버튼 둘까지.
 - 권하는 자리는 넣은 뒤의 차례로 셈해(`bestInsert` → `stops`) `draft: true`로 넘긴다. 목록·지도·시간 띠가 점선으로 먼저 보이고, 누르면 실선으로만 바뀐다.
 
+### 표의 축 — 판이 표나 목록일 때
+
+`screen-kit-desk-table.css`와 `ScreenKitDeskTable.tsx`. 회원·고객·작업·공고처럼 줄마다 칸이 많은 화면이다. `DeskWork fit="table"`에 `.kit-work-scroll > table.kit-table.kit-desk-table`을 넣고, 한 열을 그 일이 답하는 축으로 넓힌다. 네 꼴 가운데 하나만 고른다.
+
+| 축 | 부품 | 지킬 값 |
+|---|---|---|
+| 때 띠 — 언제 왔고 다음은 언제인가 | `WhenAxis` `WhenStrip` | 축은 여섯 달. 14일이 16px을 넘게, 띠의 폭은 160 이상. 점선 상자는 때가 지난 줄에만 서고 나머지 다음 예상은 1px 눈금이다. 띠의 열에는 `--kit-desk-col`을 적지 않아 남는 폭을 모두 받게 한다 |
+| 권한 — 누가 무엇을 할 수 있나 | `CanCell` `CanCheck` | 역할의 기본은 체크 16, 못 하는 것은 빈칸, 채움은 역할보다 더 준 칸에만. 칸 44×24, 사이 20 이상. 잠깐 연 것은 `can="brief"`에 `term`("한 번"·"오늘")을 적고 채우지 않는다. 열리지 않은 줄의 칸은 그 줄을 열기만 한다 |
+| 날마다 찬 시간 — 어디로 옮기나 | `LoadWeek` `DayPick` | 30분 조각도 높이 18에 이름. 끝낸 일은 보조 글자색까지만 흐리게 한다(더 옅으면 4.5:1이 안 된다). 넘친 날은 `DayPick`의 `room`에 "넘침"이라고 적는다 — "1시간"은 남은 시간으로 읽힌다 |
+| 단계마다의 수 — 어디서 기다리나 | `Tally` | 600 미만에는 표 머리가 없다. 칸마다 `label`이 12/400으로 서고 높이 60이다 |
+
+- **이미 일어난 일은 비워 둔다.** `DeskChoice value={null}`로 시작하고, 채운 버튼은 결과를 만드는 행동("전화하기")으로 시작한다. 권하는 범위("이번 한 번")는 미리 골라도 된다.
+- **차례는 `keepOrder({ items, order })`로 지킨다**(`deskKeys.ts`). 정렬을 누를 때만 `order`를 새로 세운다. 다음 것은 `nextInLine({ line, from, later })`.
+- **좁을 때 먼저 빠지는 열**은 `col`·`th`·`td` 세 곳에 `data-spare`(한 단 먼저면 `"early"`)를 짝으로 단다. `SortHeader spare`, `DeskTableHead spare={열 수} spareEarly`도 함께. 하나라도 빠지면 표 오른쪽이 빈다.
+- 체크한 줄(`data-selected`)은 옅은 강조색 면, 옆 칸에 열린 줄(`data-open`)은 흰 바탕과 왼쪽 3px 띠다.
+
 ## 7. 셈 — `deskBoard.ts`
 
 - 시각·축: `minutesOf('09:05')` `clockOf(545)` `hourMarks({ from, to, step? })` `dayMarks({ from, days, closed? })` `axisRatio({ at, from, to })` `snapTo({ value, step, min?, max?, size? })`
@@ -176,12 +220,13 @@
 - 줄: `stageStats({ cards, now, limit? })` `orderByWait({ items, now })` `groupByWait({ items, now, groups })` `nextAfter({ ids, gone })`
 - 전표: `tallyLines(tickets)` `packTickets({ tickets, height, gap?, again?, least? })` `ticketsOutside({ parts, width, left, view, slack? })`
 - 자리: `seatRuns({ rows, holderOf })` `seatRange({ rows, seats }) → '다 1–2'` `suggestSeats({ rows, isFree, need, score? })` `seatMove({ rows, from, key })`
+- 표의 축(`deskTable.ts`): `rhythmOf({ dates, today }) → { usual, last, gone, next, late }` `axisAt` `axisMonths` `dayLoads({ items, days, limit })` `addDays`
 - 재고: `supplySpan({ have, perDay, arrive, order?, days, closed? }) → { lasts, until, gap, parts }`
 - 경로: `routeProgress({ stops }) → { done, total, next, endAt, late }` `insertStop({ stops, at, now, leg, detour?, due? }) → { at, eta, stops, hurts, over }` `bestInsert({ stops, now, leg, detour?, due?, cost(at) })`. "뒤에 늦어지는 곳 없음"은 `hurts`가 빈 배열일 때만 적는다.
 
 ## 8. CSS 변수(기본값)
 
-- 틀: `--kit-desk-frame-height`(100dvh) `--kit-desk-frame-side`(224px) `--kit-desk-frame-search`(260px) `--kit-desk-frame-dark`(#1f2227)
+- 틀: `--kit-desk-frame-height`(100dvh) `--kit-desk-frame-side`(224px) `--kit-desk-frame-spine`(72px) `--kit-desk-frame-search`(260px) `--kit-desk-frame-dark`(#1f2227)
 - 판의 면: `--kit-desk-board-past` `--kit-desk-board-busy` `--kit-desk-board-have` `--kit-desk-board-edge`(모두 테두리·바탕 토큰에서 섞음)
 - 일하는 자리: `--kit-work-side`(320px, 1024~1360은 296, 1200 미만 272) `--kit-line`(44px) `--kit-line-anchor`(auto) `--kit-line-inline`(16px) `--kit-deck-name`(292px)
 - lanes: `--kit-lane-hour`(60px) `--kit-lanes-axis`(52px) `--kit-lanes-head`(200px) `--kit-lanes-min`(720px) `--kit-lane-min`(0) `--kit-lane-row`(48px) `--kit-lane-row-max` `--kit-lane-head-pad`(12px) `--kit-lane-action`(112px, 넓은 줄 머리의 버튼 폭) `--kit-lane-acts-width`(200px)
@@ -192,9 +237,10 @@
 
 ## 9. 순수 HTML
 
-마크업은 CSS 다섯 파일의 머리 주석에 꼴마다 있다. 상태는 `data-*`다.
+마크업은 CSS 파일의 머리 주석에 꼴마다 있다. 상태는 `data-*`다.
 
-- 틀 `data-frame="side|rail|top|dark-top"`, 메뉴를 연 것 `data-nav-open`
+- 틀 `data-frame="side|top|rail|spine|panel|dock|dark-top"`, 메뉴를 연 것 `data-nav-open`, 부속의 꼴 `data-suta-desk="edge|ring|tab"`(톤 속성 곁)
+- `nav`는 `header` 바로 뒤 형제다. `spine`은 찾기(`.kit-desk-frame-lead`)를 `.kit-work-tools`의 제목 뒤에, 시각(`.kit-desk-frame-when`, 날짜는 `<span>`으로 감싼다)을 `.kit-desk-frame-self` 맨 앞에 둔다. `panel`은 `.kit-desk-frame` › `.kit-desk-frame-main` › `.kit-work` › `.kit-work-side`가 바로 이어져야 한다
 - 판 `section.kit-desk-board[data-layout="lanes|stages|tickets|queue|case|seats|span|route"]`, 가로 시간판 `data-axis="rows"`
 - 막대 `data-state="done|now|booked|late|shut|want"` + `data-quiet` `data-clash`
 - 카드 `data-over`(글자만 빨강) `data-over="oldest"`(테두리), 먼저 볼 묶음 `li[data-first]`
@@ -211,6 +257,12 @@
 - 버튼이 권하는 것은 판에 점선으로 먼저 보인다. 자리가 없으면 없다고 적고 가장 빠른 것을 적는다.
 - 끝나지 않은 막대는 지금 선까지. 약속 시각에서 끊으면 뒤가 빈자리로 읽힌다.
 - 돈이 나가는 일은 확인(`confirm`)을 두고, 큰 돈은 `Ctrl+Enter`. 막혔으면 결과 줄에 까닭을 적는다("깎은 까닭을 먼저 확인해 주세요").
+- **처리 뒤의 초점을 정한다.** 줄에 남으면 `useFollow`로 다음 줄에 옮기고, 라디오에 남으면 다음 건의 주 버튼으로 옮긴다. 라디오에 남은 초점은 화살표를 값 바꾸기로 쓴다.
+- Enter 표시가 붙은 버튼과 Enter가 듣는 줄은 **같은 변수**에서 나온다. 고른 줄을 따로 보면 끝난 줄을 골랐을 때 Enter가 죽는다.
+- `DeskLine acts={null}`은 빈 처리 칸을 남긴다(호버 바탕이 오른쪽 16px 앞에서 끊긴다). 없으면 넘기지 않는다.
+- 줄지 않아야 하는 글에는 `min-inline-size: min-content`를 준다. 격자 칸의 `minmax(0, auto)`와 `min-inline-size: 0`은 부모의 `min-content`를 무너뜨린다.
+- `--kit-lane-acts-width`는 버튼의 말 길이에 맞춘다(한국어 180, 영어 160 안팎).
+- 이 화면에만 쓰는 클래스를 더할 때는 부품 CSS에 같은 이름이 있는지 먼저 찾는다(`.kit-desk-note`는 이미 회색 상자다).
 - 단축키 안내는 한 곳에만: 바닥 줄이 있으면 `BoardFoot keys`, 없으면 `DeskFrame keys`.
 - 다크는 부품이 따르지만 지도 그림과 서류 그림은 쓰는 쪽이 바꾼다.
 - `press`는 버튼과 단축키가 하나를 함께 쓴다. 따로 만들면 두 번 누름이 막히지 않는다.

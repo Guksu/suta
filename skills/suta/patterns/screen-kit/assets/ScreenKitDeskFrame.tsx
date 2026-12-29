@@ -1,4 +1,4 @@
-/* 업무 화면의 바깥 틀 넷과 일하는 자리 — screen-kit-desk-frame.css·screen-kit-desk-work.css의 React 래퍼와, 되돌리기·단축키·두 번 누름 막기 훅.
+/* 업무 화면의 바깥 틀 일곱과 일하는 자리 — screen-kit-desk-frame.css·screen-kit-desk-work.css·screen-kit-desk-work-look.css의 React 래퍼와, 되돌리기·단축키·두 번 누름 막기 훅.
  * 마크업과 접근성만 갖는다. 셈은 deskBoard.ts, 쇠 이름과 되돌리기 쌓기는 deskKeys.ts.
  * 가운데 판은 ScreenKitDeskBoard.tsx(lanes·stages·tickets) · ScreenKitDeskBoardList.tsx(queue·case) · ScreenKitDeskBoardMap.tsx(seats·span·route). */
 import { createContext, Fragment, useContext, useEffect, useId, useRef, useState } from 'react'
@@ -11,6 +11,7 @@ import './screen-kit-app.css'
 import './screen-kit-desk.css'
 import './screen-kit-desk-frame.css'
 import './screen-kit-desk-work.css'
+import './screen-kit-desk-work-look.css'
 
 /* ---------------- 훅 ---------------- */
 
@@ -475,8 +476,8 @@ export const SideForm = ({ title, onSubmit, onCancel, children }: SideFormProps)
 
 export type DeskNavItem = { label: string; icon?: ReactNode; href?: string; count?: ReactNode; current?: boolean; onSelect?: () => void }
 
-/** 지금 메뉴의 이름과 수 — 일하는 자리(DeskWork)가 같은 말을 되풀이하지 않게 */
-const FrameNow = createContext<{ label: string; counted: boolean } | null>(null)
+/** 틀이 일하는 자리(DeskWork)에 건네는 것 — 지금 메뉴의 이름과 수(같은 말을 되풀이하지 않게), 위 줄이 없는 틀(spine)이면 도구 줄에 설 찾기 */
+const FrameNow = createContext<{ label?: string; counted?: boolean; lead?: ReactNode }>({})
 
 /** 뜬 것을 바깥 누름과 Esc로 닫는다 — Esc면 연 버튼으로 초점을 돌린다 */
 const useDismiss = ({ open, boxes, back, onClose }: { open: boolean; boxes: RefObject<HTMLElement | null>[]; back: RefObject<HTMLElement | null>; onClose: () => void }) => {
@@ -508,8 +509,10 @@ const useDismiss = ({ open, boxes, back, onClose }: { open: boolean; boxes: RefO
 }
 
 type DeskFrameProps = {
-  /** side 메뉴 일곱 이상 · top 여섯 이하 · rail 판이 넓어야 하는 일 · dark-top 어두운 곳이나 오늘의 회차·지점 */
-  kind: 'side' | 'top' | 'rail' | 'dark-top'
+  /** 일의 조건으로 거르고 남은 것은 서비스 이름이 고른다(scripts/identity.mjs '이름' --menus 3 --side). 한 도구의 모든 화면이 같은 틀이다.
+   * side 옆 메뉴 224(메뉴 일곱 이상) · top 위 줄의 글자 메뉴 · rail 위 줄 + 아이콘 56 · spine 위 줄 없이 왼쪽 띠 72 · panel 옆 칸의 머리(sideAt과 상관없이 옆 칸이 왼쪽)
+   * · dock 큰 날짜 + 아래 띠 · dark-top 어두운 곳이나 오늘의 회차·지점 */
+  kind: 'side' | 'top' | 'rail' | 'spine' | 'panel' | 'dock' | 'dark-top'
   brand: ReactNode
   /** 지점·층 */
   place?: ReactNode
@@ -517,13 +520,13 @@ type DeskFrameProps = {
   navLabel?: string
   /** 옆 메뉴(side) 아래의 자리 — 오늘 마감, 지금 자리에 있는 사람 */
   navUnder?: ReactNode
-  /** 찾기(SearchField)와 날짜 옮기기 — 자리는 틀이 정한다(side는 메뉴의 이름 아래, 나머지는 위 줄) */
+  /** 찾기(SearchField)와 날짜 옮기기 — 자리는 틀이 정한다(side·panel은 이름과 메뉴 아래, spine은 도구 줄, 나머지는 위 줄) */
   lead?: ReactNode
   /** 어두운 띠의 회차·지점(dark-top) — 있으면 메뉴 대신 그 자리에 서고 메뉴는 버튼 안으로 */
   passes?: ReactNode
-  /** 시각이 답인 일이면 — side는 메뉴 바닥, 나머지는 위 줄 오른쪽 끝(rail·dark-top은 18) */
+  /** 시각이 답인 일이면 — side·spine은 메뉴 바닥, panel은 이름 아래, dock은 위 줄 가운데 크게, 나머지는 위 줄 오른쪽 끝(rail·dark-top은 18) */
   clock?: { date?: ReactNode; time: ReactNode }
-  /** 쓰는 사람과 자리 — { seat: '접수대', name: '한지우' }. top·dark-top은 위 줄 끝, side·rail은 메뉴 바닥 */
+  /** 쓰는 사람과 자리 — { seat: '접수대', name: '한지우' }. top·dark-top은 위 줄 끝, dock은 아래 띠 끝, panel은 이름 오른쪽, 나머지는 메뉴 바닥 */
   user: { seat: string; name: string; icon?: ReactNode; onSelect?: () => void }
   settings: { label: string; icon: ReactNode; onSelect?: () => void }
   /** 단축키 목록 — [['Enter', '보내고 닫기'], …]. "?" 버튼과 ? 쇠가 연다. 바닥 줄(BoardFoot)에 쇠 안내가 없는 판에 */
@@ -547,7 +550,8 @@ export const DeskFrame = ({ kind, brand, place, nav, navLabel = '메뉴', navUnd
   const helpRef = useRef<HTMLButtonElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   const now = nav.find((item) => item.current)
-  const atEnd = kind === 'top' || kind === 'dark-top' // 사람과 설정이 위 줄 끝에 서는 틀 — side와 rail은 메뉴 바닥
+  const atEnd = kind === 'top' || kind === 'dark-top' // 사람과 설정이 위 줄 끝에 서는 틀 — 나머지는 메뉴의 끝
+  const leadInWork = kind === 'spine' // 위 줄이 없는 틀 — 찾기가 도구 줄로 간다
   const inBar = kind === 'top' || (kind === 'dark-top' && !passes)
 
   // 좁은 띠에서 지금 회차가 오른쪽에 잘려 있지 않게
@@ -591,16 +595,16 @@ export const DeskFrame = ({ kind, brand, place, nav, navLabel = '메뉴', navUnd
             >
               {item.icon}
               <span>{item.label}</span>
-              {item.count !== undefined && !(kind === 'rail' && item.count === 0) && <span className="kit-desk-nav-count">{item.count}</span>}
+              {item.count !== undefined && !((kind === 'rail' || kind === 'spine') && item.count === 0) && <span className="kit-desk-nav-count">{item.count}</span>}
             </a>
           </li>
         ))}
       </ul>
       {navUnder && <div className="kit-desk-frame-under">{navUnder}</div>}
       <div className="kit-desk-frame-self">
-        {kind === 'side' && clock && (
+        {(kind === 'side' || kind === 'spine') && clock && (
           <p className="kit-desk-frame-when">
-            {clock.date} <time>{clock.time}</time>
+            <span>{clock.date}</span> <time>{clock.time}</time>
           </p>
         )}
         {person}
@@ -624,7 +628,7 @@ export const DeskFrame = ({ kind, brand, place, nav, navLabel = '메뉴', navUnd
         {name}
         {inBar && menuBox}
         {passes && <div ref={passesRef} className="kit-desk-frame-passes">{passes}</div>}
-        {lead && <div className="kit-desk-frame-lead">{lead}</div>}
+        {lead && !leadInWork && <div className="kit-desk-frame-lead">{lead}</div>}
         {clock && (
           <p className="kit-desk-frame-clock">
             {clock.date && <span>{clock.date}</span>} <time>{clock.time}</time>
@@ -661,7 +665,7 @@ export const DeskFrame = ({ kind, brand, place, nav, navLabel = '메뉴', navUnd
           </dl>
         </div>
       )}
-      <FrameNow.Provider value={now && !passes ? { label: now.label, counted: now.count !== undefined } : null}>
+      <FrameNow.Provider value={{ ...(now && !passes && { label: now.label, counted: now.count !== undefined }), lead: leadInWork ? lead : undefined }}>
         <Main className="kit-desk-frame-main">{children}</Main>
       </FrameNow.Provider>
     </div>
@@ -727,19 +731,21 @@ export const DeskWork = ({ now, title, count, bare, tools, side, sideLabel, side
     },
     [opened],
   )
-  const told = menu !== null && menu.label === title && (count === undefined || menu.counted)
+  const told = menu.label !== undefined && menu.label === title && (count === undefined || menu.counted)
   return (
     <div className="kit-work" data-side={side && sideAt === 'start' ? 'start' : undefined} data-fit={fit} data-narrow={narrow ? (opened ? 'side' : 'board') : undefined} style={style}>
       {now}
-      {bare ? (
-        <h1 className="kit-sr">{title}</h1>
-      ) : (
+      {bare && <h1 className="kit-sr">{title}</h1>}
+      {(!bare || menu.lead) && (
         <div className="kit-work-tools">
-          <h1 className="kit-work-title" data-told={told || undefined}>
-            {title}
-            {count !== undefined && <span> {count}</span>}
-          </h1>
-          {tools}
+          {!bare && (
+            <h1 className="kit-work-title" data-told={told || undefined}>
+              {title}
+              {count !== undefined && <span> {count}</span>}
+            </h1>
+          )}
+          {menu.lead && <div className="kit-desk-frame-lead">{menu.lead}</div>}
+          {!bare && tools}
         </div>
       )}
       <div className="kit-work-board">{children}</div>
