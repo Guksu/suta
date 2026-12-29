@@ -593,6 +593,21 @@
     }
   }
 
+  .skd-app-total {
+    font-size: 24px;
+    white-space: nowrap;
+  }
+
+  /* 이름과 금액이 붙지 않게 한 단계 작게 */
+  .skd-app-row > b,
+  .skd-app-row > .skd-app-amt {
+    font-size: 14px;
+  }
+
+  .skd-app-row > small {
+    font-size: 12px;
+  }
+
   .skd-hero:lang(en) {
     --hand: 18px;
 
