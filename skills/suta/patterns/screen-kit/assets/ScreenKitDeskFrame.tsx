@@ -2,8 +2,8 @@
  * 마크업과 접근성만 갖는다. 셈은 deskBoard.ts, 쇠 이름과 되돌리기 쌓기는 deskKeys.ts.
  * 가운데 판은 ScreenKitDeskBoard.tsx(lanes·stages·tickets) · ScreenKitDeskBoardList.tsx(queue·case) · ScreenKitDeskBoardMap.tsx(seats·span·route). */
 import { createContext, Fragment, useContext, useEffect, useId, useRef, useState } from 'react'
-import type { ComponentPropsWithoutRef, CSSProperties, ReactNode, RefObject } from 'react'
-import { hearsHotkey, ignoresHotkey, keyName, pressAllowed, undoPop, undoPush } from './deskKeys'
+import type { ComponentPropsWithoutRef, CSSProperties, FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject } from 'react'
+import { hearsHotkey, ignoresHotkey, keyName, pressAllowed, scrollToShow, undoPop, undoPush } from './deskKeys'
 import type { UndoEntry } from './deskKeys'
 // 부르는 차례가 곧 쌓이는 차례다 — 바뀌면 버튼 높이와 찾기 칸 폭이 틀어진다
 import './screen-kit.css'
@@ -122,8 +122,16 @@ export const useFollow = ({ ref, current }: { ref: RefObject<HTMLElement | null>
       if (!box || !current) return
       const row = box.querySelector<HTMLElement>(`[data-id="${CSS.escape(current)}"]`)
       if (!row) return
-      if (box.scrollHeight > box.clientHeight || box.scrollWidth > box.clientWidth) row.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
-      if (inside.current && document.activeElement !== row) row.focus({ preventScroll: true })
+      const line = row.closest('tr, li') ?? row
+      // scrollIntoView는 바깥 페이지까지 끌고 간다 — 목록 칸만 넘긴다. 줄 전체가, 위에 붙은 표 머리와 묶음 이름 아래로 보이게
+      if (box.scrollHeight > box.clientHeight) {
+        const { top, bottom } = line.getBoundingClientRect()
+        const view = box.getBoundingClientRect()
+        const stuck = parseFloat(getComputedStyle(box).scrollPaddingBlockStart) || 0
+        box.scrollTop += scrollToShow({ start: top, end: bottom, viewStart: view.top + stuck, viewEnd: view.top + box.clientHeight })
+      }
+      // 그 줄 안의 다른 것(역할 고르기·행 메뉴)을 쓰던 초점은 뺏지 않는다
+      if (inside.current && !line.contains(document.activeElement)) row.focus({ preventScroll: true })
     },
     [ref, current],
   )
@@ -228,8 +236,10 @@ type LineProps = {
   acts?: ReactNode
 }
 
-/** 줄 목록의 한 줄 — <ul className="kit-lines"> 안에. onSelect가 있으면 버튼 */
+/** 줄 목록의 한 줄 — <ul className="kit-lines"> 안에. onSelect가 있으면 버튼.
+ * 줄의 처리(acts)를 누르면 400ms 동안 그 줄을 고르지 않는다 — 처리한 줄에서 버튼이 사라지면 두 번째 누름이 밑의 줄에 닿아 끝난 줄이 다시 골라진다 */
 export const DeskLine = ({ id, anchor, name, sub, end, done, current, lit, onSelect, through, acts }: LineProps) => {
+  const acted = useRef<number | null>(null)
   const body = (
     <>
       <span className="kit-line-key">{anchor}</span>
@@ -244,19 +254,28 @@ export const DeskLine = ({ id, anchor, name, sub, end, done, current, lit, onSel
   return (
     <li data-acts={acts !== undefined || undefined}>
       {onSelect ? (
-        <button type="button" {...shared} aria-current={current ? 'true' : undefined} data-hotkey-through={through || undefined} onClick={onSelect}>
+        <button type="button" {...shared} aria-current={current ? 'true' : undefined} data-hotkey-through={through || undefined} onClick={() => pressAllowed({ last: acted.current, now: performance.now() }) && onSelect()}>
           {body}
         </button>
       ) : (
         <div {...shared}>{body}</div>
       )}
-      {acts !== undefined && <div className="kit-line-acts">{acts}</div>}
+      {acts !== undefined && (
+        <div className="kit-line-acts" onClickCapture={() => (acted.current = performance.now())}>
+          {acts}
+        </div>
+      )}
     </li>
   )
 }
 
-/** 판 위에 먼저 볼 것을 쌓는 자리 — DeskWork 안에 <DeskStack>(손댈 줄)(DeskSums)(판)</DeskStack>. 넓은 화면에서 남는 높이는 판이 갖는다 */
-export const DeskStack = ({ children }: { children: ReactNode }) => <div className="kit-work-stack">{children}</div>
+/** 판 위에 먼저 볼 것을 쌓는 자리 — DeskWork 안에 <DeskStack>(손댈 줄)(DeskSums)(판)</DeskStack>. 넓은 화면에서 남는 높이는 판이 갖는다.
+ * boxRef를 useFollow에 주면 처리한 뒤 초점이 다음 줄로 간다 */
+export const DeskStack = ({ children, boxRef }: { children: ReactNode; boxRef?: RefObject<HTMLDivElement | null> }) => (
+  <div className="kit-work-stack" ref={boxRef}>
+    {children}
+  </div>
+)
 
 /** 하루 셈 한 줄 — 높이 56, 값 20/600. 지표를 상자 넷으로 세우면 판보다 먼저 읽힌다 */
 export const DeskSums = ({ items }: { items: { label: string; value: ReactNode; sub?: ReactNode }[] }) => (
@@ -273,7 +292,7 @@ export const DeskSums = ({ items }: { items: { label: string; value: ReactNode; 
 
 /* ---------------- 바닥 ---------------- */
 
-export type DeskMark = 'past' | 'busy' | 'have' | 'gap' | 'open' | 'free' | 'shut' | 'rest' | 'want' | 'added' | 'picked' | 'mine' | 'in' | 'unset' | 'now' | 'arrive'
+export type DeskMark = 'past' | 'busy' | 'have' | 'gap' | 'open' | 'free' | 'shut' | 'rest' | 'want' | 'added' | 'load' | 'late' | 'picked' | 'mine' | 'in' | 'unset' | 'now' | 'arrive' | 'limit'
 /** 견본 하나 — round는 판에서 원으로 그린 것(경로의 곳), icon은 판에 그림으로 선 것(휠체어 자리) */
 export type LegendItem = { mark?: DeskMark; label: string; round?: boolean; icon?: ReactNode }
 
@@ -328,6 +347,10 @@ export const BoardFoot = ({ totals, legend, legendLabel, keys, children }: Board
 /* ---------------- 처리 ---------------- */
 
 type DeskActionsProps = {
+  /** 고른 것의 이름(<>서민철 <small>성수 본점 직원</small></>) — 여기 넘기면 이름과 까닭이 함께 자리를 잡아, 이름이 두 줄로 넘어가도 버튼은 같은 자리다 */
+  name?: ReactNode
+  /** 이름 바로 아래에 둘 한 줄 — 전화번호 같은 것 */
+  under?: ReactNode
   /** 왜 이것인가 — 늘 두 줄 자리를 잡는다 */
   why?: ReactNode
   /** 채운 버튼 하나(<button className="kit-button">). 화면에 채운 버튼은 이것 하나다 */
@@ -338,30 +361,48 @@ type DeskActionsProps = {
   more?: ReactNode
   /** 방금 한 일 — 버튼 아래 정해진 한 줄에 5초 남는다 */
   result?: ReactNode
-  /** 결과가 없을 때 그 줄에 둘 말(언제 나가는가, 다른 길) */
+  /** 결과가 없을 때 그 줄에 둘 말 — 누르면 언제 나가는가 같은 사실만. "하고 나면 다음 것이 골라져요"처럼 화면이 제 쓰는 법을 말하지 않는다(그때는 비운다) */
   hint?: ReactNode
+  /** 결과 뒤에 서는 되돌리기 — 되돌릴 수 있는 결과에만 넘긴다(되돌렸다는 말에는 넘기지 않는다) */
+  onUndo?: () => void
+  undoLabel?: string
 }
 
-/** 처리한 결과 한 줄 — 누른 버튼 곁에 5초 */
-export const ActAfter = ({ result, hint }: { result?: ReactNode; hint?: ReactNode }) => {
+/** 처리한 결과 한 줄 — 누른 버튼 곁에 5초, 그 자리에서 되돌린다 */
+export const ActAfter = ({ result, hint, onUndo, undoLabel = '되돌리기' }: Pick<DeskActionsProps, 'result' | 'hint' | 'onUndo' | 'undoLabel'>) => {
   const shown = useBrief(result)
   return (
-    <div className="kit-act-after" data-fresh={shown ? true : undefined} role="status">
-      <p key={typeof shown === 'string' ? shown : undefined}>{shown || hint}</p>
+    <div className="kit-act-after" data-fresh={shown ? true : undefined}>
+      <div role="status">
+        <p key={typeof shown === 'string' ? shown : undefined}>{shown || hint}</p>
+      </div>
+      {shown && onUndo && (
+        <button type="button" className="kit-desk-text-button" onClick={onUndo}>
+          {undoLabel}
+        </button>
+      )}
     </div>
   )
 }
 
 /** 처리 버튼 묶음 — 까닭·결과의 길이가 바뀌어도 버튼은 같은 자리다 */
-export const DeskActions = ({ why, main, confirm, more, result, hint }: DeskActionsProps) => (
+export const DeskActions = ({ name, under, why, main, confirm, more, ...after }: DeskActionsProps) => (
   <div className="kit-act">
-    {why !== undefined && <p className="kit-act-why">{why}</p>}
+    {name !== undefined ? (
+      <div className="kit-act-head">
+        <p className="kit-pick-name">{name}</p>
+        {under}
+        {why !== undefined && <p className="kit-act-why">{why}</p>}
+      </div>
+    ) : (
+      why !== undefined && <p className="kit-act-why">{why}</p>
+    )}
     {typeof confirm === 'string' ? <p className="kit-act-confirm">{confirm}</p> : confirm && <label className="kit-act-confirm">{confirm}</label>}
     <div className="kit-act-main">
       {main}
       {more && <div className="kit-act-more">{more}</div>}
     </div>
-    <ActAfter result={result} hint={hint} />
+    <ActAfter {...after} />
   </div>
 )
 
@@ -379,11 +420,11 @@ export const DeskNow = ({ label, title, sub, children }: DeskNowProps) => (
   </section>
 )
 
-type SideBlockProps = { title: ReactNode; end?: ReactNode; children: ReactNode; flush?: boolean }
+type SideBlockProps = { title: ReactNode; end?: ReactNode; children: ReactNode; flush?: boolean; bottom?: boolean }
 
-/** 옆 칸의 묶음 — flush면 안쪽 여백 없이 줄 목록이 칸 끝까지 간다 */
-export const SideBlock = ({ title, end, children, flush }: SideBlockProps) => (
-  <section className="kit-side" data-flush={flush || undefined}>
+/** 옆 칸의 묶음 — flush면 안쪽 여백 없이 줄 목록이 칸 끝까지 간다. bottom이면 넓은 화면에서 옆 칸의 바닥에 붙는다(위의 내용이 길어지고 짧아져도 그래프가 오르내리지 않는다) */
+export const SideBlock = ({ title, end, children, flush, bottom }: SideBlockProps) => (
+  <section className="kit-side" data-flush={flush || undefined} data-bottom={bottom || undefined}>
     <div className="kit-side-head">
       <h2 className="kit-side-title">{title}</h2>
       {end !== undefined && <span>{end}</span>}
@@ -391,6 +432,44 @@ export const SideBlock = ({ title, end, children, flush }: SideBlockProps) => (
     {children}
   </section>
 )
+
+type SideFormProps = { title: ReactNode; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onCancel: () => void; children: ReactNode }
+
+/** 오른쪽 자리에 뜨는 새로 적기(초대·새 작업·새 고객) — 열리면 첫 칸에 초점, Esc는 그만두기, 닫히면 연 버튼으로 돌아간다 */
+export const SideForm = ({ title, onSubmit, onCancel, children }: SideFormProps) => {
+  const ref = useRef<HTMLFormElement>(null)
+  useEffect(function 첫칸과돌아갈자리() {
+    const opener = document.activeElement
+    const form = ref.current
+    let inside = false
+    // 닫힐 때는 폼이 이미 문서에서 빠져 초점이 어디 있었는지 물을 수 없다 — 들고 나는 것을 지켜본다
+    const onIn = () => (inside = true)
+    const onOut = (event: FocusEvent) => {
+      if (event.relatedTarget instanceof Node && !form?.contains(event.relatedTarget)) inside = false
+    }
+    form?.addEventListener('focusin', onIn)
+    form?.addEventListener('focusout', onOut)
+    form?.querySelector<HTMLElement>('input, textarea, select')?.focus()
+    return () => {
+      form?.removeEventListener('focusin', onIn)
+      form?.removeEventListener('focusout', onOut)
+      if (inside && opener instanceof HTMLElement && opener.isConnected) opener.focus()
+    }
+  }, [])
+  const onKeyDown = (event: ReactKeyboardEvent) => {
+    // 열린 고르기 메뉴의 Esc는 메뉴만 닫는다
+    if (event.key !== 'Escape' || event.defaultPrevented) return
+    event.preventDefault()
+    onCancel()
+  }
+  return (
+    <SideBlock title={title}>
+      <form ref={ref} className="kit-desk-fill" onSubmit={onSubmit} onKeyDown={onKeyDown}>
+        {children}
+      </form>
+    </SideBlock>
+  )
+}
 
 /* ---------------- 바깥 틀 ---------------- */
 
@@ -590,8 +669,8 @@ export const DeskFrame = ({ kind, brand, place, nav, navLabel = '메뉴', navUnd
 }
 
 /** 어두운 띠의 회차·지점 하나 — 닻(시작 시각이나 지점 번호) + 이름 + 아래 줄(판 수 / 한도) */
-export const FramePass = ({ anchor, name, sub, current, onSelect }: { anchor: ReactNode; name: ReactNode; sub?: ReactNode; current?: boolean; onSelect?: () => void }) => (
-  <button type="button" className="kit-desk-frame-pass" aria-current={current ? 'true' : undefined} onClick={onSelect}>
+export const FramePass = ({ anchor, name, sub, strong, current, onSelect }: { anchor: ReactNode; name: ReactNode; sub?: ReactNode; /** 이름이 곧 답일 때(솥에 넣을 것) 17/600 — 기본은 14 */ strong?: boolean; current?: boolean; onSelect?: () => void }) => (
+  <button type="button" className="kit-desk-frame-pass" data-strong={strong || undefined} aria-current={current ? 'true' : undefined} onClick={onSelect}>
     <b>{anchor}</b>
     <span>{name}</span>
     {sub && <small>{sub}</small>}

@@ -26,7 +26,8 @@ export const ignoresHotkey = ({ name, tag, type = 'text', editable = false, thro
   const writing = editable || tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && !TEXTLESS.has(type))
   if (writing) return name !== 'Ctrl+K' && name !== 'Escape'
   // 체크 상자와 라디오에서 Enter는 하는 일이 없다 — 확인을 켜고 바로 Enter로 처리할 수 있게 판에 넘긴다
-  if (tag === 'INPUT' && (type === 'checkbox' || type === 'radio')) return name === ' '
+  // 라디오의 화살표는 갈래를 옮기는 쇠다 — 판이 가져가면 고르려다 다음 줄로 넘어간다
+  if (tag === 'INPUT' && (type === 'checkbox' || type === 'radio')) return name === ' ' || (type === 'radio' && name.startsWith('Arrow'))
   const pressable = tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY' || tag === 'INPUT'
   return pressable && !through && (name === 'Enter' || name === ' ')
 }
@@ -56,4 +57,24 @@ export const listMove = ({ key, index, count }: { key: string; index: number; co
   if (key === 'Home') return 0
   if (key === 'End') return count - 1
   return null
+}
+
+/** 처리하는 동안 줄의 차례를 지킨다 — order는 정렬을 누른 때 세워 둔 id의 차례. 처리할 때마다 다시 세우면 방금 본 줄이 아래로 달아난다.
+ * 세울 때 없던 줄은 끝에 선다. 다시 세우는 것은 사람이 정렬을 누르거나 화면을 새로 열 때뿐이다 */
+export const keepOrder = <T extends { id: string }>({ items, order }: { items: readonly T[]; order: readonly string[] }): T[] => {
+  const at = new Map(order.map((id, index) => [id, index]))
+  return [...items].sort((a, b) => (at.get(a.id) ?? order.length) - (at.get(b.id) ?? order.length))
+}
+
+/** 처리한 다음 것 — 늘 줄(line)의 맨 앞. 중간의 것을 골라 처리했다고 그 뒤로 이어 가면 앞의 급한 것이 묻힌다.
+ * later는 "나중에"로 미룬 것 — 건너뛰고, 모두 미뤘으면 그 가운데 맨 앞. 남은 것이 없으면 null */
+export const nextInLine = ({ line, from, later = [] }: { line: readonly string[]; from: string; later?: readonly string[] }): string | null => {
+  const rest = line.filter((id) => id !== from)
+  return rest.find((id) => !later.includes(id)) ?? rest[0] ?? null
+}
+
+/** 줄이 보이게 하려면 목록을 얼마나 넘기나(px) — 이미 다 보이면 0, 위에 가렸으면 음수, 아래에 가렸으면 양수. 줄이 창보다 크면 줄의 처음을 맞춘다 */
+export const scrollToShow = ({ start, end, viewStart, viewEnd }: { start: number; end: number; viewStart: number; viewEnd: number }): number => {
+  if (start < viewStart || end - start > viewEnd - viewStart) return start - viewStart
+  return end > viewEnd ? end - viewEnd : 0
 }

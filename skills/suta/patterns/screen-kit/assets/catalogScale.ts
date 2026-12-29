@@ -60,6 +60,9 @@ export const packRows = <T extends Sized>({ items, inline, unit, min = CELL, gap
   return rows
 }
 
+/** 줄의 첫 칸인가 — 눈금 숫자는 줄마다 한 번, 첫 칸에만 선다. 칸의 offsetTop을 넘긴다(폭이 바뀌면 줄이 달라져 미리 셈하지 않고 읽는다) */
+export const rowStarts = (tops: number[]) => tops.map((top, index) => index === 0 || Math.abs(top - (tops[index - 1] ?? top)) > 1)
+
 /** 눈금의 간격 — 1·2·5의 배수 가운데 least(px)보다 벌어지는 가장 작은 값. 촘촘한 눈금은 물건보다 먼저 보인다 */
 export const rulerStep = ({ unit, least = 56 }: { unit: number; least?: number }) => {
   if (!(unit > 0)) return 0
@@ -94,6 +97,16 @@ export const lineupUnit = ({ items, cell, block, share = 0.45 }: { items: Sized[
   if (!(tallest > 0) || !(widest > 0)) return { unit: 0, tooSmall: [] as string[] }
   const unit = tidy(floorStep(Math.min(cell / widest, block / tallest)))
   return { unit, tooSmall: items.filter((item) => item.width * unit < cell * share).map((item) => item.id) }
+}
+
+/** 폰의 진열 배율 — 넷 가운데 셋 이상이 한 칸에 드는 크기로 맞추고, 그보다 넓은 것은 두 칸을 쓴다(broad). 가장 넓은 하나에 맞추면 나머지가 모두 작아진다 */
+export const lineupPhone = ({ items, cell, gap, block }: { items: Sized[]; cell: number; gap: number; block: number }) => {
+  const widths = items.map((item) => item.width).sort((a, b) => a - b)
+  const most = widths[Math.ceil((widths.length - 1) * 0.75)] ?? 0
+  const tallest = Math.max(0, ...items.map((item) => item.height))
+  if (!(most > 0) || !(tallest > 0)) return { unit: 0, broad: [] as string[] }
+  const unit = tidy(floorStep(Math.min(cell / most, (cell * 2 + gap) / Math.max(...widths), block / tallest)))
+  return { unit, broad: items.filter((item) => item.width * unit > cell).map((item) => item.id) }
 }
 
 /** 이름이 가장 길 때의 줄 수 — 한 벽에 선 칸들의 글 높이가 다르면 바닥선이 어긋난다. 글자 폭을 어림해 자리를 미리 비운다(서버에서도 같은 값) */

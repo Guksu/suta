@@ -1,13 +1,14 @@
 import { Fragment, useId, type CSSProperties, type ReactNode } from 'react'
-import { faceKind, issueShots, linePath, linePoints, lineScale, shotSize, splitFaces, type LineScale, type MediaSeries } from './mediaLine'
+import { faceKind, issueCover, linePath, linePoints, lineScale, splitFaces, type LineScale, type MediaSeries } from './mediaLine'
 import type { SiteAction, SiteLink, SitePhoto } from './ScreenKitSite'
 import './screen-kit.css'
 import './screen-kit-site.css'
 import './screen-kit-media.css'
 
-/** 매체(웹진·매거진·읽을거리)의 홈 — 여섯 꼴 가운데 하나로 첫 덩어리를 열고, 다른 꼴의 목록을 잇는다.
+/** 매체(웹진·매거진·읽을거리)의 홈 — 일곱 꼴 가운데 하나로 첫 덩어리를 열고, 다른 꼴의 목록을 잇는다.
  *  - 값(높이·온도·길이)이 기사마다 있으면 IssueProfile, 이달의 묶음을 내면 IssueContents, 짧은 글이 날마다 오면 IssueRead,
- *    음반·책·작품을 다루면 IssueWall, 대표 한 편이 분명하면 IssueLead, 사진이 센 기사 대여섯 편이면 IssueSpread
+ *    음반·책·작품을 다루면 IssueWall, 대표 한 편이 분명하면 IssueLead, 사진이 센 기사 대여섯 편이면 IssueSpread,
+ *    글이 값 두셋으로 갈리면(읽는 시간·거리·인원) IssueShares
  *  - 둘째 구역은 IssueSection 안에 IssueRows(날짜 행)·IssueStrip(선으로 나눈 칸)·IssueBacks(지난 호의 선) 가운데 첫 덩어리와 다른 것
  *  기사의 몸은 ScreenKitMediaArticle.tsx, 셈은 mediaLine.ts. 꼴과 까닭은 screen-kit-media.css 머리 주석에 있다. */
 
@@ -76,9 +77,9 @@ const Copy = ({ story, mark = false }: { story: MediaStory; mark?: boolean }) =>
   </span>
 )
 
-const Story = ({ story, mark, style }: { story: MediaStory; mark?: boolean; style?: CSSProperties }) => (
+const Story = ({ story, mark, eager, style }: { story: MediaStory; mark?: boolean; eager?: boolean; style?: CSSProperties }) => (
   <a className="kit-issue-story" href={story.href} onClick={story.onClick} style={style}>
-    {story.photo && <MediaPic photo={quiet(story.photo)} style={{ '--pic': picRatio(story.photo) } as CSSProperties} />}
+    {story.photo && <MediaPic photo={quiet(story.photo)} eager={eager} style={{ '--pic': picRatio(story.photo) } as CSSProperties} />}
     <Copy story={story} mark={mark} />
   </a>
 )
@@ -91,89 +92,108 @@ export type ProfileShot = {
   photo: MediaPhoto
   href: string
   onClick?: () => void
-  /** 사진 아래 한 줄 — 그 자리의 값까지 적는다. "밀물 끝, 오전 6시 12분, 7.2m" */
+  /** 사진 위 한 줄 — 자리의 이름과 값. "얼음 공장 옆 <b>87칸</b>", "밀물 끝, 7.2m" */
   caption: ReactNode
   /** 가장 큰 사진 — 하나만. 없으면 첫 사진이다 */
   lead?: boolean
 }
+
+/** 선 위에 굵게 그을 구간과 그 이름 — 글이 세는 것(계단·급류·정전)만 */
+export type ProfileMark = { from: number; to: number; label: ReactNode }
 
 type IssueProfileProps = {
   title: ReactNode
   href?: string
   lead?: ReactNode
   more?: SiteAction
+  /** 밑줄 글자 옆의 값 한 줄 — "3.1km, 1시간 20분" */
+  note?: ReactNode
   /** 이번 호의 값. 지난 호와 견주는 화면이면 같은 scale을 IssueBacks에도 준다 */
   series: MediaSeries
   scale?: LineScale
-  /** 둘에서 넷 */
+  /** 셋이 알맞다. 하나나 둘이어도 서고, 넷이면 제목이 판 위로 올라간다 */
   shots: ProfileShot[]
+  marks?: ProfileMark[]
   /** 선이 무엇인지 낭독할 문장 */
   lineLabel: string
 }
 
-const PLATE = 1328
-const LINE = 200
-/** 사진 아래 설명 한 줄(8 + 20)과 선까지의 틈 */
-const LIFT = 52
+const part = (value: number, whole: number) => Math.round((value / whole) * 1e5) / 1e5
 
-const PHONE_SIZES = ['72%', '86%', '60%']
-
-export const IssueProfile = ({ title, href, lead, more, series, scale = lineScale([series]), shots, lineLabel }: IssueProfileProps) => {
+export const IssueProfile = ({ title, href, lead, more, note, series, scale, shots, marks = [], lineLabel }: IssueProfileProps) => {
   const id = useId()
-  const points = linePoints({ ...series, scale, width: PLATE, height: LINE })
+  const cover = issueCover({ series, scale, shots, marks })
+  const { phone } = cover
   const leadIndex = Math.max(0, shots.findIndex((shot) => shot.lead))
-  const plate = issueShots({
-    shots: shots.map((shot, index) => ({ at: scale.end > 0 ? shot.at / scale.end : 0.5, ...shotSize({ photo: shot.photo, lead: index === leadIndex }) })),
-    points,
-    width: PLATE,
-    lift: LIFT,
-  })
-  // 화면 끝까지 이어지는 만큼(여백 56)도 같은 축척으로 늘린다
-  const edge = 56
-  const height = plate.line + LINE
+  const line = (kind: 'web' | 'phone') => {
+    const { width, height, line: path, marks: slices } = kind === 'web' ? cover : phone
+    return (
+      <svg className="kit-issue-line" data-for={kind} role="img" aria-label={lineLabel} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
+        <path d={path} />
+        {slices.map((slice, index) => (
+          <path key={index} className="kit-issue-line-mark" d={slice} />
+        ))}
+      </svg>
+    )
+  }
   return (
-    <section className="kit-issue" data-layout="profile" aria-labelledby={id} style={{ '--room': plate.room[plate.room.side] / PLATE } as CSSProperties}>
-      <div className="kit-issue-front" data-side={plate.room.side}>
+    <section className="kit-issue" data-layout="profile" aria-labelledby={id} style={{ '--drop': part(cover.drop, cover.width) } as CSSProperties}>
+      <div className="kit-issue-front" data-side={cover.drop > 0 ? cover.side : 'top'}>
         <h1 className="kit-issue-title" id={id}>
           {href ? <a href={href}>{title}</a> : title}
         </h1>
         {lead && <p className="kit-issue-say">{lead}</p>}
-        {more && <MediaMore {...more} />}
+        {(more || note) && (
+          <p className="kit-issue-go">
+            {more && <MediaMore {...more} />} {note && <span>{note}</span>}
+          </p>
+        )}
       </div>
-      <div className="kit-issue-plate" style={{ '--ratio': `${PLATE} / ${Math.round(height)}` } as CSSProperties}>
-        <svg
-          className="kit-issue-line"
-          role="img"
-          aria-label={lineLabel}
-          viewBox={`${-edge} 0 ${PLATE + edge * 2} ${LINE}`}
-          preserveAspectRatio="none"
-          style={{ '--line': `${(LINE / height) * 100}%` } as CSSProperties}
-        >
-          <path d={linePath(points, { extend: edge })} />
-        </svg>
+      <div className="kit-issue-plate" style={{ '--plate': `${cover.width} / ${cover.height}`, '--tall': phone.height } as CSSProperties}>
+        {line('web')}
+        {line('phone')}
+        {marks.map((mark, index) =>
+          ([['web', cover], ['phone', phone]] as const).map(([kind, { labels, width, height }]) => {
+            const label = labels[index]
+            return (
+              label && (
+                <span
+                  key={`${kind}-${index}`}
+                  className="kit-issue-line-name"
+                  data-for={kind}
+                  data-before={label.before ? '' : undefined}
+                  style={{ '--x': part(label.left, width), '--y': part(label.top, height) } as CSSProperties}
+                >
+                  {mark.label}
+                </span>
+              )
+            )
+          }),
+        )}
         {shots.map((shot, index) => {
-          const spot = plate.shots[index]
-          const big = index === leadIndex
+          const [web, narrow] = [cover.shots[index], phone.shots[index]]
           return (
             <a
               key={`${shot.href}-${shot.at}`}
               className="kit-issue-shot"
-              data-size={big ? 'lead' : undefined}
-              data-phone={!big && index % 2 === 1 ? 'end' : undefined}
+              data-bleed={web.bleed ? '' : undefined}
               href={shot.href}
               onClick={shot.onClick}
               style={
                 {
-                  '--x': spot.left / PLATE,
-                  '--y': spot.top / height,
-                  '--w': spot.width / PLATE,
-                  '--pic': spot.width / spot.height,
-                  '--phone': PHONE_SIZES[index % PHONE_SIZES.length],
+                  '--x': part(web.left, cover.width),
+                  '--y': part(web.top, cover.height),
+                  '--w': part(web.width, cover.width),
+                  '--h': part(web.height, cover.height),
+                  '--px': part(narrow.left, phone.width),
+                  '--py': part(narrow.top, phone.height),
+                  '--pw': part(narrow.width, phone.width),
+                  '--ph': part(narrow.height, phone.height),
                 } as CSSProperties
               }
             >
-              <MediaPic photo={quiet(shot.photo)} eager={big} />
-              <span className="kit-issue-value">{shot.caption}</span>
+              <span className="kit-issue-shot-name">{shot.caption}</span>
+              <MediaPic photo={quiet(shot.photo)} eager={index === leadIndex} />
             </a>
           )
         })}
@@ -343,8 +363,8 @@ export const IssueWall = ({ title, picks, picksLabel = '고르기', ratio = 'squ
         {picks && (
           <nav aria-label={picksLabel}>
             <ul className="kit-issue-picks">
-              {picks.map((pick) => (
-                <li key={pick.label}>
+              {picks.map((pick, index) => (
+                <li key={index}>
                   <a className="kit-issue-pick" href={pick.href} aria-current={pick.current ? 'true' : undefined} onClick={pick.onClick}>
                     {pick.label}
                   </a>
@@ -417,6 +437,56 @@ export const IssueLead = ({ story, aside, shape = 'wide', over }: IssueLeadProps
   )
 }
 
+/* ---------------- 값의 비가 단의 폭 ---------------- */
+
+export type IssueShare = {
+  /** 이 단의 값 — 8 · 6 · 3. 단과 사진의 폭, 숫자의 크기가 이 비를 따른다 */
+  amount: number
+  /** 크게 적을 값 — "8분" */
+  name: ReactNode
+  /** 값의 뜻 — "손만두가 나올 때까지" */
+  note?: ReactNode
+  stories: MediaStory[]
+}
+
+type IssueSharesProps = {
+  /** 이 매체나 호의 이름 — 화면에는 머리의 로고가 보이고 낭독에만 쓴다 */
+  title: string
+  /** 두 단이나 세 단, 큰 값부터. 가장 작은 값이 가장 큰 값의 1/3보다 작으면 사진이 우표만 해진다 */
+  shares: IssueShare[]
+}
+
+/** 단이 큰지 작은지 — 이름의 크기 단계와 폰에서 이름이 서는 자리를 가른다 */
+const shareSize = (share: number) => (share >= 0.9 ? 'large' : share > 0.5 ? 'middle' : 'small')
+
+export const IssueShares = ({ title, shares }: IssueSharesProps) => {
+  const id = useId()
+  const top = Math.max(...shares.map(({ amount }) => amount))
+  return (
+    <section className="kit-issue" data-layout="shares" aria-labelledby={id}>
+      <h1 className="kit-sr" id={id}>
+        {title}
+      </h1>
+      <div className="kit-issue-shares" style={{ '--shares': shares.map(({ amount }) => `minmax(0, ${amount}fr)`).join(' ') } as CSSProperties}>
+        {shares.map(({ amount, name, note, stories }, index) => (
+          <section key={amount} className="kit-issue-share" data-size={shareSize(amount / top)} style={{ '--share': part(amount, top) } as CSSProperties} aria-labelledby={`${id}-${index}`}>
+            <h2 className="kit-issue-share-head" id={`${id}-${index}`}>
+              <b>{name}</b> {note}
+            </h2>
+            <ul>
+              {stories.map((story, at) => (
+                <li key={story.href}>
+                  <Story story={story} eager={index === 0 && at === 0} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 /* ---------------- 기사마다 자기 면 ---------------- */
 
 type IssueSpreadProps = {
@@ -449,7 +519,7 @@ export const IssueSpread = ({ title, stories, limit = 6 }: IssueSpreadProps) => 
               </h2>
               {story.lead && <p className="kit-issue-face-say">{story.lead}</p>}
               {(story.by || story.note) && (
-                <p className="kit-issue-face-note">
+                <p className="kit-issue-by kit-issue-face-note">
                   {story.by}
                   {story.by && story.note ? ', ' : ''}
                   {story.note}
@@ -475,14 +545,16 @@ type IssueSectionProps = {
   more?: SiteAction
   /** 첫 덩어리 바로 뒤이거나 바탕이 바뀔 때 위의 선을 뺀다 */
   line?: boolean
+  /** 웹에서 제목을 왼쪽에 세우고 목록을 오른쪽 단에 둔다. 단의 폭은 --kit-issue-side(기본 53%) — 첫 덩어리의 단에 맞춘다 */
+  side?: boolean
   children: ReactNode
   id?: string
 }
 
-export const IssueSection = ({ title, more, line = true, children, id }: IssueSectionProps) => {
+export const IssueSection = ({ title, more, line = true, side = false, children, id }: IssueSectionProps) => {
   const titleId = useId()
   return (
-    <section className="kit-issue-section" id={id} data-line={line ? undefined : 'none'} aria-labelledby={title ? titleId : undefined}>
+    <section className="kit-issue-section" id={id} data-line={line ? undefined : 'none'} data-side={side ? '' : undefined} aria-labelledby={title ? titleId : undefined}>
       {(title || more) && (
         <div className="kit-issue-section-head">
           {title && (
@@ -498,9 +570,9 @@ export const IssueSection = ({ title, more, line = true, children, id }: IssueSe
   )
 }
 
-/** 날짜 행 — 달이 바뀌는 줄에만 month를 준다. 사진을 넣지 않는다 */
-export const IssueRows = ({ stories }: { stories: (MediaStory & { month?: ReactNode })[] }) => (
-  <ol className="kit-issue-rows" data-marks={stories.some((story) => story.mark) ? undefined : 'none'}>
+/** 날짜 행 — 달이 바뀌는 줄에만 month를 준다. 사진을 넣지 않는다. large는 선 없이 큰 제목만 — 여섯 줄 안팎일 때 */
+export const IssueRows = ({ stories, size }: { stories: (MediaStory & { month?: ReactNode })[]; size?: 'large' }) => (
+  <ol className="kit-issue-rows" data-size={size} data-marks={stories.some((story) => story.mark) ? undefined : 'none'}>
     {stories.map((story) => (
       <Fragment key={story.href}>
         {story.month && (
@@ -533,23 +605,63 @@ export const IssueStrip = ({ stories }: { stories: MediaStory[] }) => (
   </ul>
 )
 
-export type BackIssue = { href: string; onClick?: () => void; name: ReactNode; series: MediaSeries; value: ReactNode; note?: ReactNode }
+export type BackIssue = {
+  href: string
+  onClick?: () => void
+  /** 앞 칸 — "9월", "12호" */
+  mark?: ReactNode
+  photo?: MediaPhoto
+  /** 다룬 곳이나 대상 — "버들내" */
+  place?: ReactNode
+  /** 글의 제목 */
+  title: ReactNode
+  /** 값 한 줄 — "4.6km, 1시간 10분, 계단 12칸" */
+  value?: ReactNode
+  /** 이번 호와 같은 단위의 값 */
+  series: MediaSeries
+}
 
-/** 지난 호 — 이번 호와 같은 scale로 그린다. 폭은 가장 긴 것이 칸을 채우고, 짧은 것은 짧게 끝난다 */
+/** 지난 호 — 이번 호와 같은 scale로 그린다. 가장 긴 것이 칸을 채우고 짧은 것은 짧게 끝난다.
+ * 아래의 옅은 선이 가장 낮은 값이라 높이도 견줄 수 있다. 한 화면에 선이 서는 것은 이 목록이 마지막이다 — 다른 매체는 IssueRows나 IssueStrip을 쓴다 */
 export const IssueBacks = ({ issues, scale = lineScale(issues.map((issue) => issue.series)) }: { issues: BackIssue[]; scale?: LineScale }) => (
-  <ol className="kit-issue-backs">
-    {issues.map((issue) => (
-      <li key={issue.href}>
-        <a className="kit-issue-back" href={issue.href} onClick={issue.onClick}>
-          <span className="kit-issue-name">{issue.name}</span>{' '}
-          <svg className="kit-issue-back-line" viewBox="0 0 800 64" preserveAspectRatio="none" aria-hidden="true">
-            <path d={linePath(linePoints({ ...issue.series, scale, width: 800, height: 64 }))} />
-          </svg>{' '}
-          <span className="kit-issue-value">
-            {issue.value} {issue.note && <span>{issue.note}</span>}
-          </span>
-        </a>
-      </li>
-    ))}
+  <ol className="kit-issue-backs" data-marks={issues.some((issue) => issue.mark) ? undefined : 'none'} data-photos={issues.some((issue) => issue.photo) ? undefined : 'none'}>
+    {issues.map((issue) => {
+      const points = linePoints({ ...issue.series, scale, width: 640, height: 88 })
+      return (
+        <li key={issue.href}>
+          <a className="kit-issue-back" href={issue.href} onClick={issue.onClick}>
+            {issue.mark && <span className="kit-issue-mark">{issue.mark}</span>} {issue.photo && <MediaPic photo={quiet(issue.photo)} />}
+            <span className="kit-issue-copy">
+              {issue.place && <span className="kit-issue-place">{issue.place}</span>} <span className="kit-issue-name">{issue.title}</span>{' '}
+              {issue.value && <span className="kit-issue-by">{issue.value}</span>}
+            </span>{' '}
+            <svg className="kit-issue-back-line" viewBox="0 0 640 88" preserveAspectRatio="none" aria-hidden="true">
+              <path className="kit-issue-back-base" d={`M0 88H${Math.round(points.at(-1)?.x ?? 0)}`} />
+              <path d={linePath(points)} />
+            </svg>
+          </a>
+        </li>
+      )
+    })}
   </ol>
+)
+
+type IssueComingProps = {
+  photo: MediaPhoto
+  title: ReactNode
+  /** 나오는 날 — "11월 5일 목요일에 나와요" */
+  when: ReactNode
+  /** 웹에서도 사진이 화면 끝까지. 원본의 폭이 1200은 되어야 한다 */
+  wide?: boolean
+}
+
+/** 다음 호 — 홈을 닫는 큰 사진 한 장과 문장. 나오는 날이 정해진 매체에만 */
+export const IssueComing = ({ photo, title, when, wide = false }: IssueComingProps) => (
+  <section className="kit-issue-coming" data-wide={wide ? '' : undefined}>
+    <MediaPic photo={photo} />
+    <div>
+      <h2 className="kit-issue-coming-title">{title}</h2>
+      <p>{when}</p>
+    </div>
+  </section>
 )

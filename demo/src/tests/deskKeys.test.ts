@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hearsHotkey, ignoresHotkey, keyName, listMove, pressAllowed, undoPop, undoPush, type UndoEntry } from '@skills/screen-kit/assets/deskKeys'
+import { hearsHotkey, ignoresHotkey, keyName, listMove, pressAllowed, scrollToShow, undoPop, undoPush, type UndoEntry } from '@skills/screen-kit/assets/deskKeys'
 
 const press = (over: Partial<{ key: string; code: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }>) => keyName({ key: '', code: '', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...over })
 
@@ -103,5 +103,21 @@ describe('listMove — 줄에서 위아래', () => {
     expect(listMove({ key: 'End', index: 0, count: 3 })).toBe(2)
     expect(listMove({ key: 'a', index: 0, count: 3 })).toBeNull()
     expect(listMove({ key: 'ArrowDown', index: -1, count: 0 })).toBeNull()
+  })
+})
+
+describe('scrollToShow — 고른 줄을 보이는 자리로', () => {
+  const view = { viewStart: 72, viewEnd: 600 }
+  it('다 보이면 그대로, 가린 만큼만 넘긴다', () => {
+    expect(scrollToShow({ start: 100, end: 136, ...view })).toBe(0)
+    expect(scrollToShow({ start: 580, end: 616, ...view })).toBe(16)
+  })
+
+  it('위에 붙은 머리 밑에 숨은 줄은 그 아래로 내린다', () => {
+    expect(scrollToShow({ start: 40, end: 76, ...view })).toBe(-32)
+  })
+
+  it('줄이 창보다 크면 줄의 처음이 보인다', () => {
+    expect(scrollToShow({ start: 300, end: 1000, ...view })).toBe(228)
   })
 })

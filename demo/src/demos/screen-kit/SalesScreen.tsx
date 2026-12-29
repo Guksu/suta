@@ -5,10 +5,10 @@ import { SearchField } from '@skills/screen-kit/assets/ScreenKitApp'
 import { CompareBars, CompareLegend, Trend } from '@skills/screen-kit/assets/ScreenKitDashboard'
 import { ChoiceMenu } from '@skills/screen-kit/assets/ScreenKitDesk'
 import { LanesBoard, type LaneItem } from '@skills/screen-kit/assets/ScreenKitDeskBoard'
-import { BoardFoot, DeskFacts, DeskFrame, DeskLine, DeskNow, DeskStack, DeskSums, DeskWork, Kbd, SideBlock, UndoButton, useHotkeys, usePressGate, useUndo, vars } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
+import { BoardFoot, DeskFacts, DeskFrame, DeskLine, DeskStack, DeskSums, DeskWork, Kbd, SideBlock, UndoButton, useFollow, useHotkeys, usePressGate, useUndo, vars } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
 import { defineCopy, useDemoLang } from '../../demoLang'
 import { daySums, kindOf, PROMISE, salesStart, SEND_AFTER, settle, sinceOf, TIMELINE, type Kind, type RejectWhy, type SalesDesk, type TodoRow } from './salesData'
-import { amountOf, BOOKED, dueOf, LAST_FRIDAY, lineAmount, NOW, soldUntil, TODAY, type Order, type PayId } from './serviceDay'
+import { amountOf, BOOKED, discountOf, dueOf, LAST_FRIDAY, listAmount, NOW, soldUntil, TODAY, type Order, type PayId } from './serviceDay'
 import { CHANGE, linesText, placeName, span, tinyText } from './serviceText'
 import { shortName } from './shopApp'
 import { price, SHOP } from './siteData'
@@ -36,7 +36,6 @@ const COPY = defineCopy({
     filter: '주문 종류',
     undo: '되돌리기',
     todo: (count: number) => (count > 0 ? `지금 손댈 것 ${count}` : '지금 손댈 것이 없어요'),
-    todoNow: '지금 손댈 것',
     since: (minutes: number) => `${minutes}분째`,
     why: {
       cancel: { name: '취소해 달라고 해요', sub: (time: string) => `${time}에 물었어요. 지점을 잘못 골랐대요` },
@@ -65,7 +64,7 @@ const COPY = defineCopy({
     sums: { total: '오늘 매출', than: '지난 금요일 이맘때보다', up: '늘어남', down: '줄어듦', count: '주문', average: '한 건 평균', took: '나가는 데 평균' },
     countUnit: (count: number) => `${count}건`,
     board: '열린 주문 시간표',
-    over: (minutes: number) => `${minutes}분 넘김`,
+    until: (minutes: number) => (minutes < 0 ? `${-minutes}분 지남` : minutes === 0 ? '지금' : `${minutes}분 남음`),
     ready: '다 됐어요',
     canceled: '취소함',
     given: '건넴',
@@ -80,6 +79,7 @@ const COPY = defineCopy({
     receipt: '영수증 뽑기',
     call: '주방에 부탁하기',
     printed: '영수증을 뽑았어요',
+    discount: '포장 할인',
     total: '합계',
     hourly: '시간대별 매출',
     chart: '시간대별 매출 막대 그래프',
@@ -107,7 +107,6 @@ const COPY = defineCopy({
     filter: 'Order type',
     undo: 'Undo',
     todo: (count) => (count > 0 ? `Needs you now ${count}` : 'Nothing needs you now'),
-    todoNow: 'Needs you now',
     since: (minutes) => `${minutes} min`,
     why: {
       cancel: { name: 'wants to cancel', sub: (time) => `Asked at ${time}. Picked the wrong branch` },
@@ -115,7 +114,7 @@ const COPY = defineCopy({
       ready: { name: 'ready but not picked up', sub: (time, pickup) => `Ready at ${time}. Due at ${pickup}` },
     },
     ask: (amount) => `Refund ${amount}?`,
-    askSub: (time) => `Cancels the app payment and tells the guest. Goes out at ${time}`,
+    askSub: (time) => `Cancels the app payment. Text at ${time}`,
     approve: 'Approve',
     refund: 'Refund',
     stop: 'Go back',
@@ -136,10 +135,10 @@ const COPY = defineCopy({
     sums: { total: 'Sales today', than: 'vs last Friday by now', up: 'Up', down: 'Down', count: 'Orders', average: 'Per order', took: 'Average to serve' },
     countUnit: (count) => String(count),
     board: 'Open orders timeline',
-    over: (minutes) => `${minutes} min over`,
+    until: (minutes) => (minutes < 0 ? `${-minutes} min over` : minutes === 0 ? 'due now' : `${minutes} min left`),
     ready: 'Ready',
     canceled: 'Canceled',
-    given: 'Handed over',
+    given: 'Picked up',
     states: { done: 'ready', now: 'cooking', booked: 'not started', late: 'late' },
     legend: ['Cooking', 'Not started', 'Time over the promise'],
     legendLabel: 'What the bars mean',
@@ -151,6 +150,7 @@ const COPY = defineCopy({
     receipt: 'Print receipt',
     call: 'Ask the kitchen',
     printed: 'Receipt printed',
+    discount: 'Pickup discount',
     total: 'Total',
     hourly: 'Sales by hour',
     chart: 'Bar chart of sales by hour',
@@ -171,13 +171,12 @@ const SEND = clockOf(NOW + SEND_AFTER)
 /** 열린 주문 열넷이 넘기지 않고 다 보이는 줄 높이 — 창이 높으면 44까지 키운다(456은 줄 밖의 것: 머리·손댈 줄·하루 셈·바닥) */
 const ROW = `clamp(32px, (var(--kit-desk-frame-height, 100vh) - 456px) / ${TIMELINE.length}, 44px)`
 
-const upper = (text: string) => text[0].toUpperCase() + text.slice(1)
-
 export const SalesScreen = () => {
   const lang = useDemoLang()
   const t = COPY[lang]
   const screenRef = useRef<HTMLDivElement>(null)
   const stopRef = useRef<HTMLButtonElement>(null)
+  const stackRef = useRef<HTMLDivElement>(null)
   const work = useUndo<SalesDesk>(salesStart)
   const press = usePressGate()
   const desk = work.state
@@ -190,6 +189,7 @@ export const SalesScreen = () => {
 
   const orderOf = (no: number) => desk.orders.find((order) => order.no === no)!
   const order = orderOf(picked)
+  const off = discountOf(order)
   const left = desk.rows.filter((row) => !row.did)
   const next = left[0]
   const lead = left.find((row) => row.no === picked) ?? next
@@ -231,7 +231,8 @@ export const SalesScreen = () => {
   )
   useHotkeys(
     {
-      Enter: asking === null ? () => main(desk.rows.find((row) => row.no === picked)) : undefined,
+      // 채운 버튼과 늘 같은 줄이다 — 끝난 줄이나 시간표의 다른 주문을 보고 있어도 Enter가 죽지 않는다
+      Enter: asking === null ? () => main(lead) : undefined,
       'Ctrl+Enter': asking === null ? undefined : () => finish(asking, 'refunded'),
       Escape: asking === null ? undefined : () => setAsking(null),
       'Ctrl+Z': undo,
@@ -242,8 +243,12 @@ export const SalesScreen = () => {
     { within: screenRef },
   )
 
+  useFollow({ ref: stackRef, current: String(picked) })
+
   const money = (amount: number) => price({ amount, lang })
   const sums = daySums(desk)
+  // 지금부터 두 시간 뒤까지만 — 저녁까지 열 칸을 그리면 막대가 실처럼 가늘어지고, 지금 앉은 사람이 준비할 것은 다음 두 시간이다
+  const hours = sums.hours.filter(({ hour }) => hour * 60 <= NOW + 120)
   const before = soldUntil({ hours: LAST_FRIDAY, now: NOW })
   const change = ((sums.total - before) / before) * 100
   const undone = (one: Order) => one.lines.filter((line) => !line.done)
@@ -257,12 +262,19 @@ export const SalesScreen = () => {
   const bars: LaneItem[] = seen.map((one) => {
     const closed = desk.closed[one.no]
     const due = dueOf(one)
-    const base = { id: String(one.no), lane: String(one.no), start: one.at, quiet: !hit(one) }
-    if (closed === 'canceled') return { ...base, end: NOW, state: 'done', what: t.canceled }
-    if (one.out !== undefined) return { ...base, end: one.out, state: 'done', what: closed ? t.given : t.ready }
-    if (due < NOW) return { ...base, end: due, state: 'late', late: t.over(NOW - due), what: tinyText({ lines: one.lines, lang }) }
-    return { ...base, end: due, state: one.started ? 'now' : 'booked', what: tinyText({ lines: one.lines, lang }) }
+    const base = { id: String(one.no), lane: String(one.no), start: one.at, quiet: !hit(one), what: tinyText({ lines: one.lines, lang }) }
+    if (closed === 'canceled') return { ...base, end: NOW, state: 'done' }
+    if (one.out !== undefined) return { ...base, end: one.out, state: 'done' }
+    if (due < NOW) return { ...base, end: due, state: 'late', what: tinyText({ lines: undone(one), lang }) }
+    return { ...base, end: due, state: one.started ? 'now' : 'booked' }
   })
+
+  /** 줄 머리의 말 — 줄은 약속이 가까운 차례다. 값도 약속까지 남은 때라야 차례가 읽힌다 */
+  const standing = (one: Order) => {
+    const closed = desk.closed[one.no]
+    if (closed) return closed === 'canceled' ? t.canceled : t.given
+    return one.out !== undefined ? t.ready : t.until(dueOf(one) - NOW)
+  }
 
   const buttonsOf = (row: TodoRow) => {
     // 채운 버튼은 하나 — 고른 줄의 것. 고른 줄이 다 끝난 것이면 다음 줄의 것
@@ -271,7 +283,7 @@ export const SalesScreen = () => {
       return (
         <button type="button" className={style} onClick={() => main(row)}>
           {row.why === 'late' ? t.kitchen : t.handed}
-          {row === lead && row.no === picked && <Kbd>Enter</Kbd>}
+          {row === lead && <Kbd>Enter</Kbd>}
         </button>
       )
     if (asking === row.no)
@@ -301,7 +313,7 @@ export const SalesScreen = () => {
         </ChoiceMenu>
         <button key="ask" type="button" className={style} onClick={() => ask(row.no)}>
           {t.approve}
-          {row === lead && row.no === picked && <Kbd>Enter</Kbd>}
+          {row === lead && <Kbd>Enter</Kbd>}
         </button>
       </>
     )
@@ -335,16 +347,7 @@ export const SalesScreen = () => {
           title={t.title}
           count={countOf('all')}
           sideLabel={t.pickLabel}
-          style={vars({ '--kit-lanes-min': '520px', '--kit-lanes-head': '176px', '--kit-lane-row': ROW, '--kit-lane-row-max': ROW, '--kit-compare-height': '200px', '--kit-compare-bar-width': '9px', '--kit-compare-base-width': '5px' })}
-          now={
-            next && (
-              <DeskNow label={`${t.todoNow} · ${t.no(next.no)} ${placeName({ place: orderOf(next.no).place, lang })}`} title={upper(todoText(next).name)} sub={todoText(next).sub}>
-                <button type="button" className="kit-button" onClick={() => (asking === next.no ? finish(next.no, 'refunded') : main(next))}>
-                  {asking === next.no ? t.refund : next.why === 'cancel' ? t.approve : next.why === 'late' ? t.kitchen : t.handed}
-                </button>
-              </DeskNow>
-            )
-          }
+          style={vars({ '--kit-lanes-min': '520px', '--kit-lanes-head': '176px', '--kit-lane-row': ROW, '--kit-lane-row-max': ROW, '--kit-compare-height': '160px', '--kit-compare-bar-width': '12px', '--kit-compare-base-width': '8px' })}
           tools={
             <>
               <div className="kit-chips" role="group" aria-label={t.filter}>
@@ -373,7 +376,7 @@ export const SalesScreen = () => {
                   ]}
                 />
                 <div className="kit-act-more">
-                  <button type="button" className="kit-button kit-button-outline kit-button-small" onClick={() => setPrinted(order.no)}>
+                  <button type="button" className="kit-button kit-button-outline" onClick={() => setPrinted(order.no)}>
                     {printed === order.no ? t.printed : t.receipt}
                   </button>
                 </div>
@@ -381,16 +384,17 @@ export const SalesScreen = () => {
               <section className="kit-side" data-flush="" aria-label={t.receipt}>
                 <ul className="kit-lines">
                   {order.lines.map((line, index) => (
-                    <DeskLine key={index} anchor={line.count} name={shortName({ id: line.id, lang })} sub={line.change && CHANGE[line.change][lang]} end={money(lineAmount({ line, place: order.place }))} />
+                    <DeskLine key={index} anchor={line.count} name={shortName({ id: line.id, lang })} sub={line.change && CHANGE[line.change][lang]} end={money(listAmount(line))} />
                   ))}
+                  {off > 0 && <DeskLine name={t.discount} end={`−${money(off)}`} />}
                   <DeskLine name={<b>{t.total}</b>} end={<b>{money(amountOf(order))}</b>} />
                 </ul>
               </section>
-              <SideBlock title={t.hourly}>
+              <SideBlock title={t.hourly} bottom>
                 <CompareLegend names={t.names} />
                 <CompareBars
                   label={t.chart}
-                  data={sums.hours.map(({ hour, amount }, index) => ({ label: String(hour), name: t.hour(hour), now: amount, base: LAST_FRIDAY[index].amount }))}
+                  data={hours.map(({ hour, amount }, index) => ({ label: String(hour), name: t.hour(hour), now: amount, base: LAST_FRIDAY[index].amount }))}
                   names={t.names}
                   partial={1}
                   format={money}
@@ -402,7 +406,7 @@ export const SalesScreen = () => {
           }
           foot={<BoardFoot legendLabel={t.legendLabel} legend={[{ mark: 'busy', label: t.legend[0] }, { mark: 'open', label: t.legend[1] }, { mark: 'rest', label: t.legend[2] }]} />}
         >
-          <DeskStack>
+          <DeskStack boxRef={stackRef}>
             <SideBlock title={t.todo(left.length)} flush>
               <ul className="kit-lines" style={vars({ '--kit-line': '56px', '--kit-line-anchor': '64px' })}>
                 {desk.rows.map((row) => {
@@ -419,10 +423,10 @@ export const SalesScreen = () => {
                       }
                       sub={text.sub}
                       done={row.did !== undefined}
-                      current={row.no === picked}
-                      through={row.no === picked}
+                      current={row.no === picked && !row.did}
+                      through={row.no === picked || row.did !== undefined}
                       onSelect={() => pick(row.no)}
-                      acts={row.did ? null : buttonsOf(row)}
+                      acts={row.did ? undefined : buttonsOf(row)}
                     />
                   )
                 })}
@@ -450,6 +454,7 @@ export const SalesScreen = () => {
               <LanesBoard
                 label={t.board}
                 axis="rows"
+                narrowList
                 from={FROM}
                 to={TO}
                 now={NOW}
@@ -462,7 +467,7 @@ export const SalesScreen = () => {
                   id: String(one.no),
                   no: one.no,
                   name: placeName({ place: one.place, lang }),
-                  until: isOpen(one) && one.out === undefined ? t.since(NOW - one.at) : undefined,
+                  until: standing(one),
                   foot: money(amountOf(one)),
                 }))}
               />

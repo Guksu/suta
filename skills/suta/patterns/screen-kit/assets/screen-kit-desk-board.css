@@ -11,7 +11,7 @@
  *   seats    어디에 앉히나 · span 언제 떨어지나 · route 어떤 차례로 도나
  *
  * 최소 마크업 — lanes(값은 0~1의 비율, deskBoard.ts의 axisRatio·placeSpans가 낸다):
- *   <section class="kit-desk-board" data-layout="lanes" aria-label="리프트 시간표" style="--kit-lanes: 2; --kit-desk-board-hours: 10; --kit-desk-board-now: 0.12"><div class="kit-lanes">
+ *   <section class="kit-desk-board" data-layout="lanes" aria-label="리프트 시간표" data-now style="--kit-lanes: 2; --kit-desk-board-hours: 10; --kit-desk-board-now: 0.12"><div class="kit-lanes">
  *     <div class="kit-lanes-axis" aria-hidden="true"><span style="--kit-at: 0">09:00</span>…<b style="--kit-at: 0.12">10:14</b></div>
  *     <div class="kit-lanes-rules" aria-hidden="true"><span class="kit-lanes-past"></span><span class="kit-rule" style="--kit-at: 0.1"></span>…</div>
  *     <div class="kit-lane" style="--kit-lane-no: 0" data-shown role="group" aria-label="1번 리프트">
@@ -19,10 +19,11 @@
  *         <dl class="kit-lane-who"><div><dt>안에</dt><dd>52가 1834</dd></div><div><dt>다음</dt><dd>11:30 31나 7702</dd></div></dl>
  *         <button class="kit-button kit-button-small kit-button-outline">다 됐어요<kbd class="kit-key">1</kbd></button></div>
  *       <div class="kit-lane-track">
- *         <button class="kit-lane-item" data-state="now" style="--kit-at: 0.05; --kit-size: 0.15"><span class="kit-lane-in"><b class="kit-lane-code">52가 1834</b><span class="kit-lane-what">앞 브레이크 패드</span><span class="kit-lane-when">09:30–11:05</span></span></button>
+ *         <button class="kit-lane-item" data-state="now" data-through style="--kit-at: 0.05; --kit-size: 0.15; --kit-now: 0.47"><span class="kit-lane-in"><b class="kit-lane-code">52가 1834</b><span class="kit-lane-what">앞 브레이크 패드</span><span class="kit-lane-when">09:30–11:05</span></span></button>
  *         <button class="kit-lane-gap" style="--kit-at: 0.3; --kit-size: 0.2">2시간 비어요</button></div>
  *       <p class="kit-lane-foot"><b>7시간 20분</b> / 10시간</p></div></div></section>
  *   상태(data-state): done 끝난 것 · now 안에 있는 것 · booked 약속 · late 약속을 넘긴 것(빨강) · missing 올 때가 지났는데 안 온 것(--kit-due까지 빗금) · shut 막힌 때(빗금) · want 놓을 자리(점선). 고른 것은 aria-pressed="true".
+ *   지금 선이 지나는 막대는 data-through와 --kit-now(막대 안의 비율). 막대 안의 처리는 막대 뒤에 div.kit-lane-acts(같은 --kit-at·--kit-size·--kit-due), 막대에는 data-acts.
  *
  * stages: section[data-layout=stages] > div.kit-stage > header.kit-stage-head(.kit-stage-name .kit-stage-count .kit-stage-long) + ul.kit-stage-list > li > button.kit-stage-card(.kit-stage-key .kit-stage-wait .kit-stage-who .kit-stage-why)
  *         넘긴 카드는 data-over, 그중 가장 오래된 하나만 data-over="oldest"(빨간 테두리). 먼저 볼 것은 li[data-first] 앞에 p.kit-stage-first
@@ -138,14 +139,16 @@
   border-block-start: 1px solid var(--color-line, #ededed);
 }
 
-/* 지금 선 — 막대 밑으로만 지난다. 막대 위로 비치게 그리면 "앞 브레이크 패드"가 취소선 그은 글자로 읽힌다.
- * 막대 사이와 빈 때에서 이어져 보이고, 정확한 시각은 축의 어두운 칸이 말한다 */
-.kit-lanes-rules::after {
+/* 지금 선 — 판 왼쪽 끝에서 오른쪽 끝까지 막대 위를 지나는 1px 한 줄. 막대 사이에서만 보이거나 막대 안에서 옅어지면 토막 난 점선으로 읽힌다.
+ * 줄 사이의 1px 테두리까지 덮어 이어진다(-1px). 정확한 시각은 축의 어두운 칸이 말한다 */
+.kit-desk-board[data-now] .kit-lane-track::after {
   position: absolute;
-  inset-block-start: calc(var(--kit-desk-board-now, -1) * 100% - 1px);
-  inset-inline: 0;
-  border-block-start: 2px solid var(--color-text, #181818);
+  z-index: 1;
+  inset-block-start: calc(var(--kit-desk-board-now, 0) * 100%);
+  inset-inline: -1px 0;
+  border-block-start: 1px solid var(--color-text, #181818);
   content: '';
+  pointer-events: none;
 }
 
 .kit-lane {
@@ -168,7 +171,7 @@
   grid-template-columns: minmax(0, 1fr); /* 줄이 좁아도 글자와 버튼이 선을 넘지 않는다 */
   align-content: start;
   gap: var(--space-2, 8px);
-  padding: var(--space-3, 12px) clamp(6px, 8%, 12px);
+  padding: var(--kit-lane-head-pad, var(--space-3, 12px)) clamp(6px, 8%, 12px);
   border-block-end: 1px solid var(--color-line-control, #e0e0e0);
   container: kit-lane / inline-size;
 }
@@ -199,7 +202,7 @@
 }
 
 /* 폭이 모자라면 종류(2주식)가 통째로 빠지고 언제 비는지는 남는다 — 앞의 빈 칸 때문에 낱말이 둘째 줄로 내려가 가려진다("2…"로 잘리지 않는다) */
-.kit-lane-name > span:not(:last-child) {
+.kit-lane-name > span:is([data-kind], :not(:last-child)) {
   overflow: hidden;
   min-inline-size: 0;
   block-size: 1lh;
@@ -207,7 +210,7 @@
   word-break: keep-all;
 }
 
-.kit-lane-name > span:not(:last-child)::before {
+.kit-lane-name > span:is([data-kind], :not(:last-child))::before {
   display: inline-block;
   inline-size: 1px;
   content: '';
@@ -303,6 +306,39 @@
   inline-size: 100%;
 }
 
+/* 줄이 넓으면(방 셋) 행동은 이름과 같은 줄의 오른쪽 끝에 글자만큼 — 폭을 다 쓰면 납작한 띠가 되고 이름에서 멀어진다 */
+@container kit-lane (width >= 240px) {
+  /* 버튼이 없는 줄(빈 방·다른 날)도 이름의 높이가 같다 — 방이 비거나 날을 넘겨도 판이 오르내리지 않는다 */
+  .kit-desk-board:not([data-axis='rows']) .kit-lane-name {
+    line-height: var(--kit-lane-name, 36px);
+  }
+
+  .kit-desk-board:not([data-axis='rows']) .kit-lane-who {
+    margin-block-start: calc(var(--space-1, 4px) * -1);
+  }
+
+  .kit-lane-name:has(~ .kit-button) {
+    grid-area: 1 / 1;
+    margin-inline-end: calc(var(--kit-lane-action, 112px) + 8px); /* 버튼이 112보다 넓으면 그 폭을 적는다 */
+  }
+
+  .kit-lane-head > .kit-button {
+    --kit-button-small-height: 36px;
+    grid-area: 1 / 1;
+    align-self: center;
+    justify-self: end;
+    inline-size: auto;
+    min-inline-size: 112px;
+    max-inline-size: 140px;
+  }
+}
+
+/* 쇠가 앞에 선 버튼("1 나갔어요") — 뒤에 서면 수로 읽힌다("나갔어요 1") */
+.kit-lanes .kit-button > .kit-key:first-child {
+  min-inline-size: 20px;
+  block-size: 20px;
+}
+
 .kit-lane-track {
   position: relative;
   min-inline-size: 0;
@@ -325,11 +361,14 @@
 
 /* 막대의 높이로 줄 수가 바뀐다 — 30분은 한 줄, 한 시간은 두 줄, 그보다 길면 시각까지 */
 .kit-lane-item {
+  display: grid;
+  grid-template: 100% / minmax(0, 1fr); /* 버튼은 내용을 세로 가운데에 둔다 — 글을 막대의 시작 시각에 붙인다 */
   overflow: hidden;
   padding: 0;
-  background: var(--_busy);
+  background: var(--_fill, var(--_busy));
   color: var(--color-text, #181818);
   container: kit-item / size;
+  isolation: isolate;
 }
 
 button.kit-lane-item {
@@ -354,9 +393,22 @@ button.kit-lane-item {
 .kit-lane-in {
   display: grid;
   align-content: start;
-  block-size: 100%;
+  place-self: start;
+  box-sizing: border-box;
+  max-inline-size: 100%;
   padding: var(--space-1, 4px) var(--space-2, 8px);
   line-height: 20px;
+}
+
+/* 지금 선이 지나는 막대의 글 — 선에 닿으면 취소선 그은 이름으로 읽힌다. 글이 걸리는 높이(--_text)면 선 아래 6px에서 시작하고, 아래에 한 줄도 안 남으면 위에 둔다.
+ * 남은 높이에 다 못 들어가는 줄은 반쯤 잘리지 않고 통째로 빠진다 */
+.kit-desk-board:not([data-axis='rows']) .kit-lane-item[data-through] > .kit-lane-in {
+  --_line: calc(var(--kit-now, 0) * 100cqb);
+  --_from: max(4px, min(var(--_line) + 6px, (var(--_text, 70px) - var(--_line)) * 999, (100cqb - var(--_line) - 26px) * 999));
+  overflow: hidden;
+  align-content: start;
+  max-block-size: calc(var(--_from) + round(down, 100cqb - var(--_from), 20px));
+  padding-block: var(--_from) 0;
 }
 
 .kit-lane-in > * {
@@ -378,7 +430,34 @@ button.kit-lane-item {
 }
 
 @container kit-item (height < 68px) {
+  .kit-lane-in {
+    --_text: 50px;
+  }
+
   .kit-lane-when {
+    display: none;
+  }
+}
+
+/* 넓고 낮은 막대 — 이름과 하는 일을 한 줄로. 지금 선이 지나 글이 내려온 막대는 조금 더 높아도 한 줄이다 */
+@container kit-item (height <= 66px) and (width >= 220px) {
+  .kit-lane-in {
+    --_text: 30px;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: var(--space-2, 8px);
+  }
+}
+
+@container kit-item (height < 92px) and (width >= 220px) {
+  [data-through] > .kit-lane-in {
+    --_text: 30px;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: var(--space-2, 8px);
+  }
+
+  [data-through] .kit-lane-when {
     display: none;
   }
 }
@@ -387,6 +466,7 @@ button.kit-lane-item {
 @container kit-item (height < 48px) {
   .kit-lane-in {
     align-content: center;
+    block-size: 100%;
     padding-block: 0;
   }
 }
@@ -406,7 +486,7 @@ button.kit-lane-item {
 }
 
 .kit-lane-item[data-state='done'] {
-  background: color-mix(in srgb, var(--_busy) 55%, var(--color-surface, #fff));
+  --_fill: color-mix(in srgb, var(--_busy) 55%, var(--color-surface, #fff));
   color: var(--color-text-secondary, #575757);
 }
 
@@ -420,7 +500,7 @@ button.kit-lane-item {
 
 .kit-lane-item[data-state='booked'] {
   border-color: var(--_edge);
-  background: var(--color-surface, #fff);
+  --_fill: var(--color-surface, #fff);
 }
 
 /* 정한 때를 넘긴 것 — 막대는 지금 선까지 자라고, 약속 뒤의 부분만 빨간 테두리와 빗금이다. 얼마나 넘겼는지가 길이로 보인다 */
@@ -439,14 +519,17 @@ button.kit-lane-item {
   border-radius: 0 min(var(--radius-tag, 6px), 6px) min(var(--radius-tag, 6px), 6px) 0;
 }
 
+/* 낮은 창에서는 빗금이 글자 자리까지 올라온다 — 글자가 위로 */
 .kit-lane-item[data-state='late'] .kit-lane-in > :not(.kit-lane-over) {
   position: relative;
+  z-index: 1;
+  background: var(--_fill, var(--_busy));
 }
 
 /* 올 때가 지났는데 안 온 약속 — 들어온 것이 아니므로 흰 면 그대로, 시작부터 지금 선까지만 빗금. 글자는 빗금 아래에서 시작한다 */
 .kit-lane-item[data-state='missing'] {
   border-color: var(--_edge);
-  background: var(--color-surface, #fff);
+  --_fill: var(--color-surface, #fff);
 }
 
 .kit-lane-over[data-part='start'] {
@@ -455,7 +538,28 @@ button.kit-lane-item {
 }
 
 .kit-lane-item[data-state='missing'] > .kit-lane-in {
-  padding-block-start: calc(var(--kit-due, 0) * 100cqb + 4px); /* %는 폭에서 셈하므로 막대 높이의 단위로 */
+  padding-block-start: calc(var(--kit-due, 0) * 100cqb + 6px); /* %는 폭에서 셈하므로 막대 높이의 단위로 */
+}
+
+/* 막대 안의 처리 — 막대가 버튼이라 그 안에 들지 못하고 오른쪽 위에 얹힌다. 빗금 아래, 이름과 나란한 자리 */
+.kit-lane-acts {
+  --kit-button-small-height: 32px;
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc((var(--kit-at, 0) + var(--kit-size, 0) * var(--kit-due, 0)) * 100% + 8px);
+  inset-inline-end: 8px;
+  display: flex;
+  gap: var(--space-1, 4px);
+}
+
+.kit-desk-board[data-axis='rows'] .kit-lane-acts {
+  inset-block: 0;
+  inset-inline-end: calc((1 - var(--kit-at, 0) - var(--kit-size, 0)) * 100% + 8px);
+  align-items: center;
+}
+
+.kit-lane-item[data-acts] > .kit-lane-in {
+  padding-inline-end: var(--kit-lane-acts-width, 200px);
 }
 
 .kit-lane-item[data-state='missing'] .kit-lane-late {
@@ -493,6 +597,10 @@ button.kit-lane-item {
   color: var(--color-text-secondary, #575757);
 }
 
+.kit-lane-item[data-state='shut'] > .kit-lane-in {
+  background: none;
+}
+
 /* 빗금 위의 글자 — 흰 바탕을 깔아 선이 획을 지나지 않게 */
 .kit-lane-item[data-state='shut'] .kit-lane-in > * {
   justify-self: start;
@@ -504,14 +612,14 @@ button.kit-lane-item {
 .kit-lane-item[data-state='want'] {
   z-index: 3;
   border: 1.5px dashed var(--color-accent, #181818);
-  background: color-mix(in srgb, var(--color-accent-soft, #ebebeb) 88%, transparent);
+  --_fill: color-mix(in srgb, var(--color-accent-soft, #ebebeb) 88%, var(--color-surface, #fff));
   color: var(--color-accent-text, var(--color-accent, #181818));
   pointer-events: none;
 }
 
 .kit-lane-item[data-state='want'][data-clash] {
   border-color: var(--color-danger, #cf2626);
-  background: var(--color-surface, #fff);
+  --_fill: var(--color-surface, #fff);
   color: var(--color-danger, #cf2626);
 }
 
@@ -619,11 +727,20 @@ button.kit-lane-gap {
   border-inline-start: 1px solid var(--color-line, #ededed);
 }
 
-.kit-desk-board[data-axis='rows'] .kit-lanes-rules::after {
-  inset-block: 0;
-  inset-inline: calc(var(--kit-desk-board-now, -1) * 100% - 1px) auto;
+.kit-desk-board[data-axis='rows'] .kit-lane-track::after {
+  inset-block: -1px 0;
+  inset-inline: calc(var(--kit-desk-board-now, 0) * 100%) auto;
   border-block-start: 0;
-  border-inline-start: 2px solid var(--color-text, #181818);
+  border-inline-start: 1px solid var(--color-text, #181818);
+}
+
+/* 가로판의 글은 선의 앞뒤 가운데 넓은 쪽에 선다 */
+.kit-desk-board[data-axis='rows'] .kit-lane-item[data-through='after'] > .kit-lane-in {
+  padding-inline-start: calc(var(--kit-now, 0) * 100cqi + 6px);
+}
+
+.kit-desk-board[data-axis='rows'] .kit-lane-item[data-through='before'] > .kit-lane-in {
+  max-inline-size: calc(var(--kit-now, 1) * 100cqi);
 }
 
 .kit-desk-board[data-axis='rows'] .kit-lane {
@@ -949,19 +1066,25 @@ button.kit-lane-gap {
   font-weight: var(--weight-semibold, 600);
 }
 
-/* 다음 열로 이어진 쪽 — 번호와 "이어서"만 */
-.kit-ticket-head[data-again] {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  block-size: 32px;
-  padding-block: 0;
-  font-size: var(--text-name, 15px);
+/* 한 열보다 길어 잘린 전표 — 쪽마다 "33 안쪽방 1/2"를 같은 크기로. 이어진 쪽만 보고도 누구 것인지, 앞쪽이 또 있는지 안다 */
+.kit-ticket-head[data-page] {
+  grid-template-columns: auto minmax(0, max-content) auto 1fr;
 }
 
-.kit-ticket-head[data-again] b {
-  font-size: var(--text-price, 17px);
+.kit-ticket-head[data-page] :is(.kit-ticket-where, .kit-ticket-page) {
+  font-size: var(--text-title, 24px);
   font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  line-height: 32px;
+}
+
+.kit-ticket-head[data-page] .kit-ticket-wait {
+  justify-self: end;
+}
+
+.kit-ticket-head[data-again] {
+  box-sizing: border-box;
+  block-size: 48px;
 }
 
 /* 이어질 쪽의 아래 — 뜯은 자리라 완료 버튼이 없다 */
@@ -1020,6 +1143,12 @@ button.kit-lane-gap {
   font-size: var(--text-body, 16px);
   font-weight: var(--weight-semibold, 600);
   line-height: 20px;
+}
+
+/* 넣지 않는 것("파 빼고") — 검정으로 뒤집는다. 넣고 나면 되돌릴 수 없는 말은 이것뿐이다 */
+.kit-ticket-line:not([aria-pressed='true']) small[data-skip] {
+  background: var(--color-text, #181818);
+  color: var(--color-surface, #fff);
 }
 
 .kit-ticket-line[aria-pressed='true'] {
@@ -1113,7 +1242,7 @@ button.kit-lane-gap {
 .kit-ticket-rail p {
   margin: 0;
   color: var(--color-text-secondary, #575757);
-  font-size: var(--text-meta, 13px);
+  font-size: var(--text-name, 15px); /* 전표와 같은 거리에서 읽는다 */
   white-space: nowrap;
 }
 
@@ -1135,9 +1264,13 @@ button.kit-lane-gap {
 }
 
 @container kit (width < 1024px) {
-
-  .kit-lane-head > .kit-button {
+  .kit-lane-head > .kit-button,
+  .kit-lane-acts {
     --kit-button-small-height: 44px;
+  }
+
+  .kit-lanes {
+    --kit-lane-name: 44px;
   }
 }
 
@@ -1263,23 +1396,52 @@ button.kit-lane-gap {
     columns: auto;
   }
 
+  /* 자리는 transform으로 — 위 전표가 빠지면 아래 전표만 200ms로 올라온다 */
   .kit-tickets[data-packed] > .kit-ticket {
     position: absolute;
-    inset-block-start: calc(var(--space-3, 12px) + var(--kit-top, 0px));
-    inset-inline-start: calc(var(--space-3, 12px) + var(--kit-col, 0) * (var(--kit-ticket-wide, 256px) + var(--space-3, 12px)));
+    inset-block-start: var(--space-3, 12px);
+    inset-inline-start: var(--space-3, 12px);
     inline-size: var(--kit-ticket-wide, 256px);
     margin: 0;
+    transform: translate(calc(var(--_dir, 1) * var(--kit-col, 0) * (var(--kit-ticket-wide, 256px) + var(--space-3, 12px))), var(--kit-top, 0px));
+  }
+
+  [dir='rtl'] .kit-tickets {
+    --_dir: -1;
+  }
+
+  .kit-tickets > .kit-ticket[data-stay] {
+    transition: transform var(--motion-duration-fast-plus, 200ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
   }
 
   .kit-ticket-line {
     min-block-size: 36px;
     padding-block: var(--space-1, 4px);
   }
+
+  /* 열이 모자랄 때만 조금 조인다 — 줄 34, 완료 버튼 48(래퍼의 TIGHT와 같은 값) */
+  .kit-tickets[data-tight] .kit-ticket-line {
+    min-block-size: 34px;
+    padding-block: 4px 2px;
+  }
+
+  .kit-tickets[data-tight] .kit-ticket-end > .kit-button {
+    --kit-button-height: 48px;
+  }
 }
 
 @container kit (min-width: 1024px) and (width < 1200px) {
   .kit-desk-board:not([data-axis='rows']) .kit-lane-head {
     padding-inline: var(--space-1, 4px);
+  }
+
+  /* 막대가 좁다 — 마지막 처리 하나만 남긴다(나머지는 고르면 옆 칸에 있다) */
+  .kit-lane-acts > :not(:last-child) {
+    display: none;
+  }
+
+  .kit-lane-item[data-acts] > .kit-lane-in {
+    padding-inline-end: 112px;
   }
 }
 
@@ -1311,6 +1473,10 @@ button.kit-lane-gap {
   .kit-desk-board [data-fresh] {
     animation: none;
   }
+
+  .kit-tickets > .kit-ticket[data-stay] {
+    transition: none;
+  }
 }
 
 /* 고대비 — 지워지는 배경을 테두리로 다시 그린다 */
@@ -1320,7 +1486,7 @@ button.kit-lane-gap {
     border: 1px solid CanvasText;
   }
 
-  .kit-lanes-rules::after {
+  .kit-desk-board[data-now] .kit-lane-track::after {
     border-color: Highlight;
   }
 

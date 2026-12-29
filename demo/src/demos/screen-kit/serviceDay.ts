@@ -44,13 +44,12 @@ const EXTRA: Partial<Record<ChangeId, number>> = {
   laver: DISH.extras.find((extra) => extra.value === 'laver')!.amount,
 }
 
-/** 행사 값은 포장에만 붙는다 */
-export const lineAmount = ({ line, place }: { line: OrderLine; place: Place }) => {
-  const dish = dishOf(line.id)
-  return ((place === 'togo' ? payFor(dish) : dish.amount) + (line.change ? (EXTRA[line.change] ?? 0) : 0)) * line.count
-}
+/** 메뉴판의 값 — 영수증의 줄은 늘 이 값이다. 같은 메뉴가 주문마다 다른 값으로 보이면 계산대가 잘못 받은 것으로 읽힌다 */
+export const listAmount = (line: OrderLine) => (dishOf(line.id).amount + (line.change ? (EXTRA[line.change] ?? 0) : 0)) * line.count
+/** 포장이라 깎은 값 — 행사 값은 포장에만 붙는다 */
+export const discountOf = ({ lines, place }: Pick<Order, 'lines' | 'place'>) => (place === 'togo' ? lines.reduce((sum, line) => sum + (dishOf(line.id).amount - payFor(dishOf(line.id))) * line.count, 0) : 0)
 
-export const amountOf = ({ lines, place }: Pick<Order, 'lines' | 'place'>) => lines.reduce((sum, line) => sum + lineAmount({ line, place }), 0)
+export const amountOf = (order: Pick<Order, 'lines' | 'place'>) => order.lines.reduce((sum, line) => sum + listAmount(line), 0) - discountOf(order)
 
 /** 벌써 나간 주문 — [시킨 때, 자리, 'kal 2 mandu 1', 걸린 분, 결제]. 번호는 줄의 차례다 */
 type Gone = [at: string, place: Place, lines: string, took: number, pay?: PayId]

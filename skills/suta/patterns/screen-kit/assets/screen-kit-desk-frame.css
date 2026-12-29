@@ -40,6 +40,8 @@
   /* 판의 회색 단계 — 진한 선 색(--color-line-strong)을 면에 섞어 만든다. 톤과 다크를 바꾸면 함께 바뀐다 */
   --_past: var(--kit-desk-board-past, var(--color-canvas, #f4f4f4)); /* 지난 때·판의 바닥 */
   --_busy: var(--kit-desk-board-busy, color-mix(in srgb, var(--color-line-strong, #858585) 28%, var(--color-surface, #fff))); /* 지금 안에 있는 것·팔린 자리 */
+  --_load: var(--kit-desk-board-load, color-mix(in srgb, var(--color-line-strong, #858585) 22%, var(--color-surface, #fff))); /* 날마다 쌓인 일의 조각 */
+  --_late: var(--kit-desk-board-late, color-mix(in srgb, var(--color-line-strong, #858585) 44%, var(--color-surface, #fff))); /* 그 가운데 날을 넘긴 것 */
   --_have: var(--kit-desk-board-have, color-mix(in srgb, var(--color-line-strong, #858585) 72%, var(--color-surface, #fff))); /* 남아 있는 것(막대) */
   --_edge: var(--kit-desk-board-edge, color-mix(in srgb, var(--color-line-strong, #858585) 46%, var(--color-surface, #fff))); /* 흰 막대·칸의 테두리 */
   --_hatch: repeating-linear-gradient(135deg, var(--_edge) 0 1px, transparent 1px 6px); /* 막힌 때·막아 둔 자리 */
@@ -250,6 +252,7 @@
 }
 
 .kit-desk-frame-self > :is(.kit-desk-frame-user, .kit-desk-frame-tool) {
+  align-self: center; /* 전역 button 규칙이 톱니만 위로 띄우지 않게 */
   display: flex;
   align-items: center;
   gap: var(--space-1, 4px);
@@ -368,6 +371,7 @@
 
 .kit-desk-frame-pass {
   display: grid;
+  flex: none; /* 좁은 화면에서는 줄지 않고 옆으로 넘긴다 */
   grid-template-columns: auto auto;
   gap: 0 var(--space-2, 8px);
   align-items: baseline;
@@ -411,9 +415,21 @@
   font-size: var(--text-small, 14px);
 }
 
+/* 이름이 곧 답인 칸(FramePass strong) — "비빔 7, 잔치 7"이 크고 "15그릇"은 아래 작은 줄이다 */
+.kit-desk-frame-pass[data-strong] > span {
+  overflow: hidden;
+  min-inline-size: 0;
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+  text-overflow: ellipsis;
+}
+
 .kit-desk-frame-pass > small {
   grid-column: 2;
+  overflow: hidden;
+  min-inline-size: 0;
   font-size: inherit;
+  text-overflow: ellipsis;
 }
 
 .kit-desk-frame-pass:is([aria-current], [aria-pressed='true'], [aria-selected='true']) {
@@ -439,9 +455,9 @@
 }
 
 /* 위 메뉴 한 줄에 거르기와 되돌리기까지 든 틀 — 1200보다 좁으면 자리 이름과 되돌리기의 글자를 접어 찾기 칸을 남긴다 */
-/* 회차가 다섯이면 띠가 모자란다 — 상호와 자리를 접고(낭독에는 남는다) 고르는 것을 다 보인다 */
-@container kit (min-width: 1024px) and (width < 1360px) {
-  .kit-desk-frame[data-frame='dark-top'] > .kit-desk-frame-bar:has(.kit-desk-frame-pass:nth-of-type(5)) :is(.kit-desk-frame-brand, .kit-desk-frame-user > span) {
+/* 회차가 다섯이면 띠가 모자란다 — 1520부터 지점과 자리를, 1360부터 상호까지 접고(낭독에는 남는다) 고르는 것을 다 보인다 */
+@container kit (min-width: 1024px) and (width < 1520px) {
+  .kit-desk-frame[data-frame='dark-top'] > .kit-desk-frame-bar:has(.kit-desk-frame-pass:nth-of-type(5)) :is(.kit-desk-frame-place, .kit-desk-frame-user > span) {
     position: absolute;
     overflow: hidden;
     inline-size: 1px;
@@ -452,6 +468,16 @@
 
   .kit-desk-frame[data-frame='dark-top'] .kit-desk-frame-passes:has(> .kit-desk-frame-pass:nth-of-type(5)) > .kit-desk-frame-pass {
     padding-inline: var(--space-3, 12px);
+  }
+}
+
+@container kit (min-width: 1024px) and (width < 1360px) {
+  .kit-desk-frame[data-frame='dark-top'] > .kit-desk-frame-bar:has(.kit-desk-frame-pass:nth-of-type(5)) > .kit-desk-frame-brand {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
   }
 }
 
@@ -589,6 +615,7 @@
   }
 
   .kit-desk-frame-bar .kit-desk-nav-item {
+    position: relative;
     gap: var(--space-1, 4px);
     min-block-size: var(--_bar);
     padding: 0;
@@ -596,6 +623,14 @@
     background: none;
     color: var(--_ink-sub);
     white-space: nowrap;
+  }
+
+  /* 두 글자 메뉴는 폭이 23이다 — 보이는 자리는 두고 누르는 자리만 양쪽 8씩 */
+  .kit-desk-frame-bar .kit-desk-nav-item::before {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: -8px;
+    content: '';
   }
 
   .kit-desk-frame-bar .kit-desk-nav-item svg {
@@ -698,9 +733,27 @@
     padding: 0;
   }
 
+  /* 띠가 모자라면 회차가 아래 줄의 글부터 줄인다 — 줄지 않으면 마지막 회차가 시각 옆에서 글자째 잘린다 */
   .kit-desk-frame-pass:has(> small) {
+    flex: 0 1 auto;
+    grid-template-columns: auto minmax(0, auto);
+    min-inline-size: 104px;
     min-block-size: 64px;
     padding-inline: var(--space-4, 16px);
+  }
+
+  /* 무엇을 몇 개 넣을지가 답인 칸(strong)은 자르지 않고 두 줄로 내린다 — "손만…"은 솥 앞에서 읽을 것이 없다 */
+  .kit-desk-frame-passes > .kit-desk-frame-pass[data-strong] {
+    grid-template-columns: auto auto;
+    min-inline-size: min-content;
+  }
+
+  .kit-desk-frame-pass[data-strong] > span {
+    overflow: visible;
+    min-inline-size: min-content;
+    line-height: 20px;
+    white-space: normal;
+    overflow-wrap: normal;
   }
 
   .kit-desk-frame-pass:has(> small) > b {
@@ -825,7 +878,7 @@
   .kit-desk-frame[data-frame='side'] .kit-desk-frame-self > .kit-desk-frame-tool {
     position: relative;
     justify-content: center;
-    inline-size: 32px;
+    inline-size: 28px; /* 앞의 이름이 길어도 물음표와 붙지 않게 — 누르는 높이는 32 */
     min-block-size: 32px;
     padding: 0;
   }

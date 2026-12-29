@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ko" data-suta-tone="crisp-commerce" data-suta-tabs="line">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>아침꽃 — 부산 전포동 꽃집</title>
+<meta name="description" content="새벽 3시에 꽃시장에서 사 온 꽃을 신문지에 싸 드려요. 꽃다발은 25,000원, 38,000원, 55,000원 세 가지예요.">
+<link rel="icon" href="photos/icon.png">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/page.css">
+</head>
+<body>
+<div id="page">
+  <header class="head">
+    <div class="head-in">
+      <div><a class="head-place" href="#visit">부산 전포동</a><span class="head-now" data-now>수요일부터 일요일까지 열어요</span></div>
+      <nav class="head-nav" aria-label="주 메뉴">
+        <ul>
+          <li><a href="#sizes">꽃다발</a></li>
+          <li><a href="#day">하루</a></li>
+          <li><a href="#order">픽업 주문</a></li>
+          <li><a class="tel" href="tel:051-000-0310" aria-label="전화 051-000-0310">051-000-0310</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="pass" id="pass" role="region" aria-label="빠른 메뉴">
+    <div class="pass-in">
+      <a class="pass-name" href="#page">아침꽃</a>
+      <a href="#sizes">꽃다발</a>
+      <a href="#day">하루</a>
+      <a class="tel" href="tel:051-000-0310" aria-label="전화 051-000-0310">051-000-0310</a>
+      <a class="button" href="#order">픽업 주문하기</a>
+    </div>
+  </div>
+
+  <main>
+    <section class="hero" id="hero" aria-labelledby="name">
+      <h1 class="sr" id="name">아침꽃, 부산 전포동 꽃집</h1>
+      <picture class="hero-photo">
+        <source media="(max-width: 599px)" srcset="photos/hero-phone.webp">
+        <img src="photos/hero-wide.webp" width="2880" height="1410" fetchpriority="high" alt="작약과 주황 장미, 튤립이 접은 신문지 위로 나와 있고, 신문지에 아침꽃이라고 크게 인쇄돼 있어요.">
+      </picture>
+      <div class="hero-copy">
+        <p class="hero-say">새벽 3시에 사 온 꽃을<br>신문지에 싸 드려요.<br>다 팔리면 문을 닫아요.</p>
+        <a class="button" id="hero-act" href="#order"><span>픽업 주문하기</span><span class="hero-price">25,000원부터</span></a>
+      </div>
+    </section>
+
+    <section class="sizes" id="sizes" aria-labelledby="sizes-title">
+      <div class="sizes-head">
+        <h2 class="headline sizes-title" id="sizes-title">신문지 몇 장으로<br>싸 드릴까요?</h2>
+        <p class="sizes-lead">크기만 골라 주세요.<br>꽃은 그날 들어온 걸로 채워요.</p>
+      </div>
+      <div class="sizes-row">
+        <article class="size" data-size="s">
+          <div class="size-photo"><img src="photos/bouquet-half.webp" width="714" height="952" loading="lazy" alt="튤립 몇 송이를 신문지 반 장으로 싼 작은 꽃다발"></div>
+          <div class="size-text">
+            <h3 class="headline size-name">반 장</h3>
+            <p class="size-price">25,000원</p>
+            <p class="size-detail">튤립이면 다섯 송이쯤이에요.</p>
+            <a class="link" href="#order" data-pick="s">반 장으로 주문</a>
+          </div>
+        </article>
+        <article class="size" data-size="m">
+          <div class="size-photo"><img src="photos/bouquet-one.webp" width="900" height="1020" loading="lazy" alt="작약과 카네이션, 장미를 신문지 한 장으로 싼 꽃다발"></div>
+          <div class="size-text">
+            <h3 class="headline size-name">한 장</h3>
+            <p class="size-price">38,000원</p>
+            <p class="size-detail">큰 꽃 두세 송이에 잔꽃을 섞어요.</p>
+            <a class="link" href="#order" data-pick="m">한 장으로 주문</a>
+          </div>
+        </article>
+        <article class="size" data-size="l">
+          <div class="size-photo"><img src="photos/bouquet-two.webp" width="1170" height="1245" loading="lazy" alt="작약과 주황 장미, 튤립, 수국을 신문지 두 장으로 싼 큰 꽃다발"></div>
+          <div class="size-text">
+            <h3 class="headline size-name">두 장</h3>
+            <p class="size-price">55,000원</p>
+            <p class="size-detail">큰 꽃을 여러 빛깔로 섞어요. 두 팔로 안아야 해요.</p>
+            <a class="link" href="#order" data-pick="l">두 장으로 주문</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="day" id="day" aria-labelledby="day-title">
+      <h2 class="sr" id="day-title">아침꽃의 하루</h2>
+      <picture class="day-photo"><img src="photos/market.webp" width="1200" height="800" loading="lazy" alt="꽃시장에 종이로 싸서 쌓아 둔 튤립 다발들"></picture>
+      <div class="day-rows">
+        <div class="day-row">
+          <h3 class="headline day-when">새벽 3시</h3>
+          <p>꽃시장에 가요. 그날 들어온 꽃만 사 와요.</p>
+        </div>
+        <div class="day-row">
+          <h3 class="headline day-when">아침 10시</h3>
+          <p>문을 열어요. 수요일부터 일요일까지 열고, 월요일과 화요일은 쉬어요.</p>
+        </div>
+        <div class="day-row">
+          <h3 class="headline day-when">다 팔리면</h3>
+          <p>문을 닫아요. 닫는 시각을 정해 두지 않으니, 늦게 오실 거면 먼저 주문해 주세요.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="order" id="order" aria-labelledby="order-title">
+      <h2 class="headline order-title" id="order-title">언제 찾으러<br>오세요?</h2>
+      <div class="order-photo" aria-hidden="true">
+        <img data-size="s" src="photos/bouquet-half.webp" width="714" height="952" loading="lazy" alt="">
+        <img data-size="m" data-on src="photos/bouquet-one.webp" width="900" height="1020" loading="lazy" alt="">
+        <img data-size="l" src="photos/bouquet-two.webp" width="1170" height="1245" loading="lazy" alt="">
+      </div>
+      <div class="order-main">
+        <form class="order-form" id="form" novalidate>
+          <fieldset>
+            <legend class="legend">꽃다발</legend>
+            <div class="picks-size">
+              <label class="pick"><input type="radio" name="size" value="s"><span class="cell"><img style="--tall: 95" src="photos/bouquet-half.webp" width="714" height="952" alt=""><span class="pick-name">반 장</span><span class="pick-price">25,000원</span></span></label>
+              <label class="pick"><input type="radio" name="size" value="m" checked><span class="cell"><img style="--tall: 116" src="photos/bouquet-one.webp" width="900" height="1020" alt=""><span class="pick-name">한 장</span><span class="pick-price">38,000원</span></span></label>
+              <label class="pick"><input type="radio" name="size" value="l"><span class="cell"><img style="--tall: 141" src="photos/bouquet-two.webp" width="1170" height="1245" alt=""><span class="pick-name">두 장</span><span class="pick-price">55,000원</span></span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend class="legend">찾는 날</legend>
+            <div class="picks-day" id="days"></div>
+          </fieldset>
+          <fieldset>
+            <legend class="legend">찾는 시간</legend>
+            <div class="picks-time" id="times"></div>
+            <p class="hint" id="hint" role="status"></p>
+          </fieldset>
+          <fieldset>
+            <legend class="legend">찾는 분</legend>
+            <div class="fields">
+              <div class="field"><label for="who">이름</label><input id="who" name="who" autocomplete="name" maxlength="40" required></div>
+              <div class="field"><label for="tel">전화번호</label><input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="010-0000-0000" required></div>
+            </div>
+          </fieldset>
+          <div>
+            <p class="order-error" id="fail" role="alert" hidden></p>
+            <button class="button" id="send" type="submit"><span id="send-label">픽업 주문하기</span><span id="send-price">38,000원</span></button>
+            <p class="order-note">값은 꽃을 찾으실 때 내세요.</p>
+          </div>
+        </form>
+        <div class="done" id="done" hidden></div>
+        <noscript><p>온라인 주문 칸을 열지 못했어요. 051-000-0310으로 전화해 주세요.</p></noscript>
+      </div>
+      <div class="order-call">
+        <p id="call-say">전화로 주문하셔도 돼요.</p>
+        <a class="tel" href="tel:051-000-0310">051-000-0310</a>
+      </div>
+    </section>
+
+    <section class="closing" id="visit" aria-labelledby="closing-title">
+      <picture class="closing-photo"><img src="photos/closing.webp" width="2400" height="1200" loading="lazy" alt="신문지 꽃다발의 아래쪽. 끈으로 묶은 신문지 밑으로 초록 줄기가 나와 있어요."></picture>
+      <div class="closing-copy">
+        <h2 class="headline closing-title" id="closing-title" data-close>수요일<br>아침 10시에<br>문 열어요</h2>
+        <div class="closing-acts">
+          <a class="tel" href="tel:051-000-0310">051-000-0310</a>
+          <a class="button" href="#order">픽업 주문하기</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-in">
+      <div>
+        <p class="foot-name">아침꽃</p>
+        <p style="margin-block-start: 12px">부산 부산진구 전포동<br>수요일~일요일, 10시부터 다 팔릴 때까지</p>
+      </div>
+      <ul>
+        <li><a href="#sizes">꽃다발</a></li>
+        <li><a href="#day">하루</a></li>
+        <li><a href="#order">픽업 주문</a></li>
+      </ul>
+    </div>
+    <div class="foot-legal">
+      <p>아침꽃은 견본으로 만든 가게예요. 주문과 전화는 실제로 연결되지 않아요.</p>
+      <details>
+        <summary>사진 출처</summary>
+        <ul id="credits"></ul>
+      </details>
+    </div>
+  </footer>
+
+  <div class="bar" id="bar" role="region" aria-label="주문"><a class="button" href="#order"><span>픽업 주문하기</span><span>25,000원부터</span></a></div>
+</div>
+<script src="page.js"></script>
+</body>
+</html>

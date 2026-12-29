@@ -1,15 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { createRef, useState } from 'react'
+import { createRef, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { BoardFoot, DeskActions, DeskDeck, DeskFacts, DeskFrame, DeskLine, DeskNow, DeskStack, DeskSums, DeskWork, Kbd, UndoButton, useHotkeys, usePressGate, useUndo } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
+import { BoardFoot, DeskActions, DeskDeck, DeskFacts, DeskFrame, DeskLine, DeskNow, DeskStack, DeskSums, DeskWork, Kbd, SideForm, UndoButton, useFollow, useHotkeys, usePressGate, useUndo } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
 import { LanesBoard, StagesBoard, TicketsBoard } from '@skills/screen-kit/assets/ScreenKitDeskBoard'
 import type { LaneItem, TicketsHandle } from '@skills/screen-kit/assets/ScreenKitDeskBoard'
 import { CaseBoard, CaseSpread, QueueBoard, QueueHead, ReplyBox, Talk } from '@skills/screen-kit/assets/ScreenKitDeskBoardList'
 import { RouteBoard, RouteLate, SeatsBoard, SpanBar, SpanBoard, SpanDays, SpanGroup } from '@skills/screen-kit/assets/ScreenKitDeskBoardMap'
 import { dayMarks, minutesOf } from '@skills/screen-kit/assets/deskBoard'
-import { DeskCheck, DeskPanel } from '@skills/screen-kit/assets/ScreenKitDesk'
+import { DeskCheck, DeskPanel, DeskTableHead } from '@skills/screen-kit/assets/ScreenKitDesk'
+import { LoadWeek, Tally, WhenAxis } from '@skills/screen-kit/assets/ScreenKitDeskTable'
 
 const assetsDir = resolve(process.cwd(), '../skills/suta/patterns/screen-kit/assets')
 const FILES = ['screen-kit-desk-frame.css', 'screen-kit-desk-work.css', 'screen-kit-desk-board.css', 'screen-kit-desk-board-list.css', 'screen-kit-desk-board-map.css']
@@ -44,9 +45,31 @@ describe('판 부품의 CSS', () => {
     for (const frame of ['side', 'top', 'rail', 'dark-top']) expect(`${all}${frame === 'top' ? `[data-frame='top']` : ''}`).toContain(`[data-frame='${frame}']`)
   })
 
-  it('지금 선은 막대 위로 지나지 않는다 — 막대의 글자가 취소선 그은 것처럼 읽힌다', () => {
-    expect(all).toMatch(/\.kit-lanes-rules::after \{[^}]*--kit-desk-board-now/)
-    expect(all).not.toContain('.kit-lanes-now')
+  it('지금 선은 막대 위를 지나는 1px 한 줄이다 — 막대마다 제 안에 따로 그리면 칸 사이에서 토막 난다', () => {
+    expect(all).toMatch(/\.kit-desk-board\[data-now\] \.kit-lane-track::after \{[^}]*z-index: 1[^}]*--kit-desk-board-now[^}]*border-block-start: 1px solid var\(--color-text/)
+    expect(all).not.toMatch(/\.kit-lane-item::before/)
+    expect(all).not.toMatch(/\.kit-lanes-rules::after/)
+  })
+
+  it('지금 선이 지나는 막대의 글은 선에 닿지 않는다 — 세로판은 선 아래로 내리고, 가로판은 넓은 쪽에 세운다', () => {
+    expect(all).toMatch(/\.kit-lane-item\[data-through\] > \.kit-lane-in \{[^}]*--kit-now[^}]*6px/)
+    expect(all).toMatch(/\[data-axis='rows'\] \.kit-lane-item\[data-through='after'\] > \.kit-lane-in \{[^}]*padding-inline-start/)
+    expect(all).toMatch(/\[data-axis='rows'\] \.kit-lane-item\[data-through='before'\] > \.kit-lane-in \{[^}]*max-inline-size/)
+  })
+
+  it('위 메뉴의 두 글자 항목도 누르는 폭이 24를 넘는다 — 보이는 자리는 그대로', () => {
+    expect(all).toMatch(/\.kit-desk-frame-bar \.kit-desk-nav-item::before \{[^}]*inset-inline: -8px/)
+  })
+
+  it('어두운 띠의 회차는 폭이 모자라면 아래 줄의 글부터 줄인다 — 마지막 회차가 시각 옆에서 글자째 잘리지 않는다', () => {
+    const wide = all.slice(all.indexOf('.kit-desk-frame-passes {', all.indexOf('.kit-desk-frame-passes {') + 1))
+    expect(wide).toMatch(/\.kit-desk-frame-pass:has\(> small\) \{[^}]*flex: 0 1 auto[^}]*min-inline-size: 104px/)
+    expect(all).toMatch(/\.kit-desk-frame-pass > small \{[^}]*text-overflow: ellipsis/)
+  })
+
+  it('좁은 화면의 되돌리기는 제목 줄 오른쪽에 선다 — 거르기 칩 아래로 내려가 빈 줄을 만들지 않는다', () => {
+    const narrow = all.slice(all.indexOf('@container kit (width < 1024px)'))
+    expect(narrow).toMatch(/\.kit-work-tools > \.kit-chips \{[^}]*order: 1/)
   })
 
   it('빨강은 한 줄에 하나 — 넘긴 줄의 아래 글은 물들이지 않고, 빨간 테두리는 가장 오래된 카드 하나다', () => {
@@ -280,6 +303,13 @@ describe('DeskActions · DeskLine', () => {
     expect(container.querySelector('p.kit-act-confirm')).toHaveTextContent('깎은 항목이 없어요.')
   })
 
+  it('이름과 까닭은 한 덩어리로 자리를 잡는다 — 까닭의 줄 수가 달라도 버튼이 같은 자리에 선다', () => {
+    const { container } = render(<DeskActions name="서민철" under="010-0000-0000" why="환불을 열어 달라고 했어요" main={<button type="button">열어 주기</button>} />)
+    const head = container.querySelector('.kit-act-head') as HTMLElement
+    expect(head).toHaveTextContent('서민철010-0000-0000환불을 열어 달라고 했어요')
+    expect(head.contains(screen.getByRole('button'))).toBe(false)
+  })
+
   it('바닥 줄 견본은 판에 그린 것과 같은 이름을 쓴다', () => {
     const { container } = render(<BoardFoot legend={[{ mark: 'want', label: '넣을 자리' }, { mark: 'mine', label: '지금 자리' }]} />)
     expect([...container.querySelectorAll('.kit-desk-mark')].map((one) => one.getAttribute('data-mark'))).toEqual(['want', 'mine'])
@@ -310,6 +340,11 @@ const lanes = [{ id: '1', no: '1', name: '2주식' }, { id: '2', no: '2', name: 
 
 describe('LanesBoard', () => {
   const board = (extra = {}) => <LanesBoard label="리프트 시간표" lanes={lanes} items={items} from={at('09:00')} to={at('19:00')} now={at('10:14')} onPick={() => {}} {...extra} />
+
+  it('줄 머리의 이름과 남은 때는 띄어 읽힌다 — "홀 3"과 "4분 지남"이 붙으면 34분이 된다', () => {
+    render(<LanesBoard label="주문" axis="rows" from={0} to={60} marks={[]} lanes={[{ id: 'a', no: 27, name: '홀 3', until: '4분 지남' }]} items={[]} />)
+    expect(screen.getByText('4분 지남').parentElement?.textContent).toBe('27 홀 3 4분 지남')
+  })
 
   it('막대의 이름에 보이는 글자가 차례대로 들고, 색으로만 보이던 상태가 붙는다', () => {
     render(board())
@@ -355,6 +390,53 @@ describe('LanesBoard', () => {
     const over = container.querySelectorAll<HTMLElement>('.kit-lane-over')
     expect(over).toHaveLength(1)
     expect(Number(over[0].style.getPropertyValue('--kit-due'))).toBeCloseTo(60 / 74, 2)
+  })
+
+  it('지금 선이 지나는 막대만 어디를 지나는지 안다 — 끝난 것·앞날의 것·지금까지 자란 늦은 것은 아니다', () => {
+    const { container, rerender } = render(board())
+    const through = () => [...container.querySelectorAll<HTMLElement>('.kit-lane-item[data-through]')].map((bar) => [bar.dataset.id, bar.dataset.through, Number(bar.style.getPropertyValue('--kit-now')).toFixed(3)])
+    // 09:00–10:30을 10:14가 지난다
+    expect(through()).toEqual([['a', '', (74 / 90).toFixed(3)]])
+    rerender(board({ axis: 'rows' }))
+    expect(through()).toEqual([['a', 'before', (74 / 90).toFixed(3)]])
+    expect(container.querySelector('.kit-desk-board')).toHaveAttribute('data-now')
+    rerender(board({ now: undefined }))
+    expect(through()).toEqual([])
+    expect(container.querySelector('.kit-desk-board')).not.toHaveAttribute('data-now')
+  })
+
+  it('막대 안의 처리는 막대 버튼 밖에 서고, 누른 뒤 400ms는 막대도 빈 때도 고르지 않는다', () => {
+    let clock = 1000
+    const spy = vi.spyOn(performance, 'now').mockImplementation(() => clock)
+    const onPick = vi.fn()
+    const onAct = vi.fn()
+    const onPlace = vi.fn()
+    const { container } = render(board({ onPick, items: [{ ...items[0], acts: <button type="button" onClick={onAct}>방 비우기</button> }], gaps: { least: 30, need: 60, text: () => '빔', placeText: () => '여기에 넣기', onPlace } }))
+    const act = screen.getByRole('button', { name: '방 비우기' })
+    expect(act.closest('.kit-lane-item')).toBeNull()
+    expect(act.closest('.kit-lane-acts')).not.toBeNull()
+    fireEvent.click(act)
+    expect(onAct).toHaveBeenCalledTimes(1)
+    clock += 200
+    fireEvent.click(container.querySelector('.kit-lane-item')!)
+    fireEvent.click(screen.getAllByRole('button', { name: /여기에 넣기/ })[0])
+    expect(onPick).not.toHaveBeenCalled()
+    expect(onPlace).not.toHaveBeenCalled()
+    clock += 300
+    fireEvent.click(container.querySelector('.kit-lane-item')!)
+    expect(onPick).toHaveBeenCalledWith(items[0].id)
+    spy.mockRestore()
+  })
+
+  it('폰에서는 가로판을 줄 목록으로 바꿀 수 있다 — 번호·자리, 하는 일, 남은 때가 한 줄이고 누르면 고른다', () => {
+    const onPick = vi.fn()
+    const { container } = render(<LanesBoard label="주문" axis="rows" narrowList from={0} to={60} marks={[]} picked="a" onPick={onPick} lanes={[{ id: '1', no: 27, name: '홀 3', until: '4분 지남' }]} items={[{ id: 'a', lane: '1', start: 0, end: 20, state: 'now', what: '손만두 1' }]} />)
+    const row = container.querySelector('.kit-lanes-list button')!
+    expect(row.textContent).toBe('27 홀 3 손만두 1 4분 지남')
+    expect(row).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(row)
+    expect(onPick).toHaveBeenCalledWith('a')
+    expect(bare(read('screen-kit-desk-work.css'))).toMatch(/@container kit \(width < 600px\) \{[\s\S]*?\[data-narrow-list\] > \.kit-lanes,[^{}]*\{\s*display: none/)
   })
 
   it('좁은 화면의 첫 자원은 넣을 자리가 있는 쪽이고, 탭으로 바꾼다', () => {
@@ -744,14 +826,22 @@ describe('안 온 예약과 줄 안의 처리', () => {
   })
 
   it('처리 버튼은 줄을 고르는 버튼 안에 들지 않는다', () => {
+    let clock = 1000
+    const spy = vi.spyOn(performance, 'now').mockImplementation(() => clock)
     const onSelect = vi.fn()
     const onAct = vi.fn()
     render(<ul className="kit-lines"><DeskLine id="37" anchor="37" name="취소 요청" onSelect={onSelect} current acts={<button type="button" onClick={onAct}>승인하기</button>} /></ul>)
     fireEvent.click(screen.getByRole('button', { name: '승인하기' }))
     expect(onAct).toHaveBeenCalledTimes(1)
     expect(onSelect).not.toHaveBeenCalled()
+    // 처리한 줄에서는 버튼이 사라진다 — 연달아 온 두 번째 누름이 그 줄을 고르지 않는다
+    clock += 200
+    fireEvent.click(screen.getByRole('button', { name: '37 취소 요청' }))
+    expect(onSelect).not.toHaveBeenCalled()
+    clock += 300
     fireEvent.click(screen.getByRole('button', { name: '37 취소 요청' }))
     expect(onSelect).toHaveBeenCalledTimes(1)
+    spy.mockRestore()
   })
 
   it('들어가지 않는 방의 빈 때는 말하지도 누르지도 못한다', () => {
@@ -764,5 +854,118 @@ describe('안 온 예약과 줄 안의 처리', () => {
     const { container } = render(<DeskStack><DeskSums items={[{ label: '매출', value: '656,000원', sub: '지난 금요일보다 8% 많아요' }]} /></DeskStack>)
     expect(container.querySelector('.kit-work-stack > dl.kit-work-sums dt')).toHaveTextContent('매출')
     expect([...container.querySelectorAll('dd')].map((one) => one.textContent)).toEqual(['656,000원', '지난 금요일보다 8% 많아요'])
+  })
+})
+
+describe('SideForm — 오른쪽 자리의 새로 적기', () => {
+  const Frame = () => {
+    const [open, setOpen] = useState(false)
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          새 작업
+        </button>
+        {open && (
+          <SideForm title="새 작업" onSubmit={(event) => (event.preventDefault(), setOpen(false))} onCancel={() => setOpen(false)}>
+            <input aria-label="이름" />
+            <div onKeyDown={(event) => event.key === 'Escape' && event.preventDefault()}>
+              <button type="button">열린 메뉴</button>
+            </div>
+          </SideForm>
+        )}
+      </>
+    )
+  }
+
+  it('열리면 첫 칸에 초점, Esc는 그만두고 연 버튼으로 돌아간다', () => {
+    render(<Frame />)
+    const opener = screen.getByRole('button', { name: '새 작업' })
+    opener.focus()
+    fireEvent.click(opener)
+    const name = screen.getByRole('textbox', { name: '이름' })
+    expect(document.activeElement).toBe(name)
+    fireEvent.keyDown(name, { key: 'Escape' })
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(document.activeElement).toBe(opener)
+  })
+
+  it('안에서 열린 메뉴가 쓴 Esc로는 닫히지 않는다', () => {
+    render(<Frame />)
+    fireEvent.click(screen.getByRole('button', { name: '새 작업' }))
+    fireEvent.keyDown(screen.getByRole('button', { name: '열린 메뉴' }), { key: 'Escape' })
+    expect(screen.getByRole('textbox')).toBeInTheDocument()
+  })
+})
+
+describe('useFollow — 고른 줄을 따라가는 초점', () => {
+  const List = ({ current }: { current: string }) => {
+    const ref = useRef<HTMLUListElement>(null)
+    useFollow({ ref, current })
+    return (
+      <ul ref={ref}>
+        {['a', 'b'].map((id) => (
+          <li key={id}>
+            <button type="button" data-id={id}>
+              {id}
+            </button>
+            <button type="button">{id} 역할</button>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  it('목록 안에 있던 초점은 새 줄로 옮기되, 그 줄 안의 다른 버튼을 쓰던 초점은 뺏지 않는다', () => {
+    const { rerender } = render(<List current="a" />)
+    screen.getByRole('button', { name: 'a' }).focus()
+    rerender(<List current="b" />)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'b' }))
+    screen.getByRole('button', { name: 'a 역할' }).focus()
+    rerender(<List current="a" />)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'a 역할' }))
+  })
+})
+
+describe('WhenAxis — 때 띠의 머리', () => {
+  const months = (today?: { date: string; label: string }) => {
+    const { container } = render(<WhenAxis from="2025-12-01" to="2026-12-31" monthText={(month) => `${month}월`} today={today} />)
+    return [...container.querySelectorAll('.kit-when-month')].map((item) => item.textContent)
+  }
+
+  it('오늘을 넘기면 그 자리에 오늘을 적고, 겹칠 만큼 가까운 달은 뺀다', () => {
+    expect(months()).toEqual(['12월', '3월', '6월', '9월', '12월'])
+    const withToday = months({ date: '2026-11-30', label: '오늘' })
+    expect(withToday.at(-1)).toBe('오늘')
+    expect(withToday.filter((item) => item === '12월')).toHaveLength(1)
+  })
+})
+
+describe('조각과 단계의 이름 — 화면에 보이는 글자로 부른다', () => {
+  it('찬 시간 조각은 짧은 이름 뒤에 시간을 읽고, 낮은 조각도 이름을 잃지 않는다', () => {
+    const item = { id: 'a', name: '육수 원가표', minutes: 60, time: '1시간', label: '망원점 육수 원가표 정리하기, 1시간' }
+    render(<LoadWeek label="이번 주" limit={6} current="a" onSelect={() => {}} days={[{ id: 'mon', title: '월 30', sum: '1시간 30분', items: [item, { ...item, id: 'b', name: '회의록', minutes: 30, time: '30분' }] }]} />)
+    expect(screen.getByRole('button', { name: '육수 원가표 1시간' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('button', { name: '회의록 30분' })).toBeInTheDocument()
+  })
+
+  it('단계의 수는 단계 이름, 수, 보조 순서로 읽는다', () => {
+    render(<Tally label="망원점 홀 매니저" reachable steps={[{ id: 'new', label: '새 지원', count: 2, sub: '4일째' }]} />)
+    expect(screen.getByRole('button', { name: '새 지원 2 4일째' })).toBeInTheDocument()
+  })
+})
+
+describe('DeskTableHead — 좁은 창에서 빠지는 열', () => {
+  it('일괄 처리 줄의 칸 수는 빠지는 열이 있을 때나 없을 때나 보이는 열 수와 같다', () => {
+    const { container } = render(
+      <table>
+        <DeskTableHead checkState="some" onToggleAll={() => {}} allLabel="모두" selectedCount={1} selectedText="1명" actions={null} clearLabel="풀기" onClear={() => {}} span={8} spare={1}>
+          {null}
+        </DeskTableHead>
+      </table>,
+    )
+    const cells = [...container.querySelectorAll<HTMLTableCellElement>('.kit-desk-bulk > *')]
+    const sum = (items: HTMLTableCellElement[]) => items.reduce((total, cell) => total + cell.colSpan, 0)
+    expect(sum(cells)).toBe(9)
+    expect(sum(cells.filter((cell) => !cell.hasAttribute('data-spare')))).toBe(8)
   })
 })

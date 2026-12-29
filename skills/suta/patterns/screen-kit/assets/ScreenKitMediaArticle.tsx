@@ -12,13 +12,12 @@ import './screen-kit-media-article.css'
 type ArticleProps = {
   layout: 'path' | 'items' | 'talk' | 'plates'
   kind?: 'place' | 'gear' | 'step'
-  /** 사진이 대부분 어두운 글에만. 어두운 토큰(layout-tokens.css)이 있어야 한다 */
-  dark?: boolean
   children: ReactNode
 }
 
-export const Article = ({ layout, kind, dark, children }: ArticleProps) => (
-  <article className="kit-article" data-layout={layout} data-kind={kind} data-theme={dark ? 'dark' : undefined}>
+/** 사진이 대부분 어두운 plates는 화면 틀(kit-screen)에 data-theme="dark"를 준다 — 머리와 바닥글까지 한 바탕이 된다 */
+export const Article = ({ layout, kind, children }: ArticleProps) => (
+  <article className="kit-article" data-layout={layout} data-kind={kind}>
     {children}
   </article>
 )
@@ -36,10 +35,12 @@ type ArticleHeadProps = {
   head?: 'half' | 'column'
   /** half에서 사진이 서는 쪽 */
   side?: 'start' | 'end'
+  /** half에서 사진을 화면 위 끝까지 올린다 — 사진은 오른쪽(end)에 서고, 머리(SiteHeader)가 글 쪽 반에 앉는다. 폰에서는 제목이 먼저다 */
+  top?: boolean
 }
 
-export const ArticleHead = ({ title, say, credits, photo, head = 'column', side = 'start' }: ArticleHeadProps) => (
-  <header className="kit-article-head" data-head={photo ? head : 'column'} data-side={side}>
+export const ArticleHead = ({ title, say, credits, photo, head = 'column', side = 'start', top }: ArticleHeadProps) => (
+  <header className="kit-article-head" data-head={photo ? head : 'column'} data-side={top ? 'end' : side} data-top={photo && head === 'half' && top ? '' : undefined}>
     {photo && <MediaPic photo={photo} eager />}
     <div className="kit-article-head-copy">
       <h1 className="kit-article-title">{title}</h1>
@@ -51,10 +52,23 @@ export const ArticleHead = ({ title, say, credits, photo, head = 'column', side 
 
 /* ---------------- 사진 ---------------- */
 
-type MediaFigureProps = { photo: MediaPhoto; width?: 'text' | 'wide' | 'full'; caption?: ReactNode }
+type MediaFigureProps = {
+  photo: MediaPhoto
+  width?: 'text' | 'wide' | 'full'
+  /** 자를 비율 — "5 / 7". 없으면 사진 그대로다 */
+  ratio?: string
+  /** 크기가 뜻인 사진 — 본문 폭의 얼마를 쓰는지(0.25~1). 남은 자리 아래에 설명이 서고, 설명 안의 <b>는 그 비만큼 크다. width는 text여야 한다 */
+  share?: number
+  caption?: ReactNode
+}
 
-export const MediaFigure = ({ photo, width = 'text', caption }: MediaFigureProps) => (
-  <figure className="kit-media-photo" data-width={width}>
+export const MediaFigure = ({ photo, width = 'text', ratio, share, caption }: MediaFigureProps) => (
+  <figure
+    className="kit-media-photo"
+    data-width={width}
+    data-share={share === undefined ? undefined : share < 1 ? 'part' : 'whole'}
+    style={ratio || share !== undefined ? ({ ...(ratio && { '--crop': ratio }), ...(share !== undefined && { '--share': share }) } as CSSProperties) : undefined}
+  >
     <MediaPic photo={photo} bleed={width === 'full'} />
     {caption && <figcaption>{caption}</figcaption>}
   </figure>
@@ -62,11 +76,12 @@ export const MediaFigure = ({ photo, width = 'text', caption }: MediaFigureProps
 
 const ratioOf = (photo: MediaPhoto) => (photo.width && photo.height ? photo.width / photo.height : 1)
 
-/** 두 장을 나란히 — 비율이 달라도 높이가 맞게 폭을 비율대로 나눈다. 자르지 않는다 */
+/** 두 장을 나란히 — 비율이 달라도 높이가 맞게 폭을 비율대로 나눈다. 자르지 않는다. 폰에서는 세로 두 장만 나란히 서고 나머지는 위아래다 */
 export const MediaPair = ({ photos, caption }: { photos: [MediaPhoto, MediaPhoto]; caption?: ReactNode }) => (
   <figure
     className="kit-media-photo"
     data-width="pair"
+    data-tall={photos.every((photo) => ratioOf(photo) <= 1) ? '' : undefined}
     style={{ '--pair': photos.map((photo) => `minmax(0, ${ratioOf(photo).toFixed(4)}fr)`).join(' ') } as CSSProperties}
   >
     {photos.map((photo) => (
@@ -197,10 +212,10 @@ export const ArticleLeg = ({ id, title, note, children }: ArticleLegProps) => (
 )
 
 /** 문단 옆 여백에 사진이나 곁글을 둔다. 폰에서는 문단 아래로 온다 */
-export const ArticleBeside = ({ aside, children }: { aside: ReactNode; children: ReactNode }) => (
+export const ArticleBeside = ({ aside, bleed, children }: { aside: ReactNode; /** 곁 사진이 화면 오른쪽 끝까지 간다 */ bleed?: boolean; children: ReactNode }) => (
   <div className="kit-article-beside">
     <div>{children}</div>
-    <aside>{aside}</aside>
+    <aside data-bleed={bleed ? '' : undefined}>{aside}</aside>
   </div>
 )
 
@@ -256,9 +271,12 @@ export type ArticleThing = {
   text: ReactNode
 }
 
+/** 다섯까지는 한 줄, 여섯은 셋씩 두 줄. 그보다 많으면 넷씩이다 */
+const indexColumns = (count: number) => (count <= 5 ? count : count % 3 === 0 && count <= 9 ? 3 : 4)
+
 /** 사진 색인 — 넷을 넘을 때 맨 위에. 누르면 그 자리로 간다 */
 export const ArticleIndex = ({ things }: { things: ArticleThing[] }) => (
-  <ol className="kit-article-index">
+  <ol className="kit-article-index" style={{ '--count': indexColumns(things.length) } as CSSProperties}>
     {things.map((thing) => (
       <li key={thing.id}>
         <a href={`#${thing.id}`}>
@@ -412,20 +430,24 @@ export const ArticleTalk = ({ turns }: { turns: TalkTurn[] }) => (
 
 /* ---------------- 끝 ---------------- */
 
-type ArticleNextProps = { before?: Pick<MediaStory, 'href' | 'title' | 'onClick'>; after?: Pick<MediaStory, 'href' | 'title' | 'onClick'>; label?: string; beforeLabel?: string; afterLabel?: string }
+/** 앞뒤 글 하나. mark를 주면 "앞 글" 대신 그 말이 선다 — "지난달 버들내" */
+export type NextStory = Pick<MediaStory, 'href' | 'title' | 'onClick' | 'mark' | 'photo' | 'note'>
 
-/** 같은 묶음의 앞뒤 글 두 행 */
-export const ArticleNext = ({ before, after, label = '앞뒤 글', beforeLabel = '앞 글', afterLabel = '다음 글' }: ArticleNextProps) => (
-  <nav className="kit-article-next" aria-label={label}>
-    {before && (
-      <a href={before.href} onClick={before.onClick}>
-        <span>{beforeLabel}</span> <span>{before.title}</span>
-      </a>
-    )}
-    {after && (
-      <a href={after.href} onClick={after.onClick}>
-        <span>{afterLabel}</span> <span>{after.title}</span>
-      </a>
-    )}
-  </nav>
-)
+type ArticleNextProps = { before?: NextStory; after?: NextStory; label?: string; beforeLabel?: string; afterLabel?: string }
+
+/** 같은 묶음의 앞뒤 글. 사진 없이는 두 행, 두 편 다 사진이 있으면 폭이 다른 두 칸이다. 요청하지 않은 추천 카드 줄을 만들지 않는다 */
+export const ArticleNext = ({ before, after, label = '앞뒤 글', beforeLabel = '앞 글', afterLabel = '다음 글' }: ArticleNextProps) => {
+  const stories = [before && { mark: beforeLabel, ...before }, after && { mark: afterLabel, ...after }].filter((story) => story !== undefined)
+  const photos = stories.every((story) => story.photo)
+  return (
+    <nav className="kit-article-next" aria-label={label} data-photos={photos ? '' : undefined}>
+      {stories.map((story) => (
+        <a key={story.href} href={story.href} onClick={story.onClick}>
+          {photos && story.photo && <MediaPic photo={{ ...story.photo, alt: '' }} />}
+          <span className="kit-article-next-mark">{story.mark}</span> <span className="kit-article-next-name">{story.title}</span>{' '}
+          {photos && story.note && <span className="kit-issue-by">{story.note}</span>}
+        </a>
+      ))}
+    </nav>
+  )
+}

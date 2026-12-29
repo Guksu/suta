@@ -1,0 +1,639 @@
+/* 오리못 구립수영장 — 화면 CSS. 부품(kit.css)과 색·꼴(theme.css) 뒤에 온다 */
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.phone {
+  position: relative;
+  max-inline-size: 430px;
+  margin-inline: auto;
+}
+
+/* ---------------- 폰의 상태 표시줄과 홈 막대 ---------------- */
+.statusbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 47px;
+  padding: 6px 28px 0 36px;
+  font-size: 16px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+}
+
+.homebar {
+  display: block;
+  block-size: 26px;
+}
+
+.homebar::after {
+  display: block;
+  inline-size: 134px;
+  block-size: 5px;
+  margin: 13px auto 0;
+  border-radius: 999px;
+  background: var(--color-text);
+  content: '';
+}
+
+/* ---------------- 풀 — 위에서 내려다본 사진. 레인 하나가 자유수영 한 번이다 ---------------- */
+.pool {
+  position: relative;
+  color: #fff;
+  background: #1a6f92; /* 사진이 오기 전에도 흰 글자가 읽히는 물색 */
+}
+
+/* 물 위의 초점 링은 흰색 */
+.pool,
+.pool :focus-visible {
+  --focus-ring-color: #fff;
+}
+
+.pool-water,
+.lane-water {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.pool-water {
+  block-size: 130px;
+}
+
+.pool-head {
+  position: relative;
+  padding: 4px var(--kit-inline, 20px) 14px;
+}
+
+.pool-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: var(--weight-medium);
+}
+
+.pool-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pool-title h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.pool-title p {
+  flex: none;
+  margin: 0;
+  font-size: 15px;
+}
+
+/* 레인을 가르는 줄 — 사진에서 오려 낸 진짜 줄이 두 레인의 경계에 걸친다 */
+.rope,
+.pool::after {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 2;
+  block-size: 11px;
+  background: url('../photos/rope.webp') var(--rope-shift, 0px) 0 / auto 100% repeat-x;
+  pointer-events: none;
+}
+
+.rope {
+  inset-block-start: -5.5px;
+}
+
+.lane:nth-child(2) .rope { --rope-shift: -9px; }
+.lane:nth-child(3) .rope { --rope-shift: -3px; }
+.lane:nth-child(4) .rope { --rope-shift: -14px; }
+
+.kit-first[data-layout='bands'] .lanes {
+  position: relative;
+  background: #1a6f92;
+}
+
+.lane {
+  --kit-first-band: 80px;
+  --kit-inline: 20px;
+  grid-template-columns: minmax(0, 1fr) auto 20px;
+  column-gap: 6px;
+  row-gap: 0;
+  padding-block: 8px;
+  isolation: auto;
+}
+
+.kit-first-band.lane + .kit-first-band.lane {
+  border-block-start: 0;
+}
+
+.kit-first-band.lane[data-first] {
+  --kit-first-band: 172px;
+  background: none;
+  color: #fff;
+}
+
+.lane > :not(.lane-water, .rope) {
+  z-index: 1;
+}
+
+.lane-water {
+  z-index: 0;
+}
+
+.lane[data-first] .lane-water {
+  object-position: right center;
+}
+
+.lane-open {
+  position: static;
+  justify-self: start;
+  color: inherit;
+  text-decoration: none;
+}
+
+.lane-open::after {
+  z-index: 3;
+}
+
+/* 위아래 줄이 링을 가리지 않게 물 안쪽에 그린다 */
+.lane-open:focus-visible::after {
+  outline-offset: -9px;
+}
+
+.lane:has(.lane-open:active) .lane-water {
+  filter: brightness(0.86);
+}
+
+.lane .kit-first-band-name {
+  position: relative;
+  grid-column: 1;
+  font-size: 32px;
+  line-height: 1.12;
+}
+
+.lane .kit-first-band-at {
+  position: relative;
+  grid-column: 1;
+  grid-row: 2;
+  font-size: 14px;
+  color: #fff;
+}
+
+.lane-left {
+  position: relative;
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+  font-size: 18px;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.lane-left small {
+  font-size: 15px;
+  font-weight: var(--weight-regular);
+}
+
+.lane-go {
+  position: relative;
+  inset-inline-end: -6px; /* 꺾쇠의 그림 끝이 본문 오른쪽 선에 선다 */
+  grid-area: 1 / 3 / span 2;
+  align-self: center;
+}
+
+/* 맨 앞 레인 — 다음 시간 */
+.lane[data-first] {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: space-between;
+  padding-block: 14px 16px;
+}
+
+.lane[data-first] .kit-first-band-name {
+  font-size: 64px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.lane[data-first] .kit-first-band-at {
+  font-size: 15px;
+  margin-block-start: -2px;
+}
+
+.lane[data-first] .lane-left {
+  grid-area: 3 / 2;
+  justify-self: end;
+  align-self: end;
+  line-height: 1.2;
+}
+
+.lane-buy {
+  position: relative;
+  grid-area: 3 / 1;
+  justify-self: start;
+  margin-block-start: 10px;
+}
+
+.kit-first .lane-buy {
+  --kit-button-height: 44px;
+  padding-inline: 22px;
+  background: #fff;
+  color: var(--color-accent);
+}
+
+/* 다 팔린 레인 — 물빛이 빠진다. 누를 수 없다 */
+.lane[data-out] .lane-water {
+  filter: saturate(0.45) brightness(0.68);
+}
+
+.lane[data-out] .lane-left {
+  font-weight: var(--weight-regular);
+}
+
+/* 풀의 끝 — 줄이 물과 흰 바닥 사이에 걸친다 */
+.pool::after {
+  inset-block-end: -5.5px;
+  content: '';
+}
+
+/* ---------------- 이번 주 ---------------- */
+.pool + .kit-next {
+  padding-block-start: 26px;
+  scroll-margin-block-start: 0;
+}
+
+.week-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+#week-rows {
+  --kit-next-row: 48px;
+}
+
+#week-rows .kit-next-lead {
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: var(--weight-medium);
+}
+
+.week-times {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-off] .week-times {
+  display: block;
+  color: var(--color-text-tertiary);
+}
+
+.fine {
+  padding: 12px 20px calc(52px + 26px + 28px);
+  font-size: 13px;
+  color: var(--color-text-tertiary);
+}
+
+.fine p {
+  margin: 0;
+}
+
+.bottom-nav {
+  --bottom-nav-max-width: 430px;
+}
+
+/* 표가 없을 때의 한 줄 알림 — 탭 바 위 */
+.notice {
+  position: fixed;
+  inset: auto 0 calc(52px + 26px + 16px);
+  z-index: var(--z-toast, 100);
+  inline-size: fit-content;
+  margin: 0 auto;
+  padding: 12px 20px;
+  border-radius: var(--radius-button);
+  background: var(--color-text);
+  color: #fff;
+  font-size: 15px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--motion-duration-fast-plus, 200ms) var(--motion-ease-out),
+    transform var(--motion-duration-fast-plus, 200ms) var(--motion-ease-out);
+  pointer-events: none;
+}
+
+.notice[data-open] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    transform: none;
+    transition-property: opacity;
+  }
+}
+
+/* ---------------- 표 사기 — 고른 레인이 맨 위로 온다 ---------------- */
+.buy .pool-water {
+  block-size: 106px;
+}
+
+.buy .kit-topbar {
+  position: relative;
+  z-index: 1;
+  background: none;
+  color: inherit;
+}
+
+.buy .kit-topbar .kit-icon-button {
+  color: inherit;
+}
+
+.buy .kit-topbar-title:focus {
+  outline: none;
+}
+
+.mylane {
+  position: relative;
+  display: grid;
+  align-content: start;
+  block-size: 196px;
+  padding: 20px 20px 0;
+}
+
+.mylane > :not(.lane-water, .rope, .swimmers) {
+  position: relative;
+  z-index: 3;
+  margin: 0;
+}
+
+.mylane-time {
+  font-size: 64px;
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.mylane-sub {
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.mylane .mylane-left {
+  position: absolute;
+  inset: auto auto 18px 20px;
+  font-size: 15px;
+}
+
+.mylane-left b {
+  font-size: 18px;
+  font-weight: var(--weight-semibold);
+}
+
+.swimmers {
+  position: absolute;
+  inset: 6px 0;
+  z-index: 1;
+  overflow: hidden;
+}
+
+/* 네 사람 — 고른 수만큼 왼쪽에서 헤엄쳐 들어온다. 어린이는 작다 */
+.swimmers img {
+  --_w: calc(var(--w) * var(--size, 1));
+  position: absolute;
+  inset-block-start: var(--y);
+  inset-inline-start: var(--x);
+  inline-size: var(--_w);
+  block-size: auto;
+  opacity: 0;
+  transform: translate(calc(var(--x) * -1 - 44px), calc(var(--y) * -1));
+  transition:
+    transform var(--motion-duration-page, 420ms) var(--motion-ease-out),
+    opacity var(--motion-duration-base, 250ms) var(--motion-ease-out);
+}
+
+/* ---- 시간 ---- */
+.buy fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.times {
+  padding: 26px 20px 0 !important;
+}
+
+/* 누르는 칸은 버튼과 같은 알약 벌이 아니라 두 줄이 드는 사진 반경 */
+.buy .kit-slot {
+  border-radius: var(--radius-media);
+}
+
+.my-slots {
+  padding: 0 20px 28px;
+}
+
+.my-slots[hidden] {
+  display: none;
+}
+
+/* ---- 사람 수 ---- */
+.people {
+  padding: 12px 20px 0 !important;
+}
+
+.people ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 16px;
+  min-block-size: 60px;
+}
+
+.person-text {
+  white-space: nowrap;
+}
+
+.person-name {
+  font-size: 16px;
+  font-weight: var(--weight-medium);
+}
+
+.person-text small {
+  margin-inline-start: 8px;
+  font-size: 13px;
+  color: var(--color-text-tertiary);
+}
+
+.person-price {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.person .qty {
+  --qty-height: 44px;
+  --qty-value-width: 28px;
+}
+
+.person .qty-value {
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+
+.qty[data-zero] .qty-value {
+  color: var(--color-text-tertiary);
+}
+
+.limit {
+  margin: 0;
+  padding: 0 20px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.limit:not(:empty) {
+  padding-block: 4px 16px;
+}
+
+.buy .kit-band {
+  margin-block-start: 12px;
+}
+
+/* ---- 들어갈 때·표 ---- */
+.rules {
+  padding: 20px 20px 28px;
+}
+
+.rules h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: var(--weight-semibold);
+}
+
+.rules dl,
+.ticket-rows {
+  margin: 0;
+}
+
+.rules dl > div,
+.ticket-rows > div {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  padding-block: 6px;
+  font-size: 15px;
+}
+
+.rules dt,
+.ticket-rows dt {
+  color: var(--color-text-secondary);
+}
+
+.rules dd,
+.ticket-rows dd {
+  margin: 0;
+}
+
+.buy .kit-actionbar {
+  padding-block-end: 0;
+  padding-inline: 20px;
+}
+
+.ticket {
+  padding-block-start: 34px;
+}
+
+.ticket[hidden],
+form[hidden] {
+  display: none;
+}
+
+.ticket-code {
+  padding-inline: 32px;
+  text-align: center;
+}
+
+.barcode {
+  display: block;
+  inline-size: 100%;
+  block-size: 96px;
+}
+
+.ticket-code p {
+  margin: 10px 0 0;
+  font-size: 30px;
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+}
+
+.ticket-how {
+  margin: 4px 20px 28px;
+  font-size: 15px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.ticket-rows {
+  padding: 20px 20px 28px;
+  border-block-start: var(--band, 8px) solid var(--color-canvas);
+}
+
+.ticket-rows > div {
+  padding-block: 9px;
+  font-size: 16px;
+}
+
+/* ---------------- 좁은 폰 — 사람이 글자 밑으로 들어오지 않게 비키고 작아진다 ---------------- */
+@media (max-width: 359px) {
+  .lane[data-first] .lane-water {
+    object-position: right -76px top 50%;
+  }
+
+  .lane[data-first] .kit-first-band-name,
+  .mylane-time {
+    font-size: 56px;
+  }
+
+  .swimmers img {
+    --_w: calc(var(--w) * var(--size, 1) * 0.74);
+  }
+
+  .person {
+    column-gap: 12px;
+  }
+
+  .person-text small {
+    display: block;
+    margin-inline-start: 0;
+  }
+}
+
+/* 들어온 사람은 제자리에 */
+.swimmers img[data-in] {
+  opacity: 1;
+  transform: translate(calc(var(--x) * -1), calc(var(--y) * -1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swimmers img,
+  .swimmers img[data-in] {
+    transform: translate(calc(var(--x) * -1), calc(var(--y) * -1));
+    transition-property: opacity;
+  }
+}

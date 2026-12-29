@@ -47,9 +47,11 @@ const MENU: { id: ShopMenu; label: Text; icon: IconName; count?: number }[] = [
 export const shopNav = ({ current, lang }: { current: ShopMenu; lang: Lang }): DeskNavItem[] =>
   MENU.map(({ id, label, icon, count }) => ({ href: '#/screen-kit', label: label[lang], icon: <Icon name={icon} size={18} />, count, current: id === current }))
 
-export const SHOP: { brand: Text; settings: Text; open: Text; icon: ReactNode } = {
+export const SHOP: { brand: Text; settings: Text; open: Text; marks: Text; icon: ReactNode } = {
   brand: { ko: '성수 국수집', en: 'Seongsu Noodles' },
   settings: { ko: '설정', en: 'Settings' },
   open: { ko: '메뉴 열기', en: 'Open menu' },
+  /** 바닥 줄 견본의 이름 — 낭독용 */
+  marks: { ko: '표시', en: 'What the marks mean' },
   icon: <Icon name="menu" size={22} />,
 }

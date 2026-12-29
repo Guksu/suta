@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { SearchField } from '@skills/screen-kit/assets/ScreenKitApp'
 import { CellSelect, ChoiceMenu, DeskCheck, RowMenu, SortHeader } from '@skills/screen-kit/assets/ScreenKitDesk'
-import { BoardFoot, DeskActions, DeskFacts, DeskFrame, DeskLine, DeskNow, DeskWork, Kbd, SideBlock, UndoButton, useFollow, useHotkeys, usePressGate, useUndo, vars } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
-import { CanCell, DeskChoice, type Can } from '@skills/screen-kit/assets/ScreenKitDeskTable'
+import { BoardFoot, DeskActions, DeskFacts, DeskFrame, DeskLine, DeskNow, DeskWork, Kbd, SideBlock, SideForm, UndoButton, useFollow, useHotkeys, usePressGate, useUndo, vars } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
+import { CanCell, CanCheck, DeskChoice, type Can } from '@skills/screen-kit/assets/ScreenKitDeskTable'
 import { listMove } from '@skills/screen-kit/assets/deskKeys'
 import type { SortState } from '@skills/screen-kit/assets/deskList'
+import { addDays } from '@skills/screen-kit/assets/deskTable'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { defineCopy, useDemoLang } from '../../demoLang'
-import { dayText, SHOP, shopNav, TODAY } from './manageShop'
+import { dayText, fullDayText, SHOP, shopNav, TODAY } from './manageShop'
 
 /* 직원 계정 — 관리 도구에 들어오는 열여덟 명이 저마다 무엇을 할 수 있나.
  * 하루에 가장 많이 하는 처리: 매장에서 막힌 일 하나를 풀어 준다(권한 요청·안 들어온 초대·그만둔 사람의 계정). 가장 큰 면의 축: 사람 × 할 수 있는 일.
- * 역할이 정한 권한은 채운 칸이 이어져 계단이 되고, 역할과 다른 칸만 색이나 테두리로 도드라진다.
+ * 역할이 정한 권한은 체크만 서고, 역할과 다른 칸만 채움(계속 열어 줌)·테두리(잠깐 열어 줌)·빗금(막음)·점선(열어 달라고 함)으로 도드라진다.
  * 칸은 고른 줄에서만 켜지고 꺼진다 — 다른 줄을 누르면 먼저 그 사람이 골라진다. 지나가던 손이 환불을 열지 않게 */
 
 type Role = 'admin' | 'manager' | 'staff'
@@ -31,6 +32,8 @@ type Member = {
   since: string
   /** 역할과 다른 것만 적는다 */
   odd?: Partial<Record<Work, 'added' | 'shut'>>
+  /** 잠깐 연 것 — 끝나면 이것만 지워져 칸이 역할대로(막아 두었으면 막힌 채로) 돌아간다 */
+  brief?: Partial<Record<Work, 'once' | 'today'>>
   ask?: { work: Work; at: string; why: Name }
   /** 초대를 보낸 날 */
   invited?: string
@@ -63,7 +66,7 @@ const START: Member[] = [
   person('seomc', '서민철', 'Seo Minchul', 'main', 'staff', '10:32', '2025-06-16', '010-0837-1940', {
     ask: { work: 'refund', at: '10:32', why: { ko: '카운터에 손님이 서 있어요. 주문 2148번 비빔국수 한 그릇, 9,000원이에요.', en: 'The customer is at the counter. Order 2148, one spicy noodles, ₩9,000.' } },
   }),
-  person('choikh', '조경희', 'Cho Kyunghee', 'main', 'staff', '10:05', '2023-02-01', '010-0476-8825'),
+  person('choikh', '조경희', 'Cho Kyunghee', 'main', 'staff', '10:05', '2023-02-01', '010-0476-8825', { brief: { sales: 'today' } }),
   person('limja', '임정아', 'Lim Junga', 'main', 'staff', '09:58', '2022-10-11', '010-0392-5507', { odd: { refund: 'added' } }),
   person('namgung', '남궁성진', 'Namgung Sungjin', 'main', 'staff', '2026-11-29', '2021-04-19', '010-0619-2734', { odd: { refund: 'added', roster: 'added' } }),
   person('heoyj', '허윤정', 'Heo Yoonjung', 'main', 'staff', '2026-11-28', '2024-07-08', '010-0850-6391'),
@@ -82,12 +85,16 @@ const START: Member[] = [
 const BOSS: Name = { ko: '윤미경', en: 'Mikyung' }
 const JIWOO: Name = { ko: '한지우', en: 'Jiwoo' }
 const LOG: Change[] = [
-  { id: 'l1', day: '2026-11-29', what: { ko: '초대 보냄, sora.min@example.com', en: 'Invited sora.min@example.com' }, by: JIWOO },
-  { id: 'l2', day: '2026-11-24', what: { ko: '남궁성진에게 근무표 열어 줌', en: 'Opened the rota for Sungjin' }, by: BOSS },
-  { id: 'l3', day: '2026-11-16', what: { ko: '한지우에게 메뉴 값 열어 줌', en: 'Opened prices for Jiwoo' }, by: BOSS },
-  { id: 'l4', day: '2026-11-02', what: { ko: '송미란의 재고를 막음', en: 'Blocked stock for Miran' }, by: BOSS },
+  { id: 'l6', day: TODAY, what: { ko: '조경희에게 매출 보기 열어 줌', en: 'Gave Kyunghee sales' }, by: { ko: '윤미경, 오늘 하루', en: 'Mikyung, today' } },
+  { id: 'l5', day: '2026-11-29', what: { ko: '허윤정의 환불 닫힘', en: 'Yoonjung’s refunds closed' }, by: { ko: '한 번 써서 저절로', en: 'Used once, closed itself' } },
+  { id: 'l1', day: '2026-11-29', what: { ko: 'sora.min 초대', en: 'Invited sora.min' }, by: JIWOO },
+  { id: 'l2', day: '2026-11-24', what: { ko: '남궁성진에게 근무표 열어 줌', en: 'Gave Sungjin the rota' }, by: BOSS },
+  { id: 'l3', day: '2026-11-16', what: { ko: '한지우에게 메뉴 값 열어 줌', en: 'Gave Jiwoo prices' }, by: BOSS },
+  { id: 'l4', day: '2026-11-02', what: { ko: '송미란의 재고 막음', en: 'Blocked Miran’s stock' }, by: BOSS },
 ]
 
+/** 메일의 앞부분 — 한 줄 자리에 주소를 다 적으면 정작 한 일이 잘린다 */
+const headOf = (email: string) => email.split('@')[0]
 const passed = (from: string) => Math.round((Date.parse(TODAY) - Date.parse(from)) / 86400000)
 
 const COPY = defineCopy({
@@ -103,13 +110,17 @@ const COPY = defineCopy({
     site: '지점',
     sites: { all: '전체', office: '사무실', main: '성수 본점', mangwon: '망원점' },
     people: (n: number) => `${n}명`,
+    found: (n: number) => `${n}명`,
     opening: '12월 14일 열어요',
     undo: '되돌리기',
     invite: '직원 초대',
     columns: { name: '이름', role: '역할', seen: '마지막 접속', more: '더 보기' },
+    sortLabel: '정렬',
+    sorts: { role: '역할순', name: '이름순', seen: '최근 접속순' },
     works: { take: '주문 받기', stock: '재고', refund: '환불', sales: '매출 보기', roster: '근무표', price: '메뉴 값' },
     short: { take: '주문', stock: '재고', refund: '환불', sales: '매출', roster: '근무', price: '값' },
-    can: { yes: '할 수 있음', no: '할 수 없음', added: '따로 열어 줌', shut: '막아 둠', asked: '열어 달라고 함' },
+    can: { yes: '할 수 있음', no: '할 수 없음', added: '따로 열어 줌', once: '한 번 열어 줌', today: '오늘 열어 줌', shut: '막아 둠', asked: '열어 달라고 함' },
+    term: { once: '한 번', today: '오늘' },
     cell: ({ who, work, can }: { who: string; work: string; can: string }) => `${who}, ${work}, ${can}`,
     you: '나',
     roles: { admin: '관리자', manager: '매니저', staff: '직원' },
@@ -117,8 +128,7 @@ const COPY = defineCopy({
     more: (who: string) => `${who} 더 보기`,
     items: { reset: '비밀번호 재설정 메일 보내기', close: '계정 삭제', resend: '초대 다시 보내기', cancel: '초대 취소', call: '전화하기' },
     seen: { invited: (n: number) => (n === 0 ? '오늘 초대' : `${n}일 전 초대`), expired: '링크 닫힘', left: '그만둠' },
-    legend: { yes: '할 수 있음', added: '따로 열어 줌', shut: '막아 둠', asked: '열어 달라고 함' },
-    how: '고른 사람의 칸을 누르면 켜고 꺼요',
+    legend: { yes: '할 수 있음', added: '따로 열어 줌', brief: '잠깐 열어 줌', shut: '막아 둠', asked: '열어 달라고 함' },
     empty: '맞는 직원이 없어요. 찾는 말이나 지점을 바꿔 보세요.',
     side: '고른 직원',
     back: '직원 목록',
@@ -126,9 +136,11 @@ const COPY = defineCopy({
     order: (n: number, total: number) => `${total}개 중 ${n}번째`,
     why: {
       ask: ({ at, work, why }: { at: string; work: string; why: string }) => `${at}에 ${work} 권한을 열어 달라고 했어요. ${why}`,
-      expired: (n: number) => `초대 링크가 ${n}일 전에 닫혔어요. 다시 보내면 ${INVITE_DAYS}일 동안 열려요.`,
+      expired: (n: number) => `초대 링크가 ${n}일 전에 닫혔어요. 그 전에 들어오지 않았어요.`,
       waiting: (day: string, n: number) => `${day}에 초대했어요. 링크는 ${n}일 뒤에 닫혀요.`,
       left: (day: string, n: number) => `${day}에 그만뒀는데 계정이 ${n}일째 열려 있어요. 주문을 받고 재고를 고칠 수 있어요.`,
+      once: (work: string) => `${work} 권한을 한 번만 열어 뒀어요. 한 번 쓰면 닫혀요.`,
+      today: (work: string) => `${work} 권한을 오늘 하루만 열어 뒀어요. 밤 12시에 닫혀요.`,
       odd: (list: string) => `역할과 다른 것이 있어요. ${list}.`,
       plain: (role: string) => `${role} 역할 그대로예요. 따로 열거나 막은 것이 없어요.`,
       me: '내 계정이에요. 내 권한은 다른 관리자만 바꿀 수 있어요.',
@@ -139,20 +151,33 @@ const COPY = defineCopy({
     deny: '거절하기',
     call: '전화하기',
     leaveCheck: '맡은 근무와 남은 정산이 없어요',
-    after: '하고 나면 다음 것이 골라져요',
+    inviteEnds: (day: string) => `지금 보내면 ${day}까지 열려요`,
     did: {
-      allow: ({ who, work, scope }: { who: string; work: string; scope: string }) => `${who}, ${work} 열어 줌 (${scope})`,
+      allow: ({ who, work, scope }: { who: string; work: string; scope: Scope }) => `${who}, ${work} ${{ once: '한 번 ', today: '오늘 하루 ', always: '' }[scope]}열어 줌`,
       deny: ({ who, work }: { who: string; work: string }) => `${who}, ${work} 요청을 거절했어요`,
       on: ({ who, work }: { who: string; work: string }) => `${who}, ${work} 열어 줌`,
       off: ({ who, work }: { who: string; work: string }) => `${who}, ${work} 막음`,
+      end: ({ who, work }: { who: string; work: string }) => `${who}, ${work} 닫음`,
       // 받침에 따라 조사가 달라진다 — 이름에 붙이지 않고 통째로 적는다
       role: (who: string, role: Role) => `${who.includes('@') ? who : `${who} 님`}의 역할을 ${{ admin: '관리자로', manager: '매니저로', staff: '직원으로' }[role]} 바꿨어요`,
       close: (who: string) => `${who} 님의 계정을 삭제했어요`,
       cancel: '초대를 취소했어요',
-      reset: (email: string) => `${email} 주소로 재설정 메일을 보냈어요`,
-      resend: (email: string) => `${email} 주소로 초대를 다시 보냈어요`,
-      invite: (email: string) => `${email} 주소로 초대를 보냈어요`,
+      reset: (who: string) => `${who} 님에게 재설정 메일을 보냈어요`,
+      resend: (who: string) => `${who}에게 초대를 다시 보냈어요`,
+      invite: (who: string) => `${who}에게 초대를 보냈어요`,
       undone: (what: string) => `되돌렸어요: ${what}`,
+    },
+    // 기록 줄은 옆 칸 한 줄 — 누르고 나서 하는 말보다 짧게 적는다
+    logged: {
+      on: ({ who, work }: { who: string; work: string }) => `${who}에게 ${work} 열어 줌`,
+      off: ({ who, work }: { who: string; work: string }) => `${who}의 ${work} 막음`,
+      end: ({ who, work }: { who: string; work: string }) => `${who}의 ${work} 닫음`,
+      deny: ({ who, work }: { who: string; work: string }) => `${who}의 ${work} 거절`,
+      role: (who: string, role: string) => `${who}, 이제 ${role}`,
+      close: (who: string) => `${who} 계정 삭제`,
+      cancel: (who: string) => `${who} 초대 취소`,
+      resend: (who: string) => `${who} 다시 초대`,
+      invite: (who: string) => `${who} 초대`,
     },
     todoTitle: '해 줄 것',
     todo: { ask: (work: string) => `${work} 열어 주기`, invite: '초대 다시 보내기', left: '계정 삭제' },
@@ -169,6 +194,7 @@ const COPY = defineCopy({
       ['Enter', '열어 주기'],
       ['Ctrl Enter', '초대 보내기, 계정 삭제'],
       ['1 2 3', '한 번, 오늘 하루, 계속'],
+      ['칸 누르기', '고른 사람의 권한 켜고 끄기'],
       ['↑ ↓', '위아래 직원'],
       ['Ctrl K', '직원 찾기'],
       ['Ctrl Z', '되돌리기'],
@@ -186,13 +212,17 @@ const COPY = defineCopy({
     site: 'Site',
     sites: { all: 'All', office: 'Office', main: 'Seongsu', mangwon: 'Mangwon' },
     people: (n: number) => `${n}`,
+    found: (n: number) => `${n} people`,
     opening: 'Opens Dec 14',
     undo: 'Undo',
     invite: 'Invite staff',
     columns: { name: 'Name', role: 'Role', seen: 'Last active', more: 'More' },
+    sortLabel: 'Sort',
+    sorts: { role: 'By role', name: 'By name', seen: 'Last active' },
     works: { take: 'Orders', stock: 'Stock', refund: 'Refunds', sales: 'Sales', roster: 'Rota', price: 'Prices' },
-    short: { take: 'Orders', stock: 'Stock', refund: 'Refunds', sales: 'Sales', roster: 'Rota', price: 'Prices' },
-    can: { yes: 'allowed', no: 'not allowed', added: 'opened for them', shut: 'blocked', asked: 'asking for access' },
+    short: { take: 'Orders', stock: 'Stock', refund: 'Refund', sales: 'Sales', roster: 'Rota', price: 'Prices' },
+    can: { yes: 'allowed', no: 'not allowed', added: 'opened for them', once: 'open once', today: 'open today', shut: 'blocked', asked: 'asking for access' },
+    term: { once: 'Once', today: 'Today' },
     cell: ({ who, work, can }: { who: string; work: string; can: string }) => `${who}, ${work.toLowerCase()}, ${can}`,
     you: 'You',
     roles: { admin: 'Admin', manager: 'Manager', staff: 'Staff' },
@@ -200,8 +230,7 @@ const COPY = defineCopy({
     more: (who: string) => `More for ${who}`,
     items: { reset: 'Send password reset', close: 'Delete account', resend: 'Resend invite', cancel: 'Cancel invite', call: 'Call' },
     seen: { invited: (n: number) => (n === 0 ? 'Invited today' : `Invited ${n} d ago`), expired: 'Link expired', left: 'Left' },
-    legend: { yes: 'Allowed', added: 'Opened for them', shut: 'Blocked', asked: 'Asking for access' },
-    how: 'Click a cell in the selected row to switch it',
+    legend: { yes: 'Allowed', added: 'Opened for them', brief: 'Open for now', shut: 'Blocked', asked: 'Asking for access' },
     empty: 'No staff match. Try another search or site.',
     side: 'Selected person',
     back: 'Staff list',
@@ -209,9 +238,11 @@ const COPY = defineCopy({
     order: (n: number, total: number) => `${n} of ${total}`,
     why: {
       ask: ({ at, work, why }: { at: string; work: string; why: string }) => `Asked for ${work.toLowerCase()} at ${at}. ${why}`,
-      expired: (n: number) => `The invite link expired ${n} days ago. A new one stays open for ${INVITE_DAYS} days.`,
+      expired: (n: number) => `The invite link expired ${n} days ago without being used.`,
       waiting: (day: string, n: number) => `Invited on ${day}. The link closes in ${n} days.`,
       left: (day: string, n: number) => `Left on ${day}, but the account has been open for ${n} days. It can still take orders and edit stock.`,
+      once: (work: string) => `${work} is open for one use, then it closes.`,
+      today: (work: string) => `${work} is open for today and closes at midnight.`,
       odd: (list: string) => `Differs from the role: ${list}.`,
       plain: (role: string) => `Follows the ${role.toLowerCase()} role. Nothing opened or blocked.`,
       me: 'This is your account. Only another admin can change your access.',
@@ -222,19 +253,31 @@ const COPY = defineCopy({
     deny: 'Decline',
     call: 'Call',
     leaveCheck: 'No shifts or pay left to settle',
-    after: 'The next one is picked once you finish',
+    inviteEnds: (day: string) => `Sent now, it stays open until ${day}`,
     did: {
-      allow: ({ who, work, scope }: { who: string; work: string; scope: string }) => `${who}: ${work.toLowerCase()} allowed (${scope.toLowerCase()})`,
+      allow: ({ who, work, scope }: { who: string; work: string; scope: Scope }) => `${who}: ${work.toLowerCase()} allowed${{ once: ' once', today: ' for today', always: '' }[scope]}`,
       deny: ({ who, work }: { who: string; work: string }) => `Declined ${work.toLowerCase()} for ${who}`,
       on: ({ who, work }: { who: string; work: string }) => `${who}: ${work.toLowerCase()} allowed`,
       off: ({ who, work }: { who: string; work: string }) => `${who}: ${work.toLowerCase()} blocked`,
+      end: ({ who, work }: { who: string; work: string }) => `${who}: ${work.toLowerCase()} closed`,
       role: (who: string, role: Role) => `${who} is now ${{ admin: 'an admin', manager: 'a manager', staff: 'staff' }[role]}`,
       close: (who: string) => `Deleted ${who}’s account`,
       cancel: 'Invite cancelled',
-      reset: (email: string) => `Password reset sent to ${email}`,
-      resend: (email: string) => `Invite sent again to ${email}`,
-      invite: (email: string) => `Invite sent to ${email}`,
+      reset: (who: string) => `Password reset sent to ${who}`,
+      resend: (who: string) => `Invite sent again to ${who}`,
+      invite: (who: string) => `Invite sent to ${who}`,
       undone: (what: string) => `Undone: ${what}`,
+    },
+    logged: {
+      on: ({ who, work }: { who: string; work: string }) => `Gave ${who} ${work.toLowerCase()}`,
+      off: ({ who, work }: { who: string; work: string }) => `Blocked ${work.toLowerCase()} for ${who}`,
+      end: ({ who, work }: { who: string; work: string }) => `Closed ${work.toLowerCase()} for ${who}`,
+      deny: ({ who, work }: { who: string; work: string }) => `Declined ${work.toLowerCase()} for ${who}`,
+      role: (who: string, role: string) => `${who} to ${role.toLowerCase()}`,
+      close: (who: string) => `Deleted ${who}`,
+      cancel: (who: string) => `Uninvited ${who}`,
+      resend: (who: string) => `Reinvited ${who}`,
+      invite: (who: string) => `Invited ${who}`,
     },
     todoTitle: 'To do',
     todo: { ask: (work: string) => `Allow ${work.toLowerCase()}`, invite: 'Resend invite', left: 'Delete account' },
@@ -251,6 +294,7 @@ const COPY = defineCopy({
       ['Enter', 'Allow'],
       ['Ctrl Enter', 'Send an invite, delete an account'],
       ['1 2 3', 'Once, today, always'],
+      ['Click a cell', 'Switch access for the selected person'],
       ['↑ ↓', 'Previous or next person'],
       ['Ctrl K', 'Find staff'],
       ['Ctrl Z', 'Undo'],
@@ -263,6 +307,7 @@ const TABS: TabId[] = ['all', 'todo', 'invited']
 
 const canOf = ({ member, work }: { member: Member; work: Work }): Can => {
   if (member.ask?.work === work) return 'asked'
+  if (member.brief?.[work]) return 'brief'
   return member.odd?.[work] ?? (BASE[member.role].includes(work) ? 'yes' : 'no')
 }
 const expired = (member: Member) => (member.invited ? passed(member.invited) - INVITE_DAYS : -1)
@@ -284,7 +329,8 @@ export const MembersScreen = () => {
   const [checked, setChecked] = useState(false)
   const [inviting, setInviting] = useState(false)
   const [sideOpen, setSideOpen] = useState(false)
-  const [note, setNote] = useState<string | null>(null)
+  // back이면 결과 뒤에 되돌리기가 선다 — 되돌렸다는 말과 보내 버린 메일에는 붙이지 않는다
+  const [note, setNote] = useState<{ text: string; back?: boolean } | null>(null)
   const screenRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   // 지운 줄의 버튼은 사라진다 — 초점을 되돌리기로, 되돌리면 그 줄로 옮긴다(문서 처음으로 떨어지지 않게)
@@ -321,14 +367,15 @@ export const MembersScreen = () => {
     setChecked(false)
     setScope('once')
   }
-  const write = ({ label, what, id, next }: { label: string; what: Name; id: string; next: (members: Member[]) => Member[] }) => {
-    act(label, (now) => ({ members: next(now.members), log: [{ id: `n${now.log.length}`, day: TODAY, what, by: BOSS }, ...now.log] }), id)
-    setNote(label)
+  const write = ({ label, what, id, next, note }: { label: string; what: Name; id: string; next: (members: Member[]) => Member[]; note?: Name }) => {
+    const by = note ? { ko: `${BOSS.ko}, ${note.ko}`, en: `${BOSS.en}, ${note.en}` } : BOSS
+    act(label, (now) => ({ members: next(now.members), log: [{ id: `n${now.log.length}`, day: TODAY, what, by }, ...now.log] }), id)
+    setNote({ text: label, back: true })
   }
   /** 두 언어의 기록 문장 — 언어를 바꿔도 지난 기록이 그 언어로 읽힌다 */
   const said = (make: (words: (typeof COPY)['ko'], who: string) => string, member: Member): Name => ({
-    ko: make(COPY.ko, member.name?.ko ?? member.email),
-    en: make(COPY.en as unknown as (typeof COPY)['ko'], member.name?.en ?? member.email),
+    ko: make(COPY.ko, member.name?.ko ?? headOf(member.email)),
+    en: make(COPY.en as unknown as (typeof COPY)['ko'], member.name?.en ?? headOf(member.email)),
   })
   const toNext = (id: string) => {
     const next = todos.find((member) => member.id !== id)?.id
@@ -339,42 +386,55 @@ export const MembersScreen = () => {
   const allow = (member: Member) => {
     const { ask } = member
     if (!ask) return
-    const what = said((words, who) => words.did.allow({ who, work: words.works[ask.work], scope: words.scopes[scope] }), member)
-    write({ label: what[lang], what, id: member.id, next: patchOne(member.id, (item) => ({ ...item, ask: undefined, odd: { ...item.odd, [ask.work]: BASE[item.role].includes(ask.work) ? undefined : 'added' } })) })
+    const label = said((words, who) => words.did.allow({ who, work: words.works[ask.work], scope }), member)[lang]
+    const what = said((words, who) => words.logged.on({ who, work: words.works[ask.work] }), member)
+    write({ label, what, note: said((words) => words.scopes[scope].toLowerCase(), member), id: member.id, next: patchOne(member.id, (item) => ({
+      ...item,
+      ask: undefined,
+      ...(scope === 'always' ? { odd: { ...item.odd, [ask.work]: BASE[item.role].includes(ask.work) ? undefined : 'added' } } : { brief: { ...item.brief, [ask.work]: scope } }),
+    })) })
     toNext(member.id)
   }
   const deny = (member: Member) => {
     const { ask } = member
     if (!ask) return
-    const what = said((words, who) => words.did.deny({ who, work: words.works[ask.work] }), member)
-    write({ label: what[lang], what, id: member.id, next: patchOne(member.id, (item) => ({ ...item, ask: undefined })) })
+    const words = { who: whoOf(member), work: t.works[ask.work] }
+    const what = said((copy, who) => copy.logged.deny({ who, work: copy.works[ask.work] }), member)
+    write({ label: t.did.deny(words), what, id: member.id, next: patchOne(member.id, (item) => ({ ...item, ask: undefined })) })
     toNext(member.id)
   }
   const flip = ({ member, work }: { member: Member; work: Work }) => {
     if (member.ask?.work === work) return allow(member)
     const can = canOf({ member, work })
+    if (can === 'brief') {
+      const what = said((words, who) => words.logged.end({ who, work: words.works[work] }), member)
+      write({ label: t.did.end({ who: whoOf(member), work: t.works[work] }), what, id: member.id, next: patchOne(member.id, (item) => ({ ...item, brief: { ...item.brief, [work]: undefined } })) })
+      return
+    }
     const on = can === 'no' || can === 'shut'
     const base = BASE[member.role].includes(work)
-    const what = said((words, who) => words.did[on ? 'on' : 'off']({ who, work: words.works[work] }), member)
-    write({ label: what[lang], what, id: member.id, next: patchOne(member.id, (item) => ({ ...item, odd: { ...item.odd, [work]: on === base ? undefined : on ? 'added' : 'shut' } })) })
+    const what = said((words, who) => words.logged[on ? 'on' : 'off']({ who, work: words.works[work] }), member)
+    write({ label: t.did[on ? 'on' : 'off']({ who: whoOf(member), work: t.works[work] }), what, id: member.id, next: patchOne(member.id, (item) => ({ ...item, odd: { ...item.odd, [work]: on === base ? undefined : on ? 'added' : 'shut' } })) })
   }
   const changeRole = ({ member, role }: { member: Member; role: Role }) => {
-    const what = said((words, who) => words.did.role(who, role), member)
+    const what = said((words, who) => words.logged.role(who, words.roles[role]), member)
     // 새 역할이 이미 주는 것을 "따로 열어 줌"으로 남기지 않는다
     const odd = Object.fromEntries(Object.entries(member.odd ?? {}).filter(([work, mark]) => (mark === 'added') !== BASE[role].includes(work as Work)))
-    write({ label: what[lang], what, id: member.id, next: patchOne(member.id, (item) => ({ ...item, role, odd })) })
+    const brief = Object.fromEntries(Object.entries(member.brief ?? {}).filter(([work]) => !BASE[role].includes(work as Work)))
+    write({ label: t.did.role(whoOf(member), role), what, id: member.id, next: patchOne(member.id, (item) => ({ ...item, role, odd, brief })) })
   }
-  const drop = ({ member, what }: { member: Member; what: Name }) => {
-    write({ label: what[lang], what, id: member.id, next: (members) => members.filter((item) => item.id !== member.id) })
+  const close = (member: Member) => {
+    const label = member.name ? t.did.close(whoOf(member)) : t.did.cancel
+    const what = said((words, who) => words.logged[member.name ? 'close' : 'cancel'](who), member)
+    write({ label, what, id: member.id, next: (members) => members.filter((item) => item.id !== member.id) })
     focusNext.current = '.kit-undo'
     const next = todos.find((item) => item.id !== member.id)?.id
     setCurrentId(next ?? null)
     setChecked(false)
   }
-  const close = (member: Member) => drop({ member, what: said((words, who) => (member.name ? words.did.close(who) : words.did.cancel), member) })
   const resend = (member: Member) => {
-    const what = said((words) => words.did.resend(member.email), member)
-    write({ label: what[lang], what, id: member.id, next: patchOne(member.id, (item) => ({ ...item, invited: TODAY })) })
+    const what = said((words) => words.logged.resend(headOf(member.email)), member)
+    write({ label: t.did.resend(headOf(member.email)), what, id: member.id, next: patchOne(member.id, (item) => ({ ...item, invited: TODAY })) })
     toNext(member.id)
   }
   const invite = (event: FormEvent<HTMLFormElement>) => {
@@ -383,9 +443,9 @@ export const MembersScreen = () => {
     const email = String(data.get('email') ?? '').trim()
     if (!email) return
     const id = `new-${book.log.length}`
-    const label = t.did.invite(email)
+    const label = t.did.invite(headOf(email))
     const member: Member = { id, name: null, email, phone: '', site: invited.site, role: invited.role, seen: null, since: '2026-12-14', invited: TODAY }
-    write({ label, what: { ko: COPY.ko.did.invite(email), en: COPY.en.did.invite(email) }, id, next: (members) => [...members, member] })
+    write({ label, what: { ko: COPY.ko.logged.invite(headOf(email)), en: COPY.en.logged.invite(headOf(email)) }, id, next: (members) => [...members, member] })
     setTab('all')
     goTo(id)
   }
@@ -393,7 +453,7 @@ export const MembersScreen = () => {
   const takeBack = () => {
     const back = undo()
     if (!back) return
-    setNote(t.did.undone(back.label))
+    setNote({ text: t.did.undone(back.label) })
     if (back.id) {
       goTo(back.id)
       focusNext.current = `[data-id="${back.id}"]`
@@ -473,11 +533,13 @@ export const MembersScreen = () => {
         </td>
         {WORKS.map((work) => {
           const can = canOf({ member, work })
+          const brief = member.brief?.[work] ?? 'once'
           return (
             <td key={work} className="kit-can-cell">
               <CanCell
                 can={can}
-                label={t.cell({ who, work: t.works[work], can: t.can[can] })}
+                term={t.term[brief]}
+                label={t.cell({ who, work: t.works[work], can: t.can[can === 'brief' ? brief : can] })}
                 short={t.short[work]}
                 soon={Boolean(member.invited)}
                 reachable={isOpen}
@@ -493,7 +555,7 @@ export const MembersScreen = () => {
             items={
               member.name
                 ? [
-                    { label: t.items.reset, onSelect: () => setNote(t.did.reset(member.email)) },
+                    { label: t.items.reset, onSelect: () => setNote({ text: t.did.reset(whoOf(member)) }) },
                     // 내 계정은 여기서 지우지 않는다
                     ...(me ? [] : [{ label: t.items.close, onSelect: () => close(member), tone: 'danger' as const }]),
                   ]
@@ -514,7 +576,9 @@ export const MembersScreen = () => {
     if (member.left) return t.why.left(day(member.left), passed(member.left))
     if (member.invited) return expired(member) >= 0 ? t.why.expired(expired(member)) : t.why.waiting(day(member.invited), INVITE_DAYS - passed(member.invited))
     const odd = WORKS.filter((work) => member.odd?.[work]).map((work) => `${t.works[work]} ${t.can[member.odd?.[work] ?? 'added']}`)
-    return odd.length > 0 ? t.why.odd(odd.join(', ')) : t.why.plain(t.roles[member.role])
+    const brief = WORKS.flatMap((work) => (member.brief?.[work] ? [t.why[member.brief[work]](t.works[work])] : []))
+    if (odd.length + brief.length === 0) return t.why.plain(t.roles[member.role])
+    return [...brief, ...(odd.length > 0 ? [t.why.odd(odd.join(', '))] : [])].join(' ')
   }
   const worked = (iso: string) => {
     const months = (Number(TODAY.slice(0, 4)) - Number(iso.slice(0, 4))) * 12 + Number(TODAY.slice(5, 7)) - Number(iso.slice(5, 7)) - (TODAY.slice(8) < iso.slice(8) ? 1 : 0)
@@ -533,13 +597,15 @@ export const MembersScreen = () => {
     )
     return (
       <SideBlock title={todo ? t.blocks[todo] : member.invited ? t.blocks.invite : t.blocks.plain} end={at >= 0 ? t.order(at + 1, todos.length) : undefined}>
-        <p className="kit-pick-name">
-          {who}{' '}
-          <small>
-            {t.sites[member.site]} {t.roles[member.role]}
-          </small>
-        </p>
         <DeskActions
+          name={
+            <>
+              {who}{' '}
+              <small>
+                {t.sites[member.site]} {t.roles[member.role]}
+              </small>
+            </>
+          }
           why={whyOf(member)}
           confirm={
             todo === 'left' ? (
@@ -547,6 +613,8 @@ export const MembersScreen = () => {
                 <DeskCheck checked={checked} onChange={setChecked} />
                 {t.leaveCheck}
               </>
+            ) : todo === 'invite' ? (
+              t.inviteEnds(fullDayText({ iso: addDays(TODAY, INVITE_DAYS), lang }))
             ) : undefined
           }
           main={
@@ -565,7 +633,7 @@ export const MembersScreen = () => {
               </button>
             ) : (
               member.id !== ME && (
-                <button type="button" className="kit-button kit-button-outline" onClick={() => press(() => (member.invited ? resend(member) : setNote(t.did.reset(member.email))))}>
+                <button type="button" className="kit-button kit-button-outline" onClick={() => press(() => (member.invited ? resend(member) : setNote({ text: t.did.reset(whoOf(member)) })))}>
                   {member.invited ? t.items.resend : t.items.reset}
                 </button>
               )
@@ -590,8 +658,9 @@ export const MembersScreen = () => {
               </>
             )
           }
-          result={note}
-          hint={todo ? t.after : undefined}
+          result={note?.text}
+          onUndo={note?.back ? takeBack : undefined}
+          undoLabel={t.undo}
         />
         <DeskFacts
           items={[
@@ -605,31 +674,29 @@ export const MembersScreen = () => {
   }
 
   const inviteForm = (
-    <SideBlock title={t.blocks.form}>
-      <form className="kit-desk-fill" onSubmit={invite}>
-        <label className="kit-search">
-          <span className="kit-sr">{t.form.email}</span>
-          <input className="kit-search-input" type="email" name="email" placeholder={t.form.email} required autoComplete="off" />
-        </label>
-        <div className="kit-desk-fill-row">
-          <ChoiceMenu label={t.form.role} value={invited.role} options={ROLES.map((id) => ({ value: id, label: t.roles[id] }))} onChange={(value) => setInvited({ ...invited, role: value as Role })} prefer="start" />
-          <ChoiceMenu label={t.form.site} value={invited.site} options={SITES.map((id) => ({ value: id, label: t.sites[id] }))} onChange={(value) => setInvited({ ...invited, site: value as Site })} />
-        </div>
-        <DeskActions
-          why={t.form.why}
-          main={
-            <button type="submit" className="kit-button">
-              {t.form.send}
-            </button>
-          }
-          more={
-            <button type="button" className="kit-button kit-button-outline" onClick={() => setInviting(false)}>
-              {t.form.cancel}
-            </button>
-          }
-        />
-      </form>
-    </SideBlock>
+    <SideForm title={t.blocks.form} onSubmit={invite} onCancel={() => setInviting(false)}>
+      <label className="kit-search">
+        <span className="kit-sr">{t.form.email}</span>
+        <input className="kit-search-input" type="email" name="email" placeholder={t.form.email} required autoComplete="off" />
+      </label>
+      <div className="kit-desk-fill-row">
+        <ChoiceMenu label={t.form.role} value={invited.role} options={ROLES.map((id) => ({ value: id, label: t.roles[id] }))} onChange={(value) => setInvited({ ...invited, role: value as Role })} prefer="start" />
+        <ChoiceMenu label={t.form.site} value={invited.site} options={SITES.map((id) => ({ value: id, label: t.sites[id] }))} onChange={(value) => setInvited({ ...invited, site: value as Site })} />
+      </div>
+      <DeskActions
+        why={t.form.why}
+        main={
+          <button type="submit" className="kit-button">
+            {t.form.send}
+          </button>
+        }
+        more={
+          <button type="button" className="kit-button kit-button-outline" onClick={() => setInviting(false)}>
+            {t.form.cancel}
+          </button>
+        }
+      />
+    </SideForm>
   )
 
   const todoLine = (member: Member) => {
@@ -640,7 +707,7 @@ export const MembersScreen = () => {
         id={`todo-${member.id}`}
         anchor={kind === 'ask' ? member.ask?.at : kind === 'left' ? t.todoAnchor.left(passed(member.left ?? TODAY)) : t.todoAnchor.expired(expired(member))}
         name={kind === 'ask' ? t.todo.ask(t.works[member.ask?.work ?? 'take']) : t.todo[kind]}
-        end={member.name?.[lang] ?? member.email.split('@')[0]}
+        end={member.name?.[lang] ?? headOf(member.email)}
         current={!inviting && member.id === current?.id}
         through={member.id === current?.id}
         onSelect={() => {
@@ -760,18 +827,29 @@ export const MembersScreen = () => {
           sideLabel={t.side}
           foot={
             <BoardFoot
+              legendLabel={SHOP.marks[lang]}
               legend={[
-                { mark: 'busy', label: t.legend.yes },
+                { icon: <CanCheck />, label: t.legend.yes },
                 { mark: 'added', label: t.legend.added },
+                { mark: 'free', label: t.legend.brief },
                 { mark: 'shut', label: t.legend.shut },
                 { mark: 'want', label: t.legend.asked },
               ]}
-            >
-              <span className="kit-foot-end">{t.how}</span>
-            </BoardFoot>
+            />
           }
         >
           <div className="kit-work-scroll" ref={listRef}>
+            {/* 표 머리가 없는 폭의 정렬 — 머리의 정렬 버튼과 같은 값을 쓴다 */}
+            <div className="kit-desk-pick-head">
+              <span>{t.found(rows.length)}</span>
+              <select className="kit-desk-sort-select" aria-label={t.sortLabel} value={sort?.key ?? 'role'} onChange={(event) => setSort({ key: event.target.value, direction: event.target.value === 'seen' ? 'descending' : 'ascending' })}>
+                {(['role', 'name', 'seen'] as const).map((key) => (
+                  <option key={key} value={key}>
+                    {t.sorts[key]}
+                  </option>
+                ))}
+              </select>
+            </div>
             {rows.length === 0 ? (
               <p className="kit-desk-none">{t.empty}</p>
             ) : (
@@ -782,7 +860,7 @@ export const MembersScreen = () => {
                   {WORKS.map((work) => (
                     <col key={work} />
                   ))}
-                  <col style={vars({ '--kit-desk-col': '100px' })} />
+                  <col style={vars({ '--kit-desk-col': lang === 'ko' ? '100px' : '108px' })} />
                   <col style={vars({ '--kit-desk-col': '44px' })} />
                 </colgroup>
                 <thead>

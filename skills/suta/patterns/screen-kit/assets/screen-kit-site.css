@@ -1766,6 +1766,13 @@ button.kit-site-pick {
   grid-column: 1 / -1;
 }
 
+/* 묶음이 둘이면 폰에서 반씩 쓴다 — 셋의 자리에 둘을 놓으면 왼쪽으로 몰린다 */
+@container kit (max-width: 900px) {
+  .kit-site-foot-in:not(:has(> :nth-child(4))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .kit-site-tel {
   display: block;
   inline-size: fit-content;

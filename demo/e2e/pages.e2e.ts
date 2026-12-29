@@ -14,7 +14,7 @@ for (const slug of ['', 'credits', ...SLUGS]) {
   test(`${slug || '첫 화면'} — 오류 없이 뜨고, 옆으로 넘치지 않고, 접근성 위반이 없다`, async ({ page }, testInfo) => {
     const errors = collectErrors(page)
     await openDemo({ page, slug })
-    await expect(page.locator('main.content').getByRole('heading').first()).toBeVisible()
+    await expect(page.locator('main').getByRole('heading').first()).toBeVisible()
     // 글꼴·사진이 자리를 잡은 뒤에 잰다
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(300)

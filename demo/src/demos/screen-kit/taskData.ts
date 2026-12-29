@@ -44,7 +44,7 @@ const step = (ko: string, en: string, done = false) => ({ text: { ko, en }, done
 export const TASKS: Task[] = [
   task('jiwoo', 'redbean', 'winter', '11-26', 90, ['팥칼국수 시식 의견 반영하기', 'Apply the red bean noodle tasting notes'], ['팥칼국수 의견', 'Tasting notes'], {
     level: 'urgent', status: 'doing', with: ['taeyun'],
-    why: { ko: '시식한 23명 가운데 9명이 달다고 했어요. 오늘 오후 3시 조리 회의 전에 고친 배합표가 있어야 해요.', en: '9 of 23 tasters said it was too sweet. The kitchen needs the new ratio before the 3 pm meeting.' },
+    why: { ko: '시식한 23명 가운데 9명이 달다고 했어요. 오늘 오후 3시 조리 회의 전에 고친 배합표가 있어야 해요.', en: '9 of 23 found it too sweet. Needed for the 3 pm meeting.' },
     steps: [step('의견 23장 나눠 적기', 'Sort the 23 comment cards', true), step('설탕을 줄인 배합표 두 가지', 'Two ratios with less sugar', true), step('조리장에게 배합표 보내기', 'Send the ratio to the head cook')],
     talk: [
       { who: 'taeyun', at: '10:18', text: { ko: '3시 회의에 두 가지 다 끓여 둘게요.', en: 'I will have both ready to taste at 3.' } },
@@ -53,7 +53,7 @@ export const TASKS: Task[] = [
   }),
   task('jiwoo', 'broth', 'mangwon', '11-27', 60, ['망원점 육수 원가표 정리하기', 'Tidy the Mangwon broth cost sheet'], ['육수 원가표', 'Broth costs'], {
     level: 'high',
-    why: { ko: '멸치 값이 지난달보다 8% 올랐어요. 이 표가 있어야 메뉴 값을 정할 수 있어요.', en: 'Anchovies are up 8% on last month. Prices cannot be set without this sheet.' },
+    why: { ko: '멸치 값이 지난달보다 8% 올랐어요. 이 표가 있어야 메뉴 값을 정할 수 있어요.', en: 'Anchovies are up 8%. The menu prices wait on this sheet.' },
     steps: [step('11월 거래 명세서 모으기', 'Collect the November invoices', true), step('한 그릇 원가 다시 셈하기', 'Work out the cost per bowl')],
   }),
   task('jiwoo', 'menuboard', 'mangwon', '11-30', 120, ['망원점 메뉴판 인쇄 맡기기', 'Send the Mangwon menu boards to print'], ['메뉴판 인쇄', 'Menu boards'], {

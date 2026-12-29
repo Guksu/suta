@@ -1,0 +1,38 @@
+/* 「면 삶는 동안」 두 화면(journalShell.tsx)의 데모 전용 값 — 화면의 모양은 모두 screen-kit-media.css·screen-kit-media-article.css가 그린다.
+ * 여기에는 이 읽을거리의 얼굴(글꼴)과 데모 틀 때문에 필요한 것만 둔다.
+ * 글꼴 두 파일은 이 두 화면에 나오는 글자만 남긴 고운바탕이다(출처는 licenses/fonts-OFL.txt). 글을 고치면 글꼴도 다시 뽑는다 — 빠진 글자는 다른 글꼴로 보인다. */
+
+@font-face {
+  font-family: 'Journal Title';
+  src: url('/fonts/journal-title.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Journal Text';
+  src: url('/fonts/journal-text.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+.skd-journal {
+  --kit-media-title-font: 'Journal Title', serif;
+  --kit-media-title-weight: 700;
+  --kit-media-name-weight: 700;
+  --kit-media-body-font: 'Journal Text', serif;
+  --kit-media-body-size: 18px;
+  --kit-media-body-leading: 1.9;
+  --kit-issue-side: calc(52.941% - 2.35px); /* 지난 호 목록의 왼쪽 끝이 6분 단의 왼쪽 끝에 선다 */
+  --kit-article-next-columns: minmax(0, 6fr) minmax(0, 3fr); /* 6분과 3분 */
+  --kit-article-title-size: clamp(56px, 5.3cqi, 76px); /* 두 줄로 꺾여 반쪽을 채운다 */
+  --kit-site-brand-font: 'Journal Title', serif;
+  --kit-site-brand-weight: 700;
+
+  outline: none; /* 화면을 옮길 때만 받는 초점(tabindex="-1") — 누를 수 있는 것이 아니다 */
+}
+
+/* 데모 셸이 단추에 주는 정렬이 폰 머리의 메뉴 단추로 새어 들어온다 */
+div:where(.skd-journal) button {
+  align-self: auto;
+}

@@ -4,7 +4,7 @@ import { ChoiceMenu, ChosenChips, DeadlineAnchor, DeskCheck, FilterRail, Pager, 
 import { BoardFoot, DeskActions, DeskFacts, DeskFrame, DeskLine, DeskNow, DeskWork, Kbd, SideBlock, UndoButton, useFollow, useHotkeys, usePressGate, useUndo, vars } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
 import { Tally } from '@skills/screen-kit/assets/ScreenKitDeskTable'
 import { deadlineOf } from '@skills/screen-kit/assets/deadline'
-import { listMove } from '@skills/screen-kit/assets/deskKeys'
+import { keepOrder, listMove, nextInLine } from '@skills/screen-kit/assets/deskKeys'
 import { chosenFilters, countOptions, matchesFilters, pageRange, toggleFilter } from '@skills/screen-kit/assets/deskList'
 import { addDays } from '@skills/screen-kit/assets/deskTable'
 import { Icon } from '@skills/layout-principles/assets/Icon'
@@ -15,6 +15,7 @@ import { dayText, fullDayText, SHOP, TODAY, weekdayText } from './manageShop'
 /* 채용 관리 — 망원점을 여는 국수집의 열여섯 공고에 누가 와 있나.
  * 하루에 가장 많이 하는 처리: 새 지원서를 읽고 전화할 사람으로 넘기거나 돌려보낸다. 가장 큰 면의 축: 공고 × 채용 단계.
  * 줄의 닻은 마감 칸이고, 오른쪽 네 칸이 새 지원 → 전화 → 면접 → 뽑음의 수다. 칸을 누르면 그 단계의 사람이 옆 칸에 온다.
+ * 넘기거나 돌려보내도 줄은 제자리다(정렬을 다시 누르면 새로 선다). 다음 지원서는 고른 공고가 아니라 가장 오래 기다린 사람이다.
  * 밖으로 나가는 말(돌려보내기·면접 알림)은 바로 보내지 않고 저녁 6시에 한꺼번에 나간다 — 잘못 눌러도 되돌릴 수 있다 */
 
 const PER_PAGE = 10
@@ -58,7 +59,6 @@ const COPY = defineCopy({
     sorts: { wait: '오래 기다린 순', due: '마감 임박순', new: '최신순' },
     chipsLabel: '고른 조건',
     removeSuffix: ' 조건 빼기',
-    clear: '모두 지우기',
     filterToggle: '조건',
     filterCount: (n: number) => `${n}개 고름`,
     stars: '별표만',
@@ -66,7 +66,6 @@ const COPY = defineCopy({
     undo: '되돌리기',
     columns: { due: '마감', name: '공고', pay: '급여', star: '별표' },
     stages: { new: '새 지원', call: '전화', meet: '면접', hired: '뽑음' },
-    stageOf: ({ stage, count, sub }: { stage: string; count: string; sub: string }) => `${stage} ${count}명${sub && `, ${sub}`}`,
     waited: (n: number) => (n === 0 ? '오늘' : `${n}일째`),
     tallyOf: (title: string) => `${title}의 지원자`,
     pay: (pay: Pay) => (pay == null ? '만나서 정함' : pay.kind === 'hour' ? `시급 ${pay.amount.toLocaleString('ko-KR')}원` : `월 ${pay.amount}만 원`),
@@ -99,6 +98,7 @@ const COPY = defineCopy({
     toMeet: '면접 잡기',
     toHire: '뽑기',
     hireCheck: '일할 날과 급여를 이야기했어요',
+    came: ({ day, days }: { day: string; days: number }) => (days === 0 ? '오늘 지원했어요' : `${day}에 지원하고 ${days}일째 기다려요`),
     meetLabel: '면접 볼 때',
     phone: '전화하기',
     later: '나중에',
@@ -120,11 +120,11 @@ const COPY = defineCopy({
     jobFacts: { hours: '시간', pay: '급여', posted: '올린 날', due: '마감' },
     extend: '일주일 늘리기',
     close: '공고 닫기',
-    totals: { wait: '새 지원', out: '저녁 6시에 보낼 말' },
+    totals: { wait: '새 지원', all: (n: number) => `전체 ${n}`, out: '저녁 6시에 보낼 말' },
     now: { label: (n: number) => `볼 지원서 ${n}개`, sub: (title: string, days: string) => `${title}, ${days}`, open: '보기' },
     keysLabel: '단축키',
     keys: [
-      ['Enter', '다음 단계로 넘기기'],
+      ['Enter', '넘기고 다음 지원서'],
       ['R', '돌려보내기'],
       ['← →', '앞뒤 새 지원자'],
       ['↑ ↓', '위아래 공고'],
@@ -142,7 +142,7 @@ const COPY = defineCopy({
     search: 'Find a job',
     searchHint: 'Job, site or applicant',
     filtersTitle: 'Filters',
-    reset: 'Reset',
+    reset: 'Clear all',
     groups: { branch: 'Site', role: 'Work', career: 'Experience', kind: 'Type' },
     groupSuffix: 'filters, collapse',
     countSuffix: ' jobs',
@@ -157,7 +157,6 @@ const COPY = defineCopy({
     sorts: { wait: 'Longest wait', due: 'Closing soon', new: 'Newest' },
     chipsLabel: 'Chosen filters',
     removeSuffix: ', remove filter',
-    clear: 'Clear all',
     filterToggle: 'Filters',
     filterCount: (n: number) => `${n} chosen`,
     stars: 'Starred',
@@ -165,7 +164,6 @@ const COPY = defineCopy({
     undo: 'Undo',
     columns: { due: 'Closes', name: 'Job', pay: 'Pay', star: 'Star' },
     stages: { new: 'New', call: 'Call', meet: 'Interview', hired: 'Hired' },
-    stageOf: ({ stage, count, sub }: { stage: string; count: string; sub: string }) => `${stage} ${count}${sub && `, ${sub}`}`,
     waited: (n: number) => (n === 0 ? 'Today' : `${n} d`),
     tallyOf: (title: string) => `Applicants for ${title}`,
     pay: (pay: Pay) => (pay == null ? 'To discuss' : pay.kind === 'hour' ? `₩${pay.amount.toLocaleString('en-US')}/h` : `₩${(pay.amount / 100).toFixed(1)}M/mo`),
@@ -198,6 +196,7 @@ const COPY = defineCopy({
     toMeet: 'Book the interview',
     toHire: 'Hire',
     hireCheck: 'We agreed on the start date and pay',
+    came: ({ day, days }: { day: string; days: number }) => (days === 0 ? 'Applied today' : `Applied ${day}, waiting ${days} ${days === 1 ? 'day' : 'days'}`),
     meetLabel: 'Interview time',
     phone: 'Call',
     later: 'Later',
@@ -219,11 +218,11 @@ const COPY = defineCopy({
     jobFacts: { hours: 'Hours', pay: 'Pay', posted: 'Posted', due: 'Closes' },
     extend: 'Extend a week',
     close: 'Close the job',
-    totals: { wait: 'New', out: 'Going out at 6 pm' },
+    totals: { wait: 'New', all: (n: number) => `${n} in all`, out: 'Going out at 6 pm' },
     now: { label: (n: number) => `${n} to read`, sub: (title: string, days: string) => `${title}, ${days}`, open: 'Open' },
     keysLabel: 'Shortcuts',
     keys: [
-      ['Enter', 'Move to the next stage'],
+      ['Enter', 'Move on and read the next'],
       ['R', 'Decline'],
       ['← →', 'Previous or next new applicant'],
       ['↑ ↓', 'Previous or next job'],
@@ -239,6 +238,15 @@ type Book = { jobs: Job[]; people: Applicant[]; out: string[] }
 /** 면접 볼 수 있는 때 — 이번 주와 다음 주의 평일 오후 */
 const SLOTS = [2, 3, 4, 8, 9].map((n) => `${addDays(TODAY, n)} 14:00`)
 
+/** 줄의 차례 — 화면을 열 때와 정렬을 누를 때만 셈한다. 처리할 때마다 셈하면 방금 본 공고가 네 줄 아래로 달아난다 */
+const orderOf = ({ jobs, people, sort }: { jobs: Job[]; people: Applicant[]; sort: SortId }) => {
+  const waitOf = (job: Job) => Math.max(-1, ...people.filter((person) => person.job === job.id && person.stage === 'new').map((person) => person.days))
+  const byDue = (a: Job, b: Job) => (a.due ?? '9999').localeCompare(b.due ?? '9999')
+  return [...jobs]
+    .sort((a, b) => (sort === 'new' ? b.posted.localeCompare(a.posted) : sort === 'due' ? byDue(a, b) : waitOf(b) - waitOf(a) || byDue(a, b)))
+    .map((job) => job.id)
+}
+
 export const JobsScreen = () => {
   const lang = useDemoLang()
   const t = COPY[lang]
@@ -247,6 +255,9 @@ export const JobsScreen = () => {
   const { state: book, act, undo, count: undoCount, last } = useUndo<Book>({ jobs: JOBS, people: APPLICANTS, out: [] })
   const [selected, setSelected] = useState<Record<string, string[]>>({ branch: ['seongsu', 'mangwon'] })
   const [sort, setSort] = useState<SortId>('wait')
+  const [order, setOrder] = useState(() => orderOf({ jobs: JOBS, people: APPLICANTS, sort: 'wait' }))
+  // "나중에"로 미룬 지원서 — 다음 것을 고를 때 건너뛴다
+  const [later, setLater] = useState<string[]>([])
   const [page, setPage] = useState(1)
   const [query, setQuery] = useState('')
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -256,15 +267,16 @@ export const JobsScreen = () => {
   const [personId, setPersonId] = useState<string | null>(null)
   const [slot, setSlot] = useState(SLOTS[0])
   const [checked, setChecked] = useState(false)
-  const [note, setNote] = useState<string | null>(null)
+  // back이면 결과 뒤에 되돌리기가 선다
+  const [note, setNote] = useState<{ text: string; back?: boolean } | null>(null)
   const [sideOpen, setSideOpen] = useState(false)
   const screenRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const press = usePressGate()
 
-  const titleOf = (job: Job) => `${t.options.branch[job.branch]} ${job.title[lang]}`
+  // 영어는 지점 뒤에 오는 이름의 첫 글자를 낮춘다 — Mangwon floor manager
+  const titleOf = (job: Job) => `${t.options.branch[job.branch]} ${lang === 'en' ? job.title.en.charAt(0).toLowerCase() + job.title.en.slice(1) : job.title.ko}`
   const peopleOf = ({ job, stage }: { job: string; stage?: Stage }) => book.people.filter((person) => person.job === job && (!stage || person.stage === stage)).sort((a, b) => b.days - a.days)
-  const waitOf = (job: Job) => peopleOf({ job: job.id, stage: 'new' })[0]?.days ?? -1
 
   const groups = GROUP_IDS.map((id) => ({ id, label: t.groups[id], options: OPTIONS[id].map((value) => ({ value, label: t.options[id][value] })) }))
   const railGroups = groups.map((group) => {
@@ -273,22 +285,19 @@ export const JobsScreen = () => {
   })
   const chosen = chosenFilters({ groups, selected })
   const needle = query.trim().toLowerCase()
-  const rows = book.jobs
-    .filter(
+  const rows = keepOrder({
+    items: book.jobs.filter(
       (job) =>
         matchesFilters({ selected, values: valuesOf(job) }) &&
         (!starred || stars.includes(job.id)) &&
         (!needle || `${titleOf(job)} ${peopleOf({ job: job.id }).map((person) => person.name[lang]).join(' ')}`.toLowerCase().includes(needle)),
-    )
-    .sort((a, b) => {
-      const byDue = (a.due ?? '9999').localeCompare(b.due ?? '9999')
-      if (sort === 'new') return b.posted.localeCompare(a.posted)
-      if (sort === 'due') return byDue
-      return waitOf(b) - waitOf(a) || byDue
-    })
+    ),
+    order,
+  })
   const range = pageRange({ total: rows.length, page, perPage: PER_PAGE })
-  // 새 지원자의 차례 — 목록의 차례를 그대로 따른다
-  const queue = rows.flatMap((job) => peopleOf({ job: job.id, stage: 'new' }))
+  // 새 지원서의 차례 — 정렬한 기준을 사람에게도 쓴다. 오래 기다린 순이면 공고를 넘어 오래 기다린 사람부터(같으면 줄의 차례)
+  const inRows = rows.flatMap((job) => peopleOf({ job: job.id, stage: 'new' }))
+  const queue = sort === 'wait' ? [...inRows].sort((a, b) => b.days - a.days) : inRows
   const job = rows.find((item) => item.id === jobId) ?? rows[range.from - 1] ?? null
   const people = job ? STAGES.flatMap((stage) => peopleOf({ job: job.id, stage })) : []
   const person = people.find((item) => item.id === personId) ?? people[0] ?? null
@@ -307,9 +316,14 @@ export const JobsScreen = () => {
     if (index >= 0) setPage(Math.floor(index / PER_PAGE) + 1)
   }
   const goPerson = (next?: Applicant) => next && goTo({ job: next.job, person: next.id })
-  const nextAfter = (from: Applicant) => {
-    const at = queue.findIndex((item) => item.id === from.id)
-    return queue[at + 1] ?? queue.find((item) => item.id !== from.id)
+  const goNext = ({ from, skipped = later }: { from: Applicant; skipped?: string[] }) => {
+    const next = nextInLine({ line: queue.map((item) => item.id), from: from.id, later: skipped })
+    goPerson(queue.find((item) => item.id === next) ?? from)
+  }
+  const putLater = (who: Applicant) => {
+    const skipped = [...later.filter((id) => id !== who.id), who.id]
+    setLater(skipped)
+    goNext({ from: who, skipped })
   }
   const patch = ({ who, label, next, out }: { who: Applicant; label: string; next: Partial<Applicant> | null; out?: boolean }) => {
     act(
@@ -321,8 +335,8 @@ export const JobsScreen = () => {
       }),
       who.id,
     )
-    setNote(label)
-    if (who.stage === 'new') goPerson(nextAfter(who))
+    setNote({ text: label, back: true })
+    if (who.stage === 'new' && queue.length > 1) goNext({ from: who })
     else goTo({ job: who.job, person: next ? who.id : undefined })
   }
   const advance = () => {
@@ -339,7 +353,7 @@ export const JobsScreen = () => {
   const takeBack = () => {
     const back = undo()
     if (!back) return
-    setNote(t.did.undone(back.label))
+    setNote({ text: t.did.undone(back.label) })
     const who = book.people.find((item) => item.id === back.id) ?? APPLICANTS.find((item) => item.id === back.id)
     if (who) goTo({ job: who.job, person: who.id })
     else if (back.id) goTo({ job: back.id })
@@ -349,13 +363,13 @@ export const JobsScreen = () => {
     const due = addDays(target.due, 7)
     const label = t.did.extend(titleOf(target), day(due))
     act(label, (now) => ({ ...now, jobs: now.jobs.map((item) => (item.id === target.id ? { ...item, due } : item)) }), target.id)
-    setNote(label)
+    setNote({ text: label, back: true })
     setJobId(target.id)
   }
   const closeJob = (target: Job) => {
     const label = t.did.close(titleOf(target))
     act(label, (now) => ({ ...now, jobs: now.jobs.filter((item) => item.id !== target.id) }), target.id)
-    setNote(label)
+    setNote({ text: label, back: true })
     setJobId(null)
     setPersonId(null)
   }
@@ -413,8 +427,9 @@ export const JobsScreen = () => {
           >
             {title}
           </button>
+          {/* 처음도 좋은 아르바이트가 열에 여덟이라 다른 것만 적는다 — 시급인지 월급인지는 급여 칸이 말한다 */}
           <p className="kit-desk-row-note">
-            {item.hours[lang]}, {t.options.kind[item.kind]}, {t.options.career[item.career]}
+            {[item.hours[lang], item.career !== 'new' && t.options.career[item.career], item.kind === 'contract' && t.options.kind.contract].filter(Boolean).join(', ')}
           </p>
         </div>
         <p className="kit-desk-row-value" data-muted={item.pay == null || undefined}>
@@ -440,7 +455,7 @@ export const JobsScreen = () => {
             const count = stage === 'hired' ? `${list.length}/${item.need}` : String(list.length)
             return {
               id: stage,
-              label: t.stageOf({ stage: t.stages[stage], count, sub }),
+              label: t.stages[stage],
               count,
               sub,
               none: list.length === 0,
@@ -461,15 +476,19 @@ export const JobsScreen = () => {
     )
   }
 
+  const after = { result: note?.text, onUndo: note?.back ? takeBack : undefined, undoLabel: t.undo }
+
   const personBlock = ({ who, of }: { who: Applicant; of: Job }) => {
     const at = queue.findIndex((item) => item.id === who.id)
     const { stage } = who
     return (
       <SideBlock title={t.blocks[stage]} end={at >= 0 ? t.order(at + 1, queue.length) : undefined}>
-        <p className="kit-pick-name">
-          {who.name[lang]} <small>{titleOf(of)}</small>
-        </p>
         <DeskActions
+          name={
+            <>
+              {who.name[lang]} <small>{titleOf(of)}</small>
+            </>
+          }
           why={stage === 'hired' ? t.whyHired : stage === 'meet' && who.meet ? t.whyMeet(fullDayText({ iso: who.meet, lang })) : (who.said?.[lang] ?? t.whyPlain)}
           confirm={
             stage === 'meet' ? (
@@ -477,12 +496,13 @@ export const JobsScreen = () => {
                 <DeskCheck checked={checked} onChange={setChecked} />
                 {t.hireCheck}
               </>
+            ) : stage === 'new' ? (
+              t.came({ day: day(addDays(TODAY, -who.days)), days: who.days })
             ) : undefined
           }
           main={
             <>
               <DeskFacts
-                style={{ marginBlock: 0 }}
                 items={[
                   [t.facts.time, <span className={who.time === 'yes' ? undefined : 'kit-desk-em'}>{t.time[who.time](of.hours[lang])}</span>, 1],
                   [t.facts.years, <span className={who.years < YEARS[of.career] ? 'kit-desk-em' : undefined}>{t.years(who.years)}{who.years < YEARS[of.career] && `, ${t.asked(t.options.career[of.career])}`}</span>, 1],
@@ -507,7 +527,7 @@ export const JobsScreen = () => {
             stage === 'hired' ? undefined : (
               <>
                 {stage === 'new' ? (
-                  <button type="button" className="kit-button kit-button-outline" onClick={() => turn(1)}>
+                  <button type="button" className="kit-button kit-button-outline" onClick={() => press(() => putLater(who))}>
                     {t.later}
                   </button>
                 ) : (
@@ -521,7 +541,7 @@ export const JobsScreen = () => {
               </>
             )
           }
-          result={note}
+          {...after}
           hint={stage === 'new' ? t.hintNew : stage === 'call' ? t.hintMeet : undefined}
         />
       </SideBlock>
@@ -534,8 +554,7 @@ export const JobsScreen = () => {
         personBlock({ who: person, of })
       ) : (
         <SideBlock title={t.blocks.none}>
-          <p className="kit-pick-name">{titleOf(of)}</p>
-          <DeskActions why={t.whyNone} result={note} main={null} />
+          <DeskActions name={titleOf(of)} why={t.whyNone} {...after} main={null} />
         </SideBlock>
       )}
       {people.length > 0 && (
@@ -577,8 +596,26 @@ export const JobsScreen = () => {
     </>
   )
 
+  // 걸러 보는 동안에는 몇 가운데 몇인지 함께 — 옆 칸의 차례(12명 중 1번째)와 어긋나 보이지 않게
+  const allNew = book.people.filter((item) => item.stage === 'new').length
   const first = queue[0]
   const firstJob = first && book.jobs.find((item) => item.id === first.job)
+
+  // 좁은 화면에서 거르기 칸을 여는 버튼
+  const filterToggle = (
+    <button type="button" className="kit-button kit-button-outline kit-desk-filter-toggle" aria-expanded={filtersOpen} aria-controls={railId} onClick={() => setFiltersOpen(!filtersOpen)}>
+      <Icon name="filter" size={16} strokeWidth={2} />
+      {t.filterToggle}
+      {chosen.length > 0 && (
+        <>
+          <span className="kit-desk-badge" aria-hidden="true">
+            {chosen.length}
+          </span>
+          <span className="kit-sr">{t.filterCount(chosen.length)}</span>
+        </>
+      )}
+    </button>
+  )
 
   return (
     <div className="kit-screen kit-desk" ref={screenRef}>
@@ -614,8 +651,8 @@ export const JobsScreen = () => {
       >
         <DeskWork
           fit="table"
-          title={t.title}
-          style={vars({ '--kit-work-side': '376px', '--kit-work-fit': '1056px' })}
+          title={t.count(rows.length)}
+          style={vars({ '--kit-work-side': '376px', '--kit-work-fit': '1056px', ...(lang === 'ko' ? { '--kit-act-head': '3.5lh' } : { '--kit-desk-row-value': '92px' }) })}
           narrow={{ open: sideOpen, onBack: () => setSideOpen(false), backLabel: t.back }}
           now={
             first &&
@@ -641,25 +678,25 @@ export const JobsScreen = () => {
                 chosen={chosen}
                 removeSuffix={t.removeSuffix}
                 onRemove={({ group, value }) => change(toggleFilter({ selected, group, value }))}
-                clearLabel={t.clear}
+                clearLabel={t.reset}
                 onClear={() => change({})}
-                leading={
-                  <button type="button" className="kit-button kit-button-outline kit-desk-filter-toggle" aria-expanded={filtersOpen} aria-controls={railId} onClick={() => setFiltersOpen(!filtersOpen)}>
-                    <Icon name="filter" size={16} strokeWidth={2} />
-                    {t.filterToggle}
-                    {chosen.length > 0 && (
-                      <>
-                        <span className="kit-desk-badge" aria-hidden="true">
-                          {chosen.length}
-                        </span>
-                        <span className="kit-sr">{t.filterCount(chosen.length)}</span>
-                      </>
-                    )}
-                  </button>
-                }
+                leading={filterToggle}
+              />
+              <SortChoice
+                label={t.sortLabel}
+                value={sort}
+                onChange={(value) => {
+                  // 같은 정렬을 다시 눌러도 새로 세운다 — 처리하는 동안 줄은 제자리였다
+                  setSort(value as SortId)
+                  setOrder(orderOf({ ...book, sort: value as SortId }))
+                  setLater([])
+                  setJobId(null)
+                  setPersonId(null)
+                  setPage(1)
+                }}
+                options={(['wait', 'due', 'new'] as const).map((id) => ({ value: id, label: t.sorts[id] }))}
               />
               <div className="kit-work-end">
-                <SortChoice label={t.sortLabel} value={sort} onChange={(value) => { setSort(value as SortId); setJobId(null); setPage(1) }} options={(['wait', 'due', 'new'] as const).map((id) => ({ value: id, label: t.sorts[id] }))} />
                 <button type="button" className="kit-button kit-button-outline kit-button-small" aria-pressed={starred} onClick={() => { setStarred(!starred); setPage(1); setJobId(null) }}>
                   {t.stars} <span className="kit-desk-filter-value">{stars.length}</span>
                 </button>
@@ -672,7 +709,7 @@ export const JobsScreen = () => {
           foot={
             <BoardFoot
               totals={[
-                { label: t.totals.wait, value: book.people.filter((item) => item.stage === 'new').length },
+                { label: t.totals.wait, value: queue.length, of: queue.length === allNew ? undefined : t.totals.all(allNew) },
                 { label: t.totals.out, value: book.out.length },
               ]}
             >
@@ -684,7 +721,7 @@ export const JobsScreen = () => {
                   setPage(next)
                   goTo({ job: rows[(next - 1) * PER_PAGE]?.id ?? '' })
                 }}
-                rangeText={() => t.count(rows.length)}
+                rangeText={({ from, to, total }) => (total > PER_PAGE ? `${from}–${to}` : '')}
                 label={t.pagerLabel}
                 prevLabel={t.prev}
                 nextLabel={t.next}

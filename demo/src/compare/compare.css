@@ -1,260 +1,111 @@
-/* "같은 요청, 두 결과" — 요청 고르기, 실제로 눌리는 화면 둘, 잰 값. 셸(styles.css)의 색과 토큰을 쓴다 */
+/* "같은 요청, 두 결과" — 요청 고르기, 두 화면(눌러서 살린다), 잰 값, 놓친 것.
+ * 단추·글자 탭·밑줄 링크의 모양은 첫 화면(home/home.css)의 것을 함께 쓴다 */
+/* 긴 글의 마지막 줄에 낱말 하나만 남기지 않는다 */
+.home .two-note, .home .two-rest { text-wrap: pretty; }
+.home .two-sources a { text-wrap: balance; }
+/* 메뉴로 건너오면 제목 위의 빈자리를 덜어 내고 선다. home.css의 scroll-padding-top(68px)에서 빼는 값이다 */
+.home .two[id] { scroll-margin-top: -104px; }
 
-.compare {
-  margin-top: var(--space-8);
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--border);
+/* ② 같은 요청, 두 결과 */
+.home .two { padding: 140px var(--pad) 0; }
+.home .two-say { margin-top: 10px; color: var(--dim); }
+.home .two-picks { display: flex; gap: 28px; margin-top: 26px; }
+.home .two-body { display: grid; grid-template-columns: minmax(0, 640px) auto; justify-content: space-between; grid-template-rows: auto auto 1fr; column-gap: 80px; margin-top: 40px; }
+.home .two-panes { grid-column: 2; grid-row: 1 / 4; }
+.home .two-fact-side, .home .two-notes { grid-column: 1; }
+.home .two-ask { font-size: clamp(var(--t-l), 1.95vw, var(--t-xl)); font-weight: 600; line-height: 1.42; letter-spacing: -.02em; }
+.home .two-more { margin-top: 10px; padding-block: 6px; }
+.home .two-rest { margin-top: 8px; line-height: 1.68; color: var(--dim); white-space: pre-line; }
+.home .two-go { margin-top: 24px; }
+.home .two-tip { margin-top: 12px; color: var(--dim); }
+/* 살아난 뒤에는 되돌리는 길이 주인공이 아니다. 지금 무엇을 할 수 있는지가 먼저 읽힌다 */
+.home .two-now { color: var(--text); font-weight: 600; }
+.home .two-reset { padding-block: 12px; line-height: 24px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-strong); }
+.home .two-reset:hover { text-decoration-color: var(--text); }
+.home .facts { width: 100%; margin-top: 36px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.home .facts th, .home .facts td { padding: 11px 0; border-bottom: 1px solid var(--line); text-align: start; font-weight: 400; }
+.home .facts td, .home .facts thead th:not(:first-child) { text-align: end; width: 27%; }
+.home .facts tbody th, .home .facts thead th { color: var(--dim); }
+.home .facts thead th { font-size: var(--t-s); padding-top: 0; }
+.home .facts-say { margin-top: 14px; }
+.home .missed { margin-top: 10px; font-size: var(--t-s); line-height: 1.65; color: var(--dim); }
+.home .missed summary { display: inline-block; padding-block: 6px; list-style: none; cursor: pointer; }
+.home .missed summary::-webkit-details-marker { display: none; }
+.home .missed h3 { margin: 12px 0 2px; font-size: var(--t-s); font-weight: 600; color: var(--text); }
+.home .missed li + li { margin-top: 4px; }
+.home .missed div > p { margin-top: 12px; }
+.home .two-note { margin-top: 18px; color: var(--dim); font-size: var(--t-s); line-height: 1.65; }
+.home .two-sources { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 10px; }
+.home .two-sources a { padding-block: 6px; }
+.home .two-panes { position: relative; display: flex; gap: 28px; }
+/* 키보드로 왔을 때만 보이는 건너뛰기 — 살아난 화면마다 그 위에 뜬다 */
+.home .two-skip { position: absolute; z-index: 1; top: 12px; left: 12px; background: var(--bg); }
+.home .two-skip:not(:focus-visible) { width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+/* 만든 폭 390으로 그려서 칸에 맞춰 줄인다. 눌러서 살아나도 캡처와 같은 모양이다 */
+.home .pane { --w: 390; display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 12px; width: calc(var(--w) * 1px); }
+.home .pane-name { font-weight: 600; }
+.home .pane .link { grid-area: 1 / 2; padding-block: 5px; font-size: var(--t-s); }
+.home .pane-view { position: relative; grid-area: 2 / 1 / 3 / 3; display: block; width: 100%; aspect-ratio: 390 / 760; overflow: hidden; border-radius: 16px; background: #fff; }
+/* 살아난 화면은 캡처와 모양이 같다. 테두리로 켜진 것을 알린다 */
+.home .is-live :is(.pane-view, .wide-view) { outline: 2px solid var(--accent); }
+.home .shot-try { position: absolute; inset: 0; width: fit-content; height: 44px; margin: auto; padding-inline: 18px; border-radius: 8px; background: var(--bg); color: var(--text); font-size: var(--t-s); font-weight: 600; line-height: 44px; opacity: 0; transition: opacity var(--motion-duration-fast) var(--motion-ease-out); }
+.home button:focus-visible > .shot-try { opacity: 1; }
+@media (hover: hover) { .home button:hover > .shot-try { opacity: 1; } }
+.home .pane-view iframe { width: 390px; height: 760px; border: 0; display: block; transform: scale(calc(var(--w) / 390)); transform-origin: 0 0; }
+/* 데스크톱 요청은 한 번에 하나씩, 만든 폭 그대로.
+ * 고르는 단추와 화면 끝이 한 창에 들어오는 폭까지만 키운다 */
+.home .two-body.is-wide { max-width: max(1360px, calc((100svh - 140px) * 1.7)); grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: normal; grid-template-rows: none; column-gap: 72px; }
+.home .is-wide .two-ask-side, .home .is-wide .two-fact-side { grid-row: 1; }
+.home .is-wide .two-fact-side { grid-column: 2; }
+.home .is-wide .two-notes { grid-row: 3; grid-column: 1 / 3; max-width: 800px; margin-top: 8px; }
+.home .is-wide .facts { margin-top: 6px; }
+.home .is-wide .two-panes { grid-column: 1 / 3; grid-row: 2; display: block; margin-top: 40px; }
+.home .wide-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.home .sides { display: flex; gap: 24px; }
+.home .wide-view { position: relative; aspect-ratio: 1360 / 800; border-radius: 12px; background: var(--surface); }
+.home .wide-view :is(div > button:not(.two-skip), img) { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.home .wide-view > div { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.home .wide-view iframe { border: 0; transform-origin: 0 0; }
+
+@media (max-width: 1240px) {
+  .home .two-body { column-gap: 48px; }
+  .home .two-panes { gap: 20px; }
+  .home .pane { --w: 320; }
+}
+@media (max-width: 1040px) {
+  .home .two-body:not(.is-wide) { grid-template-columns: minmax(0, 1fr); }
+  .home .two-body:not(.is-wide) .two-panes { grid-column: 1; grid-row: auto; margin-top: 36px; }
+  .home .two-ask-side, .home .two-fact-side, .home .two-notes { max-width: 640px; }
+}
+@media (min-width: 880px) and (max-width: 1040px) { .home .pane { --w: 390; } }
+@media (max-width: 980px) {
+  /* 옆으로 넘기는 줄. 위아래 4px은 초점 테두리가 잘리지 않을 자리다 */
+  .home .two-picks { gap: 22px; margin: 22px calc(var(--pad) * -1) 0; padding: 4px var(--pad); overflow-x: auto; scrollbar-width: none; }
+  .home .is-wide.two-body { grid-template-columns: minmax(0, 1fr); }
+  .home .is-wide .two-ask-side, .home .is-wide .two-fact-side, .home .is-wide .two-panes, .home .is-wide .two-notes { grid-column: 1; grid-row: auto; }
+  .home .is-wide .facts { margin-top: 36px; }
 }
 
-.compare h2 {
-  margin: 0;
-  font-size: var(--text-heading);
-  line-height: var(--leading-tight);
-}
-
-.compare h3 {
-  margin: 0;
-  font-size: var(--text-body);
-}
-
-.compare-lead {
-  margin: var(--space-2) 0 0;
-  max-width: var(--measure);
-  color: var(--text-dim);
-}
-
-.compare-cases {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-6);
-}
-
-.compare-request {
-  margin: var(--space-4) 0 0;
-  max-width: var(--measure);
-}
-
-.compare-request figcaption {
-  font-size: var(--text-small);
-  color: var(--text-dim);
-}
-
-.compare-request blockquote {
-  margin: var(--space-1) 0 0;
-  padding-left: var(--space-4);
-  border-left: 2px solid var(--border);
-}
-
-.compare-request details {
-  margin-top: var(--space-2);
-  padding-left: var(--space-4);
-}
-
-.compare-request summary {
-  min-height: var(--tap-min);
-  display: inline-flex;
-  align-items: center;
-  color: var(--text);
-  font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.compare-request summary:focus-visible,
-.compare-pane a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* 목록이 줄바꿈으로 나뉜 요청문을 그대로 보인다 */
-.compare-request details p {
-  margin: 0;
-  color: var(--text-dim);
-  font-size: var(--text-small);
-  white-space: pre-line;
-}
-
-.compare-tries {
-  margin-top: var(--space-6);
-  max-width: var(--measure);
-}
-
-.compare-stage {
-  position: relative;
-  margin-top: var(--space-6);
-}
-
-/* 키보드로 왔을 때만 보인다 — 만든 화면 안에는 눌러 볼 것이 수십 개라 그 뒤의 글까지 가는 길이 길다 */
-.compare-skip:not(:focus-visible) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.compare-scaled {
-  margin: 0;
-  color: var(--text-dim);
-  font-size: var(--text-small);
-}
-
-.compare-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  /* 셸은 어두운 면이라 나눔 버튼의 밝은 기본 면을 셸 색으로 잇는다 */
-  --segment-track-bg: var(--surface);
-  --segment-thumb-bg: var(--border);
-  --segment-color: var(--text-dim);
-  --segment-active-color: var(--text);
-  --segment-padding-block: 11px;
-}
-
-.compare-reset {
-  min-height: var(--control-height);
-  font-size: var(--text-small);
-  align-self: center;
-}
-
-.compare-panes[data-side-by-side='true'] {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6);
-}
-
-.compare-pane {
-  margin: 0;
-  min-width: 0;
-}
-
-.compare-pane figcaption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.compare-pane a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  color: var(--text-dim);
-  font-size: var(--text-small);
-}
-
-/* 만든 화면의 창 — 밝은 바탕을 미리 깔아 불러오는 동안 셸의 어두운 면이 비치지 않게 한다 */
-.compare-screen {
-  overflow: hidden;
-  border-radius: var(--radius-control);
-  background: #fff;
-  color-scheme: light;
-}
-
-.compare-screen iframe {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  transform-origin: 0 0;
-}
-
-.compare-screen[data-view='phone'] {
-  height: 680px;
-  /* 휴대폰에서는 창 위아래로 바깥 화면을 끌 자리를 남긴다 — 창이 화면을 다 채우면 쪽을 넘길 수 없다 */
-  max-height: 72vh;
-  max-height: 72svh;
-}
-
-.compare-panes[data-side-by-side='true'] .compare-screen[data-view='phone'] {
-  max-height: none;
-}
-
-.compare-notes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: var(--space-6);
-  margin-top: var(--space-6);
-}
-
-.compare-try {
-  margin: var(--space-2) 0 0;
-  padding-left: var(--space-6);
-  display: grid;
-  gap: var(--space-2);
-}
-
-.compare-facts {
-  width: 100%;
-  margin-top: var(--space-1);
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.compare-facts th,
-.compare-facts td {
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--border);
-  text-align: right;
-  font-weight: var(--weight-regular);
-  vertical-align: baseline;
-}
-
-.compare-facts th[scope='row'] {
-  text-align: left;
-  color: var(--text-dim);
-}
-
-.compare-facts th[scope='col'] {
-  color: var(--text-dim);
-  font-size: var(--text-small);
-}
-
-.compare-facts th[scope='col'],
-.compare-facts td {
-  padding-left: var(--space-3);
-}
-
-.compare-about {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-  color: var(--text-dim);
-  font-size: var(--text-small);
-}
-
-.compare-about p {
-  margin: 0;
-}
-
-.compare-about ul {
-  margin: var(--space-1) 0 0;
-  padding-left: var(--space-4);
-  display: grid;
-  gap: var(--space-1);
-}
-
-.compare-about a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  color: var(--text);
-  font-weight: var(--weight-semibold);
-}
-
-/* 좁은 화면에서 하나씩 볼 때는 창을 화면 끝까지 넓힌다(나란히 볼 때 넓히면 두 창이 겹치고, 데스크톱 화면은 줄이는 비율이 본문 폭 기준이라 옆이 빈다) — 본문 여백을 빼면 320px 휴대폰에서 창이 288px이 되어,
- * 만든 화면이 지키기로 한 가장 좁은 폭보다 좁게 보인다 */
 @media (max-width: 720px) {
-  .compare-panes[data-side-by-side='false'] .compare-screen[data-view='phone'] {
-    margin-inline: calc(-1 * var(--page-inline));
-    border-radius: 0;
-  }
+  .home .two[id] { scroll-margin-top: -56px; }
+  .home .two { padding-top: 80px; }
+  .home .two-picks { margin-top: 10px; }
+  .home .two-body { margin-top: 20px; }
+  .home .two-more { padding-block: 12px; margin-top: 0; }
+  .home .two-go { margin-top: 12px; }
+  .home .two-rest:not([hidden]) + .two-go { margin-top: 24px; }
+  .home .two-try { width: 100%; }
+  .home .two-body .two-panes, .home .two-body:not(.is-wide) .two-panes { margin-top: 24px; }
+  .home .two-panes { gap: 10px; margin-inline: -20px; padding-inline: 20px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 20px; scrollbar-width: none; }
+  .home .is-wide .two-panes { display: flex; }
+  /* 처음에는 두 화면이 한눈에 들어온다. 누르면 만질 수 있는 크기로 커지고 옆으로 넘긴다 */
+  .home .pane { width: calc((100% - 10px) / 2); flex: none; grid-template-columns: minmax(0, 1fr); row-gap: 8px; scroll-snap-align: start; }
+  .home .pane-name { font-size: var(--t-s); }
+  .home .pane .link { grid-area: 3 / 1; padding-block: 11px; }
+  .home .pane-view { grid-area: 2 / 1; border-radius: 10px; }
+  .home .is-live { gap: 14px; }
+  .home .is-live .pane { --w: 312; width: 312px; }
+  .home .is-live .pane-view { border-radius: 16px; }
+  .home .facts, .home .is-wide .facts { margin-top: 28px; }
+  .home .missed summary, .home .two-sources a { padding-block: 11px; }
 }

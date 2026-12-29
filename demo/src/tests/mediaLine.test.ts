@@ -1,16 +1,18 @@
 import {
   crestIn,
   faceKind,
-  issueShots,
+  issueCover,
   legMarks,
   lineScale,
   linePath,
   linePoints,
+  lineSlice,
   lineYAt,
   readAmount,
   readShare,
-  shotSize,
   splitFaces,
+  type CoverShot,
+  type CoverSpot,
 } from '@skills/screen-kit/assets/mediaLine'
 
 const tide = [1.1, 3.9, 7.2, 5.1, 1.4, 3.6, 6.9, 4.2, 1.2]
@@ -89,60 +91,110 @@ describe('crestIn — 사진이 올라설 가장 높은 곳', () => {
   })
 })
 
-describe('issueShots — 사진이 값의 자리에 선다', () => {
-  const shots = [
-    { at: 0.1, width: 300, height: 300 },
-    { at: 0.25, width: 620, height: 414 },
-    { at: 0.9, width: 280, height: 420 },
-  ]
-  const placed = (values: number[], scale = lineScale([{ values: tide }, { values: neap }])) =>
-    issueShots({ shots, points: linePoints({ values, scale, width: 1328, height: 200 }), width: 1328 })
-
-  it('서로 겹치지 않고 판 밖으로 나가지 않는다', () => {
-    const { shots: put } = placed(tide)
-    expect(put[0].left).toBeGreaterThanOrEqual(0)
-    expect(put[2].left + put[2].width).toBeLessThanOrEqual(1328.001)
-    for (let i = 1; i < put.length; i += 1) expect(put[i].left).toBeGreaterThanOrEqual(put[i - 1].left + put[i - 1].width + 11.9)
+describe('linePath down · lineSlice', () => {
+  it('아래로 흐르는 선은 자리가 아래로, 높은 값이 오른쪽으로 간다', () => {
+    expect(linePath([{ x: 0, y: -20 }, { x: 300, y: -124 }], { down: true })).toBe('M20 0L124 300')
   })
 
-  it('사진은 선에 닿지 않고 그 자리의 선 위에 선다', () => {
-    const { shots: put, line } = placed(tide)
-    const points = linePoints({ values: tide, scale: lineScale([{ values: tide }, { values: neap }]), width: 1328, height: 200 })
-    for (const shot of put) expect(shot.top + shot.height).toBeLessThan(line + crestIn({ points, from: shot.left, to: shot.left + shot.width }))
-  })
-
-  it('밋밋한 달에도 가장 큰 사진과 작은 사진의 차이가 남고, 판이 비지 않는다', () => {
-    const { shots: put, height } = placed(neap)
-    expect(Math.max(...put.map((shot) => shot.width)) / Math.min(...put.map((shot) => shot.width))).toBeGreaterThan(2)
-    expect(height).toBeGreaterThan(400)
-  })
-
-  it('넷을 걸면 함께 줄이되 200보다 작게 하지 않는다', () => {
-    const four = [...shots, { at: 0.95, width: 300, height: 300 }]
-    const { shots: put } = issueShots({ shots: four, points: linePoints({ values: tide, width: 1328, height: 200 }), width: 1328 })
-    expect(Math.min(...put.map((shot) => shot.width))).toBeGreaterThanOrEqual(200)
-    expect(put[3].left + put[3].width).toBeLessThanOrEqual(1328.001)
-  })
-
-  it('제목이 내려앉을 빈 자리를 왼쪽과 오른쪽에서 재어 넓은 쪽을 고른다', () => {
-    const { room } = placed(tide)
-    expect(Math.max(room.start, room.end)).toBeGreaterThan(0)
-    expect(room[room.side]).toBeGreaterThanOrEqual(Math.max(room.start, room.end) - 80)
-    const low = issueShots({ shots: [{ at: 0.05, width: 620, height: 414 }, { at: 0.95, width: 280, height: 200 }], points: [{ x: 0, y: 0 }, { x: 1328, y: 0 }], width: 1328 })
-    expect(low.room.side).toBe('end')
-  })
-
-  it('사진이 없으면 빈 판이다', () => {
-    expect(issueShots({ shots: [], points: linePoints({ values: tide, width: 1328, height: 200 }), width: 1328 }).shots).toEqual([])
+  it('토막은 원래 선 위를 지나고 양 끝을 넘지 않는다', () => {
+    const points = linePoints({ values: tide, width: 800, height: 200 })
+    const slice = lineSlice({ points, from: 120, to: 260 })
+    expect(slice[0].x).toBe(120)
+    expect(slice.at(-1)?.x).toBe(260)
+    for (const { x, y } of slice) expect(y).toBeCloseTo(lineYAt({ points, x }))
+    expect(lineSlice({ points, from: 900, to: 950 })).toEqual([])
+    expect(lineSlice({ points: [], from: 0, to: 10 })).toEqual([])
   })
 })
 
-describe('shotSize — 사진의 비율이 크기를 정한다', () => {
-  it('대표는 620, 세로 사진은 280, 나머지는 300이고 어느 변도 200보다 작지 않다', () => {
-    expect(shotSize({ photo: { width: 1200, height: 800 }, lead: true })).toEqual({ width: 620, height: 413 })
-    expect(shotSize({ photo: { width: 1080, height: 1921 } })).toEqual({ width: 280, height: 420 })
-    expect(shotSize({ photo: { width: 1200, height: 645 } }).height).toBeGreaterThanOrEqual(200)
-    expect(shotSize({ photo: {} })).toEqual({ width: 300, height: 300 })
+describe('issueCover — 사진이 값의 자리에 걸린다', () => {
+  const wide = { width: 1440, height: 891 }
+  const tall = { width: 1080, height: 1921 }
+  const hours = tide.map((_, index) => index * 3)
+  const shared = lineScale([{ values: tide }, { values: neap }])
+  const three = [
+    { at: 3, photo: tall },
+    { at: 11, photo: wide, lead: true },
+    { at: 20, photo: wide },
+  ]
+  const cover = (values: number[], shots: CoverShot[] = three) => issueCover({ series: { values, at: hours }, scale: shared, shots })
+  const right = (spot: CoverSpot) => spot.left + spot.width
+  const seat = (values: number[], spot: CoverSpot, rise = 1) => rise * crestIn({ points: linePoints({ values, at: hours, scale: { ...shared, end: 24 }, width: 1328, height: 1 }), from: spot.left, to: right(spot) })
+
+  it.each([
+    ['대표가 가운데', three],
+    ['대표가 맨 앞', [{ at: 1, photo: wide, lead: true }, ...three.slice(1).map((shot) => ({ ...shot, lead: false }))]],
+    ['대표가 맨 뒤', [three[0], { at: 9, photo: wide }, { at: 22, photo: wide, lead: true }]],
+    ['둘', three.slice(0, 2)],
+    ['하나', [three[1]]],
+    ['넷', [...three, { at: 23, photo: tall }]],
+    ['같은 자리에 몰린 셋', three.map((shot) => ({ ...shot, at: 12 }))],
+  ])('%s — 겹치지 않고, 판을 벗어나지 않고, 어느 변도 200보다 작지 않다', (_, shots) => {
+    for (const values of [tide, neap]) {
+      const { shots: put, width, height } = cover(values, shots)
+      const line = [...put].sort((a, b) => a.left - b.left)
+      expect(put).toHaveLength(shots.length)
+      line.forEach((spot, index) => {
+        expect(spot.left).toBeGreaterThanOrEqual(0)
+        expect(right(spot)).toBeLessThanOrEqual(width + 0.001)
+        expect(spot.top + spot.height).toBeLessThan(height)
+        // 화면 끝까지 가는 사진은 여백 56만큼 더 넓다
+        expect(spot.width + (spot.bleed ? 56 : 0)).toBeGreaterThanOrEqual(200)
+        expect(spot.height).toBeGreaterThanOrEqual(200)
+        if (index > 0) expect(spot.left).toBeGreaterThanOrEqual(right(line[index - 1]) + 11.9)
+      })
+    }
+  })
+
+  it('밋밋한 달에는 사진이 줄지 않고 길어진다', () => {
+    const [rough, flat] = [cover(tide), cover(neap)]
+    expect(Math.min(...flat.shots.map((spot) => spot.height))).toBeGreaterThanOrEqual(Math.min(...rough.shots.map((spot) => spot.height)))
+    const bottoms = flat.shots.map((spot) => spot.top + spot.height)
+    expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThan(40)
+  })
+
+  it('높은 값의 사진이 더 높은 데서 끝난다', () => {
+    const { shots } = cover(tide)
+    const seats = shots.map((spot) => seat(tide, spot))
+    const [low, high] = [seats.indexOf(Math.max(...seats)), seats.indexOf(Math.min(...seats))]
+    expect(shots[high].top + shots[high].height).toBeLessThan(shots[low].top + shots[low].height)
+  })
+
+  it('제목이 내려앉을 자리를 비운다 — 제목 아래의 사진은 그만큼 낮게 시작한다', () => {
+    const { side, drop, shots } = cover(tide)
+    expect(side).toBe('start')
+    expect(drop).toBeGreaterThanOrEqual(280)
+    expect(shots[1].left).toBeGreaterThanOrEqual(480)
+    expect(shots[0].top).toBeGreaterThan(drop)
+    expect(cover(tide, [{ at: 1, photo: wide, lead: true }, three[2]]).side).toBe('end')
+    expect(cover(tide, [...three, { at: 23, photo: tall }]).drop).toBe(0)
+  })
+
+  it('이름은 겹치면 하나만 남기고 선은 모두 긋는다', () => {
+    const { marks, labels, phone } = issueCover({ series: { values: tide, at: hours }, shots: three, marks: [{ from: 4, to: 6 }, { from: 5.2, to: 6 }, { from: 14, to: 18 }] })
+    expect(marks.every((d) => d.startsWith('M'))).toBe(true)
+    expect(labels.map(Boolean)).toEqual([true, false, true])
+    expect(phone.marks).toHaveLength(3)
+  })
+
+  it('폰 — 선은 아래로 흐르고 사진은 그 오른쪽에서 화면 끝까지 간다', () => {
+    for (const shots of [three, [three[1]], [...three, { at: 23, photo: tall }], three.map((shot) => ({ ...shot, at: 12 }))]) {
+      const { phone } = cover(tide, shots)
+      const line = [...phone.shots].sort((a, b) => a.top - b.top)
+      line.forEach((spot, index) => {
+        expect(right(spot)).toBeCloseTo(390)
+        expect(spot.width).toBeGreaterThanOrEqual(200)
+        expect(spot.top + spot.height).toBeLessThanOrEqual(phone.height)
+        if (index > 0) expect(spot.top - 26).toBeGreaterThan(line[index - 1].top + line[index - 1].height)
+      })
+      expect(phone.line).not.toContain('NaN')
+    }
+  })
+
+  it('사진이나 값이 없어도 무너지지 않는다', () => {
+    expect(cover(tide, []).shots).toEqual([])
+    expect(issueCover({ series: { values: [] }, shots: [] }).line).toBe('')
+    expect(issueCover({ series: { values: [3, 3] }, shots: [{ at: 0, photo: {} }] }).shots[0].height).toBeGreaterThan(300)
   })
 })
 

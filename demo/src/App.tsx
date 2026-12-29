@@ -2,15 +2,16 @@ import { Fragment, useEffect, useState } from 'react'
 import { Icon } from '@skills/layout-principles/assets/Icon'
 import { DemoLangContext } from './demoLang'
 import { CATEGORIES, demos, type DemoEntry } from './demos'
-import { CompareRuns } from './compare/CompareRuns'
-import { HomeCase } from './HomeCase'
+import { Home } from './home/Home'
+import { HOME_COPY, REPO_URL } from './home/homeCopy'
+import { RUN_CREDITS } from './home/runCredits'
 import { CATEGORY_LABEL, STRINGS, useLang, type Lang } from './i18n'
 import { DISHES, type DishId, dishName } from './shared/dishes'
 import { DishPhoto } from './shared/DishPhoto'
+import { JournalCredits } from './shared/JournalCredits'
+import { NoodleCredits } from './shared/NoodleCredits'
 import { SITE_CREDITS, SITE_PHOTOS, siteCreditPhotos, sitePhotoSrc, type SiteCreditId } from './shared/sitePhotos'
 
-const REPO_URL = 'https://github.com/Guksu/suta'
-const INSTALL_COMMANDS = '/plugin marketplace add Guksu/suta\n/plugin install suta@suta'
 // 결과 메시지를 검사 코어가 만들어 한국어로만 나오는 데모 — 영어 화면에서 이 둘에만 안내를 붙인다
 const KOREAN_OUTPUT_DEMOS = new Set(['layout-audit', 'motion-audit'])
 
@@ -47,6 +48,17 @@ export const App = () => {
   )
 
   const active = demos.find((demo) => demo.slug === slug)
+  const title = active ? `${titleOf({ demo: active, lang })}, suta` : slug === 'credits' ? `${t.creditsTitle}, suta` : HOME_COPY[lang].title
+
+  useEffect(
+    function nameTab() {
+      document.title = title
+    },
+    [title],
+  )
+
+  // 첫 화면은 왼쪽 메뉴 없이 폭을 다 쓴다
+  if (!active && slug !== 'credits') return <Home lang={lang} toggle={toggle} />
 
   return (
     <div className="layout">
@@ -93,13 +105,13 @@ export const App = () => {
         </footer>
       </aside>
       <main className="content">
-        {active ? <DemoPage demo={active} lang={lang} /> : slug === 'credits' ? <Credits lang={lang} /> : <Home lang={lang} />}
+        {active ? <DemoPage demo={active} lang={lang} /> : <Credits lang={lang} />}
       </main>
     </div>
   )
 }
 
-/** 복사 단추 — 누르면 잠깐 "복사됨"으로 바뀐다. 사용 예시와 홈의 설치 명령이 함께 쓴다 */
+/** 복사 단추 — 누르면 잠깐 "복사됨"으로 바뀐다 */
 const CopyButton = ({ text, lang }: { text: string; lang: Lang }) => {
   const [copied, setCopied] = useState(false)
   const t = STRINGS[lang]
@@ -171,125 +183,6 @@ const UsageBlock = ({ demo, lang }: { demo: DemoEntry; lang: Lang }) => {
   )
 }
 
-const Home = ({ lang }: { lang: Lang }) => {
-  const [query, setQuery] = useState('')
-  const [tierFilter, setTierFilter] = useState<'all' | 'core' | 'specialty'>('all')
-  const t = STRINGS[lang]
-  const keyword = query.trim().toLowerCase()
-  const coreCount = demos.filter((demo) => demo.tier === 'core').length
-  const specialtyCount = demos.length - coreCount
-
-  // 검색은 두 언어를 모두 뒤진다 — 영어 화면에서 한국어 이름을 기억하는 사람도, 그 반대도 찾을 수 있게
-  const matches = (demo: DemoEntry) =>
-    (tierFilter === 'all' || demo.tier === tierFilter) &&
-    (keyword === '' ||
-      [demo.title, demo.description, demo.titleEn, demo.descriptionEn, demo.slug].some((text) => text.toLowerCase().includes(keyword)))
-
-  const visible = demos.filter(matches)
-
-  return (
-    <div className="home">
-      <h1>suta</h1>
-      <p className="home-intro">{t.homeIntro(demos.length)}</p>
-      <ul className="home-values">
-        {t.values.map((value) => (
-          <li key={value.title}>
-            <strong>{value.title}</strong>
-            <span>{value.body}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="home-links">
-        <a href={REPO_URL} target="_blank" rel="noreferrer">
-          {t.github}
-        </a>
-        {/* 화면 언어의 README — 영어가 README.md(정본), 한국어가 README.ko.md다 */}
-        <a href={`${REPO_URL}/blob/main/${t.readmeFile}`} target="_blank" rel="noreferrer">
-          {t.readme}
-        </a>
-      </p>
-      <CompareRuns lang={lang} />
-      <HomeCase lang={lang} />
-      <section className="home-install" aria-labelledby="home-install-title">
-        <div className="usage-head">
-          <h2 id="home-install-title">{t.installTitle}</h2>
-          <CopyButton text={INSTALL_COMMANDS} lang={lang} />
-        </div>
-        <p className="home-install-step">{t.installStep}</p>
-        <pre className="usage-code" tabIndex={0} role="group" aria-label={t.installTitle}>
-          <code>{INSTALL_COMMANDS}</code>
-        </pre>
-        <div className="home-install-request">
-          <div className="usage-head">
-            <h3>{t.firstRequestLabel}</h3>
-            <CopyButton text={t.firstRequest} lang={lang} />
-          </div>
-          <blockquote>{t.firstRequest}</blockquote>
-        </div>
-        <p className="home-install-note">{t.installNote}</p>
-      </section>
-      <section className="home-patterns" aria-labelledby="home-patterns-title">
-        <h2 id="home-patterns-title" className="home-patterns-title">{t.patternsTitle(demos.length)}</h2>
-        <p className="home-tier-hint">{t.tierHint}</p>
-        <div className="home-controls">
-          <div className="home-tier-filter" role="group" aria-label={t.tierFilterLabel}>
-            {(
-              [
-                { id: 'all', label: t.tierAll(demos.length) },
-                { id: 'core', label: t.tierCore(coreCount) },
-                { id: 'specialty', label: t.tierSpecialty(specialtyCount) },
-              ] as const
-            ).map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                className="home-tier-btn"
-                aria-pressed={tierFilter === option.id}
-                onClick={() => setTierFilter(option.id)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          <div className="home-search">
-            <input
-              type="search"
-              placeholder={t.searchPlaceholder}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label={t.searchLabel}
-            />
-            {keyword && <span className="home-search-count">{t.matches(visible.length)}</span>}
-          </div>
-        </div>
-        {CATEGORIES.map((category) => {
-          const group = visible.filter((demo) => demo.category === category)
-          if (group.length === 0) return null
-          return (
-            <div key={category} className="home-group">
-              <h3>{CATEGORY_LABEL[lang][category]}</h3>
-              <ul className="demo-list">
-                {group.map((demo) => (
-                  <li key={demo.slug}>
-                    <a href={`#/${demo.slug}`}>
-                      <span className="demo-card-head">
-                        <strong>{titleOf({ demo, lang })}</strong>
-                        {demo.tier === 'core' && <em className="demo-tier-badge">{t.tierCoreBadge}</em>}
-                      </span>
-                      <span>{descriptionOf({ demo, lang })}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )
-        })}
-        {visible.length === 0 && <p className="home-empty">{t.noMatch(query)}</p>}
-      </section>
-    </div>
-  )
-}
-
 /** 사진·아이콘 출처 — CC BY는 저작자·라이선스·원본·변경 사실을 사이트에서 보이게 적어야 한다 */
 /** 웹사이트 데모의 출처 한 줄 — 같은 원본에서 자른 사진들은 첫 사진 하나를 견본으로 보인다 */
 const SiteCreditRow = ({ id, lang }: { id: SiteCreditId; lang: Lang }) => {
@@ -348,6 +241,29 @@ const Credits = ({ lang }: { lang: Lang }) => {
     <section className="credits">
       <h1>{t.creditsTitle}</h1>
       <p className="home-intro">{t.creditsIntro}</p>
+      <h2>{t.creditsRuns}</h2>
+      <p className="credits-note">{t.creditsRunsBody}</p>
+      <ul className="credits-list">
+        {RUN_CREDITS.map((credit) => (
+          <li key={credit.source}>
+            <img className="dish-photo credits-thumb" src={`${import.meta.env.BASE_URL}runs/${credit.shot}`} alt="" width={48} height={48} loading="lazy" decoding="async" />
+            <span className="credits-body">
+              <strong>{lang === 'en' ? credit.nameEn : credit.name}</strong>
+              <span>
+                {credit.author ?? t.creditsNoAuthor} ·{' '}
+                <a href={credit.licenseUrl} target="_blank" rel="noreferrer">
+                  {credit.license}
+                </a>{' '}
+                ·{' '}
+                <a href={credit.source} target="_blank" rel="noreferrer">
+                  {t.creditsSource}: {credit.title}
+                </a>
+              </span>
+              <span>{lang === 'en' ? credit.changesEn : credit.changes}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
       <h2>{t.creditsPhotos}</h2>
       <p className="credits-note">{t.creditsPhotosBody}</p>
       <ul className="credits-list">
@@ -380,6 +296,8 @@ const Credits = ({ lang }: { lang: Lang }) => {
           <SiteCreditRow key={id} id={id} lang={lang} />
         ))}
       </ul>
+      <JournalCredits lang={lang} />
+      <NoodleCredits lang={lang} />
       <h2>{t.creditsIcons}</h2>
       <p className="credits-note">{t.creditsIconsBody}</p>
       <h2>{t.creditsFonts}</h2>

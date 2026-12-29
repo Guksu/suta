@@ -64,6 +64,17 @@ export const unitWords = ({ price, count, lang = 'ko' }: { price: number; count:
   return lang === 'ko' ? `한 개 ${each}원` : `₩${each} each`
 }
 
+/** 할인율 — 두 값에서 셈하고 내림한다(17.5%를 18%라고 적지 않는다). 할인이 아니면 0 */
+export const salePercent = ({ price, was }: { price: number; was?: number }) => (was && was > price ? Math.floor(((was - price) / was) * 100 + 1e-9) : 0)
+
+/** 담는 버튼의 말 — "62cm 39,000원 장바구니에 담기". 고르는 칸이 화면 밖에 있어도 버튼만 보고 무엇을 얼마에 담는지 안다 */
+export const cartWords = ({ picked = [], price, count = 1, lang = 'ko' }: { picked?: string | string[]; price: number; count?: number; lang?: CatalogLang }) => {
+  const names = [picked].flat().filter(Boolean).join(' ')
+  const total = (price * count).toLocaleString('en-US')
+  if (lang === 'en') return `Add ${[names, count > 1 ? `× ${count}` : ''].filter(Boolean).join(' ')}${names || count > 1 ? ' ' : ''}to cart, ₩${total}`
+  return [names, count > 1 ? `${count}개` : '', `${total}원 장바구니에 담기`].filter(Boolean).join(' ')
+}
+
 /* ================ 날짜 ================ */
 
 const WEEKDAYS = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']

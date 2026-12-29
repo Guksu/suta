@@ -323,26 +323,60 @@ describe('packTickets — 전표를 열에 채운다', () => {
     expect(heights(packTickets({ tickets: [slip('a', 2), slip('b', 1)], height: 400, gap: 8, again: 40 }))).toEqual([['a', 0, 0, 0, 2], ['b', 0, 190, 0, 1]])
   })
 
-  it('긴 전표는 남은 자리에 두 줄 이상 들어가면 나눠 다음 열로 잇는다', () => {
+  it('열 높이에 들어가는 전표는 자르지 않고 통째로 다음 열에 보낸다', () => {
     const parts = packTickets({ tickets: [slip('a', 2), slip('b', 5)], height: 400, gap: 8, again: 40 })
-    expect(heights(parts)).toEqual([['a', 0, 0, 0, 2], ['b', 0, 190, 0, 3], ['b', 1, 0, 3, 5]])
-    expect(parts[1]).toMatchObject({ part: 0, last: false })
-    expect(parts[2]).toMatchObject({ part: 1, last: true })
+    expect(heights(parts)).toEqual([['a', 0, 0, 0, 2], ['b', 1, 0, 0, 5]])
+    expect(parts[1]).toMatchObject({ part: 0, of: 1, last: true })
   })
 
-  it('짧은 전표는 나누지 않고 다음 열로 넘긴다 — 나눈 쪽마다 두 줄은 남는다', () => {
-    expect(heights(packTickets({ tickets: [slip('a', 4), slip('b', 3)], height: 400, gap: 8, again: 40 }))).toEqual([['a', 0, 0, 0, 4], ['b', 1, 0, 0, 3]])
-  })
-
-  it('한 열보다 긴 전표는 몇 열이든 잇고, 어느 열도 높이를 넘지 않는다', () => {
+  it('한 열보다 긴 전표만 자른다 — 빈 열에서 시작하고, 쪽마다 모두 몇 쪽인지 안다', () => {
     const tickets = [slip('a', 3), slip('b', 26), slip('c', 6)]
     const parts = packTickets({ tickets, height: 420, gap: 8, again: 40 })
-    const lines = parts.filter((part) => part.id === 'b').reduce((sum, part) => sum + part.to - part.from, 0)
-    expect(lines).toBe(26)
+    const cut = parts.filter((part) => part.id === 'b')
+    expect(cut[0]).toMatchObject({ col: 1, top: 0, part: 0, last: false })
+    expect(cut.reduce((sum, part) => sum + part.to - part.from, 0)).toBe(26)
+    expect(cut.map((part) => part.part)).toEqual(cut.map((_, index) => index))
+    expect(new Set(cut.map((part) => part.of))).toEqual(new Set([cut.length]))
+    for (const part of cut) expect(part.to - part.from).toBeGreaterThanOrEqual(2)
     for (const part of parts) expect(part.top + part.height).toBeLessThanOrEqual(420)
     const byCol = new Map<number, typeof parts>()
     parts.forEach((part) => byCol.set(part.col, [...(byCol.get(part.col) ?? []), part]))
     for (const list of byCol.values()) list.forEach((part, index) => index > 0 && expect(part.top).toBeGreaterThanOrEqual(list[index - 1].top + list[index - 1].height))
+  })
+
+  /** 처음 채운 뒤의 열 이름 — 판은 이것을 기억했다가 다음 셈에 넘긴다 */
+  const homesOf = (parts: ReturnType<typeof packTickets>, old = new Map<string, number>()) => new Map([...old, ...parts.filter((part) => part.part === 0).map((part) => [part.id, part.home] as const)])
+  // 높이 400에 두 장씩: a b | c d | e f
+  const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => slip(id, 2))
+
+  it('전표가 빠지면 그 열의 아래 전표만 올라오고 다른 열은 멈춰 있는다', () => {
+    const before = packTickets({ tickets: six, height: 400, gap: 8, again: 40 })
+    const after = packTickets({ tickets: six.filter((one) => one.id !== 'a'), height: 400, gap: 8, again: 40, homes: homesOf(before) })
+    const spot = (parts: typeof before, id: string) => parts.filter((part) => part.id === id).map((part) => [part.col, part.top])
+    expect(spot(after, 'b')).toEqual([[0, 0]])
+    for (const id of ['c', 'd', 'e', 'f']) expect(spot(after, id)).toEqual(spot(before, id))
+  })
+
+  it('열 하나가 다 비면 오른쪽 열이 통째로 한 칸 온다. 되부르면 비었던 열이 제자리에 다시 선다', () => {
+    const before = packTickets({ tickets: six, height: 400, gap: 8, again: 40 })
+    const homes = homesOf(before)
+    const pulled = packTickets({ tickets: six.slice(2), height: 400, gap: 8, again: 40, homes })
+    expect(pulled.map((part) => [part.id, part.col, part.top])).toEqual([['c', 0, 0], ['d', 0, 190], ['e', 1, 0], ['f', 1, 190]])
+    const back = packTickets({ tickets: six.slice(1), height: 400, gap: 8, again: 40, homes: homesOf(pulled, homes) })
+    expect(back.map((part) => [part.id, part.col, part.top])).toEqual([['b', 0, 0], ['c', 1, 0], ['d', 1, 190], ['e', 2, 0], ['f', 2, 190]])
+  })
+
+  it('새 전표는 맨 오른쪽 열의 아래로 온다 — 왼쪽에 빈 데가 있어도 끼어들지 않는다', () => {
+    const before = packTickets({ tickets: six.slice(0, 3), height: 400, gap: 8, again: 40 })
+    const homes = homesOf(before)
+    const after = packTickets({ tickets: [slip('b', 2), slip('c', 2), slip('d', 1), slip('e', 2)], height: 400, gap: 8, again: 40, homes })
+    expect(after.map((part) => [part.id, part.col])).toEqual([['b', 0], ['c', 1], ['d', 1], ['e', 2]])
+  })
+
+  it('기억한 열에 다 들어가지 않으면(줄이 길어졌거나 창이 낮아졌을 때) 처음부터 다시 채운다', () => {
+    const homes = homesOf(packTickets({ tickets: six, height: 400, gap: 8, again: 40 }))
+    const after = packTickets({ tickets: six, height: 300, gap: 8, again: 40, homes })
+    expect(after.map((part) => [part.id, part.col, part.top])).toEqual(six.map((one, index) => [one.id, index, 0]))
   })
 
   it('넘겨서 보이지 않는 전표를 쪽마다 센다 — 나뉜 전표는 한 쪽이라도 보이면 센 것이 아니다', () => {

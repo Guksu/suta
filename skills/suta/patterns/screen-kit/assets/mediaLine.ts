@@ -48,21 +48,19 @@ const slopes = (points: MediaPoint[]) => {
 
 const round = (value: number) => Math.round(value * 100) / 100
 
-/** SVG path의 d. extend를 주면 양 끝 값이 그만큼 옆으로 이어진다(화면 끝까지 가는 띠) */
-export const linePath = (points: MediaPoint[], { extend = 0 }: { extend?: number } = {}) => {
+/** SVG path의 d. down을 주면 아래로 흐르는 선이다 — 자리(x)가 아래로 가고, 높은 값(y가 작은 쪽)이 오른쪽으로 나온다(폰의 표지) */
+export const linePath = (points: MediaPoint[], { down = false }: { down?: boolean } = {}) => {
   if (points.length < 2) return ''
-  const first = points[0]
-  const last = points[points.length - 1]
-  const lead = extend > 0 ? `M${round(first.x - extend)} ${round(first.y)}L` : 'M'
-  const tail = extend > 0 ? `L${round(last.x + extend)} ${round(last.y)}` : ''
-  if (points.length === 2) return `${lead}${round(first.x)} ${round(first.y)}L${round(last.x)} ${round(last.y)}${tail}`
+  const at = (x: number, y: number) => (down ? `${round(-y)} ${round(x)}` : `${round(x)} ${round(y)}`)
+  const [first] = points
+  if (points.length === 2) return `M${at(first.x, first.y)}L${at(points[1].x, points[1].y)}`
   const lean = slopes(points)
   const curves = points.slice(1).map((point, index) => {
     const from = points[index]
     const third = (point.x - from.x) / 3
-    return `C${round(from.x + third)} ${round(from.y + lean[index] * third)} ${round(point.x - third)} ${round(point.y - lean[index + 1] * third)} ${round(point.x)} ${round(point.y)}`
+    return `C${at(from.x + third, from.y + lean[index] * third)} ${at(point.x - third, point.y - lean[index + 1] * third)} ${at(point.x, point.y)}`
   })
-  return `${lead}${round(first.x)} ${round(first.y)}${curves.join('')}${tail}`
+  return `M${at(first.x, first.y)}${curves.join('')}`
 }
 
 /** 그린 선의 높이. 선의 밖에서는 끝 값이 이어진다 */
@@ -84,78 +82,201 @@ export const lineYAt = ({ points, x }: { points: MediaPoint[]; x: number }): num
 export const crestIn = ({ points, from, to }: { points: MediaPoint[]; from: number; to: number }) =>
   Math.min(lineYAt({ points, x: from }), lineYAt({ points, x: to }), ...points.filter(({ x }) => x > from && x < to).map(({ y }) => y))
 
-/* ---- 표지의 사진 ---- */
-
-/** 첫 덩어리의 사진은 이보다 작아지지 않는다 — 우표만 해지면 지면이 아니라 사진을 얹은 그래프로 읽힌다 */
-const SHOT_MIN = 200
-const SHOT = { lead: 620, tall: 280, other: 300 }
-
-/** 사진의 비율에서 걸어 둘 크기를 낸다. 폭과 높이를 모르면 정사각이다 */
-export const shotSize = ({ photo, lead = false }: { photo: { width?: number; height?: number }; lead?: boolean }) => {
-  const ratio = photo.width && photo.height ? photo.width / photo.height : 1
-  const width = lead ? SHOT.lead : ratio < 0.9 ? SHOT.tall : SHOT.other
-  const height = width / ratio
-  return { width, height: Math.round(Math.min(lead ? 480 : 420, Math.max(SHOT_MIN, height))) }
+/** 선의 한 토막 — 계단·밀물처럼 값이 적히는 구간을 같은 선 위에 굵게 덧그린다. 촘촘히 떠서 원래 굽이를 그대로 따른다 */
+export const lineSlice = ({ points, from, to, steps = 12 }: { points: MediaPoint[]; from: number; to: number; steps?: number }): MediaPoint[] => {
+  if (points.length < 2) return []
+  const start = Math.max(points[0].x, Math.min(from, to))
+  const end = Math.min(points[points.length - 1].x, Math.max(from, to))
+  if (end <= start) return []
+  const xs = [...Array.from({ length: steps + 1 }, (_, index) => start + ((end - start) * index) / steps), ...points.map(({ x }) => x).filter((x) => x > start && x < end)]
+  return [...new Set(xs)].sort((a, b) => a - b).map((x) => ({ x, y: lineYAt({ points, x }) }))
 }
 
-export type ShotInput = { /** 선에서의 자리, 0~1 */ at: number; width: number; height: number }
-export type ShotSpot = { left: number; top: number; width: number; height: number }
+/* ---- 값이 자리를 정하는 표지 ---- */
 
-type IssueShotsInput = {
-  shots: ShotInput[]
-  points: MediaPoint[]
-  width: number
-  gap?: number
-  /** 사진 아래 끝과 선 사이 */
-  lift?: number
-  /** 제목이 차지하는 폭 */
-  title?: number
+/** 웹의 판 — 본문 폭 1328, 가장 낮은 값이 서는 높이 744, 선 아래 이름이 앉을 자리 34 */
+export const COVER = { width: 1328, base: 744, height: 778 }
+/** 폰의 판 — 폭 390. 높이는 사진이 정한다 */
+export const COVER_PHONE = 390
+/** 사진 위 설명 한 줄 */
+const CAPTION = 26
+const RISE = 184
+const GAP = 16
+/** 여백 56까지 — 오른쪽 끝 사진은 화면 끝에 닿는다 */
+const EDGE = 56
+
+export type CoverShot = {
+  /** 선에서의 자리 — series.at과 같은 단위. at이 없는 선이면 값의 차례(0부터) */
+  at: number
+  photo: { width?: number; height?: number }
+  /** 가장 큰 사진. 없으면 첫 사진 */
+  lead?: boolean
+}
+/** 선 위에 굵게 그을 구간 */
+export type CoverMark = { from: number; to: number }
+
+export type CoverSpot = { left: number; top: number; width: number; height: number }
+export type CoverLabel = { left: number; top: number; /** 이름이 선의 왼쪽에 선다 */ before: boolean }
+
+type IssueCoverInput = {
+  series: MediaSeries
+  scale?: LineScale
+  shots: CoverShot[]
+  marks?: CoverMark[]
+  /** 제목 칸의 폭과 높이 — 제목 두 줄 + 앞글 세 줄 + 밑줄 글자 */
+  title?: { width: number; height: number }
 }
 
-/** 사진을 값의 자리에 세운다. 겹치면 옆으로 밀고, 그 폭에서 선이 가장 높은 곳 바로 위에 아래 끝을 둔다.
- * line은 판의 위 끝에서 선 상자까지의 거리, room은 사진 위로 비는 높이 — 제목이 그만큼 내려앉는다 */
-export const issueShots = ({ shots, points, width, gap = 12, lift = 24, title = 620 }: IssueShotsInput) => {
-  const order = shots.map((shot, index) => ({ ...shot, index })).sort((a, b) => a.at - b.at)
-  const room = width - gap * Math.max(0, order.length - 1)
-  const total = order.reduce((sum, shot) => sum + shot.width, 0)
-  // 자리가 모자라면 200을 넘는 몫에서만 줄인다
-  const spare = order.reduce((sum, shot) => sum + Math.max(0, shot.width - SHOT_MIN), 0)
-  const cut = total > room && spare > 0 ? Math.min(1, (total - room) / spare) : 0
-  const sized = order.map((shot) => {
-    const next = shot.width - Math.max(0, shot.width - SHOT_MIN) * cut
-    return { ...shot, width: next, height: (shot.height * next) / shot.width }
+/** 위가 아래보다 작으면 아래가 이긴다 */
+const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
+const ratioOf = ({ width, height }: { width?: number; height?: number }) => (width && height ? width / height : 1)
+
+/** 표지의 모든 자리. 사진의 위 끝은 정해져 있고 아래 끝만 선을 따른다 —
+ * 그래서 값이 밋밋한 달에는 사진이 길어져 한 줄로 서고, 험한 달에는 높낮이가 난다. 어느 쪽이든 사진이 우표만 해지지 않는다.
+ * left·top·width는 판에 견준 비율로 바꿔 쓴다(IssueProfile이 한다) */
+export const issueCover = ({ series, scale: shared, shots, marks = [], title = { width: 440, height: 290 } }: IssueCoverInput) => {
+  // 높낮이는 지난 호와 같은 잣대로 재지만, 표지의 선은 늘 판의 폭을 채운다
+  const own = lineScale([series])
+  const scale = { ...(shared ?? own), end: own.end }
+  const place = (at: number) => (scale.end > 0 ? clamp(at / scale.end, 0, 1) : 0.5)
+  const order = shots.map((shot, index) => ({ ...shot, index, part: place(shot.at) })).sort((a, b) => a.part - b.part || a.index - b.index)
+  const leadIndex = Math.max(0, shots.findIndex((shot) => shot.lead))
+  const leadAt = order.findIndex((shot) => shot.index === leadIndex)
+  const [before, after] = [order.slice(0, Math.max(0, leadAt)), order.slice(leadAt + 1)]
+  return { ...webCover({ series, scale, order, before, after, lead: order[leadAt], marks, title, place }), phone: phoneCover({ series, scale, order, leadIndex, marks, place }) }
+}
+
+type Placed = CoverShot & { index: number; part: number }
+type PartInput = { series: MediaSeries; scale: LineScale; order: Placed[]; marks: CoverMark[]; place: (at: number) => number }
+
+const webCover = ({ series, scale, order, before, after, lead, marks, title, place }: PartInput & { before: Placed[]; after: Placed[]; lead?: Placed; title: { width: number; height: number } }) => {
+  const { width, base } = COVER
+  const many = order.length > 3
+  // 제목은 대표 사진의 반대쪽 위에 앉는다. 넷이 넘으면 자리가 없어 판 위로 올라간다
+  const side: 'start' | 'end' = before.length === 0 && after.length > 0 ? 'end' : 'start'
+  const wide = (shot: Placed) => (many ? 230 : ratioOf(shot.photo) < 0.9 ? 280 : 300)
+  const leadWidth = !lead ? 0 : many ? 560 : ratioOf(lead.photo) < 0.9 ? 460 : 620
+  const need = (list: Placed[], least: number) => list.length * (least + GAP)
+  const tail = Math.max(0, need(after, 208) - (after.length > 0 ? EDGE : 0))
+  const leadLeft = lead
+    ? clamp(lead.part * width - leadWidth / 2, Math.max(many || side === 'end' ? 0 : title.width + 40, need(before, 208)), Math.max(0, Math.min(width - leadWidth - tail, !many && side === 'end' ? width - title.width - 40 - leadWidth : width)))
+    : 0
+
+  const spots: CoverSpot[] = []
+  const put = (shot: Placed, left: number, w: number, top: number) => {
+    spots[shot.index] = { left, top, width: w, height: 0 }
+  }
+  const under = CAPTION + title.height + 24
+  // 앞의 사진들 — 대표의 왼쪽 안에서 값의 자리에 가깝게
+  const line = (list: Placed[], from: number, to: number, topOf: (left: number, w: number, at: number) => number) => {
+    if (list.length === 0) return
+    const w = Math.min(...list.map(wide), (to - from - GAP * (list.length - 1)) / list.length)
+    let edge = from
+    list.forEach((shot, at) => {
+      const left = clamp(shot.part * width - w / 2, edge, to - (list.length - at) * w - (list.length - at - 1) * GAP)
+      put(shot, left, w, topOf(left, w, at))
+      edge = left + w + GAP
+    })
+  }
+  const inTitle = (left: number, w: number) => !many && (side === 'start' ? left < title.width + GAP : left + w > width - title.width - GAP)
+  const topOf = (left: number, w: number, at: number) => (inTitle(left, w) ? under : at % 2 === 0 ? CAPTION + 208 : CAPTION + 104)
+  line(before, 0, leadLeft - GAP, topOf)
+  line(after, leadLeft + leadWidth + GAP, width + EDGE, topOf)
+  if (lead) put(lead, leadLeft, leadWidth, CAPTION)
+
+  // 굽이의 세기 — 사진이 가장 작은 높이를 지킬 만큼만 올린다
+  const flat = linePoints({ ...series, scale, width, height: 1 })
+  const highs = spots.map(({ left, width: w }) => 1 - crestIn({ points: flat, from: left, to: left + w }))
+  const least = (shot: number) => (shot === lead?.index ? 400 : 240)
+  const rise = Math.max(0, Math.min(RISE, ...spots.map((spot, index) => (highs[index] > 0 ? (base - 14 - spot.top - least(index)) / highs[index] : RISE))))
+  const points = flat.map(({ x, y }) => ({ x, y: base - (1 - y) * rise }))
+  spots.forEach((spot, index) => {
+    spot.height = base - highs[index] * rise - 14 - spot.top
   })
 
-  let edge = 0
-  const lefts = sized.map((shot) => {
-    const left = Math.max(edge, shot.at * width - shot.width / 2)
-    edge = left + shot.width + gap
-    return left
+  const labels: (CoverLabel | null)[] = []
+  let last = -Infinity
+  const slices = marks.map(({ from, to }, index) => {
+    const [a, b] = [place(from) * width, place(to) * width]
+    const slice = lineSlice({ points, from: a, to: b })
+    const middle = (a + b) / 2
+    const fall = lineYAt({ points, x: b }) > lineYAt({ points, x: a }) + 1
+    // 이웃한 이름이 겹치면 선만 남긴다
+    labels[index] = middle - last < 64 ? null : { left: clamp(middle + (fall ? -12 : 12), 0, width), top: lineYAt({ points, x: middle }) + 10, before: fall || middle > width - 80 }
+    if (labels[index]) last = middle
+    return linePath(slice)
   })
-  // 오른쪽 끝을 넘은 만큼 뒤에서부터 되민다
-  let limit = width
-  for (let index = sized.length - 1; index >= 0; index -= 1) {
-    lefts[index] = Math.max(0, Math.min(lefts[index], limit - sized[index].width))
-    limit = lefts[index] - gap
-  }
-
-  const bottoms = sized.map((shot, index) => crestIn({ points, from: lefts[index], to: lefts[index] + shot.width }) - lift)
-  const line = Math.max(0, ...sized.map((shot, index) => shot.height - bottoms[index]))
-  const spots = sized.map((shot, index) => ({ index: shot.index, left: lefts[index], top: line + bottoms[index] - shot.height, width: shot.width, height: shot.height }))
-
-  const free = (from: number, to: number) => {
-    const under = spots.filter((spot) => spot.left < to && spot.left + spot.width > from).map((spot) => spot.top)
-    return under.length > 0 ? Math.min(...under) : line
-  }
-  const start = free(0, title)
-  const end = free(width - title, width)
   return {
-    shots: spots.sort((a, b) => a.index - b.index).map(({ left, top, width: w, height }): ShotSpot => ({ left, top, width: w, height })),
-    line,
-    height: line + Math.max(0, ...points.map(({ y }) => y)),
-    // 비슷하면 왼쪽이다 — 글은 왼쪽에서 시작하는 편이 읽기 쉽다
-    room: { start, end, side: end > start + 80 ? ('end' as const) : ('start' as const) },
+    width,
+    height: COVER.height,
+    side,
+    /** 제목이 판 위로 겹쳐 내려앉는 높이. 0이면 제목이 판보다 위에 따로 선다 */
+    drop: many || order.length === 0 ? 0 : spots.length === 1 ? title.height : Math.min(title.height, ...spots.filter((spot, index) => index !== lead?.index && inTitle(spot.left, spot.width)).map((spot) => spot.top - CAPTION - 24)),
+    line: linePath(points),
+    shots: spots.map((spot) => ({ ...spot, bleed: spot.left + spot.width > width + 1, width: Math.min(spot.width, width - spot.left) })),
+    marks: slices,
+    labels,
   }
+}
+
+const phoneCover = ({ series, scale, order, leadIndex, marks, place }: PartInput & { leadIndex: number }) => {
+  const REACH = 104 // 가장 높은 값이 왼쪽 여백 20에서 나오는 폭
+  const flat = linePoints({ ...series, scale, width: 1, height: 1 })
+  const spots: CoverSpot[] = order.map(() => ({ left: 132, top: 0, width: COVER_PHONE - 132, height: 260 }))
+  let points: MediaPoint[] = []
+  let height = 0
+  // 사진의 폭이 선에 달렸고 선의 길이가 사진의 높이에 달렸다 — 몇 번 되풀이하면 멎는다
+  for (let round = 0; round < 5; round += 1) {
+    let top = 40
+    order.forEach(({ index, photo }, at) => {
+      const spot = spots[at]
+      const share = clamp(1 / ratioOf(photo), 0.9, index === leadIndex ? 1.5 : 1.35)
+      Object.assign(spot, { top, height: spot.width * share })
+      top += spot.height + 64
+    })
+    height = Math.max(320, top - 24)
+    const anchors = [{ from: 0, to: 8 }, ...order.map(({ part }, at) => ({ from: part, to: spots[at].top + spots[at].height * 0.45 })), { from: 1, to: height - 8 }]
+    // 자리에서 높이로 옮기는 선도 부드럽게 — 꺾은선으로 옮기면 사진마다 선이 접힌다
+    let reach = -1
+    const rail = anchors.map(({ from, to }) => ({ x: (reach = Math.max(from, reach + 0.001)), y: to }))
+    const down = (part: number) => lineYAt({ points: rail, x: part })
+    // 같은 자리의 사진이 둘이면 선이 뒤로 가지 않게 한다
+    let edge = -1
+    points = flat.map(({ x, y }) => {
+      edge = Math.max(edge + 0.5, down(x))
+      return { x: edge, y: -(20 + (1 - y) * REACH) }
+    })
+    spots.forEach((spot) => {
+      const reach = -crestIn({ points, from: spot.top - CAPTION, to: spot.top + spot.height })
+      spot.left = Math.max(108, reach + 16)
+      spot.width = COVER_PHONE - spot.left
+    })
+  }
+  const at = (value: number) => {
+    // 값의 자리 → 선 위의 자리. flat과 points는 차례가 같다
+    const part = place(value)
+    const found = flat.findIndex(({ x }) => x >= part)
+    const index = found < 1 ? (found < 0 ? flat.length - 1 : 1) : found
+    const [a, b] = [flat[index - 1] ?? flat[0], flat[index] ?? flat[flat.length - 1]]
+    const [pa, pb] = [points[index - 1] ?? points[0], points[index] ?? points[points.length - 1]]
+    return a && b && b.x > a.x ? pa.x + ((part - a.x) / (b.x - a.x)) * (pb.x - pa.x) : (pb?.x ?? 0)
+  }
+  let last = -Infinity
+  const labels: (CoverLabel | null)[] = []
+  const slices = marks.map(({ from, to }, index) => {
+    const [a, b] = [at(from), at(to)]
+    const middle = (a + b) / 2
+    const x = -lineYAt({ points, x: middle })
+    const before = x > 76
+    labels[index] = middle - last < 24 ? null : { left: x + (before ? -12 : 12), top: middle - 10, before }
+    if (labels[index]) last = middle
+    return linePath(lineSlice({ points, from: a, to: b }), { down: true })
+  })
+  const shots: CoverSpot[] = []
+  order.forEach(({ index }, position) => {
+    shots[index] = spots[position]
+  })
+  return { width: COVER_PHONE, height: Math.round(height), line: linePath(points, { down: true }), shots, marks: slices, labels }
 }
 
 /* ---- 기사마다 자기 면 ---- */

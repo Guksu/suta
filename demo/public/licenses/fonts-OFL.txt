@@ -1,5 +1,16 @@
-Fonts served by the suta demo site (screen-kit page).
+Fonts served by the suta demo site (first screen, its six results and the screen-kit page).
 Each font is licensed under the SIL Open Font License, Version 1.1, copied below.
+
+First screen, unmodified from the npm packages:
+Pretendard          (copyright below)
+IBM Plex Mono       Copyright (c) 2017 IBM Corp. with Reserved Font Name "Plex" (fonts/ibm-plex-mono-latin-400.woff2)
+
+The six results opened from the first screen (runs/):
+Pretendard, SUIT, IBM Plex Sans KR (copyright below), IBM Plex Mono (copyright above), unmodified from their npm packages
+(the florist screen carries whole IBM Plex Sans KR files from IBM's release).
+Song Myung          Copyright 2018 The SongMyung Project Authors. Reduced to the letters shown on the florist screen.
+Nanum Pen Script    Copyright (c) 2010, NHN Corporation (http://www.nhncorp.com), with Reserved Font Name Nanum, NanumPen and others
+                    (full notice below). Latin file, unmodified from the npm package.
 
 "Service shape" fonts, unmodified from their npm packages:
 
@@ -28,6 +39,15 @@ Soban Dot           from Galmuri14: Copyright (c) 2019-2025 Lee Minseo (quiple@q
 Soban Receipt       from GalmuriMono11: Copyright (c) 2019-2025 Lee Minseo (quiple@quiple.dev)
                     Changes: each reduced to the letters written on the notes, with the Hangul and Latin files merged,
                     hinting removed and the font renamed.
+
+Titles and body text on the magazine screens (fonts/journal-title.woff2, fonts/journal-text.woff2), modified versions:
+Gowun Batang        Copyright 2021 The Gowun Batang Project Authors (https://github.com/yangheeryu/Gowun-Batang)
+                    Changes: Gowun Batang Bold and Regular reduced to the characters shown on those screens, with hinting removed.
+
+Shop name and bag lettering on the dried noodle shop screens (fonts/noodles-mark.woff2), a modified version under a new name:
+Strand Mark         from Pretendard Variable: Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard), with Reserved Font Name Pretendard.
+                    Changes: Pretendard Variable (npm package pretendard) reduced to the letters of the shop name and the digits,
+                    with hinting removed and the font renamed.
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

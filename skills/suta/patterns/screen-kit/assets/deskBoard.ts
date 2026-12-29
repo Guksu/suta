@@ -197,52 +197,90 @@ export const tallyLines = (tickets: readonly { done?: boolean; lines: readonly T
 }
 
 export type TicketSize = { id: string; /** 머리(표 위의 여백까지) */ head: number; lines: readonly number[]; /** 완료 버튼 칸 */ end: number }
-/** 전표의 한 쪽 — lines의 from부터 to 앞까지. part가 0보다 크면 이어진 쪽("63 이어서"), last에만 완료 버튼 */
-export type TicketPart = { id: string; part: number; from: number; to: number; last: boolean; col: number; top: number; height: number }
+/** 전표의 한 쪽 — lines의 from부터 to 앞까지. of는 모두 몇 쪽인지(1이면 안 잘린 전표), last에만 완료 버튼.
+ * home은 이 전표가 처음 선 열의 이름이고(지워지지 않는다), col은 지금 왼쪽에서 몇째 열인지다 */
+export type TicketPart = { id: string; part: number; of: number; from: number; to: number; last: boolean; home: number; col: number; top: number; height: number }
 
-/** 전표를 열에 채운다 — 남은 자리에 못 들어가는 전표는 나눠 다음 열로 잇고(나눈 쪽마다 least줄 이상), 짧은 것은 통째로 넘긴다.
- * 빈 데가 있는데 전표를 숨기지 않게. 높이는 모두 px이고 again은 이어진 머리 */
-export const packTickets = ({ tickets, height, gap = 8, again = 32, least = 2 }: { tickets: readonly TicketSize[]; height: number; gap?: number; again?: number; least?: number }): TicketPart[] => {
-  const parts: TicketPart[] = []
+type PackTickets = {
+  tickets: readonly TicketSize[]
+  /** 열의 높이(px) */
+  height: number
+  gap?: number
+  /** 이어진 쪽의 머리 */
+  again?: number
+  /** 자를 때 쪽마다 남기는 줄 */
+  least?: number
+  /** 전표가 처음 선 열 — 지난 셈의 home을 모아 넘긴다. 나간 전표의 것도 지우지 않아야 되불렀을 때 제 열로 온다 */
+  homes?: ReadonlyMap<string, number>
+}
+
+/** 전표를 열에 채운다. 열보다 긴 전표만 자르고, 들어가는 전표는 통째로 다음 열에 보낸다.
+ * homes가 있으면 전표는 처음 선 열에 붙박인다 — 하나가 빠지면 그 열의 아래 전표만 올라오고, 열이 다 비었을 때만 오른쪽 열이 통째로 온다.
+ * 만드는 사람은 전표의 자리를 외우고 있다. 빈 데를 메우려고 다시 채우면 하나를 끝낼 때마다 판 전체가 손 밑에서 움직인다 */
+export const packTickets = ({ tickets, height, gap = 8, again = 32, least = 2, homes }: PackTickets): TicketPart[] => {
+  const parts: Omit<TicketPart, 'col'>[] = []
   const sum = (list: readonly number[]) => list.reduce((all, one) => all + one, 0)
-  let col = 0
-  let y = 0
-  for (const ticket of tickets) {
+  const filled = new Map<number, number>()
+  const wholeOf = (ticket: TicketSize) => ticket.head + sum(ticket.lines) + ticket.end
+
+  /** 한 열에 다 못 들어가는 전표를 빈 열부터 잘라 이어 놓는다 */
+  const cut = (ticket: TicketSize, home: number) => {
+    const made: Omit<TicketPart, 'col' | 'of'>[] = []
     const count = ticket.lines.length
     let from = 0
-    let part = 0
-    for (;;) {
-      const top = part === 0 ? ticket.head : again
-      const whole = top + sum(ticket.lines.slice(from)) + ticket.end
-      const add = (to: number, tall: number) => parts.push({ id: ticket.id, part, from, to, last: to === count, col, top: y, height: tall })
-      if (y + whole <= height) {
-        add(count, whole)
-        y += whole + gap
-        break
-      }
+    while (from < count || made.length === 0) {
+      const part = made.length
+      const head = part === 0 ? ticket.head : again
+      const rest = head + sum(ticket.lines.slice(from)) + ticket.end
       let to = from
-      let tall = top
-      while (to < count && y + tall + ticket.lines[to] <= height) tall += ticket.lines[to++]
+      let tall = head
+      while (to < count && tall + ticket.lines[to] <= height) tall += ticket.lines[to++]
       while (to > from && count - to < least) tall -= ticket.lines[--to]
-      if (to - from < least) {
-        if (y > 0) {
-          col += 1
-          y = 0
-          continue
-        }
-        // 빈 열에도 두 줄이 안 들어가는 낮은 창 — 자르지 않고 넘치게 둔다
-        add(count, whole)
-        y += whole + gap
-        break
-      }
-      add(to, tall)
+      // 남은 것이 다 들어가거나, 빈 열에도 두 줄이 안 들어가는 낮은 창 — 더 자르지 않는다
+      const last = rest <= height || to - from < least
+      made.push({ id: ticket.id, part, from, to: last ? count : to, last, home: home + part, top: 0, height: last ? rest : tall })
+      if (last) break
       from = to
-      part += 1
-      col += 1
-      y = 0
+    }
+    for (const one of made) {
+      parts.push({ ...one, of: made.length })
+      filled.set(one.home, one.height + gap)
     }
   }
-  return parts
+  const put = (ticket: TicketSize, home: number) => {
+    const top = filled.get(home) ?? 0
+    const whole = wholeOf(ticket)
+    parts.push({ id: ticket.id, part: 0, of: 1, from: 0, to: ticket.lines.length, last: true, home, top, height: whole })
+    filled.set(home, top + whole + gap)
+  }
+
+  for (const ticket of tickets) {
+    const home = homes?.get(ticket.id)
+    if (home === undefined) continue
+    const top = filled.get(home) ?? 0
+    const long = wholeOf(ticket) > height
+    // 기억한 열에 다 못 들어간다(줄이 길어졌거나 창이 낮아졌다) — 붙박아 두면 넘치므로 처음부터 다시 채운다
+    if (long ? top > 0 : top + wholeOf(ticket) > height) return packTickets({ tickets, height, gap, again, least })
+    if (long) cut(ticket, home)
+    else put(ticket, home)
+  }
+  // 새로 온 전표는 맨 오른쪽 열의 아래로, 자리가 없으면 새 열로
+  let end = Math.max(-1, ...filled.keys())
+  let fresh = Math.max(end, ...(homes?.values() ?? [])) + 1
+  for (const ticket of tickets) {
+    if (homes?.has(ticket.id)) continue
+    const long = wholeOf(ticket) > height
+    if (end < 0 || long || (filled.get(end) ?? 0) + wholeOf(ticket) > height) end = fresh
+    if (long) cut(ticket, end)
+    else put(ticket, end)
+    end = Math.max(...filled.keys())
+    fresh = Math.max(fresh, end + 1)
+  }
+
+  // 빈 열은 세지 않는다 — 이름(home)은 그대로 두고 지금 몇째인지만 다시 센다
+  const order = [...filled.keys()].sort((a, b) => a - b)
+  const at = new Map(tickets.map((ticket, index) => [ticket.id, index]))
+  return parts.map((part) => ({ ...part, col: order.indexOf(part.home) })).sort((a, b) => at.get(a.id)! - at.get(b.id)! || a.part - b.part)
 }
 
 /** 옆으로 넘겨서 보이지 않는 전표 — 앞(before)과 뒤(after). width는 열 하나와 사이, left는 넘긴 만큼, view는 보이는 폭. 한 쪽이라도 보이면 뺀다 */

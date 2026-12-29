@@ -1,5 +1,5 @@
-import { boxInsets, captionLines, lineupUnit, packRows, rulerStep, rulerTicks, splitSmall, wallUnit, zoomFor } from '@skills/screen-kit/assets/catalogScale'
-import { buyBarVisible, chosenWords, dateWords, facetCounts, filterByFacets, monthSpans, perPiece, shipDates, tidyChosen, toggleFacet, unitWords } from '@skills/screen-kit/assets/catalogBuy'
+import { boxInsets, captionLines, lineupPhone, lineupUnit, packRows, rowStarts, rulerStep, rulerTicks, splitSmall, wallUnit, zoomFor } from '@skills/screen-kit/assets/catalogScale'
+import { buyBarVisible, cartWords, chosenWords, dateWords, facetCounts, filterByFacets, monthSpans, perPiece, salePercent, shipDates, tidyChosen, toggleFacet, unitWords } from '@skills/screen-kit/assets/catalogBuy'
 
 const lamp = (id: string, width: number, height: number) => ({ id, width, height })
 const LAMPS = [lamp('dome-l', 60, 34), lamp('disc', 52, 14), lamp('paper', 45, 38), lamp('dome', 42, 24), lamp('cone', 36, 26), lamp('bell', 24, 22), lamp('tube', 9, 30)]
@@ -74,6 +74,20 @@ describe('catalogScale — 치수를 화면의 크기로', () => {
     expect(lineupUnit({ items: [], cell: 320, block: 420 })).toEqual({ unit: 0, tooSmall: [] })
   })
 
+  it('폰의 진열 — 넓은 물건 몇은 두 칸을 쓰고, 나머지가 그 때문에 작아지지 않는다', () => {
+    const books = [lamp('a', 105, 148), lamp('b', 113, 188), lamp('c', 128, 188), lamp('d', 140, 210), lamp('e', 152, 225), lamp('f', 152, 225), lamp('g', 170, 240), lamp('wide', 250, 210)]
+    const plain = lineupUnit({ items: books, cell: 169, block: 264 })
+    const { unit, broad } = lineupPhone({ items: books, cell: 169, gap: 12, block: 264 })
+    expect(unit).toBeGreaterThan(plain.unit)
+    expect(broad).toEqual(['wide'])
+    expect(250 * unit).toBeLessThanOrEqual(169 * 2 + 12)
+    // 두 칸을 쓰지 않는 것은 모두 제 칸에 든다
+    for (const book of books.slice(0, -1)) expect(book.width * unit).toBeLessThanOrEqual(169)
+    // 폭이 고르면 두 칸짜리가 없다
+    expect(lineupPhone({ items: books.slice(0, 2), cell: 169, gap: 12, block: 264 }).broad).toEqual([])
+    expect(lineupPhone({ items: [], cell: 169, gap: 12, block: 264 })).toEqual({ unit: 0, broad: [] })
+  })
+
   it('이름이 몇 줄이 되는지 어림해 한 줄에 선 칸들의 글 높이를 맞춘다', () => {
     const names = [{ ...lamp('a', 10, 10), name: '달' }, { ...lamp('b', 10, 10), name: '접어서 보내는 종이 갓이 달린 아주 긴 이름의 등' }]
     expect(captionLines({ items: names.slice(0, 1), unit: 4 })).toBe(1)
@@ -81,6 +95,13 @@ describe('catalogScale — 치수를 화면의 크기로', () => {
     // 넓은 물건은 칸도 넓어 한 줄이 줄어든다
     expect(captionLines({ items: [{ ...names[1], width: 90 }], unit: 4 })).toBe(1)
     expect(captionLines({ items: [], unit: 4 })).toBe(1)
+  })
+
+  it('줄의 첫 칸 — 화면이 실제로 나눈 줄에서 읽는다(폭마다 줄이 달라진다)', () => {
+    expect(rowStarts([0, 0, 0, 480, 480, 901])).toEqual([true, false, false, true, false, true])
+    // 소수점 아래의 흔들림은 같은 줄이다
+    expect(rowStarts([0, 0.4, 480.2, 480])).toEqual([true, false, true, false])
+    expect(rowStarts([])).toEqual([])
   })
 
   it('사진 속 물건의 자리를 치수선의 끝으로 옮긴다', () => {
@@ -134,6 +155,23 @@ describe('catalogBuy — 고른 것에 따른 값·날짜 셈', () => {
     // 하나짜리는 값과 같은 말이라 적지 않는다
     expect(unitWords({ price: 5000, count: 1 })).toBe('')
     expect(unitWords({ price: 5000, count: 200, lang: 'en' })).toBe('₩25 each')
+  })
+
+  it('할인율은 두 값에서 셈하고, 할인이 아니면 0이다', () => {
+    expect(salePercent({ price: 27000, was: 36000 })).toBe(25)
+    expect(salePercent({ price: 9900, was: 12000 })).toBe(17)
+    // 반올림해서 부풀리지 않는다 — 17.5%는 17%다
+    expect(salePercent({ price: 8250, was: 10000 })).toBe(17)
+    expect(salePercent({ price: 12000, was: 12000 })).toBe(0)
+    expect(salePercent({ price: 12000 })).toBe(0)
+  })
+
+  it('담는 버튼의 말 — 고른 것과 값이 함께 있고, 여럿이면 합친 값이다', () => {
+    expect(cartWords({ picked: '62cm', price: 39000 })).toBe('62cm 39,000원 장바구니에 담기')
+    expect(cartWords({ picked: ['로즈', '4g'], price: 18000, count: 2 })).toBe('로즈 4g 2개 36,000원 장바구니에 담기')
+    expect(cartWords({ price: 21000 })).toBe('21,000원 장바구니에 담기')
+    expect(cartWords({ picked: '62 cm', price: 39000, count: 2, lang: 'en' })).toBe('Add 62 cm × 2 to cart, ₩78,000')
+    expect(cartWords({ price: 39000, lang: 'en' })).toBe('Add to cart, ₩39,000')
   })
 
   it('보내는 날과 받는 날 — 마감이 지나면 다음 날, 쉬는 날은 건너뛴다', () => {

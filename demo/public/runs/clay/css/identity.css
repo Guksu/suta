@@ -1,0 +1,19 @@
+/* 흙손 — 둥근 모서리 · IBM Plex Sans KR · 회색 통 탭
+ * layout-tokens.css·tone-presets.css 뒤에 불러온다. 색은 여기서 정하지 않는다.
+ * 글꼴 파일: npm i @fontsource/ibm-plex-sans-kr → import '@fontsource/ibm-plex-sans-kr/400.css'; import '@fontsource/ibm-plex-sans-kr/500.css'; import '@fontsource/ibm-plex-sans-kr/600.css'; import '@fontsource/ibm-plex-sans-kr/700.css'
+ * 탭: data-suta-tone을 붙인 요소에 data-suta-tabs="track" */
+:root {
+  --font-sans: "IBM Plex Sans KR", -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --radius-tag: 8px;
+  --radius-control: 12px;
+  --radius-card: 20px;
+  --radius-surface: 24px;
+  --radius-sheet: 28px;
+  --radius-button: 999px;
+  --radius-button-small: 999px;
+  --radius-cta: 999px;
+  --radius-media: 20px;
+  --radius-panel: 20px;
+  --radius-chip: 999px;
+  --radius-mark: 999px;
+}

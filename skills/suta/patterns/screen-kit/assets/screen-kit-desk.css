@@ -614,7 +614,7 @@ th[aria-sort='ascending'] .kit-desk-sort svg {
 
 /* 일괄 처리 줄 — 고른 행이 하나 이상이면 열 머리 줄(40)이 같은 자리에서 "3명 선택 · 행동들" 줄로 바뀐다.
  * 바탕은 옅은 회색. 행동은 작은 윤곽선 버튼(28), 오른쪽 끝 "선택 해제" 글자 버튼. 떠 있는 검정 막대가 아니다(초안 비교에서 고름) */
-.kit-desk-bulk th {
+.kit-desk-bulk :is(th, td) {
   background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
 }
 

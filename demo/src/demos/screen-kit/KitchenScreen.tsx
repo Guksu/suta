@@ -5,7 +5,7 @@ import { TicketsBoard, type TicketsHandle } from '@skills/screen-kit/assets/Scre
 import { DeskFrame, DeskWork, FramePass, Kbd, UndoButton, useHotkeys, usePressGate, useUndo, vars } from '@skills/screen-kit/assets/ScreenKitDeskFrame'
 import { defineCopy, useDemoLang } from '../../demoLang'
 import { dueOf, inKitchen, LIMIT, NOW, ORDERS, POTS, potOf, potTally, type Order, type PotId } from './serviceDay'
-import { CHANGE, placeName, span, TINY } from './serviceText'
+import { CHANGE, LEFT_OUT, placeName, span, TINY } from './serviceText'
 import { shortName } from './shopApp'
 import { SHOP } from './siteData'
 
@@ -32,7 +32,6 @@ const COPY = defineCopy({
     out: '나간 전표',
     recall: '되부르기',
     done: '완료',
-    again: '이어서',
     hold: '기다리는 중',
     just: '방금',
     act: (no: number) => `${no}번 완료`,
@@ -53,7 +52,7 @@ const COPY = defineCopy({
     navLabel: 'Kitchen menu',
     pot: { all: 'All', 3: '3 min', 6: '6 min', 8: '8 min', pan: 'Pan' },
     unit: { all: 'tickets', 3: 'bowls', 6: 'bowls', 8: 'plates', pan: 'plates' },
-    allSub: (count) => `${count} within 15 min`,
+    allSub: (count) => `${count} on time`,
     nothing: 'Nothing to put in',
     pickup: (time) => `Pickup at ${time}`,
     ask: 'Guest asked to cancel. Hold until the front desk answers',
@@ -63,7 +62,6 @@ const COPY = defineCopy({
     out: 'Sent out',
     recall: 'Recall',
     done: 'Done',
-    again: 'continued',
     hold: 'On hold',
     just: 'just now',
     act: (no) => `ticket ${no}`,
@@ -117,6 +115,7 @@ export const KitchenScreen = () => {
     pass.patch((now) => ({ ...now, slips: now.slips.map((slip) => ({ ...slip, lines: slip.lines.map((one) => (one === line ? { ...one, done: !one.done } : one)) })) }))
   }
   const spots = ['all', ...POTS] as const
+  const count = (many: number, spot: PotId | 'all') => `${many}${lang === 'en' ? '\u00a0' : ''}${t.unit[spot]}`
 
   useHotkeys(
     {
@@ -143,8 +142,9 @@ export const KitchenScreen = () => {
             <FramePass
               key={spot}
               anchor={t.pot[spot]}
-              name={`${now ? now.count : open.length}${lang === 'en' ? ' ' : ''}${t.unit[spot]}`}
-              sub={now ? now.dishes.map((dish) => `${TINY[dish.id][lang]} ${dish.count}`).join(', ') || t.nothing : t.allSub(open.filter((slip) => !late(slip)).length)}
+              strong
+              name={now ? now.dishes.map((dish) => `${TINY[dish.id][lang]}\u00a0${dish.count}`).join(', ') || t.nothing : count(open.length, spot)}
+              sub={now ? count(now.count, spot) : t.allSub(open.filter((slip) => !late(slip)).length)}
               current={pot === spot}
               onSelect={() => setPot(spot)}
             />
@@ -174,7 +174,7 @@ export const KitchenScreen = () => {
             doneText={t.done}
             recallText={t.recall}
             holdText={t.hold}
-            againText={t.again}
+            view={String(pot)}
             moreText={({ side, count, late: old }) => t.more({ side, count, late: old ? String(old.wait) : undefined })}
             doneKey={<Kbd>Enter</Kbd>}
             rail={
@@ -203,7 +203,7 @@ export const KitchenScreen = () => {
               wait: slip.gone ? t.just : span({ minutes: NOW - slip.at, lang }),
               first: slip === first,
               state: slip.gone ? 'done' : slip.ask ? 'hold' : late(slip) ? 'late' : undefined,
-              lines: linesFor(slip).map((line) => ({ qty: line.count, name: shortName({ id: line.id, lang }), change: line.change && CHANGE[line.change][lang], done: line.done })),
+              lines: linesFor(slip).map((line) => ({ qty: line.count, name: shortName({ id: line.id, lang }), change: line.change && CHANGE[line.change][lang], skip: line.change !== undefined && LEFT_OUT.includes(line.change), done: line.done })),
             }))}
           />
         </DeskWork>

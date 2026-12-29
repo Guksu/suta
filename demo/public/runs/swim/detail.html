@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko" data-suta-tabs="line">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>표 사기 — 오리못 구립수영장</title>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/kit.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main class="kit-screen kit-app phone buy" id="screen">
+  <div class="pool">
+    <img class="pool-water" src="photos/lane-0.webp" width="900" height="301" alt="">
+    <div class="statusbar" aria-hidden="true"><span data-clock>13:24</span><svg width="68" height="14" viewBox="0 0 68 14" fill="currentColor"><rect x="0" y="8" width="3" height="5" rx="1"/><rect x="5" y="5.5" width="3" height="7.5" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="0.5" width="3" height="12.5" rx="1"/><path d="M31 2.2c2.6 0 5 1 6.8 2.7l1.2-1.3A11.6 11.6 0 0 0 31 .5c-3.100 0-5.900 1.200-8 3.100l1.200 1.300A9.900 9.900 0 0 1 31 2.200Zm0 3.700c1.600 0 3.100.6 4.200 1.700l1.200-1.300A7.800 7.800 0 0 0 31 4.200c-2.100 0-4 .8-5.400 2.100l1.200 1.300A6.200 6.200 0 0 1 31 5.900Zm0 3.700c-.9 0-1.600.3-2.200.9L31 13l2.200-2.500c-.6-.6-1.300-.9-2.200-.9Z"/><rect x="44.500" y="1" width="20" height="11.500" rx="3.500" fill="none" stroke="currentColor" opacity=".5"/><rect x="46.200" y="2.700" width="14" height="8.100" rx="2"/><path d="M66 5v3.500c.7-.3 1.200-1 1.200-1.750S66.700 5.300 66 5Z" opacity=".5"/></svg></div>
+    <header class="kit-topbar"><a class="kit-icon-button" href="home.html" aria-label="뒤로" id="back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><h1 class="kit-topbar-title" id="title" tabindex="-1">표 사기</h1></header>
+    <section class="mylane" aria-labelledby="lane-time">
+      <img class="lane-water" src="photos/lane-clear.webp" width="1010" height="372" alt="">
+      <span class="rope" aria-hidden="true"></span>
+      <div class="swimmers" id="swimmers" aria-hidden="true"></div>
+      <h2 class="mylane-time" id="lane-time">14:00</h2>
+      <p class="mylane-sub" id="lane-sub">14:50까지, 레인 4개</p>
+      <p class="mylane-left" id="lane-left"></p>
+    </section>
+  </div>
+  <form id="form">
+    <fieldset class="times"><legend class="kit-sr">시간</legend><ul class="kit-slots" id="slots"></ul></fieldset>
+    <fieldset class="people"><legend class="kit-sr">사람 수</legend><ul id="people"></ul></fieldset>
+    <p class="limit" role="status" id="limit"></p>
+    <div class="kit-band"></div>
+    <section class="rules" aria-labelledby="rules-title">
+      <h2 id="rules-title">들어갈 때</h2>
+      <dl>
+        <div><dt>입장</dt><dd id="rule-in">13:50부터</dd></div>
+        <div><dt>모자</dt><dd>수영모를 써야 들어갈 수 있어요</dd></div>
+        <div><dt>환불</dt><dd id="rule-refund">13:30까지 전부 돌려드려요</dd></div>
+      </dl>
+    </section>
+    <div class="kit-actionbar" data-align="center">
+      <button type="submit" class="kit-button" id="pay">1장 4,200원 결제하기</button>
+      <span class="homebar" aria-hidden="true"></span>
+    </div>
+  </form>
+  <section class="ticket" id="ticket" hidden aria-labelledby="title">
+    <ul class="kit-slots my-slots" id="my-slots" aria-label="산 시간" hidden></ul>
+    <div class="ticket-code"><svg class="barcode" id="barcode" preserveAspectRatio="none" role="img" aria-label="입장 막대 부호"><path/></svg><p id="ticket-no">0417</p></div>
+    <p class="ticket-how">입구 기계에 이 화면을 대 주세요</p>
+    <dl class="ticket-rows">
+      <div><dt>날짜</dt><dd>12월 29일 화요일</dd></div>
+      <div><dt>입장</dt><dd id="ticket-in">13:50부터</dd></div>
+      <div><dt>사람</dt><dd id="ticket-people">어른 1명</dd></div>
+      <div><dt>낸 돈</dt><dd id="ticket-paid">4,200원</dd></div>
+      <div><dt>환불</dt><dd id="ticket-refund">13:30까지</dd></div>
+    </dl>
+    <div class="kit-actionbar" data-align="center"><a class="kit-button kit-button-outline" href="home.html" id="home">홈으로</a><span class="homebar" aria-hidden="true"></span></div>
+  </section>
+</main>
+<script src="js/pool.js"></script>
+<script src="js/detail.js"></script>
+</body>
+</html>

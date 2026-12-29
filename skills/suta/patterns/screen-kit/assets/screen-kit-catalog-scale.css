@@ -1,0 +1,472 @@
+/* screen-kit 상품이 많은 가게 — 크기로 고르는 목록 둘. 한 눈금의 벽(scale)과 같은 축척으로 세운 진열(lineup).
+ * 함께 쓰는 파일: screen-kit.css · screen-kit-catalog.css(쪽 위·갈래·이름과 값). 셈은 catalogScale.ts가 한다.
+ *
+ * 왜 사진을 칸에 채우지 않는가: 60cm 등과 9cm 등이 같은 크기로 보인다. 여기서는 물건이 "치수 × 한 배율"로 선다. 이름을 읽기 전에 크기가 갈린다.
+ *   <section class="kit-catalog" data-layout="scale" data-align="floor | top">
+ *     <ol class="kit-scale" style="--kit-scale-unit: 3; --kit-scale-step: 20">
+ *       <li class="kit-scale-item" style="--w: 42; --h: 152" data-start>
+ *         <div class="kit-scale-ruler" aria-hidden="true"><span class="kit-scale-tick" style="--at: 20">20</span>…</div>   줄의 첫 칸에만
+ *         <div class="kit-scale-wall"><div class="kit-scale-thing"><img><p class="kit-scale-size">152<small>cm</small></p></div></div>
+ *         <div class="kit-scale-text">이름(.kit-ware-name) · 쓰는 값(.kit-ware-fact) · 값(.kit-ware-price) · 품절(.kit-ware-note)
+ *   <section class="kit-catalog" data-layout="lineup">
+ *     <ol class="kit-lineup" style="--kit-lineup-unit: 13"> <li class="kit-lineup-item" style="--w: 14; --h: 21" (data-wide 넓은 화면의 두 칸 · data-broad 폰의 두 칸)>
+ *         <div class="kit-lineup-stage"><div class="kit-lineup-thing"><img></div></div> <div class="kit-lineup-text">이름 · 셋째 자리 · 값
+ *
+ * 언제 쓰지 않는가: 모든 상품에 배경을 딴 사진과 실제 치수가 있지 않으면 scale을 쓰지 않는다. 네모 사진이 섞이면 조각이 떠 보인다.
+ * 눈금은 크기를 견주는 일이 곧 고르는 일일 때만 선다. 한 가게에서 눈금이 서는 목록은 하나면 된다.
+ *
+ * 공개 변수: --kit-scale-unit(1단위가 몇 px)·--kit-scale-step(눈금 간격)과 끝에 -phone을 붙인 폰 값 · --kit-scale-bg(벽)·--kit-scale-rule(눈금선)·--kit-scale-floor(바닥선) ·
+ *   --kit-scale-drop(매단 줄 길이)·--kit-scale-cord(줄 색) · --kit-catalog-cell(칸의 최소 폭 176) · --kit-catalog-name-lines(이름 줄 수)·-phone ·
+ *   --kit-lineup-unit·-phone(1단위가 몇 px) · --kit-lineup-columns·-phone · --kit-lineup-gap·-phone · --kit-lineup-floor · --kit-lineup-blank
+ *   물건마다: --w·--h(치수) · --base·--base-x(바닥에 닿는 폭과 가운데, 사진 폭의 %) · --tip(가장 높은 곳의 가로 자리)
+ * 배율과 눈금 간격은 손으로 고르지 않는다 — wallUnit·rulerStep·lineupUnit이 치수에서 낸다. */
+
+/* ================ 크기 — 한 눈금의 벽 ================
+ * 벽은 색 하나로 처음부터 끝까지 이어지고 줄은 바닥선 1px로만 나뉜다. 칸은 물건보다 좁아지지 않고, 넘치면 다음 줄로 간다.
+ * 줄 높이는 그 줄에서 가장 큰 물건이 정한다. data-align="top"은 천장에 매단 물건, 기본은 바닥에 선 물건이다 */
+.kit-catalog[data-layout='scale'] {
+  --_wall: var(--kit-scale-bg, var(--color-surface-subtle, #f2f2f2));
+  padding-block-end: 0;
+  background: var(--_wall);
+}
+
+.kit-scale {
+  --_wall: var(--kit-scale-bg, var(--color-surface-subtle, #f2f2f2));
+  --_unit: calc(var(--kit-scale-unit-phone, var(--kit-scale-unit, 3)) * 1px);
+  --_step: calc(var(--kit-scale-step-phone, var(--kit-scale-step, 20)) * var(--_unit));
+  --_drop: var(--kit-scale-drop-phone, 28px);
+  --_min: 50%;
+  --_pad: 8px;
+  --_text: calc(110px + var(--kit-catalog-name-lines-phone, var(--kit-catalog-name-lines, 1)) * 21px);
+  --_rule: var(--kit-scale-rule, color-mix(in srgb, var(--color-text, #181818) 11%, var(--_wall)));
+  --_floor: var(--kit-scale-floor, var(--color-text, #181818));
+  display: flex;
+  flex-wrap: wrap;
+  isolation: isolate;
+  margin: 0;
+  padding: 0 calc(var(--_gutter, var(--kit-site-gutter, 20px)) - var(--_pad));
+  overflow-x: clip;
+  background: var(--_wall);
+  list-style: none;
+}
+
+.kit-scale-item {
+  position: relative;
+  display: flex;
+  flex: 1 0 max(var(--_min), calc(var(--w, 40) * var(--_unit) + var(--_pad) * 2));
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* 마지막 줄의 빈자리 — 남은 칸이 폭을 나눠 갖지 않게 */
+.kit-scale::after {
+  content: '';
+  flex: 9999 0 0px;
+}
+
+.kit-scale-wall {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--space-12, 48px) var(--_pad) 0;
+}
+
+/* 눈금과 바닥선 — 줄마다 화면 끝에서 끝까지. 한 줄의 칸은 높이가 같아 저마다 그린 선이 한 선으로 겹친다 */
+.kit-scale-wall::before {
+  content: '';
+  position: absolute;
+  inset: 0 -200cqi;
+  z-index: -1;
+  border-block-end: 1px solid var(--_floor);
+  color: var(--_rule);
+  background: linear-gradient(currentColor 1px, transparent 0) 0 100%; /* 바닥에서 한 눈금마다 1px */
+  background-size: 100% var(--_step);
+}
+
+.kit-scale-thing {
+  position: relative;
+  inline-size: calc(var(--w, 40) * var(--_unit));
+  block-size: calc(var(--h, 40) * var(--_unit));
+  max-inline-size: 100%;
+  /* 물건이 숫자보다 가늘면 숫자가 칸 밖으로 나간다 — 그만큼만 안으로 들인다 */
+  margin-inline-start: max(0px, 22px - var(--w, 40) * var(--_unit) / 2);
+}
+
+.kit-scale-thing > img {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+
+/* 닿는 자리의 그림자 하나 — 바닥 폭의 92%, 높이 6. 옆으로 눕는 그림자는 모두에게 같아서 합성으로 읽힌다 */
+.kit-scale-thing::before,
+.kit-lineup-thing::before {
+  content: '';
+  position: absolute;
+  inset-block-end: -4px;
+  inset-inline-start: calc(var(--base-x, 50%) - var(--base, 100%) * 0.46);
+  inline-size: calc(var(--base, 100%) * 0.92);
+  block-size: 8px;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.28), rgb(0 0 0 / 0));
+}
+
+/* 사진이 없는 면에는 그림자의 아래쪽 반만 — 면이 투명하지 않아 위쪽 반이 물건 위에 얹힌다 */
+:is(.kit-scale-thing, .kit-lineup-thing)[data-blank]::before {
+  clip-path: inset(50% 0 0);
+}
+
+/* 물건 끝에 붙는 치수 — 벽의 색을 깔아 눈금선이 숫자를 지나가지 않게 한다 */
+.kit-scale-size {
+  position: absolute;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-start: var(--tip, 50%);
+  padding: 0 2px 2px;
+  border-block-end: 1px solid var(--color-text, #181818);
+  background: var(--_wall);
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-medium, 500);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.kit-scale-size small {
+  margin-inline-start: 1px;
+  font-size: var(--text-caption, 12px);
+  font-weight: var(--weight-regular, 400);
+}
+
+/* 사진이 없는 상품 — 치수만큼의 빈 덩어리다. 크기는 여전히 견줄 수 있다 */
+.kit-scale-thing[data-blank] {
+  background: color-mix(in srgb, var(--color-text, #181818) 9%, var(--_wall));
+}
+
+/* 눈금 숫자 — 줄의 첫 칸에만. 줄보다 높은 숫자는 잘린다. 폰은 왼쪽 여백이 20이라 세 자리가 들지 않는다. 화면 오른쪽 끝에 선다 */
+.kit-scale-ruler {
+  position: absolute;
+  inset: 0 0 var(--_text);
+  overflow-y: clip;
+  pointer-events: none;
+}
+
+.kit-scale-item:not([data-start]) > .kit-scale-ruler {
+  display: none;
+}
+
+.kit-scale-tick {
+  position: absolute;
+  inset-inline-end: calc(100% - 100cqi + var(--_gutter, var(--kit-site-gutter, 20px)) - var(--_pad) + 4px);
+  /* 줄보다 높은 눈금의 숫자는 반쯤 잘리지 않고 통째로 숨는다 — 1px이라도 넘치면 99배를 밀어 잘리는 자리로 보낸다 */
+  --_y: calc(var(--at) * var(--_unit) + 2px);
+  inset-block-end: calc(var(--_y) + max(0px, var(--_y) + 14px - 100%) * 99);
+  font-size: var(--text-caption, 12px);
+  line-height: 14px;
+  color: var(--color-text-tertiary, #6a6a6a);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-scale-text {
+  display: grid;
+  align-content: start;
+  block-size: var(--_text);
+  padding: var(--space-3, 12px) var(--_pad) 0;
+}
+
+.kit-scale-text .kit-ware-name {
+  font-weight: var(--weight-medium, 500);
+  line-height: 21px;
+}
+
+.kit-scale-item[data-soldout] .kit-scale-thing > img,
+.kit-lineup-item[data-soldout] .kit-lineup-thing > img {
+  opacity: 0.45;
+}
+
+.kit-scale-item[data-soldout] .kit-ware-price,
+.kit-lineup-item[data-soldout] .kit-ware-price {
+  color: var(--color-text-tertiary, #6a6a6a);
+  font-weight: var(--weight-regular, 400);
+}
+
+/* ---------------- 매단 물건 — 위 끝을 맞추고 줄로 천장에 잇는다 ---------------- */
+:is(.kit-catalog, .kit-scale)[data-align='top'] .kit-scale-wall {
+  justify-content: flex-start;
+  padding: var(--_drop) var(--_pad) var(--space-12, 48px);
+}
+
+:is(.kit-catalog, .kit-scale)[data-align='top'] .kit-scale-wall::before {
+  border-block: 1px solid var(--_floor);
+  border-block-end-width: 0;
+  padding-block-start: var(--_drop); /* 눈금은 줄이 끝나는 자리(물건의 위 끝)에서 센다 */
+  background: linear-gradient(to top, currentColor 1px, transparent 0);
+  background-origin: content-box;
+  background-clip: content-box;
+  background-size: 100% var(--_step);
+}
+
+/* 줄 — 그림자 대신 천장까지 한 줄 */
+:is(.kit-catalog, .kit-scale)[data-align='top'] .kit-scale-thing::before {
+  inset-block: calc(-1 * var(--_drop)) auto;
+  inset-inline-start: calc(var(--tip, 50%) - 0.5px);
+  inline-size: 1px;
+  block-size: calc(var(--_drop) + 4px);
+  background: var(--kit-scale-cord, var(--color-text, #181818));
+}
+
+@media (forced-colors: active) {
+  :is(.kit-catalog, .kit-scale)[data-align='top'] .kit-scale-thing::before {
+    background: CanvasText;
+  }
+}
+
+:is(.kit-catalog, .kit-scale)[data-align='top'] .kit-scale-thing > img {
+  object-position: 50% 0;
+}
+
+:is(.kit-catalog, .kit-scale)[data-align='top'] .kit-scale-size {
+  inset-block: calc(100% + 8px) auto;
+  inset-inline-start: 50%;
+  padding: var(--space-1, 4px) 2px 0;
+  border-block: 1px solid var(--color-text, #181818);
+  border-block-end-width: 0;
+}
+
+:is(.kit-catalog, .kit-scale)[data-align='top'] .kit-scale-tick {
+  --_y: calc(var(--at) * var(--_unit) + var(--_drop) - 16px);
+  inset-block: calc(var(--_y) + max(0px, var(--_y) + 14px - 100%) * 99) auto;
+}
+
+/* 작은 것만 모은 구역 — 한 배율로는 점이 되는 것들이다. 몇 배로 키웠는지 제목에 적는다. 앞 구역에 있던 물건 하나를 옅게 함께 세우면 배율이 읽힌다(data-ghost) */
+.kit-scale-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1, 4px) var(--space-3, 12px);
+  margin: 0;
+  padding: var(--space-4, 16px) var(--_gutter, var(--kit-site-gutter, 20px)) 0;
+}
+
+/* 매단 벽은 맨 위가 천장 선이다 — 제목이 선에 붙지 않게 */
+.kit-catalog[data-align='top'] .kit-scale-zoom {
+  padding-block-end: var(--space-4, 16px);
+}
+
+.kit-scale-zoom h2 {
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -0.02em;
+}
+
+.kit-scale-zoom p {
+  font-size: var(--text-small, 14px);
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-scale-item[data-ghost] .kit-scale-thing > img {
+  opacity: 0.14;
+  filter: brightness(0);
+}
+
+.kit-scale-item[data-ghost] .kit-scale-size {
+  border-color: transparent;
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-scale-item[data-ghost] .kit-scale-text {
+  font-size: var(--text-meta, 13px);
+  color: var(--color-text-secondary, #575757);
+}
+
+/* ================ 크기 조금 — 같은 축척으로 세운 진열 ================
+ * 칸 폭은 같고 물건만 제 비율로 선다. 사진 자리의 높이는 그 줄에서 가장 큰 물건이 정하고(subgrid), 바닥선 하나가 줄을 화면 끝까지 잇는다. 눈금은 없다 */
+.kit-lineup {
+  --_unit: calc(var(--kit-lineup-unit-phone, 6) * 1px);
+  --_gap: var(--kit-lineup-gap-phone, 12px);
+  display: grid;
+  grid-template-columns: repeat(var(--kit-lineup-columns-phone, 2), minmax(0, 1fr));
+  gap: 0 var(--_gap);
+  margin: 0;
+  padding: 0 var(--_gutter, var(--kit-site-gutter, 20px));
+  overflow: clip;
+  list-style: none;
+}
+
+.kit-lineup-item {
+  position: relative;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  min-inline-size: 0;
+}
+
+.kit-lineup-stage {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding-block-start: var(--space-5, 20px);
+}
+
+.kit-lineup-stage::after {
+  content: '';
+  position: absolute;
+  inset: 100% -200cqi auto calc(-1 * var(--_gutter, var(--kit-site-gutter, 20px)));
+  block-size: 1px;
+  background: var(--kit-lineup-floor, var(--color-line-control, #e0e0e0));
+}
+
+.kit-lineup-thing {
+  position: relative;
+  flex: none;
+  inline-size: calc(var(--w, 20) * var(--_unit));
+  block-size: calc(var(--h, 20) * var(--_unit));
+  max-inline-size: 100%;
+}
+
+.kit-lineup-thing > img {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  object-position: 0 100%;
+}
+
+/* 표지 사진이 없는 상품 — 치수만큼의 면에 이름을 앉힌다. 이름이 이미 자료에 있어서 새로 그릴 것이 없다 */
+.kit-lineup-thing[data-blank] {
+  display: grid;
+  align-content: space-between;
+  padding: 8%;
+  overflow: hidden;
+  background: var(--kit-lineup-blank, var(--color-surface-hover, #ebebeb));
+  color: var(--color-text, #181818);
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-medium, 500);
+  line-height: 1.3;
+}
+
+.kit-lineup-text {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding-block: var(--space-4, 16px) var(--space-5, 20px);
+}
+
+.kit-lineup-more {
+  display: none;
+}
+
+/* 폰에서 두 칸을 쓰는 넓은 물건(lineupPhone의 broad) — 하나 때문에 모두가 작아지지 않게 */
+@container kit (max-width: 900.98px) {
+  .kit-lineup {
+    grid-auto-flow: dense;
+  }
+
+  .kit-lineup-item[data-broad] {
+    grid-column: span 2;
+  }
+}
+
+/* 두 폭의 눈금 간격이 다르다 — 그 폭의 간격에 맞는 숫자만 */
+@container kit (max-width: 900.98px) {
+  .kit-scale-tick[data-only='wide'] {
+    display: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.kit-lineup-item, .kit-scale-item):hover .kit-ware-name {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+/* ================ 넓은 화면 ================ */
+@container kit (min-width: 601px) {
+  .kit-scale {
+    --_min: 33.33%;
+  }
+
+  .kit-lineup {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container kit (min-width: 901px) {
+  .kit-scale {
+    --_unit: calc(var(--kit-scale-unit, 3) * 1px);
+    --_step: calc(var(--kit-scale-step, 20) * var(--_unit));
+    --_drop: var(--kit-scale-drop, 56px);
+    --_min: calc(var(--kit-catalog-cell, 176px) + 24px);
+    --_pad: 12px;
+    --_text: calc(130px + var(--kit-catalog-name-lines, 1) * 21px);
+  }
+
+  .kit-scale-tick {
+    inset-inline: calc(var(--_pad) + 4px - min(var(--_gutter, var(--kit-site-gutter, 20px)), 40px)) auto;
+  }
+
+  .kit-scale-tick[data-only='phone'] {
+    display: none;
+  }
+
+  .kit-scale-size {
+    font-size: var(--text-section, 18px);
+  }
+
+  .kit-scale-text {
+    padding-block-start: var(--space-4, 16px);
+  }
+
+  .kit-scale-zoom {
+    padding-block-start: var(--space-6, 24px);
+  }
+
+  .kit-scale-zoom h2 {
+    font-size: var(--text-title, 24px);
+  }
+
+  .kit-lineup {
+    --_unit: min(calc(var(--kit-lineup-unit, 13) * 1px), calc(var(--kit-lineup-unit, 13) * (100cqi - 80px) / 1360));
+    --_gap: var(--kit-lineup-gap, 24px);
+    grid-template-columns: repeat(var(--kit-lineup-columns, 4), minmax(0, 1fr));
+  }
+
+  .kit-lineup-stage {
+    padding-block-start: var(--space-6, 24px);
+  }
+
+  .kit-lineup-text {
+    padding-block-end: var(--space-10, 40px);
+  }
+
+  /* 두 칸 — 이 줄의 주인공. 같은 축척으로 서고 옆에 한 문단이 붙는다 */
+  .kit-lineup-item[data-wide] {
+    grid-column: span 2;
+  }
+
+  .kit-lineup-item[data-wide] .kit-lineup-stage {
+    gap: var(--space-8, 32px);
+  }
+
+  .kit-lineup-item[data-wide] .kit-lineup-more {
+    display: grid;
+    gap: var(--space-3, 12px);
+    max-inline-size: 18em;
+    padding-block-end: var(--space-6, 24px);
+    font-size: var(--text-body, 16px);
+    line-height: 1.6;
+  }
+
+  .kit-lineup-more b {
+    font-size: var(--text-title, 24px);
+    font-weight: var(--weight-semibold, 600);
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+  }
+}

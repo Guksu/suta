@@ -21,6 +21,8 @@ const HOLD = 20
 const SEND = clockOf(NOW + SEND_AFTER)
 
 type MailWhy = 'booked' | 'ask' | 'released' | 'moved'
+/** 버튼이 말하는 자리 — day는 오늘이 아닐 때만 */
+type Where = { day?: { date: number; weekday: string }; room: string; time: string }
 
 const COPY = defineCopy({
   ko: {
@@ -50,7 +52,10 @@ const COPY = defineCopy({
     until: (time: string) => `${time}까지`,
     free: '비었어요',
     late: (minutes: number) => `${minutes}분째 안 와요`,
+    waited: (minutes: number) => `${minutes}분째`,
     inside: '안에',
+    waiting: '기다림',
+    asks: (count: number) => ({ before: '신청 ', count, after: '건' }),
     next: '다음',
     count: '예약',
     first: '첫 손님',
@@ -76,8 +81,9 @@ const COPY = defineCopy({
     exact: (note: string | undefined) => note ?? '바라는 때에 비어 있어요. 이용료는 나갈 때 받아요',
     moved: (time: string, room: string, other: string) => `${time}에는 들어갈 방이 없어요. ${room} ${other}이면 돼요`,
     offTime: (time: string) => `바란 때는 ${time}예요. 다른 때라 먼저 물어봐요`,
-    place: (room: string, time: string) => `${room} ${time}에 잡기`,
-    askOther: (room: string, time: string) => `${room} ${time}로 물어보기`,
+    /** 오늘 것이 아니면 날짜가 앞에 — 판이 그날로 넘어가도 버튼만 보고 누르는 손이 있다 */
+    place: ({ day, room, time }: Where) => `${day ? `${day.date}일 ` : ''}${room} ${time}에 잡기`,
+    askOther: ({ day, room, time }: Where) => `${day ? `${day.date}일 ` : ''}${room} ${time}로 물어보기`,
     hint: `문자는 ${SEND_AFTER}분 뒤에 나가요`,
     why: {
       done: '나간 손님이에요.',
@@ -86,7 +92,7 @@ const COPY = defineCopy({
       booked: '끌거나 Shift와 화살표로 옮길 수 있어요.',
       held: '다른 때를 물어봤어요. 답이 오면 확정해요.',
     },
-    call: '전화 걸기',
+    call: '전화하기',
     calling: '거는 중',
     requests: '방을 못 잡은 신청',
     noRequests: '들어온 신청을 다 넣었어요',
@@ -100,7 +106,7 @@ const COPY = defineCopy({
       moved: (room: string, when: string) => `${room} ${when}로 옮겼어요`,
     } as Record<MailWhy, (room: string, when: string) => string>,
     said: {
-      booked: (name: string, room: string) => `${name} 님을 ${room}에 넣었어요. 문자는 ${SEND}에 나가요`,
+      booked: (name: string) => `${name} 님을 넣었어요. 문자는 ${SEND}에 나가요`,
       ask: (name: string) => `${name} 님에게 ${SEND}에 물어봐요`,
       left: (room: string) => `${room}이 비었어요`,
       came: (name: string) => `${name} 님이 들어왔어요`,
@@ -136,21 +142,24 @@ const COPY = defineCopy({
     undo: 'Undo',
     board: 'Timetable by room',
     tabs: 'Room to show',
-    seats: (count) => `Seats ${count}`,
+    seats: (count) => `room for ${count}`,
     people: (count) => `${count} guests`,
     guest: (name) => name,
     until: (time) => `Until ${time}`,
     free: 'Free',
     late: (minutes) => `${minutes} min late`,
+    waited: (minutes) => `${minutes} min`,
     inside: 'In',
+    waiting: 'Late',
+    asks: (count) => ({ before: '', count, after: count === 1 ? ' request' : ' requests' }),
     next: 'Next',
     count: 'Total',
     first: 'First',
     countOf: (count) => `${count} booked`,
     none: 'None',
-    left: 'Guests left',
-    came: 'Guests came',
-    release: 'Release room',
+    left: 'Clear room',
+    came: 'They came',
+    release: 'Release',
     order: (no, amount) => `Order ${no}, ${amount}`,
     held: 'Waiting for a reply',
     want: 'Goes here',
@@ -168,8 +177,8 @@ const COPY = defineCopy({
     exact: (note) => note ?? 'Free at the time they want. The room fee is paid on the way out',
     moved: (time, room, other) => `No room fits at ${time}. ${room} works at ${other}`,
     offTime: (time) => `They wanted ${time}, so ask them first`,
-    place: (room, time) => `Book ${room}, ${time}`,
-    askOther: (_room, time) => `Ask about ${time} instead`,
+    place: ({ day, room, time }) => (day ? `Book ${room.replace(/ Room$/, '')}, ${day.weekday} ${time}` : `Book ${room}, ${time}`),
+    askOther: ({ day, time }) => `Ask about ${day ? `${day.weekday} ` : ''}${time} instead`,
     hint: `Texts go out after ${SEND_AFTER} min`,
     why: {
       done: 'These guests have left.',
@@ -192,11 +201,11 @@ const COPY = defineCopy({
       moved: (room, when) => `Moved to ${room}, ${when}`,
     },
     said: {
-      booked: (name) => `Booked for ${name}. Text goes out at ${SEND}`,
+      booked: (name) => `${name} booked. Text at ${SEND}`,
       ask: (name) => `${name} will be asked at ${SEND}`,
       left: (room) => `${room} is free`,
       came: (name) => `${name} is in the room`,
-      released: (room) => `${room} released. Text goes out at ${SEND}`,
+      released: (room) => `${room} released. Text at ${SEND}`,
       moved: (room, time) => `Moved to ${room}, ${time}. Text at ${SEND}`,
       small: (room, seats) => `${room} seats up to ${seats}`,
       clash: (name) => `Overlaps with ${name}, so it stayed`,
@@ -263,12 +272,13 @@ export const RoomsScreen = () => {
       const why = exact ? 'booked' : 'ask'
       floor.act(`${t.guest(request.guest[lang])} ${t.act[why]}`, (now) => ({ bookings: [...now.bookings, made], requests: now.requests.filter((one) => one.id !== request.id), mails: [mailOf(why, made), ...now.mails], fresh: made.id }), request.id)
       const index = requests.findIndex((one) => one.id === request.id)
-      const next = requests[index + 1] ?? requests[index - 1]
+      // 신청이 끝나면 안 온 예약이 다음 할 일이다 — 사람이 방 하나를 비워 둔 채 기다리게 하고 있다
+      const next = requests[index + 1] ?? requests[index - 1] ?? bookings.find(missing)
       setPicked(next?.id ?? null)
       setSpot(null)
-      // 다음 신청이 다른 날이어도 판은 방금 넣은 날에 둔다 — 넣은 막대가 보이기 전에 날이 바뀌면 들어갔는지 알 수 없다
-      if (next && next.day === request.day) setDay(next.day)
-      setSaid(why === 'booked' ? t.said.booked(request.guest[lang], roomName(at.room)) : t.said.ask(request.guest[lang]))
+      // 판은 늘 다음에 누를 것의 날에 있다 — 버튼이 "창가방 12:00에 잡기"라는데 판이 다른 날이면 어디에 넣는지 볼 수 없다. 방금 넣은 것은 결과 줄과 나갈 문자가 말한다
+      if (next) setDay(next.day)
+      setSaid(why === 'booked' ? t.said.booked(request.guest[lang]) : t.said.ask(request.guest[lang]))
     })
   const change = ({ one, why, next, mail, text }: { one: RoomBooking; why: keyof typeof t.act; next: RoomBooking | null; mail?: MailWhy; text: string }) =>
     press(() => {
@@ -290,6 +300,8 @@ export const RoomsScreen = () => {
     setSaid(t.said.undone(back.label))
   }
 
+  const spotText = request && at && { day: request.day === TODAY ? undefined : { date: dateOf(request.day).date, weekday: t.weekday[dateOf(request.day).weekday] }, room: roomName(at.room), time: clockOf(at.start) }
+  const placeText = spotText && (exact ? t.place(spotText) : t.askOther(spotText))
   const main = () => {
     if (request) place()
     else if (booking?.state === 'in') leave(booking)
@@ -328,7 +340,7 @@ export const RoomsScreen = () => {
 
   const words = find.trim().toLowerCase()
   const hit = (one: RoomBooking) => !words || `${one.guest.ko} ${one.guest.en} ${one.phone.slice(-4)}`.toLowerCase().includes(words)
-  const party = (one: { guest: Booking['guest']; people: number }) => `${one.guest[lang]} ${lang === 'en' ? one.people : t.people(one.people)}`
+  const party = (one: { guest: Booking['guest']; people: number }) => `${one.guest[lang]} ${lang === 'en' ? `(${one.people})` : t.people(one.people)}`
 
   const items: LaneItem[] = ROOM_IDS.flatMap((room) =>
     mine(room).map((one) => {
@@ -341,10 +353,22 @@ export const RoomsScreen = () => {
         end: one.end,
         state,
         code: party(one),
-        late: state === 'missing' ? t.late(NOW - one.start) : undefined,
-        what: one.held ? t.held : ordered ? t.order(ordered.no, money(amountOf(ordered))) : one.note && NOTE[one.note][lang],
+        // 빨간 글자는 방 머리의 "24분째" 하나다 — 칸은 빗금이 이미 빨강이다
+        what: state === 'missing' ? t.late(NOW - one.start) : one.held ? t.held : ordered ? t.order(ordered.no, money(amountOf(ordered))) : one.note && NOTE[one.note][lang],
         quiet: !hit(one),
         movable: state === 'booked',
+        acts:
+          state === 'missing' ? (
+            <>
+              <button type="button" className="kit-button kit-button-outline kit-button-small" onClick={() => setCalling(one.id)}>
+                {calling === one.id ? t.calling : t.call}
+              </button>
+              <button type="button" className="kit-button kit-button-outline kit-button-small" aria-keyshortcuts={String(ROOM_IDS.indexOf(room) + 1)} onClick={() => release(one)}>
+                <Kbd>{ROOM_IDS.indexOf(room) + 1}</Kbd>
+                {t.release}
+              </button>
+            </>
+          ) : undefined,
       }
     }),
   )
@@ -374,7 +398,7 @@ export const RoomsScreen = () => {
               <ChoiceMenu label={t.facts.start} value={String(at?.start ?? '')} onChange={(start) => at && setSpot({ room: at.room, start: Number(start) })} options={(at ? starts(at.room) : []).map((start) => ({ value: String(start), label: clockOf(start) }))} />
             </span>,
           ],
-          [t.facts.fee, at ? t.fee(need / 60, money(ROOMS[at.room].hourly), money(roomFee({ room: at.room, start: 0, end: need }))) : t.none],
+          [t.facts.fee, at ? t.fee(need / 60, ROOMS[at.room].hourly.toLocaleString('en-US'), money(roomFee({ room: at.room, start: 0, end: need }))) : t.none],
           [t.facts.phone, request.phone],
         ]}
       />
@@ -384,7 +408,7 @@ export const RoomsScreen = () => {
         hint={t.hint}
         main={
           <button type="button" className="kit-button" disabled={!at} onClick={place}>
-            {at && (exact ? t.place(roomName(at.room), clockOf(at.start)) : t.askOther(roomName(at.room), clockOf(at.start)))}
+            {placeText}
             <Kbd>Enter</Kbd>
           </button>
         }
@@ -430,10 +454,10 @@ export const RoomsScreen = () => {
         more={
           missing(booking) ? (
             <>
-              <button type="button" className="kit-button kit-button-outline kit-button-small" onClick={() => enter(booking)}>
+              <button type="button" className="kit-button kit-button-outline" onClick={() => enter(booking)}>
                 {t.came}
               </button>
-              <button type="button" className="kit-button kit-button-outline kit-button-small" onClick={() => setCalling(booking.id)}>
+              <button type="button" className="kit-button kit-button-outline" onClick={() => setCalling(booking.id)}>
                 {calling === booking.id ? t.calling : t.call}
               </button>
             </>
@@ -444,7 +468,7 @@ export const RoomsScreen = () => {
   )
 
   return (
-    <div ref={screenRef} className="kit-screen kit-desk" style={lang === 'en' ? vars({ '--kit-desk-frame-rail': '68px', '--kit-lane-term': '34px' }) : undefined}>
+    <div ref={screenRef} className="kit-screen kit-desk" style={vars({ '--kit-lane-head-pad': '8px', '--kit-lane-term': lang === 'en' ? '34px' : '40px', '--kit-lane-acts-width': lang === 'en' ? '158px' : '182px', '--kit-desk-frame-rail': lang === 'en' ? '68px' : undefined })}>
       <DeskFrame
         kind="rail"
         mainAs="div"
@@ -478,7 +502,13 @@ export const RoomsScreen = () => {
             request && at ? (
               <DeskNow label={`${t.requests} ${requests.length}`} title={party(request)} sub={`${dayText(request.day)} ${range({ start: at.start, end: at.start + need })}`}>
                 <button type="button" className="kit-button" onClick={place}>
-                  {exact ? t.place(roomName(at.room), clockOf(at.start)) : t.askOther(roomName(at.room), clockOf(at.start))}
+                  {placeText}
+                </button>
+              </DeskNow>
+            ) : booking && missing(booking) ? (
+              <DeskNow label={t.late(NOW - booking.start)} title={party(booking)} sub={`${roomName(booking.room)} ${range(booking)}`}>
+                <button type="button" className="kit-button" onClick={main}>
+                  {t.release}
                 </button>
               </DeskNow>
             ) : undefined
@@ -488,9 +518,18 @@ export const RoomsScreen = () => {
               <div className="kit-chips" role="group" aria-label={t.days}>
                 {DAYS.map((one) => {
                   const { date, weekday } = dateOf(one)
+                  const many = requests.filter((each) => each.day === one).length
+                  const asks = t.asks(many)
                   return (
                     <button key={one} type="button" className="kit-chip" aria-pressed={one === day} onClick={() => setDay(one)}>
                       {one === TODAY ? t.today : t.day(date, t.weekday[weekday])}
+                      {many > 0 && (
+                        <span className="kit-chip-count">
+                          <span className="kit-sr"> {asks.before}</span>
+                          {asks.count}
+                          <span className="kit-sr">{asks.after}</span>
+                        </span>
+                      )}
                     </button>
                   )
                 })}
@@ -534,7 +573,7 @@ export const RoomsScreen = () => {
                 <SideBlock title={t.mails(SEND)} end={mails.length} flush>
                   <ul className="kit-lines" style={vars({ '--kit-line': '52px' })}>
                     {mails.map(({ id, why, booking: one }) => (
-                      <DeskLine key={id} name={t.guest(one.guest[lang])} sub={t.mail[why](roomName(one.room), `${dayText(one.day)} ${clockOf(one.start)}`)} end={one.phone.slice(-4)} />
+                      <DeskLine key={id} name={t.guest(one.guest[lang])} sub={t.mail[why](lang === 'en' ? roomShort({ room: one.room, lang }) : roomName(one.room), `${dayText(one.day)} ${clockOf(one.start)}`)} end={one.phone.slice(-4)} />
                     ))}
                   </ul>
                 </SideBlock>
@@ -571,7 +610,6 @@ export const RoomsScreen = () => {
             lanes={ROOM_IDS.map((room, index) => {
               const { inside, gone, next } = now[index]
               const list = mine(room).filter((one) => one.state !== 'done').sort((a, b) => a.start - b.start)
-              const acts = inside ? { text: t.left, run: () => leave(inside) } : gone ? { text: t.release, run: () => release(gone) } : null
               const line = (one: RoomBooking) => (
                 <>
                   {party(one)} <small>{clockOf(one.start)}</small>
@@ -579,25 +617,40 @@ export const RoomsScreen = () => {
               )
               return {
                 id: room,
-                no: roomName(room),
+                no: lang === 'en' ? roomShort({ room, lang }) : roomName(room),
                 name: t.seats(ROOMS[room].seats),
                 free: live && !inside && !gone,
-                until: !live ? undefined : (inside ?? gone) ? t.until(clockOf((inside ?? gone)!.end)) : t.free,
+                until: live && !inside && !gone ? t.free : undefined,
                 facts: live
                   ? [
-                      [t.inside, inside ? party(inside) : null],
+                      gone && !inside
+                        ? [
+                            t.waiting,
+                            <>
+                              {party(gone)} <b className="kit-over">{t.waited(NOW - gone.start)}</b>
+                            </>,
+                          ]
+                        : [
+                            t.inside,
+                            inside ? (
+                              <>
+                                {party(inside)} <small>{t.until(clockOf(inside.end))}</small>
+                              </>
+                            ) : null,
+                          ],
                       [t.next, next ? line(next) : null],
                     ]
                   : [
                       [t.count, t.countOf(list.length)],
                       [t.first, list[0] ? line(list[0]) : null],
                     ],
-                action: live ? (
-                  <button type="button" className="kit-button kit-button-outline kit-button-small" aria-keyshortcuts={String(index + 1)} disabled={!acts} onClick={acts?.run}>
-                    {acts?.text ?? t.left}
-                    <Kbd>{index + 1}</Kbd>
-                  </button>
-                ) : undefined,
+                action:
+                  live && inside ? (
+                    <button type="button" className="kit-button kit-button-outline kit-button-small" aria-keyshortcuts={String(index + 1)} onClick={() => leave(inside)}>
+                      <Kbd>{index + 1}</Kbd>
+                      {t.left}
+                    </button>
+                  ) : undefined,
                 foot: (
                   <>
                     <b>{span({ minutes: usedLength({ items: mine(room), from: ROOM_OPEN, to: ROOM_CLOSE }), lang })}</b> / {span({ minutes: ROOM_CLOSE - ROOM_OPEN, lang })}

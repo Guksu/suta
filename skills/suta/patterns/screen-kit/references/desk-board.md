@@ -61,7 +61,7 @@
 | `navLabel?` | `'메뉴'` | 메뉴의 낭독 이름 |
 | `navUnder?` | ReactNode | side에서 메뉴 아래(오늘 답한 수처럼 그 일의 것) |
 | `lead?` | ReactNode | `SearchField`, 날짜 옮기기(`.kit-desk-frame-day`), 판에 도구 줄이 없을 때의 거르기·되돌리기 |
-| `passes?` | `<FramePass anchor name sub? current? onSelect? />` 여럿 | dark-top의 회차. 있으면 메뉴는 버튼 안으로 |
+| `passes?` | `<FramePass anchor name sub? strong? current? onSelect? />` 여럿 | dark-top의 회차. 있으면 메뉴는 버튼 안으로. 이름이 곧 답이면("비빔 7, 잔치 7") `strong` — 17/600이고 모자라면 두 줄로 내려간다 |
 | `clock?` | `{ date?, time }` | 시각이 답인 일이면 |
 | `user` | `{ seat, name, icon?, onSelect? }` | 자리와 사람 |
 | `settings` | `{ label, icon, onSelect? }` | |
@@ -79,7 +79,7 @@
 
 **`DeskNow`** `{ label, title, sub?, children? }` — 1024 미만에서만 보인다.
 
-**`SideBlock`** `{ title, end?, children, flush? }` — 옆 칸의 묶음. `flush`면 줄 목록이 칸 끝까지.
+**`SideBlock`** `{ title, end?, children, flush?, bottom? }` — 옆 칸의 묶음. `flush`면 줄 목록이 칸 끝까지. `bottom`이면 1024 이상에서 옆 칸 바닥에 붙는다(고른 것이 바뀌어도 그래프가 오르내리지 않는다).
 
 **`DeskFacts`** `{ items: [이름, 값, 줄 수?][], ...dl }` — 처리 버튼 위에 두는 값이 건마다 한 줄이었다 두 줄이었다 하면 셋째 자리에 줄 수를 적는다. 버튼이 오르내리지 않는다.
 
@@ -90,7 +90,7 @@
 
 **`DeskDeck`** `{ name, sub?, nameWidth?=292, facts: { label, value, width?, strong? }[], result?, hint?, children }` — 아래 띠 77px. 어느 건이든 같은 `facts`를 같은 차례로 넘긴다(없는 값은 비운다). `width`가 없는 칸이 남는 폭을 나눈다. `sub`가 있으면 이름은 한 줄, 없으면 두 줄까지. 채운 버튼은 `children`의 맨 끝.
 
-**`DeskLine`** `{ id?, anchor?, name, sub?, end?, done?, current?, lit?, onSelect?, through? }` — `<ul className="kit-lines">` 안에. `lit`은 다른 자리의 말이 가리키는 줄. `through`는 고른 줄에 초점이 있어도 Enter가 판의 처리로 가게. `anchor`에 `.kit-line-thumb`(36×48)을 넣으면 서류 그림.
+**`DeskLine`** `{ id?, anchor?, name, sub?, end?, done?, current?, lit?, onSelect?, through?, acts? }` — `<ul className="kit-lines">` 안에. `acts`(줄 오른쪽의 처리)를 누르면 400ms 동안 그 줄을 고르지 않는다. 끝난 줄은 `current`를 주지 말고 `through`를 준다 — Enter는 늘 채운 버튼의 것이다. `lit`은 다른 자리의 말이 가리키는 줄. `through`는 고른 줄에 초점이 있어도 Enter가 판의 처리로 가게. `anchor`에 `.kit-line-thumb`(36×48)을 넣으면 서류 그림.
 
 **`BoardFoot`** `{ totals?: { label, value, of? }[], legend?: LegendItem[], keys?, children? }` — 견본이 필요하거나 만들 것·합계를 세는 판에만. 쇠 안내는 1360 이상에서만 보인다.
 - `LegendItem` `{ mark?, label, round?, icon? }`
@@ -116,9 +116,12 @@
 ## 6. 판 여덟 꼴
 
 ### lanes — 누가·어디가 언제 비나
-`LanesBoard` `{ label, lanes, items, from, to, now?, axis?='columns'|'rows', marks?, step?=15, format?, picked?, onPick?, onMove?({ id, lane, start }), onBlocked?({ id, with }), moveText?({ start, end, clash, past }), gaps?, fresh?, tabsLabel?, stateText? }`
+`LanesBoard` `{ label, lanes, items, from, to, now?, axis?='columns'|'rows', narrowList?, marks?, step?=15, format?, picked?, onPick?, onMove?({ id, lane, start }), onBlocked?({ id, with }), moveText?({ start, end, clash, past }), gaps?, fresh?, tabsLabel?, stateText? }`
 - `Lane` `{ id, no, name?, until?, free?, facts?: [이름, 값|null][], action?, foot? }`
-- `LaneItem` `{ id, lane, start, end, state: 'done'|'now'|'booked'|'late'|'shut'|'want', code?, what?, when?, late?, movable?, clash?, quiet? }`. `late`는 지금 선까지 자라고 약속 뒤의 부분만 빨간 테두리와 빗금. 찾기에 안 걸린 것은 빼지 말고 `quiet`.
+- `LaneItem` `{ id, lane, start, end, state: 'done'|'now'|'booked'|'late'|'shut'|'want', code?, what?, when?, late?, movable?, clash?, quiet?, acts? }`. `late`는 지금 선까지 자라고 약속 뒤의 부분만 빨간 테두리와 빗금. 찾기에 안 걸린 것은 빼지 말고 `quiet`. `acts`는 막대 안 오른쪽에서 바로 하는 처리(작은 버튼 하나둘) — 글이 비켜설 폭을 `--kit-lane-acts-width`(200px)로 맞춘다. 1200 미만에서는 마지막 버튼만 남는다.
+- 지금 선은 판 끝에서 끝까지 막대 위를 지나는 1px 한 줄이다. 막대마다 따로 그리지 않는다. 선이 지나는 막대는 `data-through`와 `--kit-now`(막대 안의 비율)를 받아 글이 선 아래 6px로 내려간다.
+- 줄이 240 이상으로 넓으면 `action`이 이름 줄 오른쪽 끝에 선다(112~140 × 36). 쇠 번호는 글자 앞에(`<Kbd>1</Kbd>나갔어요`) — 뒤에 서면 수로 읽힌다.
+- `narrowList`(rows)면 600 미만에서 막대 대신 48 높이의 줄 목록이다.
 - `LaneGaps` `{ least, text(분), need?, by?, after?, most?=6, placeText?(시작), onPlace?({ lane, start }) }`. 고른 것이 들어가고 나갈 시각을 지키는 빈 때에만 말한다. 말이 없는 빈 때도 누를 수 있다.
 - 권하는 자리는 `state: 'want'` 막대로 먼저 보인다. 셈은 `bestPlace`.
 - 여덟을 넘거나 여러 날이면 `axis="rows"`. 1024 미만은 자원 하나씩 탭.
@@ -129,9 +132,10 @@
 - `first`는 온 차례와 상관없이 열 맨 위 묶음으로 올라가고 까닭이 14/500 본문색이 된다. 빨강은 쓰지 않는다. `over`는 시간 글자만 빨강, 테두리는 단계마다 가장 오래된 하나에만.
 
 ### tickets — 지금 무엇을 만드나
-`TicketsBoard` `{ label, tickets, rail?, onLine({ id, index }), onDone(id), onRecall(id), doneText?='완료', recallText?='되부르기', doneKey?, moreText?({ side, count, late? }), againText?='이어서', none?, result?, boardRef? }`
-- `Ticket` `{ id, no, where, wait, note?, state?: 'late'|'done', first?, lines: { name, qty, done?, change? }[] }`
-- 전표는 열에 채워지고 남은 자리에 못 들어가면 나눠 다음 열로 잇는다("63 이어서"). 완료 버튼은 끝 쪽에만.
+`TicketsBoard` `{ label, tickets, rail?, onLine({ id, index }), onDone(id), onRecall(id), doneText?='완료', recallText?='되부르기', doneKey?, moreText?({ side, count, late? }), view?, none?, result?, boardRef? }`
+- `Ticket` `{ id, no, where, wait, note?, state?: 'late'|'done', first?, lines: { name, qty, done?, change?, skip? }[] }`. `skip`은 넣지 않는 것("파 빼고") — 꼬리표가 뒤집힌다. 다른 꼬리표까지 뒤집지 않는다.
+- 전표는 통째로 열에 선다. 열보다 긴 전표만 나누고 두 조각 모두 "33 안쪽방 1/2"로 적는다. 다 안 들어가면 줄 34·버튼 48로 한 번 조인다. 완료 버튼은 끝 쪽에만.
+- 한 번 선 열은 바뀌지 않는다. 끝난 전표가 빠지면 그 열의 아래만 올라오고, 열이 다 비면 오른쪽 열을 통째로 당긴다. 옮긴 뒤 400ms는 누름을 받지 않는다. 거르기가 바뀌면 `view`에 새 이름을 준다(자리를 처음부터 다시 잡는다).
 - `boardRef.current.show(id)`가 `true`면 전표가 밖에 있어 데려온 것이다. 그 누름은 거기서 끝낸다: `if (!board.current?.show(first.id)) done(first.id)`
 
 ### queue — 다음은 누구인가
@@ -180,11 +184,11 @@
 - 틀: `--kit-desk-frame-height`(100dvh) `--kit-desk-frame-side`(224px) `--kit-desk-frame-search`(260px) `--kit-desk-frame-dark`(#1f2227)
 - 판의 면: `--kit-desk-board-past` `--kit-desk-board-busy` `--kit-desk-board-have` `--kit-desk-board-edge`(모두 테두리·바탕 토큰에서 섞음)
 - 일하는 자리: `--kit-work-side`(320px, 1024~1360은 296, 1200 미만 272) `--kit-line`(44px) `--kit-line-anchor`(auto) `--kit-line-inline`(16px) `--kit-deck-name`(292px)
-- lanes: `--kit-lane-hour`(60px) `--kit-lanes-axis`(52px) `--kit-lanes-head`(200px) `--kit-lanes-min`(720px) `--kit-lane-min`(0) `--kit-lane-row`(48px) `--kit-lane-row-max`
+- lanes: `--kit-lane-hour`(60px) `--kit-lanes-axis`(52px) `--kit-lanes-head`(200px) `--kit-lanes-min`(720px) `--kit-lane-min`(0) `--kit-lane-row`(48px) `--kit-lane-row-max` `--kit-lane-head-pad`(12px) `--kit-lane-action`(112px, 넓은 줄 머리의 버튼 폭) `--kit-lane-acts-width`(200px)
 - stages `--kit-stage-min`(184px) · tickets `--kit-ticket`(256px) `--kit-tickets-bg`
 - queue `--kit-queue-list`(384px) `--kit-queue-anchor`(64px) · case `--kit-case-list`(264px) `--kit-case-side`(320px) `--kit-case-source`(280px) `--kit-paper`(680px)
 - seats `--kit-seat`(36px) `--kit-seat-max`(64px) `--kit-seats-bg` `--kit-seat-sold` · span `--kit-span-row`(36px) · route `--kit-route-list`(384px) `--kit-route-name`(88px) `--kit-route-row`(32px) `--kit-route-min`(640px)
-- 부품이 스스로 넣는 값(순수 마크업에서는 직접): `--kit-at` `--kit-size`(0~1) `--kit-track` `--kit-tracks` `--kit-lanes` `--kit-lane-no` `--kit-desk-board-hours` `--kit-desk-board-now` `--kit-due` `--kit-row` `--kit-col` `--kit-span` `--kit-tall` `--kit-seat-cols` `--kit-seat-rows` `--kit-join` `--kit-join-span` `--kit-span-days` `--kit-span-arrive` `--kit-span-shut` `--kit-map-ratio` `--kit-x` `--kit-y` `--kit-lines`
+- 부품이 스스로 넣는 값(순수 마크업에서는 직접): `--kit-at` `--kit-size`(0~1) `--kit-track` `--kit-tracks` `--kit-lanes` `--kit-lane-no` `--kit-desk-board-hours` `--kit-desk-board-now` `--kit-due` `--kit-now` `--kit-row` `--kit-col` `--kit-span` `--kit-tall` `--kit-seat-cols` `--kit-seat-rows` `--kit-join` `--kit-join-span` `--kit-span-days` `--kit-span-arrive` `--kit-span-shut` `--kit-map-ratio` `--kit-x` `--kit-y` `--kit-lines`
 
 ## 9. 순수 HTML
 

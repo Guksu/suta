@@ -42,6 +42,9 @@ export const CHANGE: Record<ChangeId, Record<Lang, string>> = {
   laver: { ko: '김가루 더', en: 'Extra seaweed' },
 }
 
+/** 넣지 말아야 하는 것 — 주방 전표에서 꼬리표가 뒤집힌다 */
+export const LEFT_OUT: ChangeId[] = ['noScallion', 'noEgg']
+
 export const NOTE: Record<NoteId, Record<Lang, string>> = {
   highChair: { ko: '아기 의자 하나 놓아 주세요', en: 'One high chair, please' },
   twoChairs: { ko: '아기 의자 두 개 놓아 주세요', en: 'Two high chairs, please' },
