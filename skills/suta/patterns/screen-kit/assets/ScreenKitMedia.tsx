@@ -5,7 +5,7 @@ import './screen-kit.css'
 import './screen-kit-site.css'
 import './screen-kit-media.css'
 
-/** 매체(웹진·매거진·읽을거리)의 홈 — 일곱 꼴 가운데 하나로 첫 덩어리를 열고, 다른 꼴의 목록을 잇는다.
+/** 매체(웹진·매거진·읽을거리)의 홈 — 일곱 꼴(제호가 표지인 여덟째 꼴은 screen-kit-media-cover.css) 가운데 하나로 첫 덩어리를 열고, 다른 꼴의 목록을 잇는다.
  *  - 값(높이·온도·길이)이 기사마다 있으면 IssueProfile, 이달의 묶음을 내면 IssueContents, 짧은 글이 날마다 오면 IssueRead,
  *    음반·책·작품을 다루면 IssueWall, 대표 한 편이 분명하면 IssueLead, 사진이 센 기사 대여섯 편이면 IssueSpread,
  *    글이 값 두셋으로 갈리면(읽는 시간·거리·인원) IssueShares

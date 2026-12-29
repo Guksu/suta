@@ -2,10 +2,10 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { IssueShares } from '@skills/screen-kit/assets/ScreenKitMedia'
-import { MediaFigure } from '@skills/screen-kit/assets/ScreenKitMediaArticle'
+import { ArticleLegs, MediaFigure } from '@skills/screen-kit/assets/ScreenKitMediaArticle'
 import { App } from '../App'
 import { READ_SPEED, STORY, STORY_FACTS, type StoryBlock } from '../demos/screen-kit/journalStory'
-import { JOURNAL_CREDITS, JOURNAL_PHOTOS, type JournalPhotoId } from '../shared/journalPhotos'
+import { JOURNAL_COVER, JOURNAL_CREDITS, JOURNAL_PHOTOS, type JournalPhotoId } from '../shared/journalPhotos'
 
 const PHOTO_DIR = join(__dirname, '../../public/photos/journal')
 const LANGS = ['ko', 'en'] as const
@@ -85,7 +85,8 @@ describe('매체 데모 — 사진과 출처', () => {
   const ids = Object.keys(JOURNAL_PHOTOS) as JournalPhotoId[]
 
   it('사진마다 파일이 있고 적은 크기가 맞으며, 쓰지 않는 파일이 없다', () => {
-    expect(readdirSync(PHOTO_DIR).sort()).toEqual(ids.map((id) => `${id}.webp`).sort())
+    const covers = Object.values(JOURNAL_COVER).map(({ file }) => file)
+    expect(readdirSync(PHOTO_DIR).sort()).toEqual([...ids, ...covers].map((id) => `${id}.webp`).sort())
     for (const id of ids) {
       const path = join(PHOTO_DIR, `${id}.webp`)
       const { width, height } = JOURNAL_PHOTOS[id]
@@ -99,11 +100,13 @@ describe('매체 데모 — 사진과 출처', () => {
     render(<App />)
     expect(JOURNAL_CREDITS.map(({ photo }) => photo).sort()).toEqual([...ids].sort())
     for (const credit of JOURNAL_CREDITS) {
-      const row = document.querySelector<HTMLElement>(`a[href="${credit.source}"]`)?.closest('li')
+      // 같은 원본을 가게 화면에서도 쓰면 줄이 둘이다 — 고친 내용이 이 사진의 것인 줄을 본다
+      const change = lang === 'en' ? credit.changesEn : credit.changes
+      const rows = [...document.querySelectorAll<HTMLElement>(`a[href="${credit.source}"]`)].map((link) => link.closest('li'))
+      const row = rows.find((item) => item?.textContent?.includes(change))
       expect(row, credit.source).toBeTruthy()
       expect(within(row!).getByRole('link', { name: credit.license })).toHaveAttribute('href', credit.licenseUrl)
       if (credit.license !== 'CC0') expect(row).toHaveTextContent(credit.author!)
-      expect(row).toHaveTextContent(lang === 'en' ? credit.changesEn : credit.changes)
     }
     expect(screen.getByText(lang === 'en' ? /Gowun Batang/ : /고운바탕/)).toBeInTheDocument()
   })
@@ -156,5 +159,12 @@ describe('매체 부품 — 값의 비로 나눈 단', () => {
     const figures = [...document.querySelectorAll<HTMLElement>('.kit-media-photo')]
     expect(figures.map(({ dataset }) => dataset.share)).toEqual(['part', 'most', 'whole'])
     expect(figures[0].style.getPropertyValue('--share')).toBe('0.375')
+  })
+
+  it('구간의 셈에서 글자뿐인 열은 왼쪽에, 숫자가 든 열은 오른쪽에 맞춘다', () => {
+    render(<ArticleLegs caption="구간" head={['구간', '본 것', '거리']} rows={[['시작', '논', '0.6km'], ['둑', '강', '1.2km']]} />)
+    const marked = (role: 'columnheader' | 'cell') => screen.getAllByRole(role).map((cell) => cell.hasAttribute('data-text'))
+    expect(marked('columnheader')).toEqual([true, true, false])
+    expect(marked('cell')).toEqual([true, false, true, false])
   })
 })

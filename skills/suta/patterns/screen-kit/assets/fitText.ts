@@ -76,3 +76,44 @@ export const wordmarkSizes = (lines: string[]) => ({
   wide: fitSize({ lines: [lines.join(' ')], tracking: WORDMARK_TRACKING, ...WORDMARK_FIT.wide }),
   phone: fitSize({ lines, tracking: WORDMARK_TRACKING, ...WORDMARK_FIT.phone }),
 })
+
+/** 매체의 제호가 채울 폭(cqi)과 가장 큰 크기 — 바깥 여백은 매체의 것(웹 56, 폰 20)이다. 자간은 0에서 시작한다 */
+export const MASTHEAD_FIT = { wide: { inline: 92, max: 23 }, phone: { inline: 87.5, max: 26 } }
+/** 폰에서 두 줄로 쌓은 제호의 가장 큰 크기 — 한 줄에 두 글자면 폭을 다 채운다 */
+const MASTHEAD_STACKED = 44
+/** 폰의 한 줄에 서는 가장 긴 폭(em) — 넘으면 제호가 60px보다 작아진다 */
+const MASTHEAD_LINE = 5.4
+/** 글자 사이를 이만큼(em)보다 벌리면 한 낱말로 읽히지 않는다 */
+const MASTHEAD_SPREAD = 0.3
+
+/** 줄 수에 맞춘 제호의 폭과 가장 큰 크기 */
+export const mastheadFit = (lines: string[]) => ({ ...MASTHEAD_FIT, phone: { ...MASTHEAD_FIT.phone, max: lines.length > 1 ? MASTHEAD_STACKED : MASTHEAD_FIT.phone.max } })
+
+/** 제호를 폰의 줄로 나눈다 — 두 줄의 폭이 가장 비슷해지는 띄어쓰기에서.
+ * count를 비우면 긴 이름만 나누고 띄어쓰기가 없으면 자르지 않는다. 2로 정하면 짧은 이름도 나누고, 띄어쓰기가 없으면 글자의 가운데에서 나눈다("탐조 / 일지") */
+export const mastheadLines = (name: string, count?: 1 | 2) => {
+  const words = nameLines(name)
+  const whole = words.join(' ')
+  if (count === 1 || (!count && (words.length < 2 || textEm({ text: whole }) <= MASTHEAD_LINE))) return [whole]
+  if (words.length < 2) {
+    const letters = [...whole]
+    const middle = Math.ceil(letters.length / 2)
+    return letters.length < 2 ? [whole] : [letters.slice(0, middle).join(''), letters.slice(middle).join('')]
+  }
+  const cuts = words.slice(1).map((_, index) => [words.slice(0, index + 1).join(' '), words.slice(index + 1).join(' ')])
+  return cuts.reduce((best, cut) => (longestEm({ lines: cut }) < longestEm({ lines: best }) ? cut : best))
+}
+
+/** 제호의 처음 크기(cqi)와, 가장 큰 크기로도 남는 폭을 글자 사이에 나눈 자간(em, 넓은 화면만) */
+export const mastheadSizes = (name: string, count?: 1 | 2) => {
+  const lines = mastheadLines(name, count)
+  const whole = nameLines(name).join(' ')
+  const wide = fitSize({ lines: [whole], ...MASTHEAD_FIT.wide })
+  const gaps = [...whole].length - 1
+  const left = gaps > 0 && wide === MASTHEAD_FIT.wide.max ? (MASTHEAD_FIT.wide.inline / wide - textEm({ text: whole })) / gaps : 0
+  return {
+    wide,
+    phone: fitSize({ lines, ...mastheadFit(lines).phone }),
+    spread: floorTo({ value: Math.min(Math.max(left, 0), MASTHEAD_SPREAD), digits: 3 }),
+  }
+}

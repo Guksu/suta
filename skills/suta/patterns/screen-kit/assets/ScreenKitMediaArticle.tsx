@@ -222,13 +222,16 @@ export const ArticleBeside = ({ aside, bleed, children }: { aside: ReactNode; /*
 type ArticleLegsProps = { caption: string; head: ReactNode[]; rows: ReactNode[][]; total?: ReactNode[] }
 
 /** 글 끝의 구간 셈 — 띠와 구간 머리의 숫자와 같은 자료에서 뽑는다 */
-export const ArticleLegs = ({ caption, head, rows, total }: ArticleLegsProps) => (
+export const ArticleLegs = ({ caption, head, rows, total }: ArticleLegsProps) => {
+  // 숫자가 든 열은 오른쪽에, 글자뿐인 열은 왼쪽에 맞춘다
+  const text = (column: number) => (rows.every((row) => typeof row[column] === 'string' && !/\d/.test(row[column] as string)) ? '' : undefined)
+  return (
   <table className="kit-article-legs">
     <caption className="kit-sr">{caption}</caption>
     <thead>
       <tr>
         {head.map((cell, index) => (
-          <th key={index} scope="col">
+          <th key={index} scope="col" data-text={text(index)}>
             {cell}
           </th>
         ))}
@@ -243,7 +246,7 @@ export const ArticleLegs = ({ caption, head, rows, total }: ArticleLegsProps) =>
                 {cell}
               </th>
             ) : (
-              <td key={column}>{cell}</td>
+              <td key={column} data-text={text(column)}>{cell}</td>
             ),
           )}
         </tr>
@@ -255,7 +258,8 @@ export const ArticleLegs = ({ caption, head, rows, total }: ArticleLegsProps) =>
       </tfoot>
     )}
   </table>
-)
+  )
+}
 
 /* ---------------- 여러 개를 하나씩 ---------------- */
 

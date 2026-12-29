@@ -2069,6 +2069,8 @@ html:has(.kit-site-bar) {
 
   .kit-site-nav .kit-site-nav-link {
     min-block-size: var(--_site-head);
+    margin-inline: calc(-1 * var(--space-2, 8px)); /* 한 글자 메뉴("실")도 누르는 폭이 된다. 글자의 자리는 그대로 */
+    padding-inline: var(--space-2, 8px);
     font-size: var(--text-body, 16px);
     white-space: nowrap;
   }

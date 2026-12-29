@@ -483,7 +483,7 @@ Text weights, sizes and spacing were set by measuring real screens of the same k
 | Dashboards | Answer head, metrics in one row, bars against the previous period, a table that turns into a list on narrow screens |
 | Work tools | Side nav, status tabs, toolbar, data table, bulk bar, side panel. For screens left open all day, eight shapes that turn the largest area into the axis of the work (time lanes, stages, tickets, seats, urgent queue, date bars, routes, one case) |
 | Large catalogs | Seven listing shapes and three product-page shapes for web shops with more than thirty products: a wall drawn to real size, a swatch board, colour chips, a spec table, a filter column and others. Pick by what shoppers compare |
-| Web magazines | Seven home shapes and four article shapes: a journey, one thing at a time, questions and answers, and picture-led. Pick by how often it publishes and what the piece is made of |
+| Web magazines | Eight home shapes and four article shapes: a journey, one thing at a time, questions and answers, and picture-led. Pick by how often it publishes and what the piece is made of |
 | Store and brand websites | Eleven first screens, eleven sections, closing scenes, details and sign-up |
 | Booking websites | Photo set, a calendar with hour cells you pick in a row, a booking panel that follows the scroll, a confirmation page |
 | Software and app landing pages | Twelve first screens, eight sections, four pricing layouts, a closing scene |

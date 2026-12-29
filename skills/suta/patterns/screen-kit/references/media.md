@@ -1,17 +1,17 @@
 # 매체의 홈과 기사 — 쓰는 법
 
-어느 꼴을 세울지는 `patterns/layout-principles/references/media-shapes.md`에서 먼저 고른다. 이 문서는 고른 꼴의 파일·props·마크업·변수다(홈 일곱 꼴 · 기사 네 꼴).
+어느 꼴을 세울지는 `patterns/layout-principles/references/media-shapes.md`에서 먼저 고른다. 이 문서는 고른 꼴의 파일·props·마크업·변수다(홈 여덟 꼴 · 기사 네 꼴).
 
-파일은 이 패턴의 `assets/`: `screen-kit-media.css`(홈·공용) · `screen-kit-media-article.css`(기사) · `ScreenKitMedia.tsx` · `ScreenKitMediaArticle.tsx` · `mediaLine.ts`(선과 자리의 셈).
+파일은 이 패턴의 `assets/`: `screen-kit-media.css`(홈·공용) · `screen-kit-media-cover.css`(제호가 표지인 홈과 글마다 다른 지면) · `screen-kit-media-article.css`(기사) · `ScreenKitMedia.tsx` · `ScreenKitMediaCover.tsx`(`useFitName.ts`·`fitText.ts` 필요) · `ScreenKitMediaArticle.tsx` · `mediaLine.ts`(선과 자리의 셈).
 
 ## 부르는 순서와 조립
-CSS는 layout-tokens.css → screen-kit.css → screen-kit-site.css → screen-kit-media.css → screen-kit-media-article.css(기사만). React는 래퍼가 스스로 부른다. 폭 900까지가 폰, 901부터 웹(901~1159는 좁은 웹). 폭은 창이 아니라 `.kit-screen`(컨테이너)이 정한다.
+CSS는 layout-tokens.css → screen-kit.css → screen-kit-site.css → screen-kit-media.css → screen-kit-media-cover.css(표지·지면만) → screen-kit-media-article.css(기사만). React는 래퍼가 스스로 부른다. 폭 900까지가 폰, 901부터 웹(901~1159는 좁은 웹). 폭은 창이 아니라 `.kit-screen`(컨테이너)이 정한다.
 
 ```tsx
 <div className="kit-screen" data-media-head="center" style={{ '--kit-media-title-font': "'Song Myung', serif", '--kit-media-title-weight': '400', '--kit-media-name-weight': '400' }}>
   <SiteHeader brand={<>솥<span className="kit-media-date">2026년 12월</span></>} links={[{ label: '이달의 차례', href: '/' }, …]} line={false} />
   <main>
-    <IssueContents …/>                       {/* 첫 덩어리 — 일곱 꼴 중 하나. h1이 이 안에 있다 */}
+    <IssueContents …/>                       {/* 첫 덩어리 — 여덟 꼴 중 하나. h1이 이 안에 있다 */}
     <IssueSection title="…" more={…}>…</IssueSection>  {/* 첫 덩어리와 다른 꼴의 목록 */}
     <IssueComing …/>                         {/* 나오는 날이 정해진 매체만 */}
   </main>
@@ -37,6 +37,13 @@ CSS는 layout-tokens.css → screen-kit.css → screen-kit-site.css → screen-k
 6. `IssueSpread` — title: string(낭독용 h1), stories: MediaStory[], limit?=6(넘는 글은 날짜 행이 된다). 면의 짜임(box·side·flip·text)은 차례와 사진 비율이 정한다.
 7. `IssueShares` — title: string(낭독용 h1), shares: IssueShare[]. 글이 값 두셋으로 갈리고 **그 값의 크기가 뜻일 때**(읽는 시간 8분·6분·3분). IssueShare `{ amount: number; name: ReactNode; note?: ReactNode; stories: MediaStory[] }` — 큰 값부터 적는다. 웹에서 단의 폭·사진의 폭·숫자의 크기가 amount의 비가 되고(8 : 6 : 3), 폰에서는 한 열에 쌓이며 사진의 폭과 숫자가 그 비를 지킨다. 가장 큰 값의 단에는 lead·by까지, 가운데는 lead, 가장 작은 값에는 제목만 주면 글의 양도 비를 따른다. 값이 비슷하면(10·9·8) 쓰지 않는다 — 차이가 보이지 않는다.
 
+## 제호가 표지인 홈과 지면 (ScreenKitMediaCover.tsx)
+- `IssueCover` — name: string(h1. 폭은 저절로 맞는다), issue(호 이름), photo: MediaPhoto(첫 화면 전체. phoneSrc는 폰 구도로 다시 자른 사진), front?: `{ src; phoneSrc? }`(같은 사진에서 글자 앞에 설 것만 남긴 투명 webp. **photo와 폭·높이가 같아야 겹친다**), ground: string(사진 아래 끝에서 딴 색), ink?·footInk?='light' | 'dark'(위와 아래의 글자색), phoneLines?: 1 | 2(폰의 줄 수. 비우면 긴 이름만 두 줄. 네 글자 안팎이면 2가 훨씬 세다 — 띄어쓰기가 없으면 가운데에서 나눈다), links?: SiteLink[], linksLabel?, lead: MediaStory, leadMore?, stories?: MediaStory[](제목만. 같은 쪽의 지면이면 href는 "#id"), storiesLabel?.
+- `IssuePages` — pages: IssuePage[]. 공통 `{ id?; href; title; by?; onClick? }`에 kind마다: `photo` `{ photo; body?: ReactNode[] }` · `set` `{ items: { photo; name; note? }[]; body? }`(서넛) · `quote` `{ photo; quote; who }` · `figure` `{ value: string; facts: { name; text }[] }` · `list` `{ items; photo; ground; ink?; over? }`(over면 사진이 면 전체에 깔린다 — 목록이 설 쪽이 빈 사진만). 사진 지면은 좌우가 저절로 번갈고 `side`로 못박는다. 이웃한 두 지면은 kind가 다르다.
+- React 없이 쓸 때: 제호의 크기는 `calc((100cqi - 2 * 여백) / 글자 폭 em)`이다(여백 56, 폰 20. 글자 폭은 화면에서 잰 폭 ÷ 글자 크기). 첫 획이 여백 선에 닿게 `--kit-cover-pull`을 준다.
+- 가운데 선 사람에게 글이 걸리면 `--kit-cover-lead-width: 20em`·`--kit-cover-lines-width: 22cqi`로 좁힌다.
+- 앞 사진을 만드는 법, 마크업, 변수(`--kit-cover-*`·`--kit-page-*`)는 CSS 머리 주석에 있다. 폰에서 사진 아래가 비면 `--kit-cover-lap-phone`(52px 안팎)으로 글을 끌어올린다.
+
 ## 홈 — 둘째 구역
 - `IssueSection` — children, title?, more?: SiteAction, line?=true(위의 선. 첫 덩어리 바로 뒤나 바탕이 바뀔 때 false), side?=false(웹에서 제목이 왼쪽 단, 목록이 오른쪽 단. 단의 폭은 `--kit-issue-side`), id?.
 - `IssueRows` — stories: (MediaStory & { month? })[] — 날짜 행. 달이 바뀌는 줄에만 month. 사진은 그리지 않는다. size?='large'(선 없이 제목 22~28·폰 22 — 여섯 줄 안팎이고 side와 함께).
@@ -51,11 +58,13 @@ CSS는 layout-tokens.css → screen-kit.css → screen-kit-site.css → screen-k
 - `ArticleBody` — children: `<p>`·`<h2>`·사진·인용을 순서대로. path의 구간은 ArticleLeg가 대신한다.
 - `MediaFigure` — photo, width?='text' | 'wide' | 'full', ratio?("5 / 7", 자를 비율), share?: number(0~1, 본문 폭의 얼마를 쓰는지 — 크기가 뜻인 사진. width는 text여야 하고, 설명 안의 `<b>`가 그 비만큼 커진다. 반을 넘으면 폰에서 설명이 사진 아래로 내려간다), caption?. `MediaPair` — photos: [MediaPhoto, MediaPhoto], caption? — 자르지 않고 높이를 맞춘다. 폰은 세로 두 장만 나란히(화면 끝까지), 나머지는 위아래.
 - `ArticleQuote` — children(그 글에 실제로 있는 말만).
-- path: `ArticleBand` — legs: `{ id; name; amount }[]`, format: (amount) => string, series?(있으면 선, 없으면 구간 이름), lineLabel?, readingLine?=0.4. `ArticleLeg` — id(legs의 id와 같게), title, note?, children. `ArticleBeside` — aside, bleed?, children. `ArticleLegs` — caption: string(낭독), head: ReactNode[], rows: ReactNode[][], total?: ReactNode[].
+- path: `ArticleBand` — legs: `{ id; name; amount }[]`, format: (amount) => string, series?(있으면 선, 없으면 구간 이름), lineLabel?, readingLine?=0.4. `ArticleLeg` — id(legs의 id와 같게), title, note?, children. `ArticleBeside` — aside, bleed?, children. `ArticleLegs` — caption: string(낭독), head: ReactNode[], rows: ReactNode[][], total?: ReactNode[]. 숫자가 없는 열은 저절로 왼쪽에 맞는다(HTML은 그 칸에 `data-text`).
 - items: ArticleThing `{ id; name; text; photo?; art?; fact? }`. `ArticleIndex` — things(넷을 넘을 때 맨 위 사진 색인). `ArticlePlace` — thing, no?(순서가 있는 글에만). `ArticleGear` — title, criteria, points?: ReactNode[], things. `ArticleCook` — amounts: `{ label; value }[]`(셋까지), needs: `{ group?; items: { name; amount }[] }[]`, steps: `{ text; photo? }[]`(시간은 `<b>`), needsTitle?='재료'.
 - talk: `ArticleTalk`(ArticleBody 안에) — turns: `{ ask; answer: ReactNode[]; who?(첫 답과 둘이 이어 말할 때만); after?(MediaFigure·MediaPair) }[]`.
 - plates: ArticleBody 안에서 MediaFigure의 width를 text·wide·full과 MediaPair로 번갈아. 대부분 어두운 사진이면 `.kit-screen`에 `data-theme="dark"`.
 - `ArticleNext` — before?, after?: `{ href; title; mark?; photo?; note?; onClick? }`, label?='앞뒤 글', beforeLabel?='앞 글', afterLabel?='다음 글'. 둘 다 사진이 있으면 폭이 다른 두 칸(비는 `--kit-article-next-columns`), 아니면 두 행. plates에서는 본문의 넓은 사진 폭(1030)에 맞춰 가운데 선다.
+
+제호가 표지면 `SiteHeader` 없이 `<main><IssueCover …/><IssuePages …/></main><SiteFooter …/>`다. 호 이름과 차림이 표지 안에 있다.
 
 놓는 순서: path = ArticleHead → ArticleBand → ArticleLeg들(사이에 MediaFigure width="full") → ArticleNext. place = ArticleHead → ArticleIndex → ArticlePlace들 → ArticleNext. gear = ArticleHead → ArticleGear. step = ArticleHead → ArticleCook. talk·plates = ArticleHead → ArticleBody → ArticleNext.
 
@@ -108,6 +117,9 @@ React 없이 쓸 때: issueCover의 shots·labels는 px이다. 판(cover.width �
 ## 함정
 - `ArticleHead head="half" top`은 웹 901~1359에서 로고 옆 날짜를 감춘다 — 머리가 화면의 반쪽에 앉아 날짜와 차림이 붙었다.
 - `IssueShares`의 note가 길면 가장 좁은 단에서 두 줄이 된다. 사진의 윗변은 나란하게 남지만(subgrid) 열 글자 안팎이 알맞다.
+- 제호의 글꼴 파일이 늦게 오면 폭을 다시 잰다. 글꼴을 바꾸면 폭이 달라지니 1440과 390에서 이름의 좌우 끝이 여백 선에 닿는지 본다. 김처럼 비치는 앞 사진이 글자를 덮으면 두 배로 옅게 한다.
+- 화면 끝에 붙는 사진(모서리 0)이 있는 매체에서 `identity.mjs`가 둥근 벌을 주면 한 쪽에 두 모서리가 섞인다. `--kit-media-radius: 0`으로 사진만 각지게 맞춘다. 버튼과 칩은 벌을 따른다.
+- 폰의 메뉴 단추는 React 래퍼가 연다. HTML로 옮기면 여닫는 코드를 함께 쓰거나, 차림이 셋 이하면 펼쳐 둔다.
 - 한 화면에 첫 덩어리는 하나다. h1이 그 안에 있으므로 따로 넣지 않는다. 둘째 구역은 첫 덩어리와 다른 꼴로 고른다.
 - IssueProfile의 at은 series.at과 **같은 단위**다. series.at을 비웠으면 값의 차례(0부터)다. 표지의 숫자, 본문의 숫자, series가 서로 맞아야 한다.
 - 제목이 세 줄을 넘거나 앞글이 네 줄이면 표지의 제목 칸(440 × 290)을 넘는다. 제목은 `<br />`로 두 줄, 앞글은 세 줄 안에서.
