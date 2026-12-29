@@ -482,9 +482,11 @@ Text weights, sizes and spacing were set by measuring real screens of the same k
 | Settings, learning home, community | Profile row and switch rows, goal ring and continue card, post rows and comment bar |
 | Dashboards | Answer head, metrics in one row, bars against the previous period, a table that turns into a list on narrow screens |
 | Work tools | Side nav, status tabs, toolbar, data table, bulk bar, side panel. For screens left open all day, eight shapes that turn the largest area into the axis of the work (time lanes, stages, tickets, seats, urgent queue, date bars, routes, one case) |
+| Large catalogs | Seven listing shapes and three product-page shapes for web shops with more than thirty products: a wall drawn to real size, a swatch board, colour chips, a spec table, a filter column and others. Pick by what shoppers compare |
+| Web magazines | Seven home shapes and four article shapes: a journey, one thing at a time, questions and answers, and picture-led. Pick by how often it publishes and what the piece is made of |
 | Store and brand websites | Eleven first screens, eleven sections, closing scenes, details and sign-up |
 | Booking websites | Photo set, a calendar with hour cells you pick in a row, a booking panel that follows the scroll, a confirmation page |
-| Software and app landing pages | Ten first screens, eight sections, four pricing layouts, a closing scene |
+| Software and app landing pages | Twelve first screens, eight sections, four pricing layouts, a closing scene |
 
 When at most one item in four has no photo, only that cell becomes a gray cell with a line icon. Beyond that, the grid becomes rows. A drawing never stands in for a photo.
 
@@ -503,6 +505,7 @@ The layout principles pattern contains these parts.
 - Conventions for 28 screen types, including cart and order form, my bookings, filters and sorting, composers and multi-field forms, dashboards and reports, admin tables and task lists, articles and reviews, chat rooms, notifications, AI chat, shopping apps, banking, stock trading, learning home and gamification, community feeds and posts, plus conventions for store, brand and booking websites and consumer product pages (measured on 50 real websites, with eleven first-screen shapes, lower sections and closing scenes), for bottom tab bars, mobile webviews, content art and sideways-scrolling rows.
 - A guide to choosing the largest block of an app home (`app-first-block.md`). It starts from the question people open the app with and leads to one of nine shapes.
 - A guide to work screens that stay open all day (`desk-boards.md`). It covers eight shapes that turn the largest area into the axis of the work (time, seats, dates) and how each item gets handled.
+- Guides to magazine homes and articles (`media-shapes.md`) and to large catalogs (`catalog-shapes.md`), with values measured on 39 magazines and 48 shops
 - One set of line icons for the frame (tab bars, headers, buttons).
 - One set of 57 illustrated icons (`illustrations.ts`) for large content slots such as empty states, banners and benefits (Microsoft Fluent Emoji Flat, MIT). List rows use line icons, and product, menu and store photo slots and category rows never use them.
 - Content art (`content-art.css`): 14 simple scenes, a logo mark and a shortcut tile in 7 palettes for banner, empty-state and logo slots.

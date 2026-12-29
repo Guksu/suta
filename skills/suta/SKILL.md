@@ -82,6 +82,8 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 웹 판매 현황·대시보드 | `screen-kit-dashboard.css` + `screen-kit-desk.css`(옆 메뉴 틀) |
 | 웹 팀원·직원·고객 표, 작업 목록, 채용 목록 | `screen-kit-desk.css` + `screen-kit-dashboard.css`(표) |
 | 업무 도구의 판(접수·예약·주방·재고·배차·상담) | `screen-kit-desk.css` → `screen-kit-desk-frame.css`·`-desk-work.css`·`-desk-board.css`(쓰는 법 `patterns/screen-kit/references/desk-board.md`) |
+| 상품이 서른 개를 넘는 웹 가게의 목록·상세 | `screen-kit-site.css` + `screen-kit-catalog.css`·`-catalog-buy.css`(쓰는 법 `patterns/screen-kit/references/catalog.md`) |
+| 웹진·매거진의 홈·기사 | `screen-kit-site.css` + `screen-kit-media.css`·`-media-article.css`(쓰는 법 `patterns/screen-kit/references/media.md`) |
 | 소프트웨어·앱 소개 랜딩 | `screen-kit-landing.css` + 첫 화면 `screen-kit-landing-heroes.css`(눈금·시간표 꼴은 `screen-kit-landing-scale-board.css`) + 아래 구역과 닫는 장면 `screen-kit-landing-sections.css` |
 | 주문 내역·알림처럼 위에 없는 앱 화면 | `screen-kit-app.css`만으로 |
 
@@ -105,7 +107,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 여백·글자 크기·문구·모션의 기본값 | `references/defaults.md` — 편안한 레이아웃·문구·모션 핵심 기준 |
 | 화면 뼈대 잡기 · 요청한 요소 끝까지 마감하기 | `references/design.md` (구조) · `references/detail.md` (조작·상태·마감) |
 | 가게·브랜드·예약 웹사이트, 소비재 소개 페이지 | `references/concept.md`(생각 하나) → `patterns/layout-principles/references/` 아래 `site-first-screens.md`(첫 화면 꼴 열한 가지) · `site-sections.md`(아래 구역과 닫는 장면) · `conventions-site.md`(틀·간격·메뉴·상세·예약·폰). 상품이 서른 개를 넘으면 `catalog-shapes.md`(목록·상세의 꼴) |
-| 웹진·매거진의 홈과 기사·리뷰 | `references/concept.md` → `patterns/layout-principles/references/media-shapes.md` — 홈 여섯 꼴·기사 네 꼴, 활자와 폭, 들키는 자리 |
+| 웹진·매거진의 홈과 기사·리뷰 | `references/concept.md` → `patterns/layout-principles/references/media-shapes.md` — 홈 일곱 꼴·기사 네 꼴, 활자와 폭, 들키는 자리 |
 | 소프트웨어·앱 소개 페이지 | `references/concept.md` → `patterns/layout-principles/references/` 아래 `landing-shapes.md`(첫 화면 꼴 열두 가지·제품 화면 그리는 법·아래 구역) · `conventions-work.md`의 "랜딩"(사실 정보·요금·글자) |
 | 앱의 홈, 주문·예약·배송처럼 진행 중인 일의 화면 | `patterns/layout-principles/references/app-first-block.md` — 가장 큰 덩어리 하나를 고르는 순서와 아홉 꼴, 빈 날과 끝난 뒤 → 가게·쇼핑이면 `conventions-commerce.md`, 학습이면 `conventions-learn.md`, 은행이면 `conventions-work.md`. 나머지 앱은 여기까지만 읽는다 |
 | 하루 종일 켜 두는 업무 도구(접수·예약판·주방·재고·배차·상담) | `patterns/layout-principles/references/desk-boards.md` — 가장 큰 면을 그 일의 축으로 세우는 여덟 꼴, 바깥 틀 넷, 처리하는 조작 → `conventions-work.md`의 "관리 표" |
