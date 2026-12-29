@@ -78,8 +78,70 @@ describe('QuantityStepper — 수량 조절과 경계', () => {
     expect(remove).not.toHaveAttribute('aria-disabled')
 
     fireEvent.pointerDown(remove)
+    expect(onBelowMin).not.toHaveBeenCalled() // 누르기만 해서는 지우지 않는다
+    fireEvent.pointerUp(remove)
+    fireEvent.click(remove)
     expect(onBelowMin).toHaveBeenCalledTimes(1)
     expect(field()).toHaveValue('1')
+  })
+
+  it('휴지통 위에서 스크롤을 시작하거나 누른 채 벗어나면 지우지 않는다', () => {
+    const onBelowMin = vi.fn()
+    render(<Harness initial={1} min={1} onBelowMin={onBelowMin} />)
+    const remove = screen.getByRole('button', { name: '멸치국수 수량 삭제' })
+
+    fireEvent.pointerDown(remove)
+    fireEvent.pointerCancel(remove) // 브라우저가 스크롤로 가져갔다 — click이 오지 않는다
+    fireEvent.pointerDown(remove)
+    fireEvent.pointerLeave(remove)
+    fireEvent.pointerUp(document.body)
+    expect(onBelowMin).not.toHaveBeenCalled()
+  })
+
+  it('손가락으로는 뗄 때 한 칸 센다 — + 위에서 스크롤을 시작해도 수량이 바뀌지 않는다', () => {
+    vi.useFakeTimers()
+    render(<Harness initial={2} max={99} />)
+    // jsdom에는 PointerEvent가 없어 MouseEvent에 종류를 실어 보낸다
+    const touch = (type: string) => fireEvent(plus(), Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true }), { pointerType: 'touch' }))
+
+    touch('pointerdown')
+    act(() => void vi.advanceTimersByTime(120))
+    touch('pointercancel') // 브라우저가 스크롤로 가져갔다
+    act(() => void vi.advanceTimersByTime(2000))
+    expect(field()).toHaveValue('2')
+
+    touch('pointerdown')
+    touch('pointerup')
+    expect(field()).toHaveValue('2')
+    fireEvent.click(plus())
+    expect(field()).toHaveValue('3')
+
+    // 누르고 있으면 반복되고, 떼면서 오는 click은 더하지 않는다
+    touch('pointerdown')
+    act(() => void vi.advanceTimersByTime(900))
+    touch('pointerup')
+    const held = (field() as HTMLInputElement).value
+    expect(Number(held)).toBeGreaterThan(4)
+    fireEvent.click(plus())
+    expect(field()).toHaveValue(held)
+    vi.useRealTimers()
+  })
+
+  it('2에서 줄인 그 누름은 휴지통으로 바뀐 뒤에 떼어도 지우지 않는다', () => {
+    const onBelowMin = vi.fn()
+    render(<Harness initial={2} min={1} onBelowMin={onBelowMin} />)
+
+    const minusButton = minus()!
+    fireEvent.pointerDown(minusButton)
+    expect(field()).toHaveValue('1')
+    fireEvent.pointerUp(minusButton)
+    fireEvent.click(minusButton)
+    expect(onBelowMin).not.toHaveBeenCalled()
+
+    fireEvent.pointerDown(minusButton)
+    fireEvent.pointerUp(minusButton)
+    fireEvent.click(minusButton)
+    expect(onBelowMin).toHaveBeenCalledTimes(1)
   })
 
   it('누르고 있으면 반복해서 올라가고, 떼면 멈춘다', () => {
