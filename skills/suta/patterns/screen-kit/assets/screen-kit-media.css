@@ -1,8 +1,8 @@
-/* screen-kit — 매체(웹진·매거진·읽을거리)의 홈 일곱 꼴(제호가 표지인 여덟째 꼴은 screen-kit-media-cover.css)과, 홈·기사가 함께 쓰는 부품. screen-kit.css와 screen-kit-site.css 뒤에 부른다.
- * 기사의 몸은 screen-kit-media-article.css. React는 ScreenKitMedia.tsx(괄호 안이 그 이름), 셈은 mediaLine.ts.
+/* screen-kit — 매체의 홈 일곱 꼴(제호가 표지인 여덟째 꼴은 screen-kit-media-cover.css)과 홈·기사가 함께 쓰는 부품. screen-kit.css와 screen-kit-site.css 뒤에 부른다.
+ * 기사의 몸은 screen-kit-media-article.css, React는 ScreenKitMedia.tsx(괄호 안), 셈은 mediaLine.ts.
  *
- * 홈은 새 글 카드 줄이 아니라 이 매체가 무엇으로 묶이는지가 자리를 정한다(근거는 media-shapes.md). 첫 화면에 3~5편, 첫 덩어리의 사진은 어느 변도 200보다 작지 않다.
- * 가게와 손버릇을 가른다. 바깥 여백 56(가게 40), 행동은 네모난 버튼이 아니라 밑줄 글자, 라벨 칸 표 대신 한 줄 문장.
+ * 자리를 정하는 것은 이 매체가 무엇으로 묶이는가다(media-shapes.md). 첫 화면에 3~5편, 첫 사진은 어느 변도 200 이상.
+ * 가게와 다르게: 여백 56(가게 40), 버튼 대신 밑줄 글자, 표 대신 한 줄 문장.
  *
  * 머리·바닥글은 SiteHeader·SiteFooter 그대로. 로고 옆의 날짜나 호 이름은 <span class="kit-media-date">12월 27일</span>을 brand에 함께 넣는다.
  * 최소 마크업 — <main>의 첫 자식 <section class="kit-issue" data-layout="…" aria-labelledby="제목 id">. h1은 쪽에 하나.
@@ -181,7 +181,7 @@
 .kit-issue-name {
   display: block;
   text-wrap: balance;
-  font-family: var(--_title-font, var(--kit-media-title-font));
+  font-family: var(--_title-font, var(--kit-media-title-font, inherit));
   font-size: var(--text-section, 18px);
   font-weight: var(--kit-media-name-weight, var(--weight-semibold, 600));
   line-height: 1.42;
@@ -633,7 +633,11 @@
 }
 
 .kit-issue-share-head > b {
-  font: var(--kit-media-title-weight, 600) calc(var(--share) * var(--_top, 56px)) / 1 var(--_title-font);
+  /* font 한 줄이면 글꼴이 빌 때 크기도 버려진다 */
+  font-family: var(--_title-font);
+  font-size: calc(var(--share) * var(--_top, 56px));
+  font-weight: var(--kit-media-title-weight, var(--weight-semibold, 600));
+  line-height: 1;
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
@@ -1348,7 +1352,9 @@
   .kit-issue-share-head::before {
     inline-size: 0;
     margin-inline-end: calc(-1 * var(--space-3, 12px));
-    font: 72px / 1 var(--_title-font);
+    font-family: var(--_title-font);
+    font-size: 72px;
+    line-height: 1;
     content: '\200b';
   }
 

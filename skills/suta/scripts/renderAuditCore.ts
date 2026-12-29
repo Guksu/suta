@@ -8,6 +8,7 @@
 import { isAbsolute, resolve } from 'node:path'
 import { cwd as processCwd } from 'node:process'
 import { pathToFileURL } from 'node:url'
+import { nearTokens, SUTA_TOKENS } from '../patterns/layout-audit/assets/tokenNames.ts'
 
 export type Box = {
   left: number
@@ -34,6 +35,7 @@ export type RenderRule =
   | 'low-contrast'
   | 'text-overlap'
   | 'unread-text'
+  | 'missing-token'
   | 'empty-page'
   | 'resource-failed'
 
@@ -139,6 +141,15 @@ export type FailedResource = {
   own: boolean
 }
 
+/** 대체값 없이 쓴 변수에 값이 없어 브라우저가 버린 선언 — 이름마다 처음 나온 자리 하나 */
+export type MissingToken = { name: string; prop: string; selector: string }
+
+export type MissingTokensProbe = {
+  /** 화면의 맨 위나 그 자리에서 suta 토큰의 값이 하나라도 보이는가 */
+  hasTokens: boolean
+  uses: MissingToken[]
+}
+
 export type ViewportProbe = {
   viewport: { width: number; height: number }
   scrollWidth: number
@@ -151,6 +162,8 @@ export type ViewportProbe = {
   overlaps?: OverlapProbe[]
   /** 대비를 재지 못한 글자 */
   unread?: UnreadProbe[]
+  /** 값이 없는 변수 */
+  missingTokens?: MissingTokensProbe
   /** 글자·누를 것이 없을 때, 재지 못하는 것(그림·캔버스·iframe·웹 컴포넌트)은 보이는가 */
   hasUnmeasurable?: boolean
 }
@@ -511,7 +524,46 @@ export const isTooPale = ({ color, background, fontSize, fontWeight }: TextProbe
 const isLargeText = ({ fontSize, fontWeight = 400 }: { fontSize: number; fontWeight?: number }): boolean =>
   fontSize >= LARGE_TEXT_PX || (fontSize >= LARGE_BOLD_TEXT_PX && fontWeight >= LARGE_BOLD_WEIGHT)
 
-/** 단일 뷰포트 탐침 데이터에서 렌더 결함 일곱 가지와, 잰 화면이 실제 화면인지(빈 화면·받지 못한 파일)·재지 못한 글자가 있는지를 판정한다 */
+const isMotionToken = (name: string): boolean => name.startsWith('--motion-')
+const MAX_NAMED_TOKENS = 8
+// 일부러 정하지 않고 물려받게 두는 이름이 많은 도구 — 고칠 사람이 이 화면에 없다
+const FRAMEWORK_NAME = /^--(?:bs|bulma|tw)-/
+const isWorthTelling = ({ name, prop }: MissingToken) => SUTA_TOKENS.has(name) || !(FRAMEWORK_NAME.test(name) || /^(?:transition|animation)/.test(prop))
+
+/** 값이 없는 변수를 폭마다 한 줄로 묶는다 — 토큰 파일 하나가 빠지면 수십 곳이 함께 깨진다 */
+const missingTokenFinding = ({ width, probe }: { width: number; probe: MissingTokensProbe }): RenderFinding | null => {
+  // 브라우저가 값이 없다고 답한 것이라 짐작이 아니다. 다만 suta의 것이 아닌 이름은 비워 두고 물려받게 하는 프로젝트가 있고,
+  // 움직임 토큰은 없어도 화면의 모습은 같다 — 둘은 알리기만 한다
+  const isLost = ({ name }: MissingToken) => SUTA_TOKENS.has(name) && !isMotionToken(name)
+  const lost = probe.uses.filter(isLost)
+  const uses = [...lost, ...probe.uses.filter((use) => !isLost(use) && isWorthTelling(use))]
+  if (uses.length === 0) return null
+  const [first] = uses
+  const named = uses.slice(0, MAX_NAMED_TOKENS).map(({ name, prop, selector }) => `${name}(${selector}의 ${prop})`)
+  const fixes = [
+    lost.length > 0 && !probe.hasTokens && '토큰 파일을 불러오지 않았다 — layout-tokens.css를(톤을 쓰면 tone-presets.css도) 화면에 불러온다. 이미 적었으면 링크 경로와 @import 순서를 본다',
+    lost.length > 0 && probe.hasTokens && '이 이름이 든 토큰 파일을 불러왔는지, 토큰을 붙인 틀(data-suta-tone 등) 밖에서 쓴 것은 아닌지 본다',
+    uses.some(({ name }) => isMotionToken(name)) && '움직임 토큰은 motion-tokens.css에 있다',
+    ...uses
+      .filter(({ name }) => !SUTA_TOKENS.has(name))
+      .slice(0, 3)
+      .map(({ name }) => {
+        const near = nearTokens({ name, names: SUTA_TOKENS })
+        return near.length > 0 ? `${name} 대신 ${near.join('나 ')}` : `${name}을 선언하거나 var(${name}, 대체값)으로 쓴다`
+      }),
+  ].filter((fix) => typeof fix === 'string')
+  return {
+    viewport: width,
+    rule: 'missing-token',
+    severity: lost.length > 0 ? 'error' : 'warn',
+    selector: first.selector,
+    message: `값이 없는 변수 ${uses.length}개를 썼다(${first.name}) — 브라우저가 그 선언을 통째로 버려 색·여백·모서리가 빠진다`,
+    fix: fixes.join('. '),
+    detail: `${named.join(', ')}${uses.length > MAX_NAMED_TOKENS ? ` 외 ${uses.length - MAX_NAMED_TOKENS}개` : ''}`,
+  }
+}
+
+/** 단일 뷰포트 탐침 데이터에서 렌더 결함 여덟 가지와, 잰 화면이 실제 화면인지(빈 화면·받지 못한 파일)·재지 못한 글자가 있는지를 판정한다 */
 export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
   const { viewport, scrollWidth, texts = [], targets = [], occluders = [], contentBoxes = [], failedResources = [], overlaps = [], unread = [], hasUnmeasurable = false } = probe
   const findings: RenderFinding[] = []
@@ -537,6 +589,8 @@ export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
       detail: `url=${url}, reason=${reason}`,
     })
   }
+  const missingToken = probe.missingTokens ? missingTokenFinding({ width: viewport.width, probe: probe.missingTokens }) : null
+  if (missingToken) findings.push(missingToken)
   if (probe.texts && probe.targets && texts.length === 0 && targets.length === 0) {
     findings.push({
       viewport: viewport.width,

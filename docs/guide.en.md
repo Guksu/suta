@@ -294,7 +294,7 @@ A width under 768 opens as a mobile viewport 844 high. A wider one opens 800 hig
 
 ### What it measures
 
-It measures seven things on the rendered page. All of them are errors, except two contrast cases that are warnings: disabled controls, and text over a photo that falls short only where the photo is brighter or darker.
+It measures eight things on the rendered page. All of them are errors, except missing values for variables that are not suta tokens, and two contrast cases, which are warnings: disabled controls, and text over a photo that falls short only where the photo is brighter or darker.
 
 | Rule | What it catches |
 |---|---|
@@ -305,6 +305,7 @@ It measures seven things on the rendered page. All of them are errors, except tw
 | `occluded-content` | A bar fixed to the bottom, or a floating side panel, covers body text or table cells. For a bottom bar, it checks whether any content stays under the bar after the page and its inner scroll areas are scrolled to the end. Text you can still scroll into view, and row or table headers that stick to the side or top, are not reported. `aria-modal="true"` dialogs and panels that cover 85% or more of the viewport width are excluded |
 | `low-contrast` | Text contrast against its background is under 4.5:1. Text 24px or larger, and bold (700 or more) text 18.66px or larger, is caught under 3.0:1. Text in `disabled` controls is exempt in WCAG, so it is reported as a warning |
 | `text-overlap` | Two different pieces of text overlap by 3px or more and both are visible, such as a long name running under its price. Text that is covered or clipped, symbols such as stars, faint decorative text and rotated text are excluded. So are overlaps where only one side is `fixed` or `sticky` |
+| `missing-token` | A variable with no value is used without a fallback (`padding: var(--space-6)`). The browser drops the whole declaration without an error, so the color, spacing or corners go missing. A page that never loads the token file is the usual case. One finding per width lists the names and where they are used. It is an error for suta tokens, and a warning for other names and for motion tokens. Values left empty on purpose (`--x: ;`), stylesheets from other sites that cannot be read, pseudo-elements such as `::before`, and states that do not apply at the time (`:hover`) are not checked |
 
 It also checks that the measured page is the real one.
 

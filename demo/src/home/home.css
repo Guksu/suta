@@ -92,7 +92,7 @@ html:has(.home) { scroll-padding-top: 68px; }
 .home .yet { visibility: hidden; }
 .home .phone-note { display: none; }
 .home .hero-row { display: flex; justify-content: space-between; align-items: start; gap: 28px; margin-top: 16px; }
-.home .ask-rest { text-wrap: pretty; max-width: 730px; min-height: var(--rest); font-size: var(--t-m); line-height: 1.55; letter-spacing: -.016em; color: var(--dim); }
+.home .ask-rest { text-wrap: pretty; max-width: 730px; min-height: var(--rest, 0); font-size: var(--t-m); line-height: 1.55; letter-spacing: -.016em; color: var(--dim); }
 .home .ask-rest:focus { outline: 0; }
 /* 네 줄짜리 요청도 고르는 줄보다 길어지지 않는다. 요청을 바꿔도 결과 화면이 제자리에 있다 */
 @media (min-width: 1280px) { .home .ask-rest.is-long { font-size: var(--t-s); line-height: 21px; } }

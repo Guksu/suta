@@ -232,7 +232,78 @@ const BAR_CASES: { path: string; why: string; covered: string[]; body: string }[
   },
 ]
 
+/** 값이 없는 변수 — 브라우저는 그 선언을 통째로 버리고 아무 말도 하지 않는다. finds는 알려야 할 이름 */
+const TOKEN_CASES: { path: string; why: string; finds: string[]; body: string }[] = [
+  {
+    path: '/token-unloaded',
+    why: '토큰 파일을 불러오지 않은 화면을 실패로 본다. 겹친 규칙·레이어·인라인 스타일·이어 받은 이름, 다른 값과 섞어 쓴 빈 이름도 본다',
+    finds: ['--_font', '--color-accent', '--color-text', '--radius-button', '--space-4', '--space-6', '--text-title'],
+    body: `<style>
+        .screen { padding: var(--space-6); --_ink: var(--color-text); & .title { font-size: var(--text-title) } }
+        .screen .price { color: var(--_ink) }
+        .screen .size { --_font: var(--price-font, inherit); font: 600 40px / 1 var(--_font) }
+        .buy { transition: background 300ms, border-radius 300ms }
+        @layer parts { .buy { min-height: 48px; border-radius: var(--radius-button); background: var(--color-accent) } }
+      </style>
+      <main class="screen"><h1 class="title">잔치국수</h1><p class="price" style="margin: var(--space-4) 0">8,000원</p><b class="size">8분</b><a class="buy" href="#buy" style="display: block">담기</a></main>`,
+  },
+  {
+    path: '/token-together',
+    why: '한 선언에 함께 빠진 이름, 덮인 곳이 여럿 앞선 자리, SVG의 fill도 본다. style이라는 이름의 입력칸과 모르는 태그에서 멈추지 않는다',
+    finds: ['--color-accent-text', '--color-line', '--gutter', '--motion-duration-fast', '--motion-ease-out', '--space-3', '--space-5'],
+    body: `<style>
+        .pair { padding: var(--space-3) var(--space-5); transition: color var(--motion-duration-fast) var(--motion-ease-out) }
+        .order { padding: var(--gutter) }
+        a { color: var(--color-accent-text) }
+        nav a { color: #111 }
+      </style>
+      <main><h1>잔치국수</h1><nav>${'<a href="#menu">차림</a> '.repeat(9)}</nav><p class="pair">포장은 <a href="#wrap">여기</a></p>
+      <form class="order"><input name="style" aria-label="머리 모양"></form><section class="order">머리 모양 고르기</section>
+      <svg width="40" height="40"><rect width="40" height="40" fill="var(--color-line)"/></svg><div id="chart"></div></main>
+      <script>{ const tick = document.createElementNS('urn:chart', 'tick'); tick.setAttribute('class', 'pair'); tick.textContent = '하나'; document.getElementById('chart').append(tick) }</script>`,
+  },
+  {
+    path: '/token-fine',
+    why: '값이 있거나, 대체값이 있거나, 화면에 걸리지 않은 것은 말하지 않는다',
+    finds: [],
+    body: `<style>
+        :root { --color-accent: #0270ef; --empty: ; --alias: var(--color-accent) }
+        @property --space-5 { syntax: '<length>'; inherits: true; initial-value: 20px }
+        .card { --space-4: 16px; padding: var(--space-4); gap: var(--space-5) }
+        .card p { margin: var(--space-3, 12px); color: var(--color-text, var(--color-ink, #111)) }
+        .card b { color: var(--color-accent, var(--color-none)); box-shadow: var(--empty) 0 0 1px #111; outline-color: var(--alias) }
+        .card i::before { --size: 4px; content: ''; width: var(--size) }
+        .absent, .closed { color: var(--color-danger) }
+        .closed { display: none }
+        .card button:hover { color: var(--color-line) }
+        .later { --_late: var(--color-line-strong) }
+        .card p { --_font: var(--card-font, inherit); font-family: var(--_font) !important }
+        /* background: var(--color-canvas) */
+        .card { content: "var(--color-canvas)" }
+        .card i { width: var(--gone); color: var(--color-danger-soft) }
+        .card p i { width: 40px; color: #111 }
+        .card a { color: var(--link-ink); background: var(--color-surface) }
+        .card a.go { background: var(--color-surface, #0270ef) }
+        .card a:hover { --link-ink: var(--color-focus) }
+        .night { --color-canvas: #111 }
+        .night a { --link-ink: var(--color-canvas) }
+        .card em { background: var(--color-surface-subtle) }
+        .card p em { background-color: #eee }
+        .card em { --_ink: var(--em-ink, revert-layer) !important; color: var(--_ink) }
+        .card strong { font-size: var(--bs-nav-link-font-size) }
+        .card h2 { color: var(--color-accent /* 강조 */); background: if(style(--color-tint): var(--color-tint); else: transparent) }
+        .card { container: card / inline-size }
+        @container card (min-width: 9999px) { .card p { --_wide: 80px; padding: var(--color-line-elevated) } .card b { margin: var(--_wide) } }
+        @media print { .card { color: var(--color-fall) } }
+        @media (min-width: 9999px) { .card { color: var(--color-rise) } }
+        @supports (display: nothing) { .card { color: var(--color-info) } }
+      </style>
+      <main class="card later"><h2>차림</h2><p>잔치국수 <b>8,000원</b> <i>따뜻해요</i> <em>한 그릇</em> <strong>오늘</strong> <a class="go" href="#go" style="display: block; min-height: 44px">보기</a></p><p class="closed">닫힌 글</p><button style="min-height: 44px">담기</button></main>`,
+  },
+]
+
 const PAGES: Record<string, string> = {
+  ...Object.fromEntries(TOKEN_CASES.map(({ path, body }) => [path, `${BASE}${body}`])),
   ...Object.fromEntries(BAR_CASES.map(({ path, body }) => [path, `${BASE}${body}`])),
   // 도형 위의 HTML 글자와 사진 위의 글자 — 같은 결함이라도 고칠 방법이 다르다
   '/drawing': `${SHOT}<div class="shot"><svg viewBox="0 0 10 10" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%"><rect width="10" height="10" fill="${PAPER}"/></svg><p class="on-shape">가 구역</p></div>
@@ -361,6 +432,8 @@ test.afterAll(() => {
 const withoutPlaywright = () => {
   const dir = mkdtempSync(join(tmpdir(), 'suta-render-e2e-'))
   cpSync(SCRIPTS, join(dir, 'scripts'), { recursive: true })
+  // 토큰 이름의 목록은 정적 검사와 함께 쓴다
+  cpSync(join(SCRIPTS, '../patterns/layout-audit/assets/tokenNames.ts'), join(dir, 'patterns/layout-audit/assets/tokenNames.ts'), { recursive: true })
   mkdirSync(join(dir, 'bin'))
   symlinkSync(process.execPath, join(dir, 'bin/node'))
   return {
@@ -421,6 +494,14 @@ for (const driver of ['Playwright', 'Chrome만']) {
       test(`하단 바 ${path} — ${why}`, async () => {
         const { findings } = await audit({ path })
         expect(findings.filter(({ rule }) => rule === 'occluded-content').map(({ selector }) => selector)).toEqual(covered)
+      })
+    }
+
+    for (const { path, why, finds } of TOKEN_CASES) {
+      test(`값이 없는 토큰 ${path} — ${why}`, async () => {
+        const { findings } = await audit({ path })
+        const names = findings.filter(({ rule }) => rule === 'missing-token').flatMap(({ detail }) => detail?.match(/--[\w-]+/g) ?? [])
+        expect([...new Set(names)].sort()).toEqual(finds)
       })
     }
 

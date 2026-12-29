@@ -243,6 +243,57 @@ describe('evaluateViewport — 6가지 렌더 검사 규칙', () => {
     expect(evaluateViewport({ ...at, texts: [], targets: [{ selector: 'button', label: '닫기', width: 44, height: 44 }] }).findings).toEqual([])
   })
 
+  describe('missing-token — 값이 없어 브라우저가 버린 선언', () => {
+    const at = { viewport: { width: 390, height: 844 }, scrollWidth: 390, texts: [makeText()], targets: [] }
+    const lost = (name: string, prop = 'padding') => ({ name, prop, selector: 'button.buy' })
+
+    it('토큰 파일을 불러오지 않은 화면은 폭마다 error 하나로 묶고, 불러올 파일을 알려 준다', () => {
+      const { findings } = evaluateViewport({ ...at, missingTokens: { hasTokens: false, uses: [lost('--color-accent', 'background'), lost('--space-6'), lost('--radius-button', 'border-radius')] } })
+      expect(findings.map((f) => [f.rule, f.severity, f.selector])).toEqual([['missing-token', 'error', 'button.buy']])
+      expect(findings[0].message).toContain('3개')
+      expect(findings[0].fix).toContain('layout-tokens.css')
+      expect(findings[0].detail).toContain('--color-accent')
+    })
+
+    it('다른 토큰은 보이는데 몇 개만 없으면 그 이름을 살피라고 한다', () => {
+      const { findings } = evaluateViewport({ ...at, missingTokens: { hasTokens: true, uses: [lost('--color-warning', 'color')] } })
+      expect(findings.map((f) => f.severity)).toEqual(['error'])
+      expect(findings[0].fix).not.toContain('불러오지 않았다')
+    })
+
+    it('움직임 토큰만 없으면 warn이고 motion-tokens.css를 알려 준다 — 화면의 모습은 그대로다', () => {
+      const { findings } = evaluateViewport({ ...at, missingTokens: { hasTokens: true, uses: [lost('--motion-duration-fast', 'transition')] } })
+      expect(findings.map((f) => [f.rule, f.severity])).toEqual([['missing-token', 'warn']])
+      expect(findings[0].fix).toContain('motion-tokens.css')
+    })
+
+    it('suta 토큰이 아닌 이름은 warn이다 — 비워 두고 물려받게 하는 프로젝트도 있다. 가까운 토큰이 있으면 권한다', () => {
+      const { findings } = evaluateViewport({ ...at, missingTokens: { hasTokens: true, uses: [lost('--space-10'), lost('--brand', 'color')] } })
+      expect(findings.map((f) => [f.rule, f.severity])).toEqual([['missing-token', 'warn']])
+      expect(findings[0].fix).toContain('--space-8')
+      expect(findings[0].detail).toContain('--brand')
+    })
+
+    it('일부러 비워 두는 도구(Bootstrap·Bulma·Tailwind)의 이름과, 다른 이름의 움직임은 말하지 않는다', () => {
+      const uses = [lost('--bs-nav-link-font-size', 'font-size'), lost('--bulma-table-cell-background-color'), lost('--tw-leading', 'line-height'), lost('--page-scroll-lock', 'transition')]
+      expect(evaluateViewport({ ...at, missingTokens: { hasTokens: false, uses } }).findings).toEqual([])
+      const { findings } = evaluateViewport({ ...at, missingTokens: { hasTokens: false, uses: [...uses, lost('--color-accent')] } })
+      expect(findings[0].message).toContain('1개')
+    })
+
+    it('확실한 것과 애매한 것이 섞이면 error 하나에 모두 적는다', () => {
+      const { findings } = evaluateViewport({ ...at, missingTokens: { hasTokens: true, uses: [lost('--brand', 'color'), lost('--color-accent', 'background')] } })
+      expect(findings.map((f) => f.severity)).toEqual(['error'])
+      expect(findings[0].message).toContain('--color-accent')
+      expect(findings[0].detail).toContain('--brand')
+    })
+
+    it('없는 것이 없으면 조용하다', () => {
+      expect(evaluateViewport({ ...at, missingTokens: { hasTokens: true, uses: [] } }).findings).toEqual([])
+      expect(evaluateViewport(at).findings).toEqual([])
+    })
+  })
+
   it('resource-failed: 화면 자신의 스타일이 빠지면 error, 스크립트·다른 곳의 파일·오류 응답은 warn이다', () => {
     const result = evaluateViewport({
       viewport: { width: 390, height: 844 },

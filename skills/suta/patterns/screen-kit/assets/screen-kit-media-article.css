@@ -173,7 +173,7 @@
 }
 
 /* 비율을 준 사진만 자른다 */
-.kit-media-photo[style*='--crop'] > .kit-media-pic > img {
+.kit-media-photo[style*='--crop:'] > .kit-media-pic > img {
   aspect-ratio: var(--crop);
 }
 
@@ -258,7 +258,11 @@
 
 .kit-media-photo[data-share] > figcaption > b {
   display: block;
-  font: var(--kit-media-title-weight, 600) calc(var(--share) * 56px) / 1.15 var(--_title-font);
+  /* font 한 줄이면 글꼴이 빌 때 크기도 버려진다 */
+  font-family: var(--_title-font);
+  font-size: calc(var(--share) * 56px);
+  font-weight: var(--kit-media-title-weight, var(--weight-semibold, 600));
+  line-height: 1.15;
   letter-spacing: -0.03em;
   white-space: nowrap;
 }

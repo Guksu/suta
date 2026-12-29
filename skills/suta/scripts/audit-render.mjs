@@ -6,10 +6,11 @@
  *   node audit-render.mjs ./dist/index.html --widths 320,390,1280
  *   node audit-render.mjs --url ./page.html --click ".kit-desk-open" --wait 300 --json
  *
- * 검사 항목(7가지):
- *   horizontal-overflow · tiny-text · small-touch-target · clipped-text · occluded-content · low-contrast · text-overlap
+ * 검사 항목(8가지):
+ *   horizontal-overflow · tiny-text · small-touch-target · clipped-text · occluded-content · low-contrast · text-overlap · missing-token
  * 사진 위 글자의 대비는 글자를 지우고 찍은 화면의 픽셀로 잰다. 덮였거나 움직이거나 쪽이 길어 재지 못한 글자는 폭마다 한 줄로 알린다(unread-text, warn).
  * 재지 못하는 것: iframe과 웹 컴포넌트(shadow DOM) 안의 글자. 형제가 깐 색 면 위의 글자는 조상의 바탕색으로 기준에 못 미칠 때만 픽셀로 확인한다 — 조상이 흰 바탕이라 통과한 짙은 글자가 짙은 면에 놓인 것은 놓친다
+ * missing-token은 값이 없는 변수를 대체값 없이 써서 브라우저가 버린 선언이다(토큰 파일을 불러오지 않은 화면). suta 토큰이면 error, 다른 이름과 움직임 토큰은 warn.
  * 잰 화면이 실제 화면인지도 본다:
  *   empty-page(글자도 누를 것도 없음 — 재지 못하는 그림·캔버스만 있으면 warn) · resource-failed(화면 자신의 스타일을 받지 못하면 error, 스크립트·다른 곳의 파일은 warn)
  *
@@ -37,6 +38,7 @@ import {
   readBackdrop,
   readBudget,
 } from './renderAuditCore.ts'
+import { SUTA_TOKENS } from '../patterns/layout-audit/assets/tokenNames.ts'
 
 const DEFAULT_WIDTHS = [320, 390, 1280]
 const DEFAULT_LOCALE = 'ko-KR'
@@ -1145,6 +1147,252 @@ const collectViewportProbe = async ({ width, height }) => {
   }
 }
 
+/**
+ * 화면에 걸린 규칙 가운데, 대체값 없이 쓴 변수에 값이 없는 것 — 브라우저는 그 선언을 통째로 버리고 오류도 내지 않는다.
+ * 일부러 비워 둔 값(`--x: ;`)은 값이 있는 것이다. 다른 곳의 스타일(읽을 수 없는 시트), ::before 같은 가상 요소, 지금 걸리지 않은 상태(:hover), @container 안의 규칙, 뒤의 규칙에 덮인 선언은 보지 않는다.
+ * 임시 값을 넣어 보느라 화면을 건드린다 — 다른 것을 다 잰 뒤에 부른다.
+ */
+const collectMissingTokens = (tokenNames) => {
+  const isSuta = new Set(tokenNames)
+  /** 괄호와 따옴표 밖의 ;로 나눈 선언 */
+  const declarationsOf = (css) => {
+    const out = []
+    let [start, depth, quote] = [0, 0, '']
+    for (let i = 0; i <= css.length; i += 1) {
+      const char = css[i]
+      if (quote) {
+        if (char === '\\') i += 1
+        else if (char === quote) quote = ''
+      } else if (char === '"' || char === "'") quote = char
+      else if (char === '(') depth += 1
+      else if (char === ')') depth -= 1
+      else if (i === css.length || (char === ';' && depth === 0)) {
+        const text = css.slice(start, i)
+        const colon = text.indexOf(':')
+        if (colon > 0) out.push({ prop: text.slice(0, colon).trim(), value: text.slice(colon + 1).replace(/!\s*important\s*$/i, '') })
+        start = i + 1
+      }
+    }
+    return out
+  }
+  /** 대체값 없이 쓴 변수. outers는 이 변수를 대체값으로 둔 바깥 변수들 — 그중 하나라도 값이 있으면 쓰이지 않는다 */
+  const bareVarsOf = (value) => {
+    const out = []
+    const stack = []
+    let quote = ''
+    for (let i = 0; i < value.length; i += 1) {
+      const char = value[i]
+      const top = stack.at(-1)
+      if (quote) {
+        if (char === '\\') i += 1
+        else if (char === quote) quote = ''
+      } else if (char === '"' || char === "'") quote = char
+      else if (char === '(') stack.push({ isVar: /(?:^|[^\w-])var$/i.test(value.slice(Math.max(0, i - 4), i)), from: i + 1, name: '' })
+      else if (char === ',' && top?.isVar && !top.name) top.name = value.slice(top.from, i).trim()
+      else if (char === ')' && top) {
+        stack.pop()
+        if (top.isVar && !top.name) out.push({ name: value.slice(top.from, i).trim(), outers: stack.filter(({ isVar }) => isVar).map(({ name }) => name) })
+      }
+    }
+    return out
+  }
+
+  const matches = (media) => !media || matchMedia(media).matches
+  /** 지금 걸릴 수 있는 규칙 — 선택자와 선언 */
+  const rules = []
+  const walk = ({ list, parent }) => {
+    for (const rule of list) {
+      // 컨테이너 조건은 요소마다 달라 지금 걸렸는지 밖에서 알 수 없다
+      if (rule instanceof CSSKeyframesRule || rule instanceof CSSContainerRule) continue
+      if (rule instanceof CSSImportRule) {
+        if (matches(rule.media.mediaText)) readSheet(rule.styleSheet)
+        continue
+      }
+      if (rule instanceof CSSMediaRule && !matches(rule.media.mediaText)) continue
+      if (rule instanceof CSSSupportsRule && !CSS.supports(rule.conditionText)) continue
+      const selector = rule.selectorText ? (parent ? rule.selectorText.replaceAll('&', `:is(${parent})`) : rule.selectorText) : parent
+      if (selector && rule.style?.cssText.includes('--')) rules.push({ selector, css: rule.style.cssText })
+      if (rule.cssRules) walk({ list: rule.cssRules, parent: selector })
+    }
+  }
+  const readSheet = (sheet) => {
+    if (!sheet || sheet.disabled || !matches(sheet.media?.mediaText)) return
+    try {
+      walk({ list: sheet.cssRules, parent: '' })
+    } catch {
+      // 다른 곳에서 온 시트는 브라우저가 읽지 못하게 막는다
+    }
+  }
+  for (const sheet of [...document.styleSheets, ...document.adoptedStyleSheets]) readSheet(sheet)
+
+  /** var()를 값으로 바꾼 글. 값도 대체값도 없는 이름이 남으면 null */
+  const fillIn = ({ value, valueOf }) => {
+    const from = value.search(/(?<![\w-])var\(/i)
+    if (from < 0) return value
+    let [depth, comma, end] = [0, -1, from + 4]
+    for (; end < value.length; end += 1) {
+      if (value[end] === '(') depth += 1
+      else if (value[end] === ')' && depth === 0) break
+      else if (value[end] === ')') depth -= 1
+      else if (value[end] === ',' && depth === 0 && comma < 0) comma = end
+    }
+    const own = valueOf(value.slice(from + 4, comma < 0 ? end : comma).trim())
+    const inner = own ?? (comma < 0 ? null : fillIn({ value: value.slice(comma + 1, end), valueOf }))
+    const rest = fillIn({ value: value.slice(end + 1), valueOf })
+    return inner === null || rest === null ? null : value.slice(0, from) + inner + rest
+  }
+
+  const memos = new Map()
+  /** 같은 요소의 같은 것을 되풀이해 묻지 않는다 — 큰 표에서는 이것이 시간을 거의 다 쓴다 */
+  const once = ({ el, key, read }) => {
+    if (!memos.has(el)) memos.set(el, new Map())
+    const memo = memos.get(el)
+    if (!memo.has(key)) memo.set(key, read())
+    return memo.get(key)
+  }
+  /** 값을 읽는 쪽이 빨라 먼저 본다. 읽은 값이 비었으면 일부러 비운 것인지 아예 없는 것인지 다시 본다 */
+  const hasValue = ({ el, name }) => once({ el, key: name, read: () => getComputedStyle(el).getPropertyValue(name) !== '' || el.computedStyleMap().has(name) })
+  const isMissing = ({ el, name, outers }) => !hasValue({ el, name }) && !outers.some((outer) => hasValue({ el, name: outer }))
+  const isSeen = (el) =>
+    once({
+      el,
+      key: '보임',
+      read: () => {
+        const box = el.getBoundingClientRect()
+        return box.width > 0 && box.height > 0 && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+      },
+    })
+  const root = document.documentElement
+
+  const inlineItem = ({ el, css }) => ({ css, find: () => [el], reaches: (at) => el.contains(at) })
+  const items = [
+    ...rules.map(({ selector, css }) => ({ css, find: () => document.querySelectorAll(selector), reaches: (at) => at.closest(selector) !== null })),
+    ...[...document.querySelectorAll('[style*="--"]')].map((el) => inlineItem({ el, css: el.getAttribute('style') })),
+    ...['fill', 'stroke'].flatMap((name) => [...document.querySelectorAll(`[${name}*="var("]`)].map((el) => inlineItem({ el, css: `${name}: ${el.getAttribute(name)}` }))),
+  ].map(({ css, ...item }) => ({
+    ...item,
+    // 브라우저는 var(--x /* 글자 */) 안의 주석을 그대로 돌려준다. if(style(--x))는 임시 값이 갈래를 바꿔 버려 볼 수 없다
+    // alone은 값이 변수 하나뿐인 것(font-family: var(--x)) — 다른 값과 섞어 쓴 것(font: 600 72px / 1 var(--x))은 비면 나머지까지 버려진다
+    declarations: declarationsOf(css.replace(/\/\*[\s\S]*?\*\//g, '')).filter(({ value }) => !/\bif\(/i.test(value)).map(({ prop, value }) => ({ prop, value, vars: bareVarsOf(value).map((use) => ({ ...use, alone: value.replace(/\s/g, '') === `var(${use.name})` })) })),
+  }))
+
+  // `--_ink: var(--color-text)`처럼 이어 받은 이름 — 이은 쪽이 아니라 처음부터 값이 없던 이름을 알린다
+  const sources = new Map()
+  // `--_font: var(--card-font, inherit)`처럼 물려받기로 끝나는 이름 — 하나만 쓰면 비어도 뜻대로 물려받는다
+  const inherited = new Set()
+  for (const { declarations, reaches } of items) {
+    for (const { prop, value, vars } of declarations) {
+      if (!prop.startsWith('--')) continue
+      sources.set(prop, [...(sources.get(prop) ?? []), ...vars.map((use) => ({ ...use, reaches }))])
+      if (/(?:^|,)\s*(?:inherit|initial|unset|revert|revert-layer)[\s)]*$/.test(value)) inherited.add(prop)
+    }
+  }
+  const isReached = ({ el, reaches }) => {
+    try {
+      return reaches(el)
+    } catch {
+      return false
+    }
+  }
+  const originsOf = ({ el, name, visited = new Set() }) => {
+    if (visited.has(name)) return []
+    visited.add(name)
+    // 이 요소에 걸리지 않는 규칙(.night .btn, :hover)이 이은 것은 원인이 아니다
+    const missing = (sources.get(name) ?? []).filter((use) => isMissing({ el, ...use }) && isReached({ el, reaches: use.reaches }))
+    return missing.length > 0 ? missing.flatMap((use) => originsOf({ el, name: use.name, visited })) : [name]
+  }
+  /** suta 토큰이 아닌데 화면 어딘가에서 정한 이름은 그 자리에서만 켜는 스위치로 본다 — 열린 창에서만 값이 생기는 스크롤 잠금 같은 것 */
+  const isSwitch = (name) => !isSuta.has(name) && sources.has(name) && !inherited.has(name)
+
+  // 종류마다 하나씩 — 색, 길이, 수(굵기·순서), 시간, 이징, 글꼴, 각도, 비율, 그림자, 그림. 색이 먼저다: background에 길이를 넣으면 자리로 읽힌다
+  const SAMPLES = ['rgb(1, 2, 3)', '7.3px', '333', '77ms', 'steps(3)', 'cursive', '7deg', '33%', '0 0 7px rgb(1, 2, 3)', '7 / 3', 'linear-gradient(red, blue)']
+  const fits = new Map()
+  /** 함께 빠진 이름마다 하나씩, 이 선언이 말이 되게 하는 임시 값. 하나만 채우면 나머지가 비어 선언이 그대로 버려진다 */
+  const fitOf = ({ el, declaration: { prop, value }, names }) => {
+    const key = `${prop}|${value}|${names.join()}`
+    if (fits.has(key)) return fits.get(key)
+    let fit = null
+    for (let i = 0; names.length <= 4 && !fit && i < SAMPLES.length ** names.length; i += 1) {
+      const picked = new Map(names.map((name, at) => [name, SAMPLES[Math.floor(i / SAMPLES.length ** at) % SAMPLES.length]]))
+      const filled = fillIn({ value, valueOf: (name) => picked.get(name) ?? (hasValue({ el, name }) ? getComputedStyle(el).getPropertyValue(name) : null) })
+      if (filled !== null && CSS.supports(prop, filled)) fit = picked
+    }
+    fits.set(key, fit)
+    return fit
+  }
+  /**
+   * 이 선언이 버려진 것이 화면에 드러나는가. 두 가지가 다 맞아야 한다.
+   * 지금 값이 아무것도 정하지 않은 값(unset)과 같고 — 다른 규칙이 정한 값이 있으면 버려진 것은 쓰이지 않는 선언이다 —, 임시 값을 넣으면 달라진다
+   */
+  const isFelt = ({ el, declaration, names }) => {
+    const inline = el.style
+    // <input name="style">이 든 폼은 el.style이 입력칸이고, 모르는 태그에는 없다
+    if (!(inline instanceof CSSStyleDeclaration)) return false
+    const fit = fitOf({ el, declaration, names })
+    if (!fit) return false
+    const { prop } = declaration
+    const before = el.getAttribute('style')
+    const style = getComputedStyle(el)
+    const still = /^(?:transition|animation)/.test(prop) ? '' : 'transition: none !important'
+    const longhands = Object.assign(document.createElement('i').style, { cssText: `${prop}: unset` })
+    const read = (extra) => {
+      inline.cssText = [before, extra, still].filter(Boolean).join(';')
+      return [...longhands].map((name) => style.getPropertyValue(name))
+    }
+    const now = read('')
+    const unset = read(`${prop}: unset !important`)
+    const filled = now.some((value, i) => value === unset[i]) ? read([...fit].map(([name, sample]) => `${name}: ${sample}`).join(';')) : now
+    read('')
+    inline.cssText = before ?? ''
+    if (before === null) el.removeAttribute('style')
+    return now.some((value, i) => value === unset[i] && value !== filled[i])
+  }
+
+  /** 뒤의 규칙에 덮인 자리와 아닌 자리는 대개 태그·클래스·부모가 다르다 — 닮은 것은 하나만 본다 */
+  const shapeOf = (el) => once({ el, key: '생김새', read: () => [el, el.parentElement].map((at) => `${at?.tagName}.${at?.getAttribute('class')}`).join('<') })
+  const candidates = items.flatMap(({ find, declarations }) => {
+    const doubtful = declarations.flatMap((declaration) => {
+      if (declaration.prop.startsWith('--')) return []
+      // 맨 위에 값이 있으면 아래 어디서나 있다
+      const vars = declaration.vars.filter(({ name, alone }) => !(alone && inherited.has(name)) && !hasValue({ el: root, name }))
+      return vars.length > 0 ? [{ declaration, vars, shapes: new Set(), at: [] }] : []
+    })
+    if (doubtful.length === 0) return []
+    let found = []
+    try {
+      found = [...find()].slice(0, 400)
+    } catch {
+      // 이 브라우저가 읽지 못하는 선택자
+    }
+    for (const el of found) {
+      for (const { vars, shapes, at } of doubtful) {
+        if (at.length === 24 || shapes.has(shapeOf(el)) || !vars.some((use) => isMissing({ el, ...use })) || !isSeen(el)) continue
+        shapes.add(shapeOf(el))
+        at.push(el)
+      }
+    }
+    return doubtful.filter(({ at }) => at.length > 0)
+  })
+
+  const uses = new Map()
+  const settled = new Set()
+  let hasTokens = tokenNames.some((name) => hasValue({ el: root, name }))
+  for (const { declaration, vars, at } of candidates) {
+    if (vars.every(({ name }) => settled.has(name))) continue
+    const missingAt = (el) => [...new Set(vars.filter((use) => isMissing({ el, ...use })).map(({ name }) => name))]
+    const el = at.find((candidate) => isFelt({ el: candidate, declaration, names: missingAt(candidate) }))
+    if (!el) continue
+    hasTokens ||= tokenNames.some((name) => hasValue({ el, name }))
+    const classes = [...el.classList].slice(0, 2)
+    const selector = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : classes.map((name) => `.${name}`).join('')}`
+    for (const used of missingAt(el)) {
+      settled.add(used)
+      for (const name of originsOf({ el, name: used })) if (!uses.has(name) && !isSwitch(name)) uses.set(name, { name, prop: declaration.prop, selector })
+    }
+  }
+  return { hasTokens, uses: [...uses.values()] }
+}
+
 // 파일로 연 화면은 ES 모듈이 막혀 비어 버린다 — 로컬 파일을 잴 때만 허용한다. 그 화면의 스크립트가 다른 로컬 파일도 읽을 수 있게 된다
 const browserArgsFor = (targetUrl) => (targetUrl.startsWith('file:') ? ['--allow-file-access-from-files'] : [])
 
@@ -1217,7 +1465,8 @@ const probePage = async ({ evaluate, capture, width, height }) => {
     width,
     height,
   }))
-  return { ...probe, overlaps, unread }
+  const missingTokens = await evaluate(`(${collectMissingTokens.toString()})(${JSON.stringify([...SUTA_TOKENS])})`)
+  return { ...probe, overlaps, unread, missingTokens }
 }
 
 /** 개발 서버가 준비를 마치고 스스로 새로고침하면 재던 화면이 사라진다 — 한 번만 다시 잰다 */
