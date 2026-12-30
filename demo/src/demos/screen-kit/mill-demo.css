@@ -1,0 +1,137 @@
+/* 두밤 제면소의 데모 전용 값 — 화면의 모양은 screen-kit-gate.css가 그린다. 여기에는 색 면의 값과 그림을 자르는 자리만 있다 */
+.skd-mill {
+  --kit-plane: #a9c8e0; /* 그림의 배경 하늘. 이 위의 글자는 거의 검정(대비 10:1) */
+  --kit-on-plane: #181818;
+}
+
+[data-theme='dark'] .skd-mill {
+  --kit-plane: #2c4a60; /* 같은 하늘의 밤 — 흰 글자 대비 9:1 */
+  --kit-on-plane: #f3f3f3;
+}
+
+.skd-mill h1:focus {
+  outline: none;
+}
+
+.skd-mill-mark {
+  inline-size: 28px;
+  block-size: 28px;
+}
+
+.skd-mill-status {
+  margin: 0;
+  text-align: center;
+}
+
+/* 폰의 띠에서는 이름표가 보이게 크게 자른다 */
+.kit-gate-art > .skd-mill-art {
+  inset: -64px auto auto 0;
+  inline-size: max(100%, 780px);
+  block-size: auto;
+}
+
+.kit-gate-art > .skd-mill-art[data-join] {
+  inset: -100px auto auto -32px;
+  inline-size: max(100% + 32px, 750px);
+}
+
+@container kit (min-width: 860px) {
+  .kit-gate-art > .skd-mill-art,
+  .kit-gate-art > .skd-mill-art[data-join] {
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}
+
+/* ---------------- 요금제 ---------------- */
+.skd-plans-head,
+.skd-plans-top,
+.skd-plans-same {
+  max-inline-size: calc(1120px + var(--space-5) * 2);
+  margin-inline: auto;
+  padding-inline: var(--space-5);
+}
+
+.skd-plans-top {
+  padding-block: var(--space-6);
+}
+
+.skd-plans-top h1 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  white-space: pre-line;
+}
+
+.skd-plans-top p {
+  max-inline-size: 460px;
+  margin: var(--space-3) 0 var(--space-5);
+  color: var(--color-text-secondary);
+}
+
+.skd-plans-same {
+  margin-block: 0;
+  padding-block: var(--space-6) var(--space-12);
+  color: var(--color-text-secondary);
+}
+
+@container kit (min-width: 860px) {
+  .skd-plans-top {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    padding-block: var(--space-8) var(--space-8);
+  }
+
+  .skd-plans-top h1 {
+    grid-column: 1 / -1;
+    font-size: 60px;
+    line-height: 1.15;
+  }
+
+  .skd-plans-top p {
+    margin-block-end: 0;
+  }
+}
+
+/* ---------------- 결제 ---------------- */
+.skd-mill-auto .kit-check-name,
+.skd-mill-cancel {
+  font-size: var(--text-small);
+}
+
+.skd-mill-cancel,
+.skd-mill-done {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+@container kit (min-width: 860px) {
+  .kit-pay-side:has(.skd-mill-art) .kit-pay-art {
+    position: relative;
+    flex: 1;
+    min-block-size: 280px;
+    margin-inline: calc(var(--space-12) * -1);
+  }
+
+  .kit-pay-art > .skd-mill-art {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}
+
+/* 데모에서는 틀 하나가 창이다 */
+.skd-frame[data-mill] {
+  --kit-gate-height: 820px;
+}
+
+.skd-frame[data-width='phone'][data-mill] {
+  --kit-gate-height: 760px;
+
+  scroll-padding-block-end: 92px; /* 초점을 받은 칸이 결제 버튼 뒤에 숨지 않게 */
+}

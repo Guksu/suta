@@ -481,6 +481,7 @@ Text weights, sizes and spacing were set by measuring real screens of the same k
 | App lists and details | App bar and top bar, search field, photo category row, chip row, product cells and rows, option sections, bottom action bar |
 | Cart, my bookings, budget, orders | Parts that assemble the whole screen, with cores that work out totals, dates and budgets |
 | Settings, learning home, community | Profile row and switch rows, goal ring and continue card, post rows and comment bar |
+| Sign-in, plans, payment | A picture plane that reaches the window edge next to the form, “agree to all” terms, plan rows with amount, price and button on one baseline, a payment summary that folds to one line on phones |
 | AI chat | Past chats grouped by date, a first question answered by picking a picture, answers without bubbles (compared pictures, bars, value rows), an input whose send button turns into stop |
 | Dashboards | Answer head, metrics in one row, bars against the previous period, a table that turns into a list on narrow screens |
 | Work tools | Side nav, status tabs, toolbar, data table, bulk bar, side panel. For screens left open all day, eight shapes that turn the largest area into the axis of the work (time lanes, stages, tickets, seats, urgent queue, date bars, routes, one case) |

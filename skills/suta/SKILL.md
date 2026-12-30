@@ -80,6 +80,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 학습 홈·코스 | `screen-kit-learn.css` + `screen-kit-dashboard.css`(주간 막대) |
 | 커뮤니티 목록·글·댓글 | `screen-kit-community.css` |
 | AI 채팅(묻고 답하는 도우미) | `screen-kit-chat.css` |
+| 웹 로그인·가입, 양만 다른 요금제, 구독 결제 | `screen-kit-gate.css` + `screen-kit-form.css`·`-detail.css` |
 | 웹 판매 현황·대시보드 | `screen-kit-dashboard.css` + `screen-kit-desk.css`(옆 메뉴 틀) |
 | 웹 팀원·직원·고객 표, 작업 목록, 채용 목록 | `screen-kit-desk.css` + `screen-kit-dashboard.css`(표) |
 | 업무 도구의 판(접수·예약·주방·재고·배차·상담) | `screen-kit-desk.css` → `screen-kit-desk-frame.css`·`-desk-work.css`·`-desk-work-look.css`·`-desk-board.css`(쓰는 법 `patterns/screen-kit/references/desk-board.md`) |
