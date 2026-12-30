@@ -3091,8 +3091,12 @@ html:has(.kit-site-bar) {
 
 /* 좁은 노트북 — 머리와 옆 여백을 줄인다 */
 @container kit (min-width: 901px) and (max-width: 1120px) {
-  .kit-site-head-in:has(> .kit-site-pickup) > .kit-site-nav {
+  .kit-site-head .kit-site-head-in:has(> .kit-site-pickup) > .kit-site-nav {
     margin-inline-start: var(--space-8, 32px);
+  }
+
+  .kit-site-head .kit-site-head-in > .kit-site-nav + .kit-site-pickup {
+    margin-inline-start: auto; /* 받는 때와 장바구니는 오른쪽 여백 선에 선다 */
   }
 
   .kit-site-head-in:has(> .kit-site-pickup) > .kit-site-nav > ul {
