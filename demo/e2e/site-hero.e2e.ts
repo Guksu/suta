@@ -72,3 +72,20 @@ test('태블릿·작은 노트북 — 제목이 머리와 떨어지고, 폼이 �
   })
   expect(cut).toEqual({ names: [], days: [], money: 0 })
 })
+
+test('매거진 홈 — 태블릿 폭에서 읽는 시간별 기사가 두 칸·세 칸으로 서서 화면 폭을 채운다', async ({ page, isMobile }) => {
+  test.skip(isMobile, '넓은 화면의 배치다')
+  test.slow()
+  await page.setViewportSize({ width: 874, height: 1112 })
+  await page.goto('./#/screen-kit')
+  await page.locator('input[name=skd-journal-width]').nth(1).check()
+  await page.addStyleTag({ content: '.skd-frame[data-screen=journal] { inline-size: 834px !important; max-inline-size: none !important; border: 0 !important }' })
+  const rows = await page.locator('[data-screen=journal]').evaluate((frame) =>
+    ['middle', 'small'].map((size) => {
+      const share = frame.querySelector(`.kit-issue-share[data-size=${size}]`)!
+      const pics = [...share.querySelectorAll('.kit-media-pic')].map((pic) => pic.getBoundingClientRect())
+      return { tops: new Set(pics.map((pic) => Math.round(pic.top))).size, gap: Math.round(share.getBoundingClientRect().right - Math.max(...pics.map((pic) => pic.right))) }
+    }),
+  )
+  expect(rows).toEqual([{ tops: 1, gap: 0 }, { tops: 1, gap: 0 }])
+})
