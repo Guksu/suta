@@ -115,8 +115,15 @@ const murmur = ({ text, seed }: { text: string; seed: number }) => {
 /** 같은 서비스는 같은 벌 — 띄어쓰기·대소문자·한글 조합 방식의 차이를 지운다(한국어 이름은 요청마다 띄어쓰기가 흔들린다) */
 export const normalizeName = (name: string) => name.normalize('NFC').replace(/\s+/g, '').toLowerCase()
 
-/** 이름과 축에서 0 이상 1 미만의 수 하나 — 업무 틀(identityDesk.ts)도 이 수로 고른다 */
+/** 이름과 축에서 0 이상 1 미만의 수 하나 */
 export const drawOf = ({ name, axis }: { name: string; axis: string }) => murmur({ text: name, seed: murmur({ text: axis, seed: 0 }) }) / 2 ** 32
+
+/** 후보마다 따로 뽑아 차례를 세운다(비중 있는 순위 뽑기) — 후보 하나가 빠져도 나머지의 차례가 그대로라, 메뉴나 상품이 늘었다고 틀이 바뀌지 않는다. 업무 틀(identityDesk.ts)과 가게(identityShop.ts)가 쓴다 */
+export const rankOf = <T extends string>({ name, axis, options }: { name: string; axis: string; options: Array<[T, number]> }): T[] =>
+  options
+    .map(([id, weight]) => ({ id, score: Math.log(Math.max(drawOf({ name, axis: `${axis}:${id}` }), Number.EPSILON)) / weight }))
+    .sort((a, b) => b.score - a.score)
+    .map((one) => one.id)
 
 const pick = <T,>({ name, axis, options }: { name: string; axis: string; options: Array<[T, number]> }): T => {
   const total = options.reduce((sum, [, weight]) => sum + weight, 0)

@@ -7,7 +7,7 @@ import './journal-demo.css'
 /* 「면 삶는 동안」 — 성수 국수집이 달마다 내는 읽을거리. 매체 홈과 기사, 별책의 세 화면이 함께 쓰는 틀이다.
  *
  * 사실: 면 삶는 시간이 잔치국수 3분, 칼국수 6분, 손만두 8분이다. 손님은 주문하고 그동안 앉아 있다.
- * 그래서 이달의 차례가 8 : 6 : 3 폭의 세 단이 되고, 기사에서는 읽은 만큼 음식 사진이 같은 비로 커지며 나온다.
+ * 그래서 이달의 차례가 8 : 6 : 3 폭의 세 단이 되고, 대표 글은 손만두가 쪄지는 8분 동안 읽는 길이다.
  *
  * 가게 화면(siteShell)과 손버릇을 가른다 — 여백 56, 가운데 이름, 네모 버튼 대신 밑줄 글자. 글꼴과 색은 journal-demo.css. */
 
@@ -22,14 +22,13 @@ export const JOURNAL_PATH = {
 
 const JOURNAL_AT: Record<string, JournalScreenId | undefined> = { [JOURNAL_PATH.home]: 'journal', [JOURNAL_PATH.wheat]: 'story', [JOURNAL_PATH.bowl]: 'bowl' }
 
-/** 삶는 시간(분) — 차례의 단, 기사의 사진, 라벨이 모두 이 값을 쓴다 */
+/** 삶는 시간(분) — 차례의 단과 라벨이 모두 이 값을 쓴다 */
 export const BOIL = { feast: 3, knife: 6, dumplings: 8 }
 
 const COPY = defineCopy({
   ko: {
     brand: '면 삶는 동안',
     date: '2026년 12월',
-    dateShort: '2026년 12월',
     links: { now: '이번 호', backs: '지난 호', bowl: '별책, 한 그릇', shop: '국수집' },
     nav: (screen: string) => `${screen} 주 메뉴`,
     menu: (screen: string) => `${screen} 전체 메뉴`,
@@ -40,7 +39,6 @@ const COPY = defineCopy({
   en: {
     brand: 'While It Boils',
     date: 'December 2026',
-    dateShort: 'Dec 2026', // 기사 머리는 화면의 반쪽에 앉는다
     links: { now: 'This issue', backs: 'Past issues', bowl: 'Special: One Bowl', shop: 'The shop' },
     nav: (screen: string) => `${screen}: main menu`,
     menu: (screen: string) => `${screen}: all pages`,
@@ -70,10 +68,14 @@ type JournalShellProps = {
   home?: boolean
   /** 별책은 머리가 표지 안에 있다 */
   head?: boolean
+  /** 기사 — 큰 제목이 바로 아래에 서므로 매체 이름은 왼쪽에 작게 물러난다 */
+  story?: boolean
+  /** 바닥글의 만든 이 — 없으면 매체 소개 */
+  makers?: string
   children: ReactNode
 }
 
-export const JournalShell = ({ name, home = false, head = true, children }: JournalShellProps) => {
+export const JournalShell = ({ name, home = false, head = true, story = false, makers, children }: JournalShellProps) => {
   const lang = useDemoLang()
   const t = COPY[lang]
   const rootRef = useRef<HTMLDivElement>(null)
@@ -91,13 +93,21 @@ export const JournalShell = ({ name, home = false, head = true, children }: Jour
   }
 
   return (
-    <div ref={rootRef} className="kit-screen skd-journal" data-media-head="center" tabIndex={-1} style={{ '--kit-site-brand-size': lang === 'en' ? '38px' : '36px' } as CSSProperties} onClick={follow} onAuxClick={follow}>
+    <div
+      ref={rootRef}
+      className={story ? 'kit-screen skd-journal skd-journal-story' : 'kit-screen skd-journal'}
+      data-media-head={story ? undefined : 'center'}
+      tabIndex={-1}
+      style={{ '--kit-site-brand-size': story ? '26px' : lang === 'en' ? '38px' : '36px' } as CSSProperties}
+      onClick={follow}
+      onAuxClick={follow}
+    >
       {head && (
         <SiteHeader
           brand={
             <>
               {t.brand}
-              <span className="kit-media-date">{home ? t.date : t.dateShort}</span>
+              {!story && <span className="kit-media-date">{t.date}</span>}
             </>
           }
           brandHref={JOURNAL_PATH.home}
@@ -115,7 +125,7 @@ export const JournalShell = ({ name, home = false, head = true, children }: Jour
       <SiteFooter
         brand={t.brand}
         brandHref={JOURNAL_PATH.home}
-        note={t.note}
+        note={makers ?? t.note}
         columns={[
           { title: t.foot.read, links: [{ label: t.links.now, href: JOURNAL_PATH.home }, { label: t.links.backs, href: JOURNAL_PATH.backs }, { label: t.links.bowl, href: JOURNAL_PATH.bowl }] },
           { title: t.foot.shop, links: [{ label: t.foot.menu, href: SHOP_PATH.store }, { label: t.foot.rooms, href: SHOP_PATH.room }, { label: t.foot.directions, href: SHOP_PATH.shop }] },

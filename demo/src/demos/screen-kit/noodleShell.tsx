@@ -1,10 +1,12 @@
-import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { createContext, useContext, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { CatalogSearch } from '@skills/screen-kit/assets/ScreenKitCatalog'
-import { SiteFooter, SiteHeader, type SiteAddedItem } from '@skills/screen-kit/assets/ScreenKitSite'
+import type { SiteAddedItem } from '@skills/screen-kit/assets/ScreenKitSite'
+import { ShopFinder, ShopFoot, ShopHead } from '@skills/screen-kit/assets/ScreenKitShopHead'
 import { defineCopy, useDemoLang } from '../../demoLang'
-import { KINDS, NOODLE_SHOP, NOODLES, type KindFilter } from './noodleData'
-import { POLICIES, price, SHOP } from './siteData'
+import { noodlePhoto } from '../../shared/noodlePhotos'
+import { BANDS, bandWords, KINDS, NOODLE_SHOP, NOODLES, type KindFilter } from './noodleData'
+import { NoodleLogo } from './noodleLogo'
+import { POLICIES, SHOP } from './siteData'
 import './noodle-demo.css'
 
 /* 서른가락의 두 화면(목록·상세)이 함께 쓰는 틀 — 머리·바닥글·장바구니·화면 사이 이동. 이 가게의 생각은 noodleData.ts의 머리에 적혀 있다. */
@@ -12,19 +14,23 @@ import './noodle-demo.css'
 export type NoodleScreenId = 'noodles' | 'noodle'
 export type SiteFrame = 'phone' | 'wide'
 
-const PATH = { list: '/noodles', cart: '/cart', taste: '/sets/taste', cook: '/how-to-cook', loft: '/loft', orders: '/orders', shipping: '/shipping', refund: '/refunds', bulk: '/bulk', origin: '/origins', allergy: '/allergens' } as const
+const PATH = { list: '/noodles', cart: '/cart', cook: '/how-to-cook', loft: '/loft', bulk: '/bulk', orders: '/orders', shipping: '/shipping', refund: '/refunds', origin: '/origins', allergy: '/allergens' } as const
+const TASTE = `${PATH.list}#taste`
 export const noodleHref = (id: string) => `${PATH.list}/${id}`
-export const kindHref = (kind: KindFilter) => (kind === 'all' ? PATH.list : `${PATH.list}?for=${kind}`)
-export const TASTE_HREF = PATH.taste
 
 /* ---------------- 두 화면이 함께 쓰는 상태 ---------------- */
+
+type Filter = { kind: KindFilter; band: number | null; words: string }
+const ALL: Filter = { kind: 'all', band: null, words: '' }
 
 type NoodleShop = {
   /** 상세가 보여 주는 면 — 목록에서 누른 것 */
   picked: string
-  kind: KindFilter
-  words: string
-  search: (words: string) => void
+  filter: Filter
+  narrow: (next: Partial<Filter>) => void
+  clear: () => void
+  /** 고른 갈래만 남기고 목록의 첫 장면으로 */
+  eat: (link: { from: HTMLElement; kind: KindFilter }) => void
   cart: number
   added: SiteAddedItem | null
   add: (line: { count: number; item: Omit<SiteAddedItem, 'key'> }) => void
@@ -40,48 +46,63 @@ export const useNoodleShop = () => {
   return shop
 }
 
-/** 다른 화면의 맨 위로. 같은 화면이면 제자리다 — 갈래를 누를 때마다 위로 튀면 목록을 견줄 수 없다 */
-const moveTo = ({ from, screen, top = false }: { from: HTMLElement; screen: NoodleScreenId; top?: boolean }) => {
-  const root = document.querySelector<HTMLElement>(`[data-screen="${screen}"] .skd-noodles`)
-  if (!root || (root === from && !top)) return
-  root.closest('.skd-frame')?.scrollTo({ top: 0 })
+const rootOf = (screen: NoodleScreenId) => document.querySelector<HTMLElement>(`[data-screen="${screen}"] .skd-noodles`)
+
+/** 그 화면의 맨 위로(part가 있으면 그 구역으로) */
+const moveTo = ({ screen, part }: { screen: NoodleScreenId; part?: string }) => {
+  const root = rootOf(screen)
+  if (!root) return
+  const frame = root.closest('.skd-frame')
+  const target = part ? root.querySelector<HTMLElement>(`[data-part="${part}"]`) : null
+  frame?.scrollTo({ top: target ? target.getBoundingClientRect().top - root.getBoundingClientRect().top : 0 })
   root.closest('figure')?.scrollIntoView({ block: 'start' })
-  root.focus({ preventScroll: true })
+  ;(target ?? root).focus({ preventScroll: true })
 }
 
 export const NoodleShopProvider = ({ children }: { children: ReactNode }) => {
   const [picked, setPicked] = useState('jung')
-  const [kind, setKind] = useState<KindFilter>('all')
-  const [words, setWords] = useState('')
+  const [filter, setFilter] = useState<Filter>(ALL)
   const [cart, setCart] = useState(0)
   const [added, setAdded] = useState<SiteAddedItem | null>(null)
 
   const go = ({ from, href }: { from: HTMLElement; href: string }) => {
-    const [path, query] = href.split('?')
+    const [path, part] = href.split('#')
     if (path === PATH.list) {
-      const wanted = KINDS.find(({ id }) => query === `for=${id}`)?.id ?? 'all'
-      setKind(wanted)
-      setWords('')
-      moveTo({ from, screen: 'noodles' })
+      if (!part) setFilter(ALL)
+      moveTo({ screen: 'noodles', part })
       return
     }
     const id = path.startsWith(`${PATH.list}/`) ? path.slice(PATH.list.length + 1) : ''
-    if (!NOODLES.some((noodle) => noodle.id === id)) return // 이 데모에 없는 쪽(장바구니·맛보기 묶음 등)은 제자리에 있다
-    // 다른 면이면 상세가 새로 그려진다 — 다 그린 뒤에 옮겨야 초점이 새 화면에 남는다
+    if (!NOODLES.some((noodle) => noodle.id === id)) return // 이 데모에 없는 쪽(장바구니·삶는 법 등)은 제자리에 있다
+    // 다 그린 뒤에 옮겨야 초점이 새 화면에 남는다
     flushSync(() => {
       setPicked(id)
       setAdded(null)
     })
-    moveTo({ from, screen: 'noodle', top: true })
+    const here = rootOf('noodle')
+    // 상세 안에서 옆 굵기로 옮길 때는 제자리다 — 화살표를 이어서 누를 수 있게 초점도 그대로 둔다. 띠가 화면에서 벗어나 있을 때만 위로 올린다
+    if (here === from) {
+      const wrap = here.querySelector('.kit-wrap')
+      const frame = here.closest<HTMLElement>('.skd-frame')
+      // 폰 틀은 틀 안에서, 넓은 틀은 창에서 스크롤한다
+      const view = frame && frame.scrollHeight > frame.clientHeight + 1 ? frame.getBoundingClientRect() : { top: 0, height: window.innerHeight }
+      if (wrap && wrap.getBoundingClientRect().bottom < view.top + view.height * 0.5) wrap.scrollIntoView({ block: 'start' })
+      // 끝에 닿으면 누른 화살표가 사라진다 — 초점까지 잃지 않게 남은 화살표로 옮긴다
+      if (!here.contains(document.activeElement)) here.querySelector<HTMLElement>('.kit-wrap-steps a')?.focus({ preventScroll: true })
+      return
+    }
+    moveTo({ screen: 'noodle' })
   }
 
   const shop: NoodleShop = {
     picked,
-    kind,
-    words,
-    search: (next) => {
-      setKind('all')
-      setWords(next.trim())
+    filter,
+    narrow: (next) => setFilter({ ...filter, ...next }),
+    clear: () => setFilter(ALL),
+    eat: ({ from, kind }) => {
+      flushSync(() => setFilter({ ...ALL, kind }))
+      moveTo({ screen: 'noodles' })
+      from.querySelector<HTMLElement>('[data-part="title"]')?.focus({ preventScroll: true })
     },
     cart,
     added,
@@ -100,82 +121,45 @@ export const NoodleShopProvider = ({ children }: { children: ReactNode }) => {
 const COPY = defineCopy({
   ko: {
     nav: (screen: string) => `${screen} 주 메뉴`,
-    menu: (screen: string) => `${screen} 전체 메뉴`,
     policies: (screen: string) => `${screen} 약관`,
-    cart: (count: number) => (count > 0 ? `장바구니, 담은 면 ${count}개` : '장바구니'),
-    viewCart: '장바구니 보기',
-    links: { list: '면 서른 가지', taste: '맛보기 묶음', cook: '삶는 법', loft: '말리는 곳' },
-    search: '면 이름이나 재료',
-    searchLabel: (screen: string) => `${screen} 면 찾기`,
-    note: (amount: string) => `성수 국수집이 반죽하고 말려요. ${amount}부터 배송비가 없어요.`,
-    foot: { kinds: '먹는 법으로 고르기', order: '주문', shop: '가게' },
-    orders: '주문 내역',
-    shipping: '배송과 반품',
-    refund: '취소와 환불',
-    bulk: '식당에서 쓸 면',
-    origin: '원산지',
-    allergy: '알레르기 정보',
+    find: (screen: string) => `${screen} 면 찾기`,
+    head: { menu: '메뉴', cart: '장바구니', cartUnit: () => '개', viewCart: '장바구니 보기' },
+    links: { taste: '맛보기 묶음', cook: '삶는 법', loft: '말리는 곳', bulk: '식당에서 쓸 면', orders: '주문 내역' },
+    fields: { width: '굵기', kind: '먹는 법', words: '이름·재료', hint: '메밀', any: '모두', go: '찾기' },
+    say: '성수 국수집이 반죽해서 말려요.\n새 면을 하나 만들면 하나를 빼요.',
+    rules: { shipping: '배송과 반품', refund: '취소와 환불', origin: '원산지', allergy: '알레르기 정보' },
   },
   en: {
     nav: (screen: string) => `${screen}: main menu`,
-    menu: (screen: string) => `${screen}: all pages`,
     policies: (screen: string) => `${screen}: terms`,
-    cart: (count: number) => (count > 0 ? `Cart, ${count} ${count === 1 ? 'item' : 'items'}` : 'Cart'),
-    viewCart: 'View cart',
-    links: { list: 'All thirty', taste: 'Tasting set', cook: 'How to cook', loft: 'Drying loft' },
-    search: 'Noodle or ingredient',
-    searchLabel: (screen: string) => `${screen}: find a noodle`,
-    note: (amount: string) => `Kneaded and dried by Seongsu Noodle House. Free shipping from ${amount}.`,
-    foot: { kinds: 'Pick by how you eat', order: 'Orders', shop: 'The shop' },
-    orders: 'My orders',
-    shipping: 'Shipping and returns',
-    refund: 'Refund policy',
-    bulk: 'Noodles for restaurants',
-    origin: 'Ingredient origins',
-    allergy: 'Allergens',
+    find: (screen: string) => `${screen}: find a noodle`,
+    head: { menu: 'Menu', cart: 'Cart', cartUnit: () => ' items', viewCart: 'View cart' },
+    links: { taste: 'Tasting set', cook: 'How to cook', loft: 'Drying loft', bulk: 'For restaurants', orders: 'My orders' },
+    fields: { width: 'Width', kind: 'Eaten', words: 'Search', hint: 'Rice', any: 'Any', go: 'Find' },
+    say: 'Dried in Seongsu.\nOne noodle in, one out.',
+    rules: { shipping: 'Shipping and returns', refund: 'Refund policy', origin: 'Ingredient origins', allergy: 'Allergens' },
   },
 })
-
-/** 가게 이름 — 첫 글자는 실면만큼 가늘고 끝 글자는 띠면만큼 굵다. 굵기로 고르는 가게라는 말을 로고가 한다.
- * 글자마다 나뉘어 있어 낭독은 이름 하나로 따로 준다 */
-const Mark = ({ name }: { name: string }) => {
-  const letters = [...name]
-  return (
-    <>
-      <span className="skd-noodles-mark" aria-hidden="true">
-        {letters.map((letter, index) => (
-          <span key={index} style={{ fontWeight: Math.round(110 + (index / (letters.length - 1)) * 790) }}>
-            {letter}
-          </span>
-        ))}
-      </span>
-      <span className="kit-sr">{name}</span>
-    </>
-  )
-}
 
 type NoodleShellProps = {
   /** 화면 이름 — 한 쪽에 화면이 여럿이라 낭독기의 메뉴 이름이 겹치지 않게 앞에 붙인다 */
   name: string
   /** 목록 쪽인가 */
   list?: boolean
-  /** 하위 화면이면 폰의 머리에 뒤로가 선다 */
-  back?: string
+  /** 바닥글 묶음의 id — BuyBar가 여기서부터 숨는다 */
+  endId?: string
   /** 화면 틀의 마지막 자식(BuyBar) */
   bar?: ReactNode
   children: ReactNode
 }
 
-export const NoodleShell = ({ name, list = false, back, bar, children }: NoodleShellProps) => {
+export const NoodleShell = ({ name, list = false, endId, bar, children }: NoodleShellProps) => {
   const lang = useDemoLang()
   const t = COPY[lang]
   const shop = useNoodleShop()
   const rootRef = useRef<HTMLDivElement>(null)
-  const brand = <Mark name={NOODLE_SHOP.name[lang]} />
-
-  useEffect(function 가게글꼴받기() {
-    if (document.fonts) void import('pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css')
-  }, [])
+  const logo = { name: NOODLE_SHOP.name[lang], art: <NoodleLogo lang={lang} />, href: PATH.list }
+  const { kind, band, words } = shop.filter
 
   // 주소는 실제 사이트의 것이라 그대로 따라가면 데모 밖(없는 쪽)이다 — 새 탭으로 열려는 누름까지 여기서 받는다
   const follow = (event: MouseEvent) => {
@@ -185,70 +169,57 @@ export const NoodleShell = ({ name, list = false, back, bar, children }: NoodleS
     if (event.button === 0) shop.go({ from: rootRef.current, href: link.getAttribute('href') ?? '' })
   }
 
-  const find = (words: string) => {
-    shop.search(words)
-    if (rootRef.current) moveTo({ from: rootRef.current, screen: 'noodles' })
-  }
-  // 갈래를 고르거나 지우면 찾기 칸도 비운다 — 칸에 남은 글과 목록이 어긋나지 않게(key)
-  const field = { key: shop.words ? 'on' : 'off', placeholder: t.search, label: t.searchLabel(name), onSearch: find }
-
   return (
     <div ref={rootRef} className="kit-screen skd-noodles" tabIndex={-1} onClick={follow} onAuxClick={follow}>
-      <SiteHeader
-        brand={brand}
-        brandHref={PATH.list}
+      <ShopHead
+        look="finder"
+        logo={logo}
         links={[
-          { label: t.links.list, href: PATH.list, current: list },
-          { label: t.links.taste, href: PATH.taste },
+          { label: t.links.taste, href: TASTE },
           { label: t.links.cook, href: PATH.cook },
           { label: t.links.loft, href: PATH.loft },
+          { label: t.links.bulk, href: PATH.bulk },
+          { label: t.links.orders, href: PATH.orders },
         ]}
-        end={<CatalogSearch {...field} key={field.key} />}
+        tools="word"
         cart={{ href: PATH.cart, count: shop.cart }}
         added={list ? null : shop.added}
         onAddedClose={shop.closeAdded}
-        back={back ? { href: PATH.list, label: back } : undefined}
-        labels={{ nav: t.nav(name), menu: t.menu(name), cart: t.cart, viewCart: t.viewCart }}
+        labels={{ nav: t.nav(name), ...t.head }}
+        find={
+          <ShopFinder
+            label={t.find(name)}
+            submit={t.fields.go}
+            // 목록에서는 고르는 대로 걸러진다. 상세에서 찾으면 목록으로 간다
+            onSubmit={() => moveTo({ screen: 'noodles', part: 'title' })}
+            fields={[
+              { name: 'width', label: t.fields.width, options: [{ value: '', label: t.fields.any }, ...BANDS.map((_, at) => ({ value: `${at}`, label: bandWords({ band: at, lang }) }))], value: band === null ? '' : `${band}`, onChange: (value) => shop.narrow({ band: value ? Number(value) : null }) },
+              { name: 'for', label: t.fields.kind, options: [{ value: 'all', label: t.fields.any }, ...KINDS.map(({ id, label }) => ({ value: id, label: label[lang] }))], value: kind, onChange: (value) => shop.narrow({ kind: value as KindFilter }) },
+            ]}
+            words={{ label: t.fields.words, placeholder: t.fields.hint, value: words, onChange: (value) => shop.narrow({ words: value }) }}
+          />
+        }
       />
-      {list && <CatalogSearch {...field} key={`row-${field.key}`} row />}
       {/* 실제 화면에서는 main이다 — 데모 쪽에는 셸의 main이 이미 하나 있다 */}
       <div>{children}</div>
-      <SiteFooter
-        brand={brand}
-        brandHref={PATH.list}
-        phone={NOODLE_SHOP.phone}
-        note={t.note(price({ amount: NOODLE_SHOP.freeFrom, lang }))}
-        columns={[
-          { title: t.foot.kinds, links: KINDS.map(({ id, label }) => ({ label: label[lang], href: kindHref(id) })) },
-          {
-            title: t.foot.order,
-            links: [
-              { label: t.orders, href: PATH.orders },
-              { label: t.shipping, href: PATH.shipping },
-              { label: t.refund, href: PATH.refund },
-              { label: t.bulk, href: PATH.bulk },
-            ],
-          },
-          {
-            title: t.foot.shop,
-            links: [
-              { label: t.links.loft, href: PATH.loft },
-              { label: t.links.cook, href: PATH.cook },
-              { label: t.origin, href: PATH.origin },
-              { label: t.allergy, href: PATH.allergy },
-            ],
-          },
-        ]}
-        legal={
-          <>
-            {SHOP.name[lang]} · {SHOP.owner[lang]}
-            <br />
-            {SHOP.address[lang]}
-          </>
-        }
-        policies={POLICIES.map((policy) => ({ ...policy, label: policy.label[lang] }))}
-        policiesLabel={t.policies(name)}
-      />
+      <div id={endId}>
+        <ShopFoot
+          look="cloth"
+          logo={logo}
+          say={t.say}
+          phone={NOODLE_SHOP.phone}
+          photo={{ ...noodlePhoto({ id: 'meokmul', view: 'full', lang, name: '' }), alt: '' }}
+          legal={`${SHOP.name[lang]}, ${SHOP.owner[lang]}. ${SHOP.address[lang]}`}
+          policies={[
+            { label: t.rules.shipping, href: PATH.shipping },
+            { label: t.rules.refund, href: PATH.refund },
+            { label: t.rules.origin, href: PATH.origin },
+            { label: t.rules.allergy, href: PATH.allergy },
+            ...POLICIES.map((policy) => ({ ...policy, label: policy.label[lang] })),
+          ]}
+          policiesLabel={t.policies(name)}
+        />
+      </div>
       {bar}
     </div>
   )

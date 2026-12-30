@@ -2,6 +2,8 @@
 
 어느 꼴을 세울지는 `patterns/layout-principles/references/catalog-shapes.md`에서 먼저 고른다. 이 문서는 고른 꼴의 파일·props·마크업·변수다(`kit-catalog` 일곱 꼴 · `kit-buy` 세 꼴).
 
+다른 꼴은 문서가 따로 있다. 다 꺼내 놓은 자리와 짚는 상세는 `catalog-scene.md`, 화면 폭이 축인 목록과 감싼 띠 상세는 `catalog-axis.md`, 가게의 머리와 바닥글은 `shop-head.md`다.
+
 파일은 이 패턴의 `assets/`에 있다.
 
 | 화면 | CSS(이 차례로) | React | 로직 |
@@ -11,7 +13,7 @@
 | 상세 세 꼴 | `screen-kit.css` → `screen-kit-site.css` → `screen-kit-catalog-buy.css`(아래에 목록 꼴을 더 놓으면 목록 CSS도) | `ScreenKitCatalogBuy.tsx` | `catalogBuy.ts`·`catalogScale.ts` |
 
 - 전부 `.kit-screen`(container: kit) 안에서 선다. 폰은 900 아래, 웹은 901부터다. 화면 폭 `@media`는 없다.
-- 머리와 바닥글은 `ScreenKitSite.tsx`의 `SiteHeader`·`SiteFooter`를 쓴다. `BuyBar`는 화면 틀의 **마지막 자식**이다(바닥글 다음).
+- 머리와 바닥글은 `shop-head.md`에서 고른다. `ScreenKitSite.tsx`의 `SiteHeader`·`SiteFooter`는 그중 하나다. `BuyBar`는 화면 틀의 **마지막 자식**이다(바닥글 다음).
 - React 없이 쓰면 아래 HTML을 그대로 쓰고, 진입 스킬의 `scripts/kit-css.mjs 화면.html --tokens`로 쓰는 규칙만 뽑는다(일곱 쪽을 스크립트 없이 열어 확인했다).
 
 ## 0. 꼴 고르기 — 한 쪽에 하나
@@ -96,7 +98,7 @@
 | `Ware` | `item`, `chips?`, `blankIcon?`(사진 없는 칸의 선 아이콘), `wide?`(두 칸), `heading='h2'`(위에 h2가 있으면 `'h3'`), `eager?`(첫 줄) |
 | `WareGrid` | `children`, `style?`, `label?` |
 | `WareChips` | `colors: { id, label, fill }[]`, `value`, `onChange`, `look='strip'\|'square'\|'dot'`, `label`, `most=8`, `moreLabel?(남은 수)` — 셋째 자리에 고른 색 이름을 함께 적는다 |
-| `CatalogScene` | `photo`, `link?`, `board?`(표본판 안), `span?` — 열두 칸마다 한 번 끼우는 쓰는 장면 |
+| `CatalogScene` | `photo`, `link?`, `board?`(표본판 안), `span?` — 열두 칸마다 한 번 끼우는 쓰는 장면. HTML은 `li.kit-catalog-scene > img + a`(글과 링크는 바로 아래 자식). 4열에서 상품이 4·8개인 묶음에 끼울 때는 `--kit-scene-rows: 2`로 두 줄을 써야 마지막 줄이 찬다 |
 
 칸 전체가 이름의 링크로 눌린다. 견본은 그 위에 있어 따로 눌린다. 셋째 자리(`fact`)는 **모든 칸에 있거나 모든 칸에 없다.**
 
@@ -131,7 +133,7 @@
 ```tsx
 <Catalog layout="swatchboard"><Swatchboard title={<><CatalogHead …/><CatalogKinds …/><CatalogBar …/></>}>{things.map(…<Ware/>)}<CatalogScene board …/></Swatchboard></Catalog>
 ```
-- `Swatchboard`: `title`(두 칸), `media='cover'\|'inside'`(타일·손잡이처럼 물건이 칸 안에 앉으면 inside), `children`, `style?`
+- `Swatchboard`: `title`(두 칸), `media='cover'\|'inside'`(타일·손잡이처럼 물건이 칸 안에 앉으면 inside. HTML은 `ul.kit-swatchboard[data-media="inside"]` — 빼면 흰 글 상자가 물건의 위쪽을 덮는다), `children`, `style?`
 - 열: `--kit-board-columns`(6, 1200부터) · `-mid`(4, 901~1199) · `-phone`(2). 칸 비율은 `--kit-ware-ratio`.
 - **빈칸 셈**: 제목 2 + 장면 4씩 + 상품 수가 6의 배수면 마지막 줄이 꽉 찬다(2 + 8 + 26 = 36).
 - 폭을 다 쓴다. 1440보다 넓은 화면에서 머리의 로고와 왼쪽 끝을 맞추려면 화면 틀에 `--kit-site-max: 1840px`을 준다.
@@ -148,9 +150,10 @@
 ### facets — 조건 기둥과 격자
 ```tsx
 <Catalog layout="facets">
-  <FacetPanel id="f" groups={GROUPS} items={all} chosen={chosen} onToggle={(c) => setChosen(toggleFacet({ chosen, ...c }))} open={open} onDone={() => setOpen(false)} left={left.length} />
   <CatalogHead … />
   <FacetTabs open={open} onToggle={…} controls="f" count={고른 수} sort={<CatalogSort …/>} />     {/* 폰에만 */}
+  {/* 폰에서는 이 자리에서 펼쳐진다 — 제목보다 앞에 두면 제목 위로 열린다. 넓은 화면의 왼쪽 자리는 CSS가 잡는다 */}
+  <FacetPanel id="f" groups={GROUPS} items={all} chosen={chosen} onToggle={(c) => setChosen(toggleFacet({ chosen, ...c }))} open={open} onDone={() => setOpen(false)} left={left.length} />
   <CatalogBar count={`${left.length}가지`}><CatalogApplied …/><CatalogSort …/></CatalogBar>
   <WareGrid>…</WareGrid>  {left.length === 0 && <p className="kit-facets-none">…</p>}
 </Catalog>

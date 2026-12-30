@@ -10,7 +10,7 @@
  *  nested-card         warn — 둥근 모서리 + 테두리·그림자·배경을 가진 상자 안의 같은 상자(JSX·HTML·CSS 선택자). role="img"·aria-hidden 그림 안, 높이 28px 이하 표시·알약 모양은 뺀다  P5
  *  interactive-in-picture error — role="img" 그림이나 aria-hidden 영역 안의 키보드가 닿는 컨트롤(버튼·링크·입력칸)   접근성
  *  effect-overuse      warn — 색 그라데이션·backdrop-filter·큰 그림자가 한 파일에 3곳 이상(blur(0)·투명 그림자 같은 시작 상태는 뺀다)   P3
- *  gradient-text       warn — background-clip: text·bg-clip-text                                            P3
+ *  gradient-text       warn — background-clip: text·bg-clip-text(사진 url로 채운 글자는 뺀다)                                            P3
  *  glow-shadow         warn — 유채색이 번지는 바깥 그림자(흐림 8px 이상) — 빛나는 효과로 읽힌다. 포커스 링·안쪽 그림자는 뺀다   층
  *  shadow-variety      warn — 한 파일의 바깥 그림자 값 4종 이상(링·안쪽·투명·토큰 참조는 뺀다)                       층·P10
  *  font-size-variety   warn — 한 파일의 글자 크기 9종 이상이고 토큰(12·13·14·15·16·17·18·20·24·30·40) 밖 값이 2종 이상 섞임(지표 칸의 22는 뺀다, 토큰 사슬 var(--x, var(--text-*, 값))·내부 변수는 값으로 푼다)  P2·P10
@@ -68,6 +68,10 @@ const MIN_TEXT_PX = 12
 const SIZE_VARIETY = 9
 /** 글자 크기 토큰(px) — 이 값만 쓰면 9종을 넘어도 역할로 고른 단계다 */
 const TEXT_SCALE: number[] = Object.values(TEXT)
+/** 이보다 큰 글자는 가게·매체 웹의 첫 장면 제목과 숫자다 — 화면마다 폭에 맞춰 정하므로 토큰 단계와 견주지 않는다 */
+const DISPLAY_SIZE_PX = 56
+/** 간격 토큰의 가장 큰 값 — 이보다 넓은 구역 사이는 4의 배수면 된다 */
+const MAX_SPACE_PX = 64
 /** 지표 칸의 값 — 네 칸이 한 줄에 서는 자리에 정해 둔 크기라 토큰 밖으로 세지 않는다(screen-kit 지표 칸) */
 const METRIC_SIZE_PX = 22
 /** 토큰 밖 글자 크기가 이만큼 섞여야 종류 수를 알린다 — 이유 있는 예외 하나(매체의 큰 제목 56px 등)는 역할로 본다 */
@@ -1075,7 +1079,9 @@ const auditCssFacts = ({ facts, boxRules, isFloating, tally, push, remBase }: { 
     const art = splitTopLevel(block.fullSelector).every(isArtSelector)
     // 같은 블록에 dvh·svh 짝이 있으면 100vh는 옛 브라우저용 대비 값이다
     const dynamicHeights = new Set(decls.filter((d) => DYNAMIC_VIEWPORT.test(d.value)).map((d) => d.prop))
-    let clipReported = false
+    // 사진으로 채운 글자(url만 있고 그라데이션이 없음)는 그라데이션 글자가 아니다
+    const fills = decls.filter((d) => /^background(-image)?$/.test(d.prop)).map((d) => d.value).join(' ')
+    let clipReported = /url\(/i.test(fills) && !GRADIENT.test(fills)
     let backdropCounted = false
     const mark = markShapeOf(fact)
     const own = new Map(decls.filter((d) => d.prop.startsWith('--')).map((d) => [d.prop, d.value] as const))
@@ -1109,7 +1115,8 @@ const auditCssFacts = ({ facts, boxRules, isFloating, tally, push, remBase }: { 
         }
       } else if (HEIGHT_PROP.test(prop) && FULL_VIEWPORT.test(value.trim())) {
         if (!dynamicHeights.has(prop)) push(viewportHeightFinding(line))
-      } else if (prop === 'font-weight') {
+      } else if (prop === 'font-weight' && !/@font-face\b/i.test(block.selector)) {
+        // 글꼴 파일이 담은 굵기(@font-face의 45 920)는 화면에 쓴 굵기가 아니다
         const raw = resolveTypeValue({ value, own, locals: typeLocals })?.toLowerCase()
         if (raw != null && !RESET_VALUES.test(raw) && !/^(bolder|lighter)$/.test(raw)) {
           const weight = WEIGHT_NAMES[raw] ?? Number(raw)
@@ -1623,7 +1630,7 @@ const summarizeTally = ({ tally, radiusVars, push }: { tally: Tally; radiusVars:
   const firstLine = (map: Map<string, number[]>) => linesOf(map)[0]
   const list = (map: Map<string, number[]>) => [...map.keys()].join('·')
   // 토큰 단계만 쓰면 역할로 고른 것이다 — 토큰 밖 값(눈대중 11·19·26px)이 둘 이상 섞여 9종 이상일 때만 알린다. 값을 모르는 종류(clamp 등)는 종류로만 센다
-  const offSizes = [...tally.sizes.keys()].map((key) => toPx(key)).filter((px): px is number => px != null && px !== METRIC_SIZE_PX && !TEXT_SCALE.includes(px))
+  const offSizes = [...tally.sizes.keys()].map((key) => toPx(key)).filter((px): px is number => px != null && px !== METRIC_SIZE_PX && px < DISPLAY_SIZE_PX && !TEXT_SCALE.includes(px))
   if (tally.sizes.size >= SIZE_VARIETY && offSizes.length >= SIZE_OFF_SCALE) {
     const nearestSize = (px: number) => TEXT_SCALE.reduce((best, step) => (Math.abs(step - px) < Math.abs(best - px) ? step : best))
     const examples = offSizes.slice(0, 3).map((px) => `${formatPx(px)} → ${formatPx(nearestSize(px))}`)
@@ -1659,7 +1666,7 @@ const summarizeTally = ({ tally, radiusVars, push }: { tally: Tally; radiusVars:
   if (tally.offScale.length > 0) {
     const sorted = [...tally.offScale].sort((a, b) => a.line - b.line)
     const lines = [...new Set(sorted.map((o) => o.line))]
-    const examples = [...new Set(sorted.map((o) => Math.abs(o.px)))].slice(0, 3).map((px) => `${formatPx(px)} → ${formatPx(nearestSpace(px))}`)
+    const examples = [...new Set(sorted.map((o) => Math.abs(o.px)))].slice(0, 3).map((px) => `${formatPx(px)} → ${formatPx(px > MAX_SPACE_PX ? Math.round(px / 4) * 4 : nearestSpace(px))}`)
     push({ line: lines[0], lines, rule: 'spacing-off-scale', severity: 'warn', message: `4px 격자 밖 간격 ${sorted.length}곳(${lines.slice(0, 8).join('·')}줄)`, fix: `척도(4·8·12·16·24·32·48·64)로 — ${examples.join(', ')} (P4·P10)` })
   }
   if (tally.tints.length > 0) {

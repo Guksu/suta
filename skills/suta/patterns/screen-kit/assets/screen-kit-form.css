@@ -1,5 +1,5 @@
 /* screen-kit — 예약·입력 부품: 본문 + 요약 두 열, 구역 머리, 사진 카드(고르는 큰 칸), 날짜 띠, 시간 칸,
- * 입력칸 묶음, 요약 패널. screen-kit.css(바탕)와 함께 쓴다. 넣은 예약을 확인하는 목록은 screen-kit-booking.css다.
+ * 입력칸 묶음(한 줄에 두 칸 .kit-field-pair), 요약 패널. 웹의 로그인·가입·카드 입력도 이 칸 묶음을 쓴다. screen-kit.css(바탕)와 함께 쓴다. 넣은 예약을 확인하는 목록은 screen-kit-booking.css다.
  *
  * 칸마다 테두리 상자를 씌우지 않는다. 고르는 칸은 옅은 회색 채움(시간)·글자(날짜)·사진(장소)으로, 고른 것은 강조색으로,
  * 입력칸은 한 면에 쌓고 1px 선으로 나눈다. AI 예약 폼은 같은 모양의 테두리 상자가 세 층(장소·날짜·시간)으로 이어져
@@ -32,7 +32,7 @@
  *       <section class="kit-section" aria-labelledby="s3">
  *         <div class="kit-section-head"><h2 class="kit-section-title" id="s3">예약자</h2></div>
  *         <div class="kit-fields" role="group" aria-labelledby="s3">
- *           <div class="kit-field"><label class="kit-field-label" for="name">이름</label><input class="kit-field-input" id="name" autocomplete="name"></div>
+ *           <div class="kit-field"><label class="kit-field-label" for="name">이름</label><input class="kit-field-input" id="name" autocomplete="name" placeholder=" "></div>
  *           <div class="kit-field"><label class="kit-field-label" for="tel">연락처</label><input class="kit-field-input" id="tel" type="tel" autocomplete="tel" placeholder="010-0000-0000"></div>
  *         </div>
  *       </section>
@@ -383,47 +383,124 @@
 }
 
 /* ---------------- 입력칸 묶음 — 한 면에 쌓고 1px 선으로 나눈다 ----------------
- * 좁은 화면: 라벨 위·입력 아래(칸 높이 64). 화면 틀 480px 이상: 라벨 왼쪽 열(120) + 입력.
+ * 묶음의 폭이 640보다 좁으면 라벨 위·입력 아래(칸 높이 68), 640부터 라벨 왼쪽 열(120) + 입력(칸 높이 56). 화면의 폭은 보지 않는다.
  * 입력칸 자체에는 테두리가 없고, 묶음 둘레 1px + 칸 사이 1px 선이 칸을 나눈다. 모서리는 --radius-control —
  * 여러 줄이 쌓인 묶음이라 둥근 벌에서도 알약이 되지 않는다 */
 .kit-fields {
   --_fields-radius: var(--kit-fields-radius, var(--radius-control, 8px));
+  --_line: var(--kit-fields-line, color-mix(in srgb, var(--color-text, #181818) 20%, var(--color-surface, #fff))); /* 행 구분선보다 진하다 — 흰 면에서 칸이 사라져 보이지 않게 */
+  --_corner: max(0px, calc(var(--_fields-radius) - 1px)); /* 바깥선 1px 안쪽의 모서리 — 첫 칸과 끝 칸이 따른다 */
+  container: kit-fields / inline-size; /* 라벨을 옆에 둘지는 화면이 아니라 이 묶음의 폭으로 정한다 — 넓은 창의 좁은 로그인 열(폭 400) */
+  display: grid;
+  gap: 1px; /* 칸 사이 선은 바탕이 비친 틈이다 — 오류·포커스 링이 그 선을 덮어 두 줄로 겹치지 않는다 */
   margin: 0;
   padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--kit-fields-line, var(--color-line, #ededed));
+  isolation: isolate;
+  border: 1px solid var(--_line);
   border-radius: var(--_fields-radius);
-  background: var(--color-surface, #fff);
+  background: var(--_line);
 }
 
 .kit-field {
+  --_input: max(32px, calc(var(--text-body, 16px) * 2)); /* 입력 한 줄의 높이 — 글자를 키우면 함께 커진다 */
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 0 var(--space-4, 16px);
   min-block-size: 64px;
   padding: var(--space-2, 8px) var(--space-4, 16px);
+  background: var(--color-surface, #fff);
 }
 
-.kit-field + .kit-field {
-  border-block-start: 1px solid var(--kit-fields-line, var(--color-line, #ededed));
-}
-
-/* 묶음이 넘침을 자르므로 첫 칸·끝 칸의 포커스 링(안쪽 2px)도 묶음의 모서리를 따라야 한다 — 네모로 두면 둥근 벌(12)에서 링의
- * 귀퉁이가 잘려 끊긴다. 모서리가 8까지면 링이 잘려도 이어져 있어 0으로 둔다(기본 꼴의 그림을 바꾸지 않는다) */
-.kit-field:first-child,
-.kit-field:last-child {
-  --_corner: clamp(0px, calc((var(--_fields-radius, 0px) - 8px) * 4), calc(var(--_fields-radius, 0px) - 1px));
-}
-
-.kit-field:first-child {
+/* 첫 칸·끝 칸은 칸끼리만 센다 — 앞뒤에 legend나 숨은 입력(보안 토큰)이 있어도 칸의 바탕이 둥근 선을 덮지 않는다 */
+.kit-fields > .kit-field:nth-child(1 of .kit-field, .kit-field-pair) {
   border-start-start-radius: var(--_corner);
   border-start-end-radius: var(--_corner);
 }
 
-.kit-field:last-child {
+.kit-fields > .kit-field:nth-last-child(1 of .kit-field, .kit-field-pair) {
   border-end-start-radius: var(--_corner);
   border-end-end-radius: var(--_corner);
+}
+
+/* 한 줄에 두 칸 — 유효기간과 비밀번호처럼 짧은 값 둘. 가운데 1px 선으로 나눈다.
+ *   <div class="kit-field-pair"><div class="kit-field">…</div><div class="kit-field">…</div></div> */
+.kit-field-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+}
+
+.kit-field-pair > .kit-field {
+  align-content: start; /* 한쪽에만 오류 문장이 붙어도 두 라벨이 같은 높이다 */
+}
+
+.kit-field-pair > .kit-field:only-child {
+  grid-column: 1 / -1; /* 한 칸을 조건부로 뺀 줄 — 남은 자리가 선 색으로 차지 않게 */
+}
+
+.kit-fields > .kit-field-pair:nth-child(1 of .kit-field, .kit-field-pair) > .kit-field:first-child {
+  border-start-start-radius: var(--_corner);
+}
+
+.kit-fields > .kit-field-pair:nth-child(1 of .kit-field, .kit-field-pair) > .kit-field:last-child {
+  border-start-end-radius: var(--_corner);
+}
+
+.kit-fields > .kit-field-pair:nth-last-child(1 of .kit-field, .kit-field-pair) > .kit-field:first-child {
+  border-end-start-radius: var(--_corner);
+}
+
+.kit-fields > .kit-field-pair:nth-last-child(1 of .kit-field, .kit-field-pair) > .kit-field:last-child {
+  border-end-end-radius: var(--_corner);
+}
+
+/* 칸 안 오른쪽 단추(비밀번호 보기·주소 찾기) — 라벨과 입력 두 줄의 가운데에 선다.
+ *   <input class="kit-field-input" …><button type="button" class="kit-field-action"><span class="kit-sr">비밀번호 </span>보기</button> */
+.kit-field:has(.kit-field-action) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.kit-field-action {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  display: grid;
+  place-items: center;
+  min-inline-size: var(--tap-min, 44px);
+  min-block-size: var(--tap-min, 44px);
+  margin-inline-end: calc(var(--space-2, 8px) * -1);
+  padding: 0 var(--space-2, 8px);
+  border: 0;
+  border-radius: var(--radius-button-small, var(--radius-tag, 6px));
+  background: none;
+  color: var(--color-text-secondary, #575757);
+  font: inherit;
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-medium, 500);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 눌러야 다음으로 가는 단추(주소 찾기·인증 번호 받기)는 옅은 면으로 — 글자뿐이면 안내로 읽힌다 */
+.kit-field-action[data-fill] {
+  position: relative;
+  min-block-size: 36px;
+  margin-inline-end: 0;
+  padding-inline: var(--space-3, 12px);
+  background: var(--color-surface-subtle, #f2f2f2);
+  color: var(--color-text, #181818);
+}
+
+.kit-field-action[data-fill]::after {
+  content: '';
+  position: absolute;
+  inset: calc((36px - var(--tap-min, 44px)) / 2) 0; /* 보이는 단추는 36이어도 누르는 자리는 44다 */
+}
+
+.kit-field-action:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: calc(var(--focus-ring-width, 2px) * -1); /* 토큰 밖: 칸 안에 꽉 찬 단추라 안쪽에 두른다 */
 }
 
 .kit-field-label {
@@ -436,10 +513,10 @@
 .kit-field-input {
   inline-size: 100%;
   min-inline-size: 0;
-  min-block-size: 32px;
+  min-block-size: var(--_input);
   padding: 0;
   border: 0;
-  outline: none; /* 포커스는 칸(행) 전체의 링으로 보인다 — 아래 :focus-within */
+  outline: none; /* 포커스는 칸(행) 전체의 링으로 보인다 — 아래 .kit-field:has(.kit-field-input:focus) */
   background: none;
   color: inherit;
   font: inherit;
@@ -462,17 +539,36 @@ textarea.kit-field-input {
   color: var(--color-text-tertiary, #6a6a6a);
 }
 
-.kit-field:focus-within {
-  box-shadow: inset 0 0 0 var(--focus-ring-width, 2px) var(--focus-ring-color, var(--color-accent, #181818));
+/* 전역 :focus-visible 규칙이 이 파일보다 뒤에 와도 링이 두 겹이 되지 않게 한 단계 더 좁혀 끈다 */
+.kit-field .kit-field-input:focus-visible {
+  outline: none;
 }
 
-/* 오류 — 라벨·안내가 오류 빨강, 칸 안쪽 1px 빨강 선, 칸 아래 한 줄(무엇을 어떻게 고칠지) */
+/* 오류 — 라벨·안내가 오류 빨강, 칸 둘레 1px 빨강 선, 칸 아래 한 줄(무엇을 어떻게 고칠지).
+ * 링의 바깥 1px이 묶음의 선 위에 앉는다. 틀린 칸이 이어져도 사이 선은 빨강 한 줄이다 */
 .kit-field[data-invalid] {
-  box-shadow: inset 0 0 0 1px var(--color-danger, #cf2626);
+  box-shadow: 0 0 0 1px var(--color-danger, #cf2626);
 }
 
-.kit-field[data-invalid]:focus-within {
-  box-shadow: inset 0 0 0 2px var(--color-danger, #cf2626);
+/* 입력칸에 초점이 있을 때만이다 — 칸 안 단추(.kit-field-action)에는 단추의 링이 선다 */
+.kit-field:has(.kit-field-input:focus) {
+  z-index: 1;
+  box-shadow:
+    0 0 0 1px var(--focus-ring-color, var(--color-accent, #181818)),
+    inset 0 0 0 calc(var(--focus-ring-width, 2px) - 1px) var(--focus-ring-color, var(--color-accent, #181818));
+}
+
+.kit-field[data-invalid]:has(.kit-field-input:focus) {
+  box-shadow:
+    0 0 0 1px var(--color-danger, #cf2626),
+    inset 0 0 0 1px var(--color-danger, #cf2626);
+}
+
+/* :has를 모르는 옛 브라우저 — 입력칸의 외곽선을 껐으므로 칸의 링이라도 남긴다 */
+@supports not selector(:has(*)) {
+  .kit-field:focus-within {
+    box-shadow: 0 0 0 1px var(--focus-ring-color, var(--color-accent, #181818)), inset 0 0 0 1px var(--focus-ring-color, var(--color-accent, #181818));
+  }
 }
 
 .kit-field[data-invalid] .kit-field-label {
@@ -585,15 +681,6 @@ textarea.kit-field-input {
   color: var(--color-text-tertiary, #6a6a6a);
 }
 
-/* 움직임이 없는 부품이다. 규칙에 따라 블록을 두고, 앞으로 전환을 더하면 여기서 끈다 */
-@media (prefers-reduced-motion: reduce) {
-  .kit-slot,
-  .kit-day,
-  .kit-choice .kit-frame {
-    transition: none;
-  }
-}
-
 @container kit (min-width: 480px) {
   .kit-slot-band {
     grid-template-columns: 48px minmax(0, 1fr);
@@ -613,25 +700,59 @@ textarea.kit-field-input {
     --_slot-cols: var(--kit-slot-columns-wide, 4);
   }
 
-  .kit-field {
-    grid-template-columns: 120px minmax(0, 1fr);
-    min-block-size: 56px;
+  .kit-choices {
+    grid-template-columns: repeat(var(--kit-choice-columns-wide, 3), minmax(0, 1fr));
+  }
+}
+
+/* 라벨이 위에 앉는 좁은 묶음 — 비어 있으면 라벨이 칸 가운데 앉고, 초점을 받거나 적으면 위로 올라간다.
+ * 예시 글자가 없는 칸은 placeholder=" "(빈칸 하나)를 준다 — CSS가 비었는지 아는 길이다. 예시 글자가 있으면 라벨은 늘 위다.
+ * 638 = 묶음 640에서 양쪽 테두리를 뺀 폭. 이보다 좁으면 라벨 열 120을 뺀 두 칸 줄의 입력 자리가 모자란다 */
+@container kit-fields (max-width: 637.98px) {
+  .kit-field-label {
+    transition: transform var(--kit-field-duration, var(--motion-duration-fast, 150ms)) var(--kit-field-ease, var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)));
   }
 
-  .kit-field:has(textarea) {
-    padding-block: var(--space-3, 12px);
+  .kit-field:has(> .kit-field-input[placeholder=' ']:placeholder-shown:not(:focus, :autofill)) > .kit-field-label {
+    transform: translateY(calc(var(--_input) / 2)); /* 라벨과 입력 두 줄의 가운데 */
+  }
+}
+
+@container kit-fields (min-width: 638px) {
+  .kit-field {
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: baseline; /* 라벨의 첫 줄과 입력 글자가 한 밑선에 선다 — 라벨이 두 줄로 꺾여도 같다 */
+    min-block-size: 56px;
+    padding-block: var(--space-3, 12px); /* 한 줄 32 + 12 × 2 = 56 — 오류 문장이 붙어도 첫 줄이 같은 자리다 */
   }
 
   .kit-field:has(textarea) .kit-field-label {
-    line-height: 32px;
+    margin-block-start: var(--space-1, 4px);
+    line-height: 24px;
+  }
+
+  .kit-field:has(.kit-field-action) {
+    grid-template-columns: 120px minmax(0, 1fr) auto;
+  }
+
+  .kit-field-action {
+    grid-row: 1;
+    grid-column: 3;
+    align-self: center;
+    margin-block: calc((var(--_input) - var(--tap-min, 44px)) / 2); /* 44 단추가 32 줄을 밀어 올리지 않게 */
+  }
+
+  /* 두 칸 줄의 둘째 라벨은 글자만큼 — 첫 칸의 입력은 위아래 줄과 같은 선에서 시작한다 */
+  .kit-field-pair > .kit-field + .kit-field {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .kit-field-pair > .kit-field + .kit-field:has(.kit-field-action) {
+    grid-template-columns: max-content minmax(0, 1fr) auto;
   }
 
   .kit-field-message {
-    grid-column: 2;
-  }
-
-  .kit-choices {
-    grid-template-columns: repeat(var(--kit-choice-columns-wide, 3), minmax(0, 1fr));
+    grid-column: 2 / -1;
   }
 }
 
@@ -653,7 +774,40 @@ textarea.kit-field-input {
 }
 
 /* 고대비(forced-colors)에서는 배경이 지워져 고른 날짜·시간이 굵기로만 남는다 — 테두리와 시스템 색으로 */
+/* 컨테이너 규칙보다 뒤에 있어야 라벨의 전환을 끈다 */
+@media (prefers-reduced-motion: reduce) {
+  .kit-slot,
+  .kit-day,
+  .kit-choice .kit-frame,
+  .kit-field-label {
+    transition: none;
+  }
+}
+
 @media (forced-colors: active) {
+  /* 칸 사이 선(비친 바탕)과 그림자로 그린 링은 고대비에서 지워진다 — 테두리와 외곽선으로 다시 그린다 */
+  .kit-fields,
+  .kit-field-pair {
+    gap: 0;
+  }
+
+  .kit-fields > :is(.kit-field, .kit-field-pair) ~ :is(.kit-field, .kit-field-pair) {
+    border-block-start: 1px solid;
+  }
+
+  .kit-field-pair > .kit-field + .kit-field {
+    border-inline-start: 1px solid;
+  }
+
+  .kit-field-action[data-fill] {
+    border: 1px solid ButtonText;
+  }
+
+  .kit-field:has(.kit-field-input:focus) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
   .kit-slot,
   .kit-day-date {
     border: 1px solid ButtonText;

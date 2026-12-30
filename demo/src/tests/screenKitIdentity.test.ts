@@ -152,13 +152,14 @@ describe('반경 — 부품마다 제 역할의 토큰을 읽는다', () => {
     expect(always.sort()).toEqual(['.kit-actionbar-count', '.kit-count', '.kit-profile-avatar', '.kit-step::before'].sort())
   })
 
-  it('입력칸 묶음의 첫 칸·끝 칸은 묶음의 모서리를 따라 포커스 링이 끊기지 않는다 — 기본(8)까지는 그대로 네모다', () => {
-    const corner = valueOf({ file: 'form', selector: '.kit-field:first-child', prop: '--_corner' })
-    const fields = 'var(--_fields-radius, 0px)'
-    expect(corner).toBe(`clamp(0px, calc((${fields} - 8px) * 4), calc(${fields} - 1px))`)
+  it('입력칸 묶음의 첫 칸·끝 칸은 바깥선 1px 안쪽의 모서리를 따른다 — 링이 모서리에서 끊기거나 칸의 바탕이 둥근 선을 덮지 않는다', () => {
+    expect(valueOf({ file: 'form', selector: '.kit-fields', prop: '--_corner' })).toBe('max(0px, calc(var(--_fields-radius) - 1px))')
     expect(bodyOf({ file: 'form', selector: '.kit-fields' })).toMatch(/border-radius: var\(--_fields-radius\)/)
-    for (const edge of ['start-start', 'start-end']) expect(valueOf({ file: 'form', selector: '.kit-field:first-child', prop: `border-${edge}-radius` })).toBe('var(--_corner)')
-    for (const edge of ['end-start', 'end-end']) expect(valueOf({ file: 'form', selector: '.kit-field:last-child', prop: `border-${edge}-radius` })).toBe('var(--_corner)')
+    // legend나 숨은 입력(보안 토큰)이 앞뒤에 있어도 칸끼리만 센다
+    const first = '.kit-fields > .kit-field:nth-child(1 of .kit-field, .kit-field-pair)'
+    const last = '.kit-fields > .kit-field:nth-last-child(1 of .kit-field, .kit-field-pair)'
+    for (const edge of ['start-start', 'start-end']) expect(valueOf({ file: 'form', selector: first, prop: `border-${edge}-radius` })).toBe('var(--_corner)')
+    for (const edge of ['end-start', 'end-end']) expect(valueOf({ file: 'form', selector: last, prop: `border-${edge}-radius` })).toBe('var(--_corner)')
   })
 
   it('설정 묶음 마지막 행의 포커스 링은 묶음의 모서리를 따라 끊기지 않는다 — 폰 폭(모서리 0)에서는 네모다', () => {

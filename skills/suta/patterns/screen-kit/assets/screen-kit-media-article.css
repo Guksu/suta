@@ -139,6 +139,15 @@
   text-wrap: balance;
 }
 
+.kit-article-quote > footer {
+  margin-block-start: var(--space-3, 12px);
+  color: var(--color-text-secondary, #575757);
+  font-family: var(--font-sans, inherit);
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-regular, 400);
+  letter-spacing: 0;
+}
+
 /* ---- 사진 ---- */
 .kit-media-photo {
   margin: 0;
@@ -164,7 +173,7 @@
 }
 
 /* 비율을 준 사진만 자른다 */
-.kit-media-photo[style*='--crop'] > .kit-media-pic > img {
+.kit-media-photo[style*='--crop:'] > .kit-media-pic > img {
   aspect-ratio: var(--crop);
 }
 
@@ -178,6 +187,14 @@
 
 .kit-media-photo[data-width='full'] > .kit-media-pic {
   border-radius: 0;
+}
+
+/* 옆으로 긴 사진(3 : 1)은 폰에서 얇은 띠가 된다 — --crop-phone을 주면 폰에서만 그 비율로 자른다 */
+@container kit (max-width: 900px) {
+  .kit-media-photo[style*='--crop-phone'] > .kit-media-pic > img {
+    aspect-ratio: var(--crop-phone);
+    object-fit: cover;
+  }
 }
 
 .kit-media-photo[data-width='pair'] {
@@ -241,7 +258,11 @@
 
 .kit-media-photo[data-share] > figcaption > b {
   display: block;
-  font: var(--kit-media-title-weight, 600) calc(var(--share) * 56px) / 1.15 var(--_title-font);
+  /* font 한 줄이면 글꼴이 빌 때 크기도 버려진다 */
+  font-family: var(--_title-font);
+  font-size: calc(var(--share) * 56px);
+  font-weight: var(--kit-media-title-weight, var(--weight-semibold, 600));
+  line-height: 1.15;
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
@@ -646,6 +667,15 @@
 .kit-article-next {
   margin: 72px var(--_gutter) 0;
   border-block-start: 1px solid var(--_rule);
+}
+
+.kit-article-next-title {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-block: var(--space-4, 16px);
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.5;
 }
 
 .kit-article-next > a {

@@ -49,7 +49,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
    - 브랜드색을 받았으면 `node scripts/palette.mjs '<색>' --both`로 라이트·다크 대비 4.5:1 팔레트를 함께 뽑는다.
    - 브랜드색이 없으면 `references/tones.md`의 프리셋 3종에서 고른다. **근거가 없으면 `clean-product`다.**
      - `clean-product` (맑은 파랑) — 예약·생활·가계부·커뮤니티 앱, SaaS·대시보드·관리 표 등 대부분의 화면
-     - `crisp-commerce` (거의 검정) — **사진이 첫 화면을 이끄는 화면.** 앱이든 가게·예약 웹사이트든 업종과 상관없다
+     - `crisp-commerce` (거의 검정) — **사진이 첫 화면을 이끄는 화면.** 앱이든 가게·예약 웹사이트든 업종과 상관없다. 표지가 사진이나 재료인 매거진도 여기고, 기사까지 같은 톤이다
      - `editorial-calm` (차분한 파랑) — 기사·문서·학습처럼 글이 중심인 화면
    - 강조색을 업종에서 떠올리지 않는다(국수집이라 주황, 가계부라 초록). 짐작한 색은 칠하지 말고 보고에 제안한다. 목업에 쓰려고 스스로 고른 사진의 색도 강조색의 근거가 아니다.
    - **고른 프리셋은 `<html>`이나 화면 틀에 `data-suta-tone="clean-product"`처럼 붙인다.** 토큰 파일만 넣고 붙이지 않으면 강조색이 거의 검정으로 남는다. 다크 모드는 같은 요소에 `data-theme="dark"`를 더한다.
@@ -59,7 +59,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 4. **필요한 패턴을 고른다.** 아래 색인과 `references/catalog.md`에서 요청의 컴포넌트·제스처에 맞는 패턴만 골라 `PATTERN.md`의 주의사항까지 읽고 복사한다. 단 `screen-kit`은 `PATTERN.md` 전체가 아니라 만들 화면의 절과 CSS 머리 주석만 본다. React가 아니면 바닐라 코어(`.ts`, 의존성 0)와 CSS만 쓴다. `@shared-core` 헤더는 유지한다.
 5. **끝까지 마감한다.** 실제 같은 견본 데이터, 값의 종류에 맞는 조작(스테퍼·칩·세그먼트·시트), 인터랙션 상태(호버·눌림·포커스·선택·잠김·오류), 숫자 단위, 한국어 `word-break: keep-all`을 갖춘다(`references/detail.md`).
 6. **눈으로 고친다.** 폰 390과 웹 1280을 캡처해 **이미지로 직접 열어 보고**, 같은 유형의 실제 서비스 옆에 놓았을 때 들키는 곳을 적는다. 가장 크게 들키는 셋부터 고치고 다시 찍는다. **하위 에이전트를 쓸 수 있으면 의도를 말하지 않고 캡처만 주어 비평을 받는다** — 이 한 바퀴가 가장 크게 달라지게 한다. 사진이 이름과 맞는지, 이웃한 구역이 같은 꼴인지, 제목이 모두 같은 크기인지를 먼저 본다. 들키는 곳 목록, 사진을 구하고 고르는 법, 브라우저가 없을 때 할 일은 `references/eye-pass.md`에 있다.
-7. **검사하고 확인한다.** `node <스킬 폴더>/scripts/audit.mjs <경로>`로 error 0을 확인한다. 기존 화면을 리모델링했다면 `node <스킬 폴더>/scripts/preserve.mjs --verify .suta-snapshot.json <대상 경로>`로 누락 error 0건도 확인한 뒤 임시 스냅샷을 지운다. 브라우저를 쓸 수 있으면 `node <스킬 폴더>/scripts/audit.mjs --url <URL|HTML파일>`(`scripts/audit-render.mjs`)로 렌더 대비·24px 이상 터치 영역·320/390/1280px 넘침·잘림·고정 바/패널 가림을 검사하고, 키보드 탐색·포커스 복귀·동작 줄이기를 직접 본다. **창·시트·밀기·제출이 있는 화면은 `references/stress-check.md`를 읽고 그 표대로 눌러 본다**(닫자마자 다시 열기, 연타, 띄어쓰기 없는 60자 이름). 확인한 것과 확인하지 못한 것을 나눠 보고한다.
+7. **검사하고 확인한다.** `node <스킬 폴더>/scripts/audit.mjs <경로>`로 error 0을 확인한다. 기존 화면을 리모델링했다면 `node <스킬 폴더>/scripts/preserve.mjs --verify .suta-snapshot.json <대상 경로>`로 누락 error 0건도 확인한 뒤 임시 스냅샷을 지운다. 브라우저를 쓸 수 있으면 `node <스킬 폴더>/scripts/audit.mjs --url <URL|HTML파일>`(`scripts/audit-render.mjs`)로 렌더 대비·24px 이상 터치 영역·320/390/1280px 넘침·잘림·고정 바/패널 가림·값 없는 토큰(토큰 파일을 불러오지 않은 화면)을 검사하고, 키보드 탐색·포커스 복귀·동작 줄이기를 직접 본다. **창·시트·밀기·제출이 있는 화면은 `references/stress-check.md`를 읽고 그 표대로 눌러 본다**(닫자마자 다시 열기, 연타, 띄어쓰기 없는 60자 이름). 확인한 것과 확인하지 못한 것을 나눠 보고한다.
 
 ### 바탕 부품 — 화면 유형으로 파일을 찾는다
 
@@ -82,9 +82,10 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 웹 판매 현황·대시보드 | `screen-kit-dashboard.css` + `screen-kit-desk.css`(옆 메뉴 틀) |
 | 웹 팀원·직원·고객 표, 작업 목록, 채용 목록 | `screen-kit-desk.css` + `screen-kit-dashboard.css`(표) |
 | 업무 도구의 판(접수·예약·주방·재고·배차·상담) | `screen-kit-desk.css` → `screen-kit-desk-frame.css`·`-desk-work.css`·`-desk-work-look.css`·`-desk-board.css`(쓰는 법 `patterns/screen-kit/references/desk-board.md`) |
-| 상품이 서른 개를 넘는 웹 가게의 목록·상세 | `screen-kit-site.css` + `screen-kit-catalog.css`·`-catalog-buy.css`(쓰는 법 `patterns/screen-kit/references/catalog.md`) |
-| 웹진·매거진의 홈·기사 | `screen-kit-site.css` + `screen-kit-media.css`·`-media-cover.css`·`-media-article.css`(쓰는 법 `patterns/screen-kit/references/media.md`) |
+| 상품이 서른 개를 넘는 웹 가게의 목록·상세 | `screen-kit-site.css` + 고른 꼴의 `screen-kit-catalog*.css`와 `screen-kit-shop-head.css`(쓰는 법 `patterns/screen-kit/references/`의 `catalog.md`·`catalog-scene.md`·`catalog-axis.md`·`shop-head.md`) |
+| 웹진·매거진의 홈·기사 | `screen-kit-site.css` + `screen-kit-media.css`·`-media-cover.css`·`-media-article.css`·`-media-peak.css`(쓰는 법 `patterns/screen-kit/references/media.md`·`media-peak.md`). 홈의 지면은 부품보다 이름과 재료가 먼저고, 제목 글꼴은 `identity.mjs`의 것과 따로 고른다 |
 | 소프트웨어·앱 소개 랜딩 | `screen-kit-landing.css` + 첫 화면 `screen-kit-landing-heroes.css`(눈금·시간표 꼴은 `screen-kit-landing-scale-board.css`) + 아래 구역과 닫는 장면 `screen-kit-landing-sections.css` |
+| 웹의 로그인·가입, 요금제, 카드 결제 | `screen-kit-form.css`(칸 묶음) + 약관 동의는 `screen-kit-detail.css`(`.kit-check`), 월·연 전환은 `screen-kit-landing.css` |
 | 주문 내역·알림처럼 위에 없는 앱 화면 | `screen-kit-app.css`만으로 |
 
 디자인 기준이 없는 화면은 부품을 고치거나 새로 그릴 때도 이 다섯 줄을 지킨다.
@@ -106,11 +107,12 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 기존 화면 리모델링 · 기능 보존 검증 · 프로젝트 DESIGN.md 고정 | `references/brownfield.md` — 기존 화면 진단·3단계 정리·보존 확인·DESIGN.md 규격 |
 | 여백·글자 크기·문구·모션의 기본값 | `references/defaults.md` — 편안한 레이아웃·문구·모션 핵심 기준 |
 | 화면 뼈대 잡기 · 요청한 요소 끝까지 마감하기 | `references/design.md` (구조) · `references/detail.md` (조작·상태·마감) |
-| 가게·브랜드·예약 웹사이트, 소비재 소개 페이지 | `references/concept.md`(생각 하나) → `patterns/layout-principles/references/` 아래 `site-first-screens.md`(첫 화면 꼴 열한 가지) · `site-sections.md`(아래 구역과 닫는 장면) · `conventions-site.md`(틀·간격·메뉴·상세·예약·폰). 상품이 서른 개를 넘으면 `catalog-shapes.md`(목록·상세의 꼴) |
-| 웹진·매거진의 홈과 기사·리뷰 | `references/concept.md` → `patterns/layout-principles/references/media-shapes.md` — 홈 여덟 꼴·기사 네 꼴, 활자와 폭, 들키는 자리 |
+| 가게·브랜드·예약 웹사이트, 소비재 소개 페이지 | `references/concept.md`(생각 하나) → `patterns/layout-principles/references/` 아래 `site-first-screens.md`(첫 화면 꼴 열한 가지) · `site-sections.md`(아래 구역과 닫는 장면) · `conventions-site.md`(틀·간격·메뉴·상세·예약·폰). 상품이 서른 개를 넘으면 `catalog-shapes.md`(머리·목록·상세·바닥글의 꼴 — 네 자리를 그 가게의 사실로 고른다) |
+| 웹진·매거진의 홈과 기사·리뷰 | `references/concept.md` → `patterns/layout-principles/references/media-shapes.md` — 꼴보다 먼저 정하는 넷(제호·차례·지면·제목 글꼴), 홈 여덟 꼴·기사 네 꼴과 절정, 활자와 폭, 들키는 자리 |
 | 소프트웨어·앱 소개 페이지 | `references/concept.md` → `patterns/layout-principles/references/` 아래 `landing-shapes.md`(첫 화면 꼴 열두 가지·제품 화면 그리는 법·아래 구역) · `conventions-work.md`의 "랜딩"(사실 정보·요금·글자) |
 | 앱의 홈, 주문·예약·배송처럼 진행 중인 일의 화면 | `patterns/layout-principles/references/app-first-block.md` — 가장 큰 덩어리 하나를 고르는 순서와 아홉 꼴, 빈 날과 끝난 뒤 → 가게·쇼핑이면 `conventions-commerce.md`, 학습이면 `conventions-learn.md`, 은행이면 `conventions-work.md`. 나머지 앱은 여기까지만 읽는다 |
 | 하루 종일 켜 두는 업무 도구(접수·예약판·주방·재고·배차·상담) | `patterns/layout-principles/references/desk-boards.md` — 가장 큰 면을 그 일의 축으로 세우는 여덟 꼴, 서비스마다 갈리는 바깥 틀(`identity.mjs '이름' --menus <수> --side`), 처리하는 조작 → `conventions-work.md`의 "관리 표" |
+| 웹의 로그인·가입, 요금제 쪽, 구독 결제, AI 채팅(채팅은 부품이 없어 문서의 꼴대로 짠다) | `patterns/layout-principles/references/web-flows.md` — 꼴 고르는 순서, 값, 폰에서 바꾸는 법, 들키는 자리 |
 | 그 밖의 화면 유형의 세부 관례가 필요할 때 | `patterns/layout-principles/references/screen-conventions.md`(공통·안내) → 화면군 파일 1개(`conventions-commerce.md` · `conventions-app.md` · `conventions-work.md` · `conventions-learn.md`) |
 | 색 과학 · 그림자/층 · 문구 상세 · React Native | `patterns/layout-principles/references/tone.md` · `elevation.md` · `copy.md` · `react-native.md` |
 | 만든 화면을 캡처로 열어 볼 때, 사진을 구하거나 고를 때 | `references/eye-pass.md` — 순서·들키는 곳·사진 고르는 법·브라우저가 없을 때 |

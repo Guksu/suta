@@ -10,7 +10,8 @@ import './screen-kit-media-article.css'
  *  꼴과 까닭은 screen-kit-media-article.css 머리 주석에 있다. */
 
 type ArticleProps = {
-  layout: 'path' | 'items' | 'talk' | 'plates'
+  /** peak는 값이 자라다 꺾이는 글 — 안에 ScreenKitMediaPeak.tsx의 부품을 놓는다 */
+  layout: 'path' | 'items' | 'talk' | 'plates' | 'peak'
   kind?: 'place' | 'gear' | 'step'
   children: ReactNode
 }
@@ -57,17 +58,19 @@ type MediaFigureProps = {
   width?: 'text' | 'wide' | 'full'
   /** 자를 비율 — "5 / 7". 없으면 사진 그대로다 */
   ratio?: string
+  /** 폰에서만 자를 비율 — 옆으로 긴 전폭 사진(3 : 1)은 390에서 높이 130의 띠가 된다. "4 / 3"쯤으로 자른다 */
+  phoneRatio?: string
   /** 크기가 뜻인 사진 — 본문 폭의 얼마를 쓰는지(0.25~1). 남은 자리 아래에 설명이 서고, 설명 안의 <b>는 그 비만큼 크다. width는 text여야 한다 */
   share?: number
   caption?: ReactNode
 }
 
-export const MediaFigure = ({ photo, width = 'text', ratio, share, caption }: MediaFigureProps) => (
+export const MediaFigure = ({ photo, width = 'text', ratio, phoneRatio, share, caption }: MediaFigureProps) => (
   <figure
     className="kit-media-photo"
     data-width={width}
     data-share={share === undefined ? undefined : share >= 1 ? 'whole' : share > 0.5 ? 'most' : 'part'}
-    style={ratio || share !== undefined ? ({ ...(ratio && { '--crop': ratio }), ...(share !== undefined && { '--share': share }) } as CSSProperties) : undefined}
+    style={ratio || phoneRatio || share !== undefined ? ({ ...(ratio && { '--crop': ratio }), ...(phoneRatio && { '--crop-phone': phoneRatio }), ...(share !== undefined && { '--share': share }) } as CSSProperties) : undefined}
   >
     <MediaPic photo={photo} bleed={width === 'full'} />
     {caption && <figcaption>{caption}</figcaption>}
@@ -91,10 +94,11 @@ export const MediaPair = ({ photos, caption }: { photos: [MediaPhoto, MediaPhoto
   </figure>
 )
 
-/** 그 글에 실제로 있는 말만 크게 쓴다 */
-export const ArticleQuote = ({ children }: { children: ReactNode }) => (
-  <blockquote className="kit-article-quote">
+/** 그 글에 실제로 있는 말만 크게 쓴다. who는 말한 사람 — 앞뒤 글에서 누구의 말인지 보이면 비운다 */
+export const ArticleQuote = ({ who, children }: { who?: ReactNode; children: ReactNode }) => (
+  <blockquote className="kit-article-quote" data-hang={/^[“‘"「『]/.test(String(Array.isArray(children) ? children[0] : children)) ? '' : undefined}>
     <p>{children}</p>
+    {who && <footer>{who}</footer>}
   </blockquote>
 )
 
@@ -223,7 +227,7 @@ type ArticleLegsProps = { caption: string; head: ReactNode[]; rows: ReactNode[][
 
 /** 글 끝의 구간 셈 — 띠와 구간 머리의 숫자와 같은 자료에서 뽑는다 */
 export const ArticleLegs = ({ caption, head, rows, total }: ArticleLegsProps) => {
-  // 숫자가 든 열은 오른쪽에, 글자뿐인 열은 왼쪽에 맞춘다
+  // 숫자가 든 열은 오른쪽에, 글자뿐인 열은 왼쪽에 맞춘다. 수로 넣은 칸은 본문과 같은 쉼표를 붙이고, 첫 칸(해·때)은 그대로 둔다
   const text = (column: number) => (rows.every((row) => typeof row[column] === 'string' && !/\d/.test(row[column] as string)) ? '' : undefined)
   return (
   <table className="kit-article-legs">
@@ -246,7 +250,7 @@ export const ArticleLegs = ({ caption, head, rows, total }: ArticleLegsProps) =>
                 {cell}
               </th>
             ) : (
-              <td key={column} data-text={text(column)}>{cell}</td>
+              <td key={column} data-text={text(column)}>{typeof cell === 'number' ? cell.toLocaleString('en-US') : cell}</td>
             ),
           )}
         </tr>
@@ -437,14 +441,15 @@ export const ArticleTalk = ({ turns }: { turns: TalkTurn[] }) => (
 /** 앞뒤 글 하나. mark를 주면 "앞 글" 대신 그 말이 선다 — "지난달 버들내" */
 export type NextStory = Pick<MediaStory, 'href' | 'title' | 'onClick' | 'mark' | 'photo' | 'note'>
 
-type ArticleNextProps = { before?: NextStory; after?: NextStory; label?: string; beforeLabel?: string; afterLabel?: string }
+type ArticleNextProps = { before?: NextStory; after?: NextStory; /** 화면에 보이는 묶음 이름 — "12월호의 다른 글" */ title?: ReactNode; label?: string; beforeLabel?: string; afterLabel?: string }
 
 /** 같은 묶음의 앞뒤 글. 사진 없이는 두 행, 두 편 다 사진이 있으면 폭이 다른 두 칸이다. 요청하지 않은 추천 카드 줄을 만들지 않는다 */
-export const ArticleNext = ({ before, after, label = '앞뒤 글', beforeLabel = '앞 글', afterLabel = '다음 글' }: ArticleNextProps) => {
+export const ArticleNext = ({ before, after, title, label = '앞뒤 글', beforeLabel = '앞 글', afterLabel = '다음 글' }: ArticleNextProps) => {
   const stories = [before && { mark: beforeLabel, ...before }, after && { mark: afterLabel, ...after }].filter((story) => story !== undefined)
   const photos = stories.every((story) => story.photo)
   return (
     <nav className="kit-article-next" aria-label={label} data-photos={photos ? '' : undefined}>
+      {title && <h2 className="kit-article-next-title">{title}</h2>}
       {stories.map((story) => (
         <a key={story.href} href={story.href} onClick={story.onClick}>
           {photos && story.photo && <MediaPic photo={{ ...story.photo, alt: '' }} />}

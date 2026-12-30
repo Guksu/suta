@@ -50,11 +50,18 @@ const CartRow = ({ item }: { item: CartItem }) => (
 ```js
 import { createHoldRepeat } from './createHoldRepeat.js'
 
-const held = createHoldRepeat({ onRepeat: () => zoomIn(), delayMs: 300, intervalMs: 120 })
+// 손가락은 뗄 때(click) 센다 — 버튼 위에서 스크롤을 시작해도 바뀌지 않게
+let countOnClick = true
+const held = createHoldRepeat({ onRepeat: () => { countOnClick = false; zoomIn() }, delayMs: 300, intervalMs: 120 })
 
-button.addEventListener('pointerdown', () => {
-  zoomIn() // 첫 실행은 즉시
+button.addEventListener('pointerdown', (event) => {
+  countOnClick = event.pointerType === 'touch'
+  if (!countOnClick) zoomIn() // 마우스는 누르는 즉시
   held.start()
+})
+button.addEventListener('click', () => {
+  if (countOnClick) zoomIn()
+  countOnClick = true // 다음 click이 키보드면 센다
 })
 button.addEventListener('pointerup', held.stop)
 button.addEventListener('pointerleave', held.stop)
@@ -67,10 +74,11 @@ button.addEventListener('pointercancel', held.stop)
 
 | 상황 | 어떻게 되어야 하나 | 처리 |
 |---|---|---|
-| 20까지 올려야 한다 | 누르고 있으면 0.4초 뒤부터 반복되고, 간격이 160ms에서 45ms까지 줄어든다. 짧게 한 번 누르면 한 칸만 오른다 | `assets` — `createHoldRepeat` |
+| 20까지 올려야 한다 | 누르고 있으면 0.4초 뒤부터 반복되고, 간격이 160ms에서 45ms까지 줄어든다. 짧게 한 번 누르면 한 칸만 오른다. 마우스는 누르는 즉시, 손가락은 뗄 때 센다 | `assets` — `createHoldRepeat` |
+| 목록을 내리려고 버튼 위에서 스크롤을 시작한다 | 수량이 바뀌지 않고 휴지통이면 지워지지 않는다. 브라우저가 스크롤로 가져가면 `click`이 오지 않는다 | `assets` |
 | 누른 채 손가락이 버튼 밖으로 나가거나, 창이 포커스를 잃거나, 누르는 동안 `disabled`가 된다 | 반복이 멈춘다(`pointerleave`·`pointercancel`·창의 `blur`). 마우스 오른쪽·가운데 버튼은 받지 않는다. 메뉴가 뜨면 `pointerup`이 오지 않아 끝까지 올라간다 | `assets` — `QuantityStepper.tsx` |
 | 최솟값·최댓값에 닿는다 | 그 버튼이 흐려지고(`opacity: 0.35` — 글자 없는 아이콘이라 옆 버튼과 한눈에 갈리게 불투명도로 둔다) `aria-disabled="true"`가 된다. 호버·눌림 바탕도 나지 않는다. `disabled`가 아니라서 포커스는 받는다. 왜 못 누르는지 알 수 있다 | `assets` |
-| 수량 1에서 −를 누른다(`onBelowMin`을 준 경우) | −가 휴지통 아이콘이 되고 이름이 "{label} 삭제"로 읽힌다. 삭제는 새로 누른 한 번에만 일어난다. 길게 눌러 1까지 내려온 누름이나 Enter 반복 입력은 삭제로 넘어가지 않는다 | `assets`. 지운 뒤의 "되돌리기"는 `프로젝트` |
+| 수량 1에서 −를 누른다(`onBelowMin`을 준 경우) | −가 휴지통 아이콘이 되고 이름이 "{label} 삭제"로 읽힌다. 삭제는 새로 누른 한 번을 뗄 때(`click`) 일어난다. 휴지통 위에서 스크롤을 시작하거나 누른 채 벗어나면 지우지 않는다. 길게 눌러 1까지 내려온 누름이나 Enter 반복 입력은 삭제로 넘어가지 않는다 | `assets`. 지운 뒤의 "되돌리기"는 `프로젝트` |
 | 키보드나 화면 낭독기로 버튼을 누른다 | Enter·Space로 한 칸 바뀐다. 숫자 칸에서는 ↑·↓로 바뀐다. 바뀐 값은 숨긴 `role="status"` 요소로 낭독된다. 누르고 있는 동안에는 낭독하지 않고 뗐을 때 멎은 값만 읽는다 | `assets` — 버튼이 `pointerdown`과 `click`을 모두 받는다 |
 | 숫자를 직접 친다 | 다 치면(blur·Enter) 범위로 가둔 뒤 눈금에 맞춘다. 999를 치면 최댓값이 되고 그 값을 낭독한다. 비웠거나 글자만 쳤으면 원래 값으로 돌아간다. Escape는 치던 것을 버린다 | `assets` |
 | 서버가 재고를 줄여 `max`가 지금 값보다 작아졌다 | 값은 그대로 보이고 +만 잠긴다. −를 누르면 새 최댓값으로 내려온다. 값을 바로 맞추고 이유("재고가 3개 남았어요")를 알리는 일은 `프로젝트`가 한다 | `assets`(잠금) · `프로젝트`(값 맞추기·안내) |

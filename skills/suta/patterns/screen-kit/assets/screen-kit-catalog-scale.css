@@ -286,7 +286,7 @@
 /* ================ 크기 조금 — 같은 축척으로 세운 진열 ================
  * 칸 폭은 같고 물건만 제 비율로 선다. 사진 자리의 높이는 그 줄에서 가장 큰 물건이 정하고(subgrid), 바닥선 하나가 줄을 화면 끝까지 잇는다. 눈금은 없다 */
 .kit-lineup {
-  --_unit: calc(var(--kit-lineup-unit-phone, 6) * 1px);
+  --_unit: calc(var(--kit-lineup-unit-phone, 6) * min(1px, (100cqi - 40px) / 350)); /* 390에서 셈한 값 — 더 좁은 폰에서는 함께 줄어 배율이 하나로 남는다 */
   --_gap: var(--kit-lineup-gap-phone, 12px);
   display: grid;
   grid-template-columns: repeat(var(--kit-lineup-columns-phone, 2), minmax(0, 1fr));

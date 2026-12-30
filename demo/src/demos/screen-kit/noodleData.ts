@@ -1,3 +1,4 @@
+import { bandsOf, neighborsOf } from '@skills/screen-kit/assets/catalogAxis'
 import { dateWords, shipDates } from '@skills/screen-kit/assets/catalogBuy'
 import type { Text } from './siteData'
 import type { Lang } from '../../i18n'
@@ -9,16 +10,17 @@ import type { Lang } from '../../i18n'
  *   2. 가장 가는 것이 0.6mm, 가장 넓은 것이 30mm — 쉰 배 차이다.
  *   3. 굵을수록 오래 삶는다. 1분에서 12분까지.
  *   4. 한 봉지는 모두 400g, 네 그릇이다. 봉지 값을 그대로 견줄 수 있다.
- *   5. 사진을 모두 같은 거리에서 찍는다.
- *   6. 상자는 주문을 받은 뒤 사흘 말려 보낸다.
- * 고른 것: 면을 굵기로 고르는 가게라서, 목록의 사진이 모두 같은 거리에서 찍은 면발이 되고 아래로 갈수록 굵어진다.
- * 눈금이나 자를 그리지 않는다 — 옆 칸의 면발이 자다. 이름 글자(가는 획 → 굵은 획)와 봉지의 숫자도 같은 생각이다. */
+ *   5. 상자는 주문을 받은 뒤 사흘 말려 보낸다.
+ * 고른 것: 면은 봉에 걸려 마른다. 그래서 목록은 서른 가닥이 봉에 실제 굵기로 걸린 장면에서 시작하고,
+ * 상세는 고른 면이 화면을 채운 뒤 종이 띠 하나로 묶인다. 눈금이나 자는 그리지 않는다 — 옆에 걸린 면이 자다.
+ * 숫자의 획도 면의 굵기를 따른다(0.6은 가장 가늘고 30은 가장 굵다). */
 
 export const NOODLE_SHOP = {
   name: { ko: '서른가락', en: 'Thirty Strands' },
   phone: '02-000-4871',
   freeFrom: 30000,
   shipping: 3000,
+  taste: 6500,
 } as const
 
 export type KindId = 'clear' | 'thick' | 'mixed' | 'cold' | 'fry'
@@ -46,14 +48,17 @@ export type Noodle = {
   isNew?: boolean
 }
 
-/** 갈래 — 어떻게 먹는가. 한 면은 한 갈래에만 든다(개수를 더하면 서른이다) */
-export const KINDS: { id: KindId; label: Text; /** 그 갈래의 장면에 붙는 말 */ scene: Text; /** 상세의 삶는 구역 제목 */ cook: Text }[] = [
-  { id: 'clear', label: { ko: '맑은 국물', en: 'Clear broth' }, scene: { ko: '맑은 국물에는 이 여섯', en: 'Six for clear broth' }, cook: { ko: '맑은 국물에 말 때', en: 'In clear broth' } },
-  { id: 'thick', label: { ko: '진한 국물', en: 'Thick broth' }, scene: { ko: '진한 국물에는 이 여섯', en: 'Six for thick broth' }, cook: { ko: '진한 국물에 끓일 때', en: 'In thick broth' } },
-  { id: 'mixed', label: { ko: '비빔', en: 'Mixed' }, scene: { ko: '비벼 먹는 여섯', en: 'Six for mixing' }, cook: { ko: '비벼 먹을 때', en: 'Tossed in sauce' } },
-  { id: 'cold', label: { ko: '차게', en: 'Cold' }, scene: { ko: '차게 먹는 여섯', en: 'Six to eat cold' }, cook: { ko: '차게 먹을 때', en: 'Served cold' } },
-  { id: 'fry', label: { ko: '볶음·전골', en: 'Stir-fried' }, scene: { ko: '볶거나 끓이는 여섯', en: 'Six for the pan' }, cook: { ko: '볶아 먹을 때', en: 'From the pan' } },
+/** 어떻게 먹는가 — title은 거른 목록의 제목("비벼 먹는 면 아홉 가지"), cook은 상세의 삶는 구역 제목 */
+export const KINDS: { id: KindId; label: Text; title: Text; cook: Text }[] = [
+  { id: 'clear', label: { ko: '맑은 국물', en: 'Clear broth' }, title: { ko: '맑은 국물에 마는', en: 'for clear broth' }, cook: { ko: '맑은 국물에 말 때', en: 'In clear broth' } },
+  { id: 'thick', label: { ko: '진한 국물', en: 'Thick broth' }, title: { ko: '진한 국물에 끓이는', en: 'for thick broth' }, cook: { ko: '진한 국물에 끓일 때', en: 'In thick broth' } },
+  { id: 'mixed', label: { ko: '비빔', en: 'Tossed' }, title: { ko: '비벼 먹는', en: 'to toss in sauce' }, cook: { ko: '비벼 먹을 때', en: 'Tossed in sauce' } },
+  { id: 'cold', label: { ko: '차게', en: 'Cold' }, title: { ko: '차게 먹는', en: 'to eat cold' }, cook: { ko: '차게 먹을 때', en: 'Served cold' } },
+  { id: 'fry', label: { ko: '볶음·전골', en: 'Stir-fried' }, title: { ko: '볶거나 끓이는', en: 'for the pan' }, cook: { ko: '볶아 먹을 때', en: 'From the pan' } },
 ]
+
+/** 두 가지로 먹는 면 — 으뜸 갈래(kind) 말고 하나 더. 그래서 갈래의 개수를 더하면 서른을 넘는다 */
+const ALSO: Partial<Record<string, KindId>> = { somyeon: 'mixed', naeng: 'mixed', memil: 'mixed', jung: 'clear', udon: 'fry', ssal: 'fry' }
 
 const wheat = (more?: Text): Text => ({ ko: ['밀가루', more?.ko, '소금'].filter(Boolean).join(', '), en: ['Wheat flour', more?.en, 'salt'].filter(Boolean).join(', ') })
 
@@ -96,8 +101,20 @@ export const kindOf = (id: KindId) => KINDS.find((kind) => kind.id === id) ?? KI
 
 /* ---------------- 목록 ---------------- */
 
+/** 굵기의 여섯 구간이 시작하는 폭(mm) */
+export const BAND_STARTS = [0.6, 1.2, 2, 3.5, 6, 12]
+export const BANDS = bandsOf({ values: NOODLES.map(({ width }) => width), starts: BAND_STARTS })
+/** 숫자의 획을 정하는 양 끝 */
+export const WIDTHS = { min: NOODLES[0].width, max: NOODLES[NOODLES.length - 1].width }
+
+export const bandWords = ({ band, lang }: { band: number; lang: Lang }) => `${BANDS[band].from}${lang === 'en' ? '–' : '~'}${BANDS[band].to}mm`
+
 export type KindFilter = KindId | 'all'
-export const listOf = ({ kind }: { kind: KindFilter }) => (kind === 'all' ? NOODLES : NOODLES.filter((noodle) => noodle.kind === kind))
+export const eatenAs = ({ noodle, kind }: { noodle: Noodle; kind: KindFilter }) => kind === 'all' || noodle.kind === kind || ALSO[noodle.id] === kind
+
+/** 구간과 먹는 법으로 거른다 — 차례는 늘 가는 것부터다 */
+export const listOf = ({ kind = 'all', band = null }: { kind?: KindFilter; band?: number | null }) =>
+  NOODLES.filter((noodle, at) => eatenAs({ noodle, kind }) && (band === null || (at >= BANDS[band].at && at < BANDS[band].at + BANDS[band].count)))
 
 /** 이름·재료·폭("1.2mm")에서 찾는다. 두 언어를 함께 본다 — 화면의 언어와 다르게 적어도 나온다 */
 export const findNoodles = ({ items, words }: { items: Noodle[]; words: string }) => {
@@ -117,51 +134,27 @@ export const sortNoodles = ({ items, by }: { items: Noodle[]; by: SortId }) => {
   return [...items].sort(order[by])
 }
 
-export type SceneId = KindId | 'taste'
-export type BoardCell = { type: 'noodle'; noodle: Noodle } | { type: 'scene'; scene: SceneId; /** 누르면 그 갈래만 남는다 */ link: boolean }
+const COUNTS = {
+  ko: ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'],
+  en: ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'],
+}
 
-/** 서른 가지 사이에 끼우는 장면 — [몇 번째 면 앞, 무엇]. 여섯 열에서는 오른쪽 · 가운데 · 왼쪽 · 오른쪽, 네 열에서는 왼쪽 · 오른쪽 · 왼쪽 · 왼쪽에 앉는다 */
-const SCENES_AT: [number, SceneId][] = [
-  [2, 'clear'],
-  [8, 'cold'],
-  [14, 'thick'],
-  [26, 'taste'],
-]
-
-/** 표본판의 차례. 제목이 두 칸, 장면이 네 칸, 면이 한 칸이라 전체(2 + 30 + 16)와 갈래(2 + 6 + 4) 모두 마지막 줄이 꽉 찬다.
- * 찾은 결과에는 장면을 끼우지 않는다 — 찾지 않은 것이 더 커 보인다 */
-export const boardCells = ({ items, kind, words = '' }: { items: Noodle[]; kind: KindFilter; words?: string }): BoardCell[] => {
-  const cells: BoardCell[] = items.map((noodle) => ({ type: 'noodle', noodle }))
-  if (words.trim()) return cells
-  if (kind !== 'all') return [...cells.slice(0, 2), { type: 'scene', scene: kind, link: false }, ...cells.slice(2)]
-  return cells.flatMap((cell, index) => {
-    const at = SCENES_AT.find(([before]) => before === index)
-    return at ? [{ type: 'scene', scene: at[1], link: at[1] !== 'taste' } as const, cell] : [cell]
-  })
+/** 목록의 제목 — 무엇으로 걸러 몇 가지가 남았는지 한 문장 */
+export const listTitle = ({ kind, band, words, count, lang }: { kind: KindFilter; band: number | null; words: string; count: number; lang: Lang }) => {
+  const query = words.trim()
+  const kindTitle = kind === 'all' ? '' : kindOf(kind).title[lang]
+  const width = band === null ? '' : bandWords({ band, lang })
+  if (lang === 'en') {
+    if (!count) return 'No noodle matches'
+    const much = count === NOODLES.length ? 'Thirty' : (COUNTS.en[count] ?? `${count}`)
+    return [`${much} ${count === 1 ? 'noodle' : 'noodles'}`, kindTitle, width && `at ${width}`, query && `matching “${query}”`].filter(Boolean).join(' ')
+  }
+  if (!count) return '맞는 면이 없어요'
+  const much = count === NOODLES.length ? '서른 가지' : COUNTS.ko[count] ? `${COUNTS.ko[count]} 가지` : `${count}가지`
+  return [width, kindTitle, query && `‘${query}’ 찾은`, '면', much].filter(Boolean).join(' ')
 }
 
 /* ---------------- 상세 ---------------- */
-
-/** 굵기가 이웃한 다섯 — 양 끝에서는 한쪽으로 밀린다 */
-export const nearFive = (id: string) => {
-  const at = NOODLES.findIndex((noodle) => noodle.id === id)
-  const from = Math.min(Math.max(at - 2, 0), NOODLES.length - 5)
-  return NOODLES.slice(from, from + 5)
-}
-
-/** 지금 보는 면에서 옮기면 무엇이 달라지는가 */
-export const stepFrom = ({ from, to, lang }: { from: Noodle; to: Noodle; lang: Lang }) => {
-  const wide = Math.round((to.width - from.width) * 10) / 10
-  const late = to.minutes - from.minutes
-  if (lang === 'en') {
-    if (!wide && !late) return 'Same width, same time'
-    const time = late ? `${Math.abs(late)} min ${late > 0 ? 'longer' : 'faster'}` : 'same time'
-    return `${wide ? `${Math.abs(wide)}mm ${wide > 0 ? 'wider' : 'thinner'}` : 'Same width'}, ${time}`
-  }
-  if (!wide && !late) return '폭도 시간도 같아요'
-  const time = late ? `${Math.abs(late)}분 ${late > 0 ? '더 걸려요' : '빨라요'}` : '시간은 같아요'
-  return `${wide ? `${Math.abs(wide)}mm ${wide > 0 ? '굵고' : '가늘고'}` : '폭은 같고'} ${time}`
-}
 
 export type PackId = 'one' | 'three' | 'box'
 const hundred = (value: number) => Math.round(value / 100) * 100
@@ -184,3 +177,9 @@ export const whenOf = ({ pack, lang }: { pack: PackId; lang: Lang }) => {
 }
 
 export const backOf = ({ back, lang }: { back: [number, number]; lang: Lang }) => dateWords({ date: new Date(NOW.getFullYear(), back[0] - 1, back[1]), lang })
+/** 목록의 품절 줄에 적는 짧은 날 — 요일은 상세에 있다 */
+export const backShort = ({ back: [month, date], lang }: { back: [number, number]; lang: Lang }) =>
+  lang === 'en' ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(new Date(NOW.getFullYear(), month - 1, date)) : `${month}월 ${date}일`
+
+/** 바로 옆 굵기 — 하나 가는 것과 하나 굵은 것 */
+export const besideOf = (id: string) => neighborsOf({ items: NOODLES, id })

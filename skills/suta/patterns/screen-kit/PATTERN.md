@@ -32,7 +32,10 @@ description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·�
 | 가게·브랜드 웹(홈·상세·먹고 쓰는 물건의 소개) | `screen-kit-site.css` + 첫 화면 `screen-kit-site-heroes.css` + 아래 구역·닫는 장면 `screen-kit-site-sections.css` + 상세는 `screen-kit-detail.css` | `ScreenKitSite.tsx`·`ScreenKitSiteHeroes.tsx`·`ScreenKitSiteSections.tsx`·`ScreenKitDetail.tsx` | `fitText.ts`(폭을 채우는 글자)·`useFitName.ts`(글꼴이 온 뒤 다시 재는 훅)와 래퍼 앞쪽의 순수 함수 | [가게·브랜드 웹](#가게브랜드-웹) |
 | 예약 웹(방·스튜디오·숙소)·예약 완료 | `screen-kit-room.css` + 머리와 바닥글은 `screen-kit-site.css` | `ScreenKitRoom.tsx`·`ScreenKitSite.tsx` | `monthGrid.ts`·`slotRange.ts` | [예약 웹](#예약-웹) |
 | 상품이 서른 개를 넘는 웹 가게의 목록·상세 | `screen-kit-site.css`(머리·바닥글) → 목록 `screen-kit-catalog.css`(실제 크기로 견주는 꼴이면 `-catalog-scale.css`도) · 상세 `screen-kit-catalog-buy.css` | `ScreenKitCatalog.tsx`·`ScreenKitCatalogBuy.tsx`·`ScreenKitSite.tsx` | `catalogBuy.ts`·`catalogScale.ts`(`fitText.ts`) | `references/catalog.md` |
-| 웹진·매거진의 홈·기사·리뷰 | `screen-kit-site.css`(머리·바닥글) → `screen-kit-media.css` → 제호가 표지면 `screen-kit-media-cover.css` · 기사면 `screen-kit-media-article.css` | `ScreenKitMedia.tsx`·`ScreenKitMediaCover.tsx`·`ScreenKitMediaArticle.tsx`·`ScreenKitSite.tsx` | `mediaLine.ts`·`fitText.ts`·`useFitName.ts` | `references/media.md` |
+| └ 모양과 치수로 고르는 가게(그릇·조명·만년필) — 다 꺼내 놓은 자리·치수 표·짚는 상세 | `screen-kit-catalog-table.css` · `screen-kit-catalog-point.css` | `ScreenKitCatalogTable.tsx`·`ScreenKitCatalogPoint.tsx` | `catalogTable.ts`·`catalogPoint.ts`·`catalogPointDraw.ts` | `references/catalog-scene.md` |
+| └ 숫자 하나로 고르는 가게(굵기·지름·심) — 화면 폭이 축인 목록·감싼 띠 상세 | `screen-kit-catalog-axis.css` · `screen-kit-catalog-buy.css` + `screen-kit-catalog-wrap.css` | `ScreenKitCatalogAxis.tsx`·`ScreenKitCatalogWrap.tsx`·`ScreenKitCatalogBuy.tsx` | `catalogAxis.ts` | `references/catalog-axis.md` |
+| └ 가게의 머리(이름이 가운데·찾는 칸이 선 두 층)와 바닥글(이름이 바닥에 닿는 것·파는 것의 결을 깐 것) | `screen-kit-site.css` → `screen-kit-site-sections.css` → `screen-kit-shop-head.css` | `ScreenKitShopHead.tsx`·`ScreenKitSite.tsx`·`ScreenKitSiteSections.tsx` | — | `references/shop-head.md` |
+| 웹진·매거진의 홈·기사·리뷰 | `screen-kit-site.css`(머리·바닥글) → `screen-kit-media.css` → 제호가 표지면 `screen-kit-media-cover.css` · 기사면 `screen-kit-media-article.css`(잰 값이 꺾이는 글이면 `-media-peak.css`도) | `ScreenKitMedia.tsx`·`ScreenKitMediaCover.tsx`·`ScreenKitMediaArticle.tsx`·`ScreenKitMediaPeak.tsx`·`ScreenKitSite.tsx` | `mediaLine.ts`·`mediaPeak.ts`·`fitText.ts`·`useFitName.ts` | `references/media.md` · 절정은 `references/media-peak.md` |
 | 소프트웨어·앱 소개(먹고 쓰는 물건의 소개에는 쓰지 않는다) | `screen-kit-landing.css`(머리·요금·질문) + 첫 화면 `screen-kit-landing-heroes.css`(눈금·판이면 `screen-kit-landing-scale-board.css`도) + 아래 구역·닫는 장면 `screen-kit-landing-sections.css` | `ScreenKitLanding.tsx`·`ScreenKitLandingHeroes.tsx`·`ScreenKitLandingSections.tsx` | `landingPricing.ts`·`trackValue.ts`(눈금 위에서 끌기)·`fitText.ts` | [랜딩](#랜딩) |
 
 - **늘 함께:** `screen-kit.css`(바탕 — 화면 틀·상단 바·탭 줄·버튼·하단 고정 바·사진 틀·구역 띠). 앱·업무 화면이면 `screen-kit-app.css`(회색 바탕·앱 머리·칩 줄·검색칸·흰 구역·상태 칩)도 함께 복사한다. 랜딩과 가게·예약 웹에는 필요 없다.
@@ -98,7 +101,11 @@ description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·�
 | `references/app-first.md` | 앱 홈의 첫 덩어리 아홉 꼴과 둘째 구역의 마크업·변수·props 전부 |
 | `references/desk-board.md` | 업무 도구의 바깥 틀 일곱·부속의 꼴 넷·처리하는 자리·판 여덟 꼴·표의 축 넷·단축키·셈의 props와 변수 전부 |
 | `references/catalog.md` | 상품이 많은 가게의 목록 일곱 꼴·상세 세 꼴의 props·마크업·변수·셈·함정 |
+| `references/catalog-scene.md` | 다 꺼내 놓은 자리·한 줄 진열·치수 표와 짚는 상세 |
+| `references/catalog-axis.md` | 화면 폭이 축인 목록·크기를 따르는 띠와 감싼 띠 상세·전부의 벽 |
+| `references/shop-head.md` | 상품이 많은 가게의 머리 둘과 바닥글 둘 — 고르는 기준과 props·마크업·변수 |
 | `references/media.md` | 매체의 홈 여덟 꼴·기사 네 꼴의 조립 순서·props·마크업·변수·함정 |
+| `references/media-peak.md` | 절정이 있는 기사 — 값이 자라는 머리, 화면을 채우는 절정, 기록표 |
 | `references/markup.md` | React 없이 쓰는 세부 마크업 |
 
 ## 앱 홈의 첫 덩어리
@@ -369,7 +376,7 @@ const Ledger = () => (
 | 날짜 띠 `.kit-day` | 7칸, 요일 12, 숫자 18/400. 고른 날은 강조색 원 44 + 600 |
 | 시간 칸 `.kit-slot` | 높이 44, 16/400, 모서리 8, 4열(틀 480 이상 6열). 고른 칸은 강조색 채움 + 600 |
 | 사진 카드 `.kit-choice` | 2열(넓으면 3열), 모서리 6, 이름 500(고른 것 600) + "선택됨" 12/500 |
-| 입력칸 `Field` | 라벨 14/500, 입력 16/400. 라벨이 위(칸 64), 틀 480 이상은 라벨이 왼쪽 120 |
+| 입력칸 `Field` | 라벨 14/500, 입력 16/400. 묶음 640 미만은 라벨이 위(칸 68), 640부터 라벨이 왼쪽 120(칸 56) |
 | 요약 패널 `SummaryPanel` | 폭 340, 모서리 12. 답 20/600, 합계 금액 20/600, 버튼 48 |
 
 ```tsx
@@ -414,6 +421,10 @@ const RoomBooking = () => {
 
 - 웹 페이지는 `ActionBar` 대신 `SummaryPanel`이다. 답(고른 날짜·시간) → 금액 줄 → 합계 → 버튼이 들고, 틀 960 이상에서 오른쪽 열에 붙어 따라온다.
 - 날짜 칸의 월·요일 전체 이름은 `aria-label`로 덮지 말고 `<span class="kit-sr">11월</span>`처럼 덧붙인다. 보이는 "토 28"과 이름이 다르면 음성 명령으로 누를 수 없다(axe `label-content-name-mismatch`).
+- 묶음이 640보다 좁으면 라벨이 입력 위에 앉는다. 예시 글자를 주지 않은 칸은 비었을 때 라벨이 가운데 앉고, 적기 시작하면 위로 올라간다. React는 저절로 되고, HTML은 `placeholder=" "`를 준다.
+- 비밀번호 칸은 `PasswordField`다(오른쪽 "보기" 단추). 주소 찾기·인증 번호 받기처럼 꼭 눌러야 하는 단추에는 `data-fill`을 준다. 칸 안에 다른 단추가 필요하면 `Field`의 `action`에 `.kit-field-action` 단추를 넣는다. 단추에 초점이 있으면 단추에만 링이 선다.
+- 카드 번호 아래의 유효기간·비밀번호처럼 짧은 값 둘은 `FieldPair`(`.kit-field-pair`)로 한 줄에 둔다. 셋 이상을 한 줄에 넣지 않는다.
+- 라벨은 묶음의 폭이 480 이상이면 왼쪽 120 열로 간다. 화면이 아니라 묶음의 폭이 기준이라, 넓은 창의 좁은 로그인 열(폭 400)에서는 라벨이 칸 위에 남는다. 묶음은 폭이 정해진 자리(블록·격자 칸)에 둔다 — 내용만큼 줄어드는 상자 안에서는 폭이 0이 된다.
 - 사진 카드는 라디오를 숨겨 둔 `label.kit-choice`라 화살표 키와 폼 제출을 브라우저가 한다. 마크업은 `screen-kit-form.css`에 있다.
 
 상태:

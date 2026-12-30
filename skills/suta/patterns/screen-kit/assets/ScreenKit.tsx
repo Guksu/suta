@@ -415,6 +415,8 @@ type FieldBase = {
   hint?: ReactNode
   /** 무엇을 어떻게 고칠지 한 줄 — 있으면 오류 상태 */
   error?: ReactNode
+  /** 칸 안 오른쪽 단추 하나(.kit-field-action) — 비밀번호 보기·주소 찾기 */
+  action?: ReactNode
   className?: string
 }
 
@@ -422,7 +424,7 @@ type FieldProps = FieldBase &
   (({ multiline?: false } & Omit<InputHTMLAttributes<HTMLInputElement>, 'className'>) | ({ multiline: true } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className'>))
 
 export const Field = (props: FieldProps) => {
-  const { label, hint, error, className, multiline, ...control } = props
+  const { label, hint, error, action, className, multiline, ...control } = props
   const autoId = useId()
   const inputId = control.id ?? autoId
   const message = error ?? hint
@@ -441,8 +443,10 @@ export const Field = (props: FieldProps) => {
       {multiline ? (
         <textarea {...(control as TextareaHTMLAttributes<HTMLTextAreaElement>)} {...wiring} />
       ) : (
-        <input {...(control as InputHTMLAttributes<HTMLInputElement>)} {...wiring} />
+        // 빈칸 하나 — 예시 글자가 없는 칸은 비었을 때 라벨이 가운데 앉는다(screen-kit-form.css)
+        <input placeholder=" " {...(control as InputHTMLAttributes<HTMLInputElement>)} {...wiring} />
       )}
+      {action}
       {message && (
         <p id={messageId} className="kit-field-message">
           {message}
@@ -451,6 +455,38 @@ export const Field = (props: FieldProps) => {
     </div>
   )
 }
+
+type PasswordFieldProps = FieldBase &
+  Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'type'> & {
+    /** 단추 글자와, 앞에 붙여 낭독하는 대상(기본은 라벨) — 이름은 "비밀번호 보기"가 된다 */
+    showText?: string
+    hideText?: string
+    actionSubject?: string
+  }
+
+/** 비밀번호 칸 — 오른쪽 "보기" 단추가 글자를 보였다 숨긴다. autoComplete는 로그인이면 current-password, 가입이면 new-password */
+export const PasswordField = ({ showText = '보기', hideText = '숨기기', actionSubject, ...field }: PasswordFieldProps) => {
+  // 새 비밀번호와 확인 칸이 함께 있으면 단추 이름도 달라야 한다
+  const subject = actionSubject ?? (typeof field.label === 'string' ? field.label : '비밀번호')
+  const [shown, setShown] = useState(false)
+  return (
+    <Field
+      {...field}
+      type={shown ? 'text' : 'password'}
+      action={
+        <button type="button" className="kit-field-action" onClick={() => setShown((now) => !now)}>
+          <span className="kit-sr">{subject} </span>
+          {shown ? hideText : showText}
+        </button>
+      }
+    />
+  )
+}
+
+/** 한 줄에 두 칸 — 유효기간과 비밀번호처럼 짧은 값 둘. FieldGroup 안에 Field 둘을 담는다 */
+export const FieldPair = ({ children, className }: { children: ReactNode; className?: string }) => (
+  <div className={className ? `kit-field-pair ${className}` : 'kit-field-pair'}>{children}</div>
+)
 
 /* ---------------- 요약 패널 ---------------- */
 

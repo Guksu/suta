@@ -122,16 +122,19 @@ export const QuantityStepper = ({
   // 누르고 있는 동안 반복 — 버튼마다 하나씩, 언마운트·값 변화와 무관하게 유지된다
   const holdRef = useRef<{ up: ReturnType<typeof createHoldRepeat>; down: ReturnType<typeof createHoldRepeat> } | null>(null)
   if (!holdRef.current) {
-    holdRef.current = {
-      up: createHoldRepeat({ onRepeat: () => bumpRef.current(step) }),
-      down: createHoldRepeat({ onRepeat: () => bumpRef.current(-step) }),
+    const repeat = (delta: number) => () => {
+      onClickRef.current = false
+      bumpRef.current(delta)
     }
+    holdRef.current = { up: createHoldRepeat({ onRepeat: repeat(step) }), down: createHoldRepeat({ onRepeat: repeat(-step) }) }
   }
 
   // 누르기 시작할 때의 값 — 뗄 때 값이 달라졌으면 멎은 값을 한 번 알린다. 누르고 있지 않으면 null
   const pressedFromRef = useRef<number | null>(null)
   // 마지막 pointerdown·pointerup 시각 — 바로 뒤따르는 click은 같은 누름이라 다시 세지 않는다
   const pointerAtRef = useRef(Number.NEGATIVE_INFINITY)
+  // 뗄 때(click) 셀 누름인가 — 손가락으로 누른 것과 휴지통. 반복이 시작되면 이미 셌으므로 끈다
+  const onClickRef = useRef(false)
 
   const announce = () => setSpoken(String(valueRef.current))
 
@@ -181,14 +184,22 @@ export const QuantityStepper = ({
     if (event.button > 0) return
     pointerAtRef.current = event.timeStamp
     pressedFromRef.current = valueRef.current
-    if (!stepOnce(delta)) return // 첫 실행은 누르는 즉시
+    // 휴지통과 손가락은 누르는 순간에 세지 않는다 — 버튼 위에서 스크롤을 시작해도 행이 지워지거나 수량이 바뀌고,
+    // 지우면서 시트를 닫으면 이어지는 click이 뒤 화면의 버튼을 누른다. 스크롤이 되거나 벗어나서 떼면 click이 오지 않아 취소된다
+    const removes = delta < 0 && deleteAtMin
+    onClickRef.current = removes || event.pointerType === 'touch'
+    if (removes || disabled) return
+    if (!onClickRef.current && !stepOnce(delta)) return // 마우스·펜은 누르는 즉시
     const held = delta > 0 ? holdRef.current?.up : holdRef.current?.down
     held?.start()
   }
 
   // 키보드(Enter·Space)와 화면 낭독기의 활성화는 pointerdown 없이 click만 보낸다 — 이것을 받지 않으면 버튼이 포커스만 받고 눌리지 않는다
   const click = ({ delta, event }: { delta: number; event: MouseEvent<HTMLButtonElement> }) => {
-    if (event.timeStamp - pointerAtRef.current < CLICK_AFTER_POINTER_MS) return // 포인터로 누른 것은 pointerdown에서 이미 셌다
+    const counts = onClickRef.current
+    onClickRef.current = false
+    // 마우스로 누른 것은 pointerdown에서, 길게 누른 것은 반복이 이미 셌다
+    if (!counts && event.timeStamp - pointerAtRef.current < CLICK_AFTER_POINTER_MS) return
     const from = valueRef.current
     if (stepOnce(delta) && from !== valueRef.current) announce()
   }

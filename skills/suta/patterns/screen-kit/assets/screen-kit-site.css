@@ -1749,7 +1749,7 @@ button.kit-site-pick {
 
 /* ---------------- 바닥글 ---------------- */
 .kit-site-foot {
-  margin-block-start: 64px;
+  margin-block-start: var(--kit-site-foot-gap, 64px);
   padding: 36px var(--_site-gutter) var(--space-8, 32px);
   border-block-start: 1px solid var(--_site-line);
   background: var(--kit-site-foot-bg, color-mix(in srgb, var(--color-text, #181818) 3%, var(--color-surface, #fff)));
@@ -2977,7 +2977,7 @@ html:has(.kit-site-bar) {
 
   /* 바닥글 */
   .kit-site-foot {
-    margin-block-start: 96px;
+    margin-block-start: var(--kit-site-foot-gap, 96px);
     padding-block: 56px 44px;
   }
 

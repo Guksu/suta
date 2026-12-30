@@ -292,9 +292,26 @@ describe('auditLayout — 강조와 효과 (effect-overuse·gradient-text)', () 
     expect(found).toContain('gradient-text')
     expect(audit('a.css', '.t { -webkit-background-clip: text; background-clip: text; }').filter((f) => f.rule === 'gradient-text')).toHaveLength(1)
   })
+
+  it('사진으로 채운 글자는 그라데이션 글자가 아니다', () => {
+    const clip = '-webkit-background-clip: text; background-clip: text; color: transparent;'
+    const found = (background: string) => audit('a.css', `.name { ${background} ${clip} }`).filter((f) => f.rule === 'gradient-text')
+    expect(found("background: url('/photos/moss.jpg') center / cover;")).toHaveLength(0)
+    expect(found("background-image: url('/photos/moss.jpg');")).toHaveLength(0)
+    // 사진 위에 색 그라데이션을 겹쳤으면 그대로 알린다
+    expect(found("background: linear-gradient(90deg, #7c3aed, #2563eb), url('/noise.png');")).toHaveLength(1)
+  })
 })
 
 describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing 척도)', () => {
+  it('글꼴 파일이 담은 굵기(@font-face)는 화면에 쓴 굵기로 세지 않는다', () => {
+    const faces = ["@font-face { font-family: 'P'; font-weight: 45 920; }", "@font-face { font-family: 'Q'; font-weight: 700; }"]
+    const weights = [400, 500, 600].map((w, i) => `.w${i} { font-weight: ${w}; }`)
+    expect(rules(audit('a.css', [...faces, ...weights].join('\n')))).not.toContain('font-weight-variety')
+    // 다른 규칙 안에 든 것도 같다
+    expect(rules(audit('b.css', [`@layer base { ${faces[1]} }`, `@supports (color: red) { ${faces[0]} }`, ...weights].join('\n')))).not.toContain('font-weight-variety')
+  })
+
   it('토큰 밖 값이 둘 이상 섞인 글자 크기 9종 이상, 굵기 4종 이상, 토큰 밖 값이 섞인 반경 4종 이상(0·50%·알약 제외)이면 파일마다 한 번 warn — 앱 화면의 굵기는 400·500·600 세 단계다', () => {
     const sizes = [12, 13, 14, 15, 16, 19, 21, 24, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`)
     const weights = [400, 500, 600, 700].map((w, i) => `.w${i} { font-weight: ${w}; }`)
@@ -386,16 +403,31 @@ describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing
     expect(finding?.fix).toContain('32px → 30px')
   })
 
+  it('56px 이상 큰 제목·숫자는 토큰 밖 값으로 세지 않는다 — 가게·매체 웹의 첫 장면은 56~200px이다', () => {
+    const sizes = [12, 13, 14, 15, 16, 18, 20, 24].map((px, i) => `.s${i} { font-size: ${px}px; }`)
+    expect(rules(audit('a.css', [...sizes, '.t { font-size: 72px; }', '.n { font-size: 168px; }'].join('\n')))).not.toContain('font-size-variety')
+    const mixed = audit('b.css', [...sizes, '.t { font-size: 72px; }', '.x { font-size: 26px; }', '.y { font-size: 34px; }'].join('\n')).find((f) => f.rule === 'font-size-variety')
+    expect(mixed?.message).toContain('26px·34px이')
+    expect(mixed?.fix).not.toContain('72px')
+  })
+
+  it('64px을 넘는 간격은 가까운 4의 배수를 권한다 — 구역 사이 150px을 64px로 줄이라고 하지 않는다', () => {
+    const finding = audit('a.css', '.a { margin-top: 150px; }\n.b { padding: 90px 0 10px; }').find((f) => f.rule === 'spacing-off-scale')
+    expect(finding?.fix).toContain('150px → 152px')
+    expect(finding?.fix).toContain('90px → 92px')
+    expect(finding?.fix).toContain('10px → ')
+  })
+
   it('글자 크기를 아무렇게나 쓴 화면은 여전히 잡는다 — 메시지는 토큰 밖 값을, 고칠 방법은 가까운 토큰을 든다', () => {
     // fidelity-pilot 일반 조건 빵집 픽업 화면의 글자 크기 12종
     const sizes = [20, 17, 11, 14, 44, 15, 48, 12, 72, 18, 13, 16].map((px, i) => `.s${i} { font-size: ${px}px; }`).join('\n')
     const finding = audit('a.css', sizes).find((f) => f.rule === 'font-size-variety')
     expect(finding?.message).toContain('12종')
-    expect(finding?.message).toContain('토큰 밖 11px·44px·48px·72px이')
+    expect(finding?.message).toContain('토큰 밖 11px·44px·48px이')
     expect(finding?.fix).toContain('11px → 12px')
     expect(finding?.fix).toContain('44px → 40px')
     expect(finding?.fix).toContain('12·13·14·15·16·17·18·20·24·30·40')
-    // Tailwind 기본 크기 열 가지 — 36·48·60이 토큰 밖
+    // Tailwind 기본 크기 열 가지 — 36·48이 토큰 밖(60은 첫 장면 제목)
     const tw = `const P = () => (\n  <div>\n${['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'].map((s) => `    <p className="text-${s}">국수</p>`).join('\n')}\n  </div>\n)`
     expect(rules(audit('P.tsx', tw))).toContain('font-size-variety')
   })

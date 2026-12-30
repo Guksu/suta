@@ -1,0 +1,674 @@
+/* screen-kit — 짚는 상세. 큰 물건 하나에서 선을 뽑아 자리마다 사실을 적는다(point) · 오린 물건과 말(half) · 고르는 것들을 크게 나란히(compare)
+ *
+ * 언제 — 만든 자리(이음매·끝·바닥·재료가 바뀌는 데)가 값을 설명하는 물건(그릇·만년필·조명·공구·신발). 짚을 자리가 셋에서 다섯이고, 배경을 딴 큰 사진(물건 폭 700px 이상)이 있을 때.
+ *   입거나 놓인 모습이 결정을 만들면 screen-kit-catalog-buy.css의 flow·wall, 읽을 글이 길면 columns다.
+ * 왜 — 사진 옆에 세운 사양표는 표의 "바닥 7.4cm"가 어디인지 다시 찾게 한다. 선으로 이으면 물건을 보면서 읽는다.
+ *   짚을 자리가 없는 물건은 선을 지어내지 않는다 — 같은 틀에 큰 그림과 치수선(size)만 선다.
+ * React는 ScreenKitCatalogPoint.tsx, 순수 HTML은 catalogPointDraw.ts의 createPointLines가 선을 긋는다(셈은 catalogPoint.ts). 함께 불러온다: screen-kit.css.
+ *
+ *   <section class="kit-point"><div class="kit-point-say"><h1>…</h1><p>…</p></div>
+ *     <div class="kit-point-scene" style="--bw; --bx; --by; --photo; --thing">
+ *       <img class="kit-point-photo" data-on style="--bw: .526(물건의 폭 ÷ 사진의 폭); --bx: .47; --by: .4(물건의 가운데); --photo: 1.525(사진의 비율); --thing: 1.58(물건의 비율)">…고르는 것마다 하나
+ *       (짚을 자리가 없으면 <div class="kit-point-size" aria-hidden="true" style="--level: .3"><span data-for="width">25.2cm</span><span data-for="height">3.0cm</span></div>)</div>
+ *     <svg class="kit-point-wires" aria-hidden="true"><g><path d="M280 200H340"/><circle r="3.5"/></g></svg>          선은 화면을 재어 긋는다(catalogPointDraw.ts)
+ *     <div class="kit-point-tags" aria-hidden="true"><span style="--x: 36px; --y: 254px">입술</span></div>                폰의 짧은 이름표
+ *     <div class="kit-point-buy"><p class="kit-point-facts"><span>지름 21.8cm</span></p>
+ *       <fieldset class="kit-point-picks"><legend class="kit-sr">세 점 가운데 고르기</legend><label><input type="radio" name checked><img alt=""><span><b>1번</b> 620g</span></label></fieldset>
+ *       <div class="kit-point-pay"><p class="kit-point-when">금요일에 보내요</p><p class="kit-point-price">68,000원</p><button class="kit-button">1번 담기</button></div></div>
+ *     <dl class="kit-point-notes"><div class="kit-point-note" data-point="lip" data-side="start | end" style="--top: 190px"><dt>입술</dt><dd class="kit-point-value">4.0mm</dd><dd>…</dd></div></dl></section>
+ *   <section class="kit-point-half" (글이 먼저면 data-flip — 마크업도 글이 먼저)><div class="kit-point-half-media"><img></div><div class="kit-point-half-copy"><h2 class="kit-point-title">…</h2><p>…</p></div></section>
+ *   <section class="kit-point-compare" style="--count: 3"><h2 class="kit-point-title">…</h2><ul><li><button aria-pressed><img><b>1번</b> <span>…</span></button></li></ul></section>
+ *
+ * 공개 변수
+ *   --kit-point-size · -phone(물건의 폭 min(51.4cqi, 740px) · 92cqi, 치수선이 서면 min(42cqi, 600px) · 68cqi. 사진 속 물건이 700px보다 작으면 줄인다) · --kit-point-block · -phone(물건의 가장 큰 높이 min(33.4cqi, 480px) · 320px — 세로로 긴 물건은 이 값이 정한다)
+ *   --kit-point-top(물건 위의 빈 자리 76px) · --kit-point-foot(물건 아래 사는 줄의 자리 260px) · --kit-point-note(글 폭 clamp(172px, 15.7cqi, 226px))
+ *   --push · --more — catalogPointDraw.ts가 재서 넣는다. 긴 제목 아래로 물건을 내리는 만큼과, 짚은 글이 다 서도록 장면을 늘리는 만큼
+ *   --kit-point-space · -phone(구역 사이 96 · 72) · --kit-site-gutter(좌우 여백 20 · 40)
+ */
+/* layout-audit-ignore-file: font-size-variety — 첫 장면의 이름(72)·자리의 값(32)·구역 제목(56)이 한 파일에 있다. 나머지는 토큰이다 */
+
+.kit-point,
+.kit-point-half,
+.kit-point-compare {
+  --_gutter: var(--kit-site-gutter, 20px);
+  --_ink: var(--color-text, #181818);
+  --_soft: var(--color-text-secondary, #575757);
+  --_space: var(--kit-point-space-phone, 72px);
+}
+
+:is(.kit-point, .kit-point-half, .kit-point-compare) :where(h1, h2, p, ul, dl, dd, fieldset) {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  list-style: none;
+}
+
+/* 두세 줄 글의 끝에 낱말 하나만 남지 않게 */
+:is(.kit-point, .kit-point-half) :where(p, dd) {
+  text-wrap-style: pretty; /* 줄임말 text-wrap은 nowrap까지 푼다 */
+}
+
+/* ================ 첫 장면 ================ */
+.kit-point {
+  --_look: phone; /* 선을 긋는 셈이 읽는다 */
+  --_top: 32px;
+  --_block: var(--kit-point-block-phone, 320px);
+  --_size: var(--kit-point-size-phone, 92cqi);
+
+  position: relative;
+  overflow: clip;
+  padding-block-start: 10px; /* layout-audit-ignore: spacing-off-scale — 머리와 이름 사이 */
+}
+
+.kit-point-say {
+  padding-inline: var(--_gutter);
+}
+
+.kit-point-say h1 {
+  font-size: 44px; /* 토큰 밖: 쪽에 하나뿐인 물건의 이름 */
+  font-weight: var(--weight-bold, 700);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.kit-point-say p {
+  margin-block-start: var(--space-2, 8px);
+  font-size: var(--text-body, 16px);
+  line-height: 1.6;
+}
+
+/* 크기는 물건의 폭으로 정하고 사진은 거기서 거꾸로 셈한다 — 여백이 다른 사진으로 바꿔도 물건의 크기와 자리가 같다 */
+.kit-point-scene,
+.kit-point-photo {
+  --_thing: min(var(--_size), calc(var(--_block) * var(--thing)));
+  --_tall: calc(var(--_thing) / var(--thing));
+}
+
+.kit-point-scene {
+  position: relative;
+  block-size: calc(var(--_top) + var(--_tall) + 88px); /* 그림자가 앉을 자리 */
+}
+
+.kit-point-photo {
+  --_wide: calc(var(--_thing) / var(--bw));
+
+  position: absolute;
+  inset-block-start: calc(var(--_top) + var(--_mid, var(--_tall) / 2) - var(--by) * var(--_wide) / var(--photo));
+  inset-inline-start: calc(50% + var(--_shift, 0px) - var(--bx) * var(--_wide));
+  display: block;
+  inline-size: var(--_wide);
+  max-inline-size: none;
+  block-size: auto;
+  opacity: 0;
+  transition: opacity var(--motion-duration-base-plus, 300ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  pointer-events: none;
+}
+
+.kit-point-photo[data-on] {
+  opacity: 1;
+}
+
+/* 짚을 자리가 없는 물건 — 폭은 위에, 높이는 오른쪽에. 물건을 조금 줄이고 숫자가 설 만큼 비켜 놓는다 */
+.kit-point:has(.kit-point-size) {
+  --_top: 72px;
+  --_size: var(--kit-point-size-phone, min(68cqi, 100cqi - 2 * var(--_gutter) - 84px)); /* 84 — 높이 숫자가 설 자리. 320에서도 화면 끝에 닿지 않는다 */
+  --_shift: -8cqi;
+}
+
+.kit-point-size {
+  position: absolute;
+  inset-block-start: calc(var(--_top) + var(--_mid, var(--_tall) / 2) - var(--_tall) / 2);
+  inset-inline-start: calc(50% + var(--_shift, 0px) - var(--_thing) / 2);
+  inline-size: var(--_thing);
+  block-size: var(--_tall);
+  color: var(--_ink);
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.kit-point-size > span {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.kit-point-size > [data-for='width'] {
+  inset: auto 0 calc(100% + 12px);
+  justify-content: center;
+  padding-block-end: var(--space-2, 8px);
+  border-block-end: 1.25px solid currentcolor;
+}
+
+.kit-point-size > [data-for='height'] {
+  inset-block: calc(var(--level, 0) * 100%) 0;
+  inset-inline-start: calc(100% + 16px);
+  padding-inline-start: 10px; /* layout-audit-ignore: spacing-off-scale — 선과 숫자 사이 */
+  border-inline-start: 1.25px solid currentcolor;
+}
+
+/* 치수선의 끝 — 물건의 끝과 같은 자리라는 표시 */
+.kit-point-size > span::before,
+.kit-point-size > span::after {
+  position: absolute;
+  background: currentcolor;
+  content: '';
+}
+
+.kit-point-size > [data-for='width']::before,
+.kit-point-size > [data-for='width']::after {
+  inset-block-end: -5px;
+  inline-size: 1.25px;
+  block-size: 9px;
+}
+
+.kit-point-size > [data-for='width']::before {
+  inset-inline-start: 0;
+}
+
+.kit-point-size > [data-for='width']::after {
+  inset-inline-end: 0;
+}
+
+.kit-point-size > [data-for='height']::before,
+.kit-point-size > [data-for='height']::after {
+  inset-inline-start: -5px;
+  inline-size: 9px;
+  block-size: 1.25px;
+}
+
+.kit-point-size > [data-for='height']::before {
+  inset-block-start: 0;
+}
+
+.kit-point-size > [data-for='height']::after {
+  inset-block-end: 0;
+}
+
+.kit-point-wires {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  animation: kit-point-in var(--motion-duration-base-plus, 300ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.kit-point-wires path {
+  fill: none;
+  stroke: var(--_ink);
+  stroke-width: 1.25;
+}
+
+.kit-point-wires circle {
+  fill: var(--_ink);
+}
+
+@keyframes kit-point-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.kit-point-tags > span {
+  position: absolute;
+  z-index: 2;
+  inset: var(--y) auto auto var(--x);
+  padding-inline: var(--space-2, 8px);
+  border-radius: var(--radius-tag, 6px);
+  background: var(--_ink);
+  color: var(--color-surface, #fff);
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 24px;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+/* ---------------- 사는 줄 ---------------- */
+.kit-point-buy {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  gap: var(--space-4, 16px);
+  padding-inline: var(--_gutter);
+}
+
+.kit-point-picks {
+  display: flex;
+  gap: var(--space-3, 12px);
+}
+
+.kit-point-picks > label {
+  position: relative;
+  flex: 1 1 0;
+  font-size: var(--text-small, 14px);
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.kit-point-picks input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kit-point-picks img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-block-end: var(--space-2, 8px);
+  border-radius: var(--radius-media, var(--radius-tag, 6px));
+}
+
+.kit-point-picks span {
+  color: var(--_soft);
+}
+
+.kit-point-picks b {
+  color: var(--_ink);
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-point-picks > label:has(:checked) img {
+  outline: 2px solid var(--_ink);
+  outline-offset: 2px;
+}
+
+/* 사진 없이 고르면 이름에 줄을 긋는다 */
+.kit-point-picks > label:not(:has(img)):has(:checked) b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.kit-point-picks > label:has(:focus-visible) {
+  border-radius: var(--radius-media, var(--radius-tag, 6px));
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: 6px; /* 토큰 밖: 고른 사진의 테두리(2 + 2) 바깥에 서야 둘이 갈린다 */
+}
+
+.kit-point-facts {
+  order: 1; /* 폰에서는 고르는 그림이 물건 바로 밑에 온다 */
+  font-size: var(--text-name, 15px);
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-point-facts > span {
+  display: inline-block;
+  margin-inline-end: 10px; /* layout-audit-ignore: spacing-off-scale — 낱말 사이보다 조금 넓게 */
+}
+
+/* 값과 버튼이 한 줄에 다 서지 못하면(긴 값 · 긴 버튼 글) 버튼이 아랫줄을 채운다 */
+.kit-point-pay {
+  display: flex;
+  flex-wrap: wrap;
+  order: 2;
+  align-items: center;
+  gap: 10px var(--space-4, 16px); /* layout-audit-ignore: spacing-off-scale — 받는 날은 값과 한 덩어리 */
+}
+
+.kit-point-when {
+  flex: 1 0 100%;
+  font-size: var(--text-small, 14px);
+  line-height: 1.4;
+}
+
+.kit-point-price {
+  font-size: 28px; /* 토큰 밖: 이름(44)과 값(24) 사이 */
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-point-pay > .kit-button {
+  flex: 1 0 auto;
+  white-space: nowrap;
+  --kit-button-height: 56px;
+  --kit-button-size: var(--text-price, 17px);
+}
+
+.kit-point-pay > .kit-button-outline {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--_ink);
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* ---------------- 짚은 글 ---------------- */
+.kit-point-notes {
+  display: grid;
+  gap: var(--space-5, 20px);
+  padding: 36px var(--_gutter) 0; /* layout-audit-ignore: spacing-off-scale — 사는 줄과 다른 덩어리 */
+}
+
+.kit-point-note {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+}
+
+.kit-point-note dt {
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-point-note dd {
+  grid-column: 1 / -1;
+  font-size: var(--text-name, 15px);
+  line-height: 1.55;
+}
+
+.kit-point-note > .kit-point-value {
+  grid-column: 2;
+  font-size: var(--text-title, 24px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ================ 아래 구역 ================ */
+.kit-point-title {
+  font-size: 36px; /* 토큰 밖: 물건의 이름(44) 다음 */
+  font-weight: var(--weight-bold, 700);
+  line-height: 1.16;
+  letter-spacing: -0.04em;
+}
+
+.kit-point-half,
+.kit-point-compare {
+  padding-block-start: var(--_space);
+}
+
+.kit-point-half-copy {
+  padding-inline: var(--_gutter);
+}
+
+.kit-point-half-copy > p {
+  margin-block-start: var(--space-3, 12px);
+  max-inline-size: 24em;
+  font-size: var(--text-body, 16px);
+  line-height: 1.65;
+}
+
+.kit-point-half-media > img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.kit-point-half[data-flip] > .kit-point-half-copy {
+  padding-block-end: var(--space-6, 24px);
+}
+
+.kit-point-half-media {
+  overflow: hidden;
+}
+
+.kit-point-compare > .kit-point-title {
+  padding-inline: var(--_gutter);
+}
+
+/* 다음 것이 걸쳐 보여 더 있는 줄 안다 */
+.kit-point-compare > ul {
+  display: flex;
+  margin-block-start: var(--space-3, 12px);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.kit-point-compare li {
+  flex: 0 0 78%;
+  scroll-snap-align: center;
+}
+
+.kit-point-compare button {
+  display: block;
+  inline-size: 100%;
+  padding: 0 0 var(--space-3, 12px);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.kit-point-compare button > img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-block-end: var(--space-1, 4px);
+}
+
+.kit-point-compare b {
+  display: block;
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-point-compare button > span {
+  color: var(--_soft);
+  font-size: var(--text-body, 16px);
+}
+
+.kit-point-compare button[aria-pressed='true'] > b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.kit-point-compare button:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: -2px; /* 옆으로 넘기는 칸 안이라 밖에 그리면 잘린다 */
+}
+
+@container kit (min-width: 901px) {
+  .kit-point,
+  .kit-point-half,
+  .kit-point-compare {
+    --_gutter: var(--kit-site-gutter, 40px);
+    --_space: var(--kit-point-space, 96px);
+  }
+
+  .kit-point {
+    --_look: web;
+    --_top: calc(var(--kit-point-top, 76px) + var(--push, 0px));
+    --_block: var(--kit-point-block, min(33.4cqi, 480px));
+    --_note: var(--kit-point-note, clamp(172px, 15.7cqi, 226px));
+    --_size: var(--kit-point-size, min(51.4cqi, 740px, 100cqi - 2 * (var(--_note) + var(--_gutter) + 40px))); /* 양옆의 글과 선이 설 자리는 남긴다 */
+    --_mid: calc(var(--_block) / 2);
+
+    block-size: calc(var(--_top) + var(--_block) + var(--kit-point-foot, 260px) + var(--more, 0px));
+    padding: 0;
+  }
+
+  .kit-point:has(.kit-point-size) {
+    --_top: var(--kit-point-top, 76px);
+    --_size: var(--kit-point-size, min(42cqi, 600px));
+    --_shift: 5cqi;
+  }
+
+  /* 긴 이름은 치수선을 넘지 않고 꺾인다 */
+  .kit-point:has(.kit-point-size) .kit-point-say {
+    max-inline-size: calc(50cqi + var(--_shift) - var(--_size) / 2 - 24px);
+    padding-inline-end: 0; /* 띄어쓰기 없는 긴 이름이 낱말 가운데서 꺾이지 않게 */
+  }
+
+  .kit-point-scene {
+    position: absolute;
+    inset: 0;
+    block-size: auto;
+  }
+
+  .kit-point-say {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 26px;
+    inset-inline-start: 0;
+  }
+
+  .kit-point-say h1 {
+    max-inline-size: 36cqi;
+    font-size: clamp(48px, 5cqi, 72px); /* 토큰 밖: 물건 옆에서 첫눈에 읽히는 이름 */
+  }
+
+  .kit-point-say p {
+    margin-block-start: var(--space-3, 12px);
+    max-inline-size: 17em;
+    font-size: clamp(15px, 1.18cqi, 17px); /* 토큰 밖: 장면과 함께 줄어야 물건에 닿지 않는다 */
+  }
+
+  .kit-point-tags {
+    display: none;
+  }
+
+  .kit-point-note {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: var(--top);
+    display: block;
+    inline-size: var(--_note);
+  }
+
+  .kit-point-note[data-side='start'] {
+    inset-inline-start: var(--_gutter);
+  }
+
+  .kit-point-note[data-side='end'] {
+    inset-inline-end: var(--_gutter);
+  }
+
+  .kit-point-note > .kit-point-value {
+    font-size: clamp(24px, 2.3cqi, 32px); /* 토큰 밖: 이름표(17) 위로 서는 값 */
+  }
+
+  /* 사는 줄 — 치수는 왼쪽 끝, 고르고 사는 것은 오른쪽 아래에 한 줄 */
+  .kit-point-buy {
+    position: absolute;
+    inset: auto var(--_gutter) 26px;
+    display: flex;
+    align-items: end;
+    gap: clamp(20px, 2.5cqi, 36px);
+    padding: 0;
+  }
+
+  .kit-point-facts {
+    order: 0;
+    margin-inline-end: auto;
+  }
+
+  .kit-point-facts > span {
+    display: block;
+    margin: 0;
+  }
+
+  .kit-point-picks {
+    flex: none;
+    gap: 10px; /* layout-audit-ignore: spacing-off-scale — 고른 사진의 테두리(4)가 옆 사진에 닿지 않는 가장 좁은 사이 */
+    margin-inline-start: auto;
+  }
+
+  .kit-point-picks > label {
+    flex: none;
+    inline-size: clamp(104px, 9.7cqi, 140px);
+  }
+
+  .kit-point-pay {
+    display: grid;
+    grid-template-columns: auto minmax(clamp(144px, 15.3cqi, 220px), auto);
+    column-gap: var(--space-6, 24px);
+    flex: none;
+  }
+
+  /* 치수도 고를 것도 없으면 사는 줄 혼자 오른쪽 끝에 선다 */
+  .kit-point-pay:first-child {
+    margin-inline-start: auto;
+  }
+
+  .kit-point-when {
+    grid-column: 1 / -1;
+    text-align: end;
+  }
+
+  .kit-point-price {
+    font-size: clamp(28px, 2.5cqi, 36px); /* 토큰 밖: 이름(72)과 자리의 값(32) 사이에서 사는 줄을 이끈다 */
+  }
+
+  .kit-point-title {
+    font-size: clamp(44px, 3.9cqi, 60px); /* 토큰 밖: 물건의 이름(72) 다음 */
+  }
+
+  .kit-point-half {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .kit-point-half[data-flip] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 60px; /* layout-audit-ignore: spacing-off-scale — 글과 장면 사이 */
+  }
+
+  .kit-point-half > .kit-point-half-copy {
+    padding-block: 0;
+  }
+
+  .kit-point-half:not([data-flip]) > .kit-point-half-copy {
+    padding-inline-start: 0;
+  }
+
+  .kit-point-half[data-flip] > .kit-point-half-copy {
+    padding-inline-end: 0;
+  }
+
+  .kit-point-half-copy > p {
+    margin-block-start: 22px; /* layout-audit-ignore: spacing-off-scale — 두 줄 제목의 아래 여백에 맞춘다 */
+    font-size: var(--text-price, 17px);
+  }
+
+  .kit-point-compare > ul {
+    display: grid;
+    grid-template-columns: repeat(var(--count, 3), minmax(0, 1fr));
+    gap: var(--space-5, 20px);
+    margin-block-start: var(--space-5, 20px);
+    padding-inline: var(--_gutter);
+    overflow: visible;
+  }
+
+  .kit-point > .kit-point-notes {
+    padding: 0;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit-point-picks > label:hover b,
+  .kit-point-compare button:hover > b {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-point-photo {
+    transition: none;
+  }
+
+  .kit-point-wires {
+    animation: none;
+  }
+}

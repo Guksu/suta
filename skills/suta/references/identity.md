@@ -12,6 +12,7 @@
 | `DESIGN.md`·토큰·기존 화면에 모서리와 글꼴이 있다 | 그대로 따른다. 이 문서의 벌로 바꾸지 않는다 |
 | 사용자가 꼴을 말했다("각지게", 정해진 글꼴) | 말한 것을 고정하고 나머지만 정한다 — `--corner`·`--font`·`--tabs`·`--nav` |
 | 로고·브랜드 가이드만 받았다 | 거기서 보이는 모서리·글꼴을 고정하고 나머지만 정한다 |
+| 웹진·매거진 | 명령이 준 글꼴은 본문·메뉴에만. 제목 글꼴은 다루는 것에서 따로 고른다(`patterns/layout-principles/references/media-shapes.md`의 "먼저 정하는 넷") |
 | 아무 근거가 없는 새 프로젝트 | 서비스 이름으로 정한다(아래 명령) |
 
 직접 "어울리는 꼴"을 고르지 않는다. 모델에게 고르게 하면 서비스가 달라도 늘 같은 것을 골랐다(여섯 서비스 모두 각진 모서리). 이름에서 정하면 서비스마다 갈리고, 같은 서비스의 다음 화면은 같은 벌을 받는다.
@@ -26,6 +27,7 @@ node <스킬 폴더>/scripts/identity.mjs '성수 국수집' --corner square  # 
 node <스킬 폴더>/scripts/identity.mjs 'Moa' --lang en                # 영어 화면이면 영문 글꼴에서
 node <스킬 폴더>/scripts/identity.mjs '성수 국수집' --json           # 값만 — React Native·디자인 도구
 node <스킬 폴더>/scripts/identity.mjs '결헤어' --menus 2 --side      # 하루 종일 켜 두는 업무 도구 — 바깥 틀과 부속의 꼴까지
+node <스킬 폴더>/scripts/identity.mjs '저녁 조명' --items 240 --by filter   # 상품을 파는 가게 — 머리와 바닥글까지
 ```
 
 - **이름은 서비스 이름이다.** 요청에 없으면 `package.json`의 `name`이나 화면 머리에 쓸 이름을 쓴다. 화면 이름("장바구니")을 넣지 않는다 — 화면마다 다른 벌이 나온다. 띄어쓰기와 대소문자는 달라도 같은 벌이다.
@@ -54,6 +56,16 @@ node <스킬 폴더>/scripts/identity.mjs '결헤어' --menus 2 --side      # �
 | 부속의 꼴 | 옅은 면·`edge`·`ring`·`tab` | 고른 줄·찾기·지금 시각·처리 버튼·쇠 표시. `data-suta-desk`를 `data-suta-tone`과 같은 요소에 붙인다 |
 
 받은 근거는 `--frame`·`--look`으로 고정한다. 값과 조건은 `patterns/layout-principles/references/desk-boards.md` 3절, 쓰는 법은 `patterns/screen-kit/references/desk-board.md` 3절.
+
+**상품을 파는 가게는 머리와 바닥글이 더 있다.** 파는 것이 달라도 "왼쪽 이름 · 회색 검색칸 · 가방 아이콘"과 회색 여러 칸 바닥글이 서면 한 회사의 가게로 보인다. `--items`(가게 전체의 상품 수)와 `--by`(손님이 고르는 법 — `eye` 모양을 눈으로, `number` 지름·굵기·호수 같은 한 값으로, `filter` 조건 여러 개로)를 함께 준다. 앞의 축은 그대로다.
+
+| 축 | 벌 | 무엇이 바뀌나 |
+|---|---|---|
+| 머리 | `bar`·`centre`·`finder` | 이름·갈래·찾는 칸의 자리. 거르는 조건이 많고 상품도 많으면 찾는 칸이 눌러야 열리는 `centre`를 뺀다. `finder`는 고를 것이 열둘부터다(눈으로 고르는 가게는 300부터) |
+| 도구 | `word`·`icon` | 찾기와 장바구니를 글자로 쓰나 아이콘으로 쓰나. `bar`는 늘 아이콘이다 |
+| 바닥글 | `columns`·`name`·`cloth` | 여러 칸 링크(상품 100부터) · 화면 폭을 채우는 이름 · 상품 사진 위의 이름과 전화번호 |
+
+받은 근거는 `--head`·`--tools`·`--foot`으로 고정한다. 그리는 것은 `patterns/screen-kit/assets/ScreenKitShopHead.tsx`의 `ShopHead`·`ShopFoot`이고 마크업과 변수는 `screen-kit-shop-head.css` 머리 주석에 있다. `bar`와 `columns`는 `SiteHeader`·`SiteFooter`다.
 
 | 역할 토큰 | 쓰는 곳 | 각진 | 중간 | 둥근 |
 |---|---|---|---|---|

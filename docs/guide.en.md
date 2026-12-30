@@ -294,7 +294,7 @@ A width under 768 opens as a mobile viewport 844 high. A wider one opens 800 hig
 
 ### What it measures
 
-It measures seven things on the rendered page. All of them are errors, except two contrast cases that are warnings: disabled controls, and text over a photo that falls short only where the photo is brighter or darker.
+It measures eight things on the rendered page. All of them are errors, except missing values for variables that are not suta tokens, and two contrast cases, which are warnings: disabled controls, and text over a photo that falls short only where the photo is brighter or darker.
 
 | Rule | What it catches |
 |---|---|
@@ -305,6 +305,7 @@ It measures seven things on the rendered page. All of them are errors, except tw
 | `occluded-content` | A bar fixed to the bottom, or a floating side panel, covers body text or table cells. For a bottom bar, it checks whether any content stays under the bar after the page and its inner scroll areas are scrolled to the end. Text you can still scroll into view, and row or table headers that stick to the side or top, are not reported. `aria-modal="true"` dialogs and panels that cover 85% or more of the viewport width are excluded |
 | `low-contrast` | Text contrast against its background is under 4.5:1. Text 24px or larger, and bold (700 or more) text 18.66px or larger, is caught under 3.0:1. Text in `disabled` controls is exempt in WCAG, so it is reported as a warning |
 | `text-overlap` | Two different pieces of text overlap by 3px or more and both are visible, such as a long name running under its price. Text that is covered or clipped, symbols such as stars, faint decorative text and rotated text are excluded. So are overlaps where only one side is `fixed` or `sticky` |
+| `missing-token` | A variable with no value is used without a fallback (`padding: var(--space-6)`). The browser drops the whole declaration without an error, so the color, spacing or corners go missing. A page that never loads the token file is the usual case. One finding per width lists the names and where they are used. It is an error for suta tokens, and a warning for other names and for motion tokens. Values left empty on purpose (`--x: ;`), stylesheets from other sites that cannot be read, pseudo-elements such as `::before`, and states that do not apply at the time (`:hover`) are not checked |
 
 It also checks that the measured page is the real one.
 
@@ -482,8 +483,8 @@ Text weights, sizes and spacing were set by measuring real screens of the same k
 | Settings, learning home, community | Profile row and switch rows, goal ring and continue card, post rows and comment bar |
 | Dashboards | Answer head, metrics in one row, bars against the previous period, a table that turns into a list on narrow screens |
 | Work tools | Side nav, status tabs, toolbar, data table, bulk bar, side panel. For screens left open all day, eight shapes that turn the largest area into the axis of the work (time lanes, stages, tickets, seats, urgent queue, date bars, routes, one case) |
-| Large catalogs | Seven listing shapes and three product-page shapes for web shops with more than thirty products: a wall drawn to real size, a swatch board, colour chips, a spec table, a filter column and others. Pick by what shoppers compare |
-| Web magazines | Eight home shapes and four article shapes: a journey, one thing at a time, questions and answers, and picture-led. Pick by how often it publishes and what the piece is made of |
+| Large catalogs | Three headers, three footers, nine listing shapes and five product-page shapes for web shops with more than thirty products: one scene with every piece in stock, a row where the page width is the scale, a wall drawn to real size, a swatch board, a spec table and others. Pick by what shoppers compare |
+| Web magazines | Eight home shapes and four article shapes: a journey, one thing at a time, questions and answers, and picture-led. There is also a header and a climax for pieces that follow one measured value. Pick by how often it publishes and what the piece is made of |
 | Store and brand websites | Eleven first screens, eleven sections, closing scenes, details and sign-up |
 | Booking websites | Photo set, a calendar with hour cells you pick in a row, a booking panel that follows the scroll, a confirmation page |
 | Software and app landing pages | Twelve first screens, eight sections, four pricing layouts, a closing scene |
@@ -506,6 +507,7 @@ The layout principles pattern contains these parts.
 - A guide to choosing the largest block of an app home (`app-first-block.md`). It starts from the question people open the app with and leads to one of nine shapes.
 - A guide to work screens that stay open all day (`desk-boards.md`). It covers eight shapes that turn the largest area into the axis of the work (time, seats, dates) and how each item gets handled.
 - Guides to magazine homes and articles (`media-shapes.md`) and to large catalogs (`catalog-shapes.md`), with values measured on 39 magazines and 48 shops
+- A guide to web sign-in and sign-up, pricing pages, subscription checkout and AI chat (`web-flows.md`), with values measured on 15 sign-in screens and 18 pricing pages
 - One set of line icons for the frame (tab bars, headers, buttons).
 - One set of 57 illustrated icons (`illustrations.ts`) for large content slots such as empty states, banners and benefits (Microsoft Fluent Emoji Flat, MIT). List rows use line icons, and product, menu and store photo slots and category rows never use them.
 - Content art (`content-art.css`): 14 simple scenes, a logo mark and a shortcut tile in 7 palettes for banner, empty-state and logo slots.

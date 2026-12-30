@@ -1,5 +1,5 @@
 /* screen-kit 상품이 많은 가게의 목록 — 사는 사람이 무엇을 견주는지로 고르는 일곱 꼴. 이 파일에 쪽 위·상품 칸과 다섯 꼴이 있다.
- * 크기로 고르는 두 꼴(scale·lineup)은 screen-kit-catalog-scale.css, 상세 세 꼴은 screen-kit-catalog-buy.css다.
+ * 크기로 고르는 두 꼴(scale·lineup)은 screen-kit-catalog-scale.css, 상세 세 꼴은 -catalog-buy.css다. 다 꺼내 놓은 자리는 -catalog-table.css, 폭이 축인 목록은 -catalog-axis.css다.
  * 함께 쓰는 파일: screen-kit.css(화면 틀·버튼) · screen-kit-site.css(머리·바닥글 — SiteHeader·SiteFooter).
  *
  * 왜 일곱인가: 사진·이름·가격만 늘어놓으면 나사도 립스틱도 같은 가게가 된다. "이 물건은 [크기·무늬·색·규격·조건·갈래]로 고른다"를
