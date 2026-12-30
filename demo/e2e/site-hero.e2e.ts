@@ -84,7 +84,7 @@ test('매거진 홈 — 태블릿 폭에서 읽는 시간별 기사가 두 칸·
     ['middle', 'small'].map((size) => {
       const share = frame.querySelector(`.kit-issue-share[data-size=${size}]`)!
       const pics = [...share.querySelectorAll('.kit-media-pic')].map((pic) => pic.getBoundingClientRect())
-      return { tops: new Set(pics.map((pic) => Math.round(pic.top))).size, gap: Math.round(share.getBoundingClientRect().right - Math.max(...pics.map((pic) => pic.right))) }
+      return { tops: new Set(pics.map((pic) => Math.round(pic.top))).size, gap: Math.round(Math.abs(share.getBoundingClientRect().right - Math.max(...pics.map((pic) => pic.right)))) }
     }),
   )
   expect(rows).toEqual([{ tops: 1, gap: 0 }, { tops: 1, gap: 0 }])
