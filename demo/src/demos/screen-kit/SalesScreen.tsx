@@ -347,7 +347,7 @@ export const SalesScreen = () => {
           title={t.title}
           count={countOf('all')}
           sideLabel={t.pickLabel}
-          style={vars({ '--kit-lanes-min': '520px', '--kit-lanes-head': '176px', '--kit-lane-row': ROW, '--kit-lane-row-max': ROW, '--kit-compare-height': '160px', '--kit-compare-bar-width': '12px', '--kit-compare-base-width': '8px' })}
+          style={vars({ '--kit-lanes-min': '480px', '--kit-lanes-head': '176px', '--kit-lane-row': ROW, '--kit-lane-row-max': ROW, '--kit-compare-height': '160px', '--kit-compare-bar-width': '12px', '--kit-compare-base-width': '8px' })}
           tools={
             <>
               <div className="kit-chips" role="group" aria-label={t.filter}>

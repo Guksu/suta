@@ -30,3 +30,45 @@ test('가게 홈 — 노트북 크기마다 문장이 머리에 가리지 않고
     expect(at.end - at.tools, `${name} 아이콘`).toBeLessThanOrEqual(40)
   }
 })
+
+test('태블릿·작은 노트북 — 제목이 머리와 떨어지고, 폼이 화면 끝까지 늘어나지 않고, 업무 화면의 이름과 금액이 잘리지 않는다', async ({ page, isMobile }) => {
+  test.skip(isMobile, '넓은 화면의 배치다')
+  test.slow()
+  await page.goto('./#/screen-kit')
+  const screens = ['subscribe', 'login', 'pay', 'jobs', 'tasks', 'sales']
+  for (const name of screens) await page.locator(`input[name=skd-${name}-width]`).nth(1).check()
+  // 테두리를 빼야 안쪽 폭이 딱 1024다(1022면 태블릿 배치로 갈린다)
+  await page.addStyleTag({ content: '.skd-frame[data-screen] { inline-size: var(--test-width) !important; max-inline-size: none !important; border: 0 !important }' })
+  const resize = async ({ width, height }: { width: number; height: number }) => {
+    await page.setViewportSize({ width: width + 40, height })
+    await page.evaluate((value) => document.documentElement.style.setProperty('--test-width', `${value}px`), width)
+  }
+
+  for (const size of LAPTOPS) {
+    await resize(size)
+    const at = await page.locator('[data-screen=subscribe]').evaluate((frame) => {
+      const rect = (selector: string) => frame.querySelector(selector)!.getBoundingClientRect()
+      return { head: rect('.kit-site-head-in').bottom, title: rect('.kit-site-hero-title').top, lead: rect('.kit-site-hero-lead').bottom, lanes: rect('.kit-site-lanes').top }
+    })
+    expect(at.title, `${size.width}×${size.height} 제목`).toBeGreaterThanOrEqual(at.head)
+    expect(at.lead, `${size.width}×${size.height} 문장`).toBeLessThan(at.lanes)
+  }
+
+  await resize({ width: 834, height: 1112 })
+  for (const [name, selector, max] of [['login', '.kit-gate-form', 420], ['pay', '.kit-pay-form', 520]] as const) {
+    const width = await page.locator(`[data-screen=${name}] ${selector}`).evaluate((form) => form.getBoundingClientRect().width)
+    expect(width, `${name} 폼의 폭`).toBeLessThanOrEqual(max)
+  }
+
+  await resize({ width: 1024, height: 768 })
+  const cut = await page.evaluate(() => {
+    const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)]
+    const board = document.querySelector('[data-screen=sales] .kit-work-board')!.getBoundingClientRect().right
+    return {
+      names: all('[data-screen=jobs] .kit-desk-row-title, [data-screen=tasks] .kit-desk-task .kit-desk-open').filter((name) => name.scrollWidth > name.clientWidth + 1 || name.clientWidth < 40).map((name) => name.textContent),
+      days: all('[data-screen=tasks] .kit-load-head').filter((head) => head.scrollWidth > head.clientWidth + 1).map((head) => head.textContent),
+      money: all('[data-screen=sales] .kit-lane-foot').filter((foot) => foot.getBoundingClientRect().right > board + 1).length,
+    }
+  })
+  expect(cut).toEqual({ names: [], days: [], money: 0 })
+})

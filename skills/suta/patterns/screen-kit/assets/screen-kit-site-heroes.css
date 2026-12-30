@@ -1399,8 +1399,13 @@ html:has(.kit-site-pass) {
   }
 
   [data-layout='scene'] > .kit-site-hero-copy {
-    inset-block-start: var(--kit-site-scene-at, 34%);
-    transform: translateY(-50%);
+    --_at: var(--kit-site-scene-at, 34%);
+    --_top: calc(var(--_over) + var(--space-2, 8px));
+    display: grid;
+    align-content: center;
+    align-content: safe center; /* 낮은 창에서 자리가 모자라면 위로 넘치지 않고 머리 아래에서 시작한다 */
+    inset-block-start: var(--_top);
+    block-size: calc(2 * (var(--_at) - var(--_top))); /* 가운데가 --_at에 오는 칸 */
   }
 
   [data-layout='scene'] .kit-site-hero-lead {
