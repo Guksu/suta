@@ -79,6 +79,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 설정·마이 | `screen-kit-settings.css` + `switch` 패턴(켜고 끄는 행) |
 | 학습 홈·코스 | `screen-kit-learn.css` + `screen-kit-dashboard.css`(주간 막대) |
 | 커뮤니티 목록·글·댓글 | `screen-kit-community.css` |
+| AI 채팅(묻고 답하는 도우미) | `screen-kit-chat.css` |
 | 웹 판매 현황·대시보드 | `screen-kit-dashboard.css` + `screen-kit-desk.css`(옆 메뉴 틀) |
 | 웹 팀원·직원·고객 표, 작업 목록, 채용 목록 | `screen-kit-desk.css` + `screen-kit-dashboard.css`(표) |
 | 업무 도구의 판(접수·예약·주방·재고·배차·상담) | `screen-kit-desk.css` → `screen-kit-desk-frame.css`·`-desk-work.css`·`-desk-work-look.css`·`-desk-board.css`(쓰는 법 `patterns/screen-kit/references/desk-board.md`) |
@@ -112,7 +113,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 소프트웨어·앱 소개 페이지 | `references/concept.md` → `patterns/layout-principles/references/` 아래 `landing-shapes.md`(첫 화면 꼴 열두 가지·제품 화면 그리는 법·아래 구역) · `conventions-work.md`의 "랜딩"(사실 정보·요금·글자) |
 | 앱의 홈, 주문·예약·배송처럼 진행 중인 일의 화면 | `patterns/layout-principles/references/app-first-block.md` — 가장 큰 덩어리 하나를 고르는 순서와 아홉 꼴, 빈 날과 끝난 뒤 → 가게·쇼핑이면 `conventions-commerce.md`, 학습이면 `conventions-learn.md`, 은행이면 `conventions-work.md`. 나머지 앱은 여기까지만 읽는다 |
 | 하루 종일 켜 두는 업무 도구(접수·예약판·주방·재고·배차·상담) | `patterns/layout-principles/references/desk-boards.md` — 가장 큰 면을 그 일의 축으로 세우는 여덟 꼴, 서비스마다 갈리는 바깥 틀(`identity.mjs '이름' --menus <수> --side`), 처리하는 조작 → `conventions-work.md`의 "관리 표" |
-| 웹의 로그인·가입, 요금제 쪽, 구독 결제, AI 채팅(채팅은 부품이 없어 문서의 꼴대로 짠다) | `patterns/layout-principles/references/web-flows.md` — 꼴 고르는 순서, 값, 폰에서 바꾸는 법, 들키는 자리 |
+| 웹의 로그인·가입, 요금제 쪽, 구독 결제, AI 채팅 | `patterns/layout-principles/references/web-flows.md` — 꼴 고르는 순서, 값, 폰에서 바꾸는 법, 들키는 자리 |
 | 그 밖의 화면 유형의 세부 관례가 필요할 때 | `patterns/layout-principles/references/screen-conventions.md`(공통·안내) → 화면군 파일 1개(`conventions-commerce.md` · `conventions-app.md` · `conventions-work.md` · `conventions-learn.md`) |
 | 색 과학 · 그림자/층 · 문구 상세 · React Native | `patterns/layout-principles/references/tone.md` · `elevation.md` · `copy.md` · `react-native.md` |
 | 만든 화면을 캡처로 열어 볼 때, 사진을 구하거나 고를 때 | `references/eye-pass.md` — 순서·들키는 곳·사진 고르는 법·브라우저가 없을 때 |

@@ -22,6 +22,7 @@ import { TasksScreen } from './TasksScreen'
 import { JobsScreen } from './JobsScreen'
 import { LearnScreen } from './LearnScreen'
 import { CourseScreen } from './CourseScreen'
+import { ChatScreen } from './ChatScreen'
 import { CommunityScreen } from './CommunityScreen'
 import { PostScreen } from './PostScreen'
 import { LandingScreen } from './LandingScreen'
@@ -42,7 +43,7 @@ import { WareScreen } from './WareScreen'
 import { WaresScreen } from './WaresScreen'
 import { SiteCartProvider, type SiteFrame } from './siteShell'
 import type { SiteScreenId } from './siteData'
-import { CLASS_APP_SHAPE, ServiceShapeControl, useServiceShape } from './ServiceShape'
+import { CHAT_APP_SHAPE, CLASS_APP_SHAPE, ServiceShapeControl, useServiceShape } from './ServiceShape'
 import './screen-kit-demo.css'
 
 /* ---------------- 데이터 — 언어와 무관한 값(사진·가격·분류·칸 번호)은 밖에, 보이는 문구는 COPY 두 벌에 ---------------- */
@@ -128,11 +129,12 @@ const COPY = defineCopy({
     jobsWidth: '채용 공고 틀',
     learnWidth: '학습 홈 틀',
     courseWidth: '코스 상세 틀',
+    chatWidth: 'AI 채팅 틀',
     communityWidth: '커뮤니티 목록 틀',
     postWidth: '글 상세 틀',
     landingWidth: '랜딩(서비스 소개) 틀',
     widths: { phone: '휴대폰 390', wide: '넓게' },
-    note: '서른세 화면 모두 이 패턴의 CSS만으로 그렸습니다(스위치는 switch, 수량은 quantity-stepper, 하단 탭 바는 bottom-nav 패턴). 같은 종류의 실제 앱 화면과 나란히 재서 고친 꼴입니다 — 글자는 400이 바탕이고 제목·금액·주 버튼·고른 것만 600입니다. 묶음은 띄운 카드가 아니라 폭 가득한 흰 구역을 8px 회색 띠로 가르고, 하위 화면은 뒤로 + 가운데 제목의 상단 바를 씁니다. 강조색은 맑은 파랑이고, 사진이 색을 채우는 소비자용 웹 다섯과 매체 셋, 상품이 많은 가게 네 화면, 손님 앱 다섯(홈·주문 내역·장바구니·내 예약·메뉴 상세)만 거의 검정입니다. 손님 앱은 화면마다 손님이 가장 자주 묻는 것 하나를 가장 크게 세웁니다 — 홈은 주문 전과 끓이는 중을 바꿔 볼 수 있습니다. 업무 도구 화면(오늘 주문·주방 전표·별실 예약판·직원 계정·고객 관리·내 작업·채용 공고)은 밀도·정렬·글자 위계로 가르고, 빨강은 손봐야 할 한 자리에만 씁니다. 틀 폭을 바꾸면 격자 열·입력칸·표가 창이 아니라 틀의 폭을 따라 바뀝니다(컨테이너 쿼리). 네 화면(학습 홈·코스 상세·커뮤니티 목록·글 상세)은 학습·커뮤니티 부품입니다 — 강조색으로 채우는 덩어리는 이어서 하기 카드 하나, 연속 기록 불꽃은 동 보상 색, 아바타는 받은 사진이 없어 회색 원 + 사람 선 아이콘, 빨강은 내가 누른 공감에만 씁니다. 마지막 화면(랜딩)은 서비스 소개 페이지 부품입니다.',
+    note: '서른다섯 화면 모두 이 패턴의 CSS만으로 그렸습니다(스위치는 switch, 수량은 quantity-stepper, 하단 탭 바는 bottom-nav 패턴). 같은 종류의 실제 앱 화면과 나란히 재서 고친 꼴입니다 — 글자는 400이 바탕이고 제목·금액·주 버튼·고른 것만 600입니다. 묶음은 띄운 카드가 아니라 폭 가득한 흰 구역을 8px 회색 띠로 가르고, 하위 화면은 뒤로 + 가운데 제목의 상단 바를 씁니다. 강조색은 맑은 파랑이고, 사진이 색을 채우는 소비자용 웹 다섯과 매체 셋, 상품이 많은 가게 네 화면, 손님 앱 다섯(홈·주문 내역·장바구니·내 예약·메뉴 상세)만 거의 검정입니다. 손님 앱은 화면마다 손님이 가장 자주 묻는 것 하나를 가장 크게 세웁니다 — 홈은 주문 전과 끓이는 중을 바꿔 볼 수 있습니다. 업무 도구 화면(오늘 주문·주방 전표·별실 예약판·직원 계정·고객 관리·내 작업·채용 공고)은 밀도·정렬·글자 위계로 가르고, 빨강은 손봐야 할 한 자리에만 씁니다. 틀 폭을 바꾸면 격자 열·입력칸·표가 창이 아니라 틀의 폭을 따라 바뀝니다(컨테이너 쿼리). 네 화면(학습 홈·코스 상세·커뮤니티 목록·글 상세)은 학습·커뮤니티 부품입니다 — 강조색으로 채우는 덩어리는 이어서 하기 카드 하나, 연속 기록 불꽃은 동 보상 색, 아바타는 받은 사진이 없어 회색 원 + 사람 선 아이콘, 빨강은 내가 누른 공감에만 씁니다. 마지막 화면(랜딩)은 서비스 소개 페이지 부품입니다.',
     homeState: '홈의 때',
     homeStates: { menu: '주문 전', cooking: '끓이는 중' },
     homeCaption: '홈 — 가게 이름 아래 "지금 주문하면 18:57", 칼국수 사진 한 장과 두 열 메뉴. 담기는 모두 같은 원이고 누른 칸 하나만 잠깐 펼쳐진다. 끓이는 중에는 그 한 줄이 "18:57에 가져가세요"로 바뀐다',
@@ -153,6 +155,8 @@ const COPY = defineCopy({
     jobsCaption: '채용 공고 — 거르기 옆 칸(조건마다 개수·접기) · 고른 조건 칩 · 정렬 글자 · 마감 칸이 닻인 공고 행(D-3 이하 빨강) · 쪽 넘김',
     learnCaption: '학습 홈(국수 요리 교실) — 강조색 덩어리 하나에 이어서 할 레슨과 112px 사진 · 오늘 목표는 글자 한 줄 · 이 단원의 레슨 다섯 · 내 코스(진행 막대는 여기에만) · 복습 · 최근 7일 막대. 넓게 두면 본문 | 360 두 열',
     courseCaption: '코스 상세 — 차례 안에서 지금 레슨에만 이름 줄에 맞춘 사진과 재생 표시 · 끝낸 단원과 잠긴 단원은 접힌 머리 줄 · 하단 고정 "레슨 3 이어서 하기"',
+    chatCaption: 'AI 채팅의 빈 화면(한 줌, 국수 삶는 양을 묻는 도우미) — 고를 것은 같은 축척으로 그린 면 묶음 셋입니다. 누르면 입력창에 말이 채워집니다. 답은 정해 둔 셈에서 나오고 API를 부르지 않습니다',
+    chatTalkCaption: 'AI 채팅의 답 — 묶음의 밑동이 500원 동전 옆에 같은 축척으로 놓입니다. 한 명 몫을 바꾸면 그림과 시간이 함께 바뀝니다. 지난 대화에서 멈춘 답과 끊긴 답도 볼 수 있습니다',
     communityCaption: '커뮤니티 목록(망원동 이웃) — 분류 글자 탭 · 공감이 가장 많은 글 하나를 350×168 사진과 함께 · 이번 주 인기 글 세 줄 · 글 행(사진이 있는 글만 72 썸네일) · 내리면 원으로 접히는 글쓰기',
     postCaption: '글 상세 — 제목 · 작성자 줄 · 본문보다 먼저 오는 큰 사진 줄("1/3", 화살표 키) · 본문 · 반응 막대(내가 누른 공감만 빨강) · 댓글과 답글(글쓴이 칩) · 댓글 입력 바',
     landingCaption: '랜딩(소프트웨어 소개 · 명세서를 찍으면 장부가 되는 프로그램) — 종이와 폰의 줄이 맞물리는 첫 화면 · 글씨 확인 · 영수증 찍기 · 눌러 보는 장부 · 오려 낸 줄로 보는 단가 · 명세서 한 줄로 된 신청서',
@@ -247,11 +251,12 @@ const COPY = defineCopy({
     jobsWidth: 'Jobs frame',
     learnWidth: 'Learning home frame',
     courseWidth: 'Course detail frame',
+    chatWidth: 'AI chat frame',
     communityWidth: 'Community list frame',
     postWidth: 'Post detail frame',
     landingWidth: 'Landing page frame',
     widths: { phone: 'Phone 390', wide: 'Wide' },
-    note: 'All thirty-three screens are drawn with this pattern’s CSS alone (the switch, the stepper and the tab bar come from the switch, quantity-stepper and bottom-nav patterns). The shape was corrected by measuring it side by side with real app screens of the same kind: text is 400 by default, and only titles, amounts, the main button and the selected item are 600. Groups are full-width white sections separated by 8px gray bands instead of floating cards, and sub-screens use a top bar with a back button and a centered title. The accent is a clear blue; only the screens where photos carry the color (the five website screens, the three magazine screens, the four shop screens for bowls and noodles and the five customer app screens: home, orders, cart, bookings and dish detail) stay near-black. Each customer app screen makes the one thing people ask there the largest; on the home screen you can switch between before ordering and while the food cooks. The work-tool screens (open orders, kitchen tickets, room bookings, staff accounts, customers, my tasks, jobs) separate things by density, alignment and type, and red appears only where something needs attention. Change the frame width and the grid columns, fields and table follow the frame, not the window (container queries). Four screens (learning home, course detail, community list, post detail) use the learning and community parts: the continue card is the only block filled with the accent, the streak flame uses the bronze reward color, avatars without a photo are a gray circle with a person icon, and red is only for your own like. The final screen is a landing page.',
+    note: 'All thirty-five screens are drawn with this pattern’s CSS alone (the switch, the stepper and the tab bar come from the switch, quantity-stepper and bottom-nav patterns). The shape was corrected by measuring it side by side with real app screens of the same kind: text is 400 by default, and only titles, amounts, the main button and the selected item are 600. Groups are full-width white sections separated by 8px gray bands instead of floating cards, and sub-screens use a top bar with a back button and a centered title. The accent is a clear blue; only the screens where photos carry the color (the five website screens, the three magazine screens, the four shop screens for bowls and noodles and the five customer app screens: home, orders, cart, bookings and dish detail) stay near-black. Each customer app screen makes the one thing people ask there the largest; on the home screen you can switch between before ordering and while the food cooks. The work-tool screens (open orders, kitchen tickets, room bookings, staff accounts, customers, my tasks, jobs) separate things by density, alignment and type, and red appears only where something needs attention. Change the frame width and the grid columns, fields and table follow the frame, not the window (container queries). Four screens (learning home, course detail, community list, post detail) use the learning and community parts: the continue card is the only block filled with the accent, the streak flame uses the bronze reward color, avatars without a photo are a gray circle with a person icon, and red is only for your own like. The final screen is a landing page.',
     homeState: 'Moment on the home screen',
     homeStates: { menu: 'Before ordering', cooking: 'While it cooks' },
     homeCaption: 'Home: “Order now for 18:57” under the shop name, one photo of knife-cut noodles, a two-column menu. Every add button is the same circle, and only the one you press opens for a moment. While the food cooks, that line becomes “Pick up at 18:57”',
@@ -272,6 +277,8 @@ const COPY = defineCopy({
     jobsCaption: 'Jobs: filter rail (counts per option, collapsible), chosen filter chips, text sort, rows anchored by the deadline tile (red at three days or less), pagination',
     learnCaption: 'Learning home (noodle cooking class): one accent block with the lesson to continue and a 112px photo, today’s goal as one line of text, the five lessons of this unit, my courses (the only progress bars), review, last 7 days. Wide frame: main | 360 columns',
     courseCaption: 'Course detail: only the current lesson carries a photo, aligned with the lesson names and marked with a play sign, finished and locked units stay as folded heads, sticky “Continue lesson 3” bar',
+    chatCaption: 'AI chat, empty (Handful, a helper for how much to boil): the choices are three noodle bundles drawn to one scale. Pressing one fills the input. Answers come from fixed rules, with no API calls',
+    chatTalkCaption: 'AI chat, answer: the cut end of the bundle sits next to a ₩500 coin at the same scale. Changing the portion changes the picture and the times together. Past chats include a stopped answer and a failed one',
     communityCaption: 'Community list (Mangwon Neighbors): category text tabs, the most liked post with a 350×168 photo, three popular posts this week, post rows (72 thumbnail only on posts with photos), a write button that folds into a circle as you scroll down',
     postCaption: 'Post detail: title, author line, a large photo strip before the text (“1/3”, arrow keys), body, reaction bar (only your own like is red), comments and replies (author chip), comment bar',
     landingCaption: 'Landing page (software that turns paper delivery notes into books): paper and phone share the same rows, a handwriting check, snapping a receipt, books you can press, prices as cut-out strips, sign-up as one line on a bill',
@@ -548,6 +555,7 @@ const RECOMMENDED_TONE = {
   jobs: 'clean-product',
   learn: 'clean-product',
   course: 'clean-product',
+  chat: 'clean-product',
   community: 'clean-product',
   post: 'clean-product',
   landing: 'clean-product',
@@ -585,6 +593,7 @@ export const ScreenKitDemo = () => {
   const [surfaceTheme, setSurfaceTheme] = useState<'light' | 'dark'>('light')
   const shape = useServiceShape()
   const classShape = shape.service ? {} : CLASS_APP_SHAPE
+  const chatShape = shape.service ? {} : CHAT_APP_SHAPE
   const [webWidths, setWebWidths] = useState<Record<SiteScreenId, FrameWidth>>({ store: 'wide', dish: 'wide', room: 'wide', booked: 'wide', subscribe: 'wide' })
   const [mediaWidths, setMediaWidths] = useState<Record<JournalScreenId, FrameWidth>>({ journal: 'wide', story: 'wide', bowl: 'wide' })
   const [mallWidths, setMallWidths] = useState<Record<MallScreenId, FrameWidth>>({ noodles: 'wide', noodle: 'wide', wares: 'wide', ware: 'wide' })
@@ -607,6 +616,7 @@ export const ScreenKitDemo = () => {
   const [jobsWidth, setJobsWidth] = useState<FrameWidth>('wide')
   const [learnWidth, setLearnWidth] = useState<FrameWidth>('phone')
   const [courseWidth, setCourseWidth] = useState<FrameWidth>('phone')
+  const [chatWidth, setChatWidth] = useState<FrameWidth>('wide')
   const [communityWidth, setCommunityWidth] = useState<FrameWidth>('phone')
   const [postWidth, setPostWidth] = useState<FrameWidth>('phone')
   const [landingWidth, setLandingWidth] = useState<FrameWidth>('wide')
@@ -703,6 +713,7 @@ export const ScreenKitDemo = () => {
         {widthControl({ legend: t.jobsWidth, name: 'skd-jobs-width', value: jobsWidth, onChange: setJobsWidth })}
         {widthControl({ legend: t.learnWidth, name: 'skd-learn-width', value: learnWidth, onChange: setLearnWidth })}
         {widthControl({ legend: t.courseWidth, name: 'skd-course-width', value: courseWidth, onChange: setCourseWidth })}
+        {widthControl({ legend: t.chatWidth, name: 'skd-chat-width', value: chatWidth, onChange: setChatWidth })}
         {widthControl({ legend: t.communityWidth, name: 'skd-community-width', value: communityWidth, onChange: setCommunityWidth })}
         {widthControl({ legend: t.postWidth, name: 'skd-post-width', value: postWidth, onChange: setPostWidth })}
         {widthControl({ legend: t.landingWidth, name: 'skd-landing-width', value: landingWidth, onChange: setLandingWidth })}
@@ -962,6 +973,24 @@ export const ScreenKitDemo = () => {
         </div>
       </figure>
 
+      <figure className="skd-figure">
+        <figcaption>
+          {t.chatCaption}
+          {toneTag('chat')}
+        </figcaption>
+        <div className="skd-frame" data-width={chatWidth} data-desk="" data-screen="chat" data-suta-tone={toneFor('chat')} {...chatShape}>
+          <ChatScreen key={lang} />
+        </div>
+      </figure>
+      <figure className="skd-figure">
+        <figcaption>
+          {t.chatTalkCaption}
+          {toneTag('chat')}
+        </figcaption>
+        <div className="skd-frame" data-width={chatWidth} data-desk="" data-screen="chat-talk" data-suta-tone={toneFor('chat')} {...chatShape}>
+          <ChatScreen key={lang} first="talk" />
+        </div>
+      </figure>
       <figure className="skd-figure">
         <figcaption>
           {t.communityCaption}

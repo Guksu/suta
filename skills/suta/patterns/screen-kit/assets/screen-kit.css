@@ -4,7 +4,7 @@
  * 앱·업무 화면이면 screen-kit-app.css(회색 바탕·앱 머리·칩 줄·검색칸·흰 구역·상태 칩·진행 단계)를 함께 불러오고,
  * 화면 유형마다 파일 하나를 더한다. 화면 하나를 통째로 조립한 마크업은 그 파일의 머리 주석에 있다:
  *   홈·목록 -list   장바구니 -cart   내 예약 -booking   가계부 -ledger   예약하기·입력 폼 -form   상세 -detail   설정 -settings
- *   학습 홈·코스 -learn   커뮤니티 -community   폰 대시보드·웹 판매 현황 -dashboard   직원·고객 표·작업·채용 -desk(+ -dashboard)
+ *   학습 홈·코스 -learn   커뮤니티 -community   AI 채팅 -chat   폰 대시보드·웹 판매 현황 -dashboard   직원·고객 표·작업·채용 -desk(+ -dashboard)
  *   가게·브랜드 웹(홈·상세·먹고 쓰는 물건의 소개) -site(+ -detail)   예약 웹·예약 완료 -room(머리와 바닥글은 -site)
  *   소프트웨어·앱 소개 -landing   그 밖의 앱 화면(주문 내역·알림) — screen-kit-app.css만
  *

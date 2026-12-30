@@ -10,6 +10,8 @@ const COPY = {
     license: '글꼴의 저작권 표시와 라이선스 전문',
     render: '면 서른 가지와 맛보기 묶음',
     renderBody: '직접 만든 그림이고, 실제 상품을 찍은 사진이 아닙니다. 폭과 두께를 mm 그대로 만들고 모두 같은 거리에서 그렸습니다.',
+    chat: '국수 도우미(한 줌) 데모의 면 묶음',
+    chatBody: '직접 만든 3D 그림입니다. 100g을 지름 2.5cm로 두고 모두 같은 축척으로 그렸습니다. 500원 동전은 크기만 맞춘 도형입니다.',
     source: '원본',
     noAuthor: '원본에 작가 이름 없음',
     changes: '잘라 내고 색을 맞춘 뒤 크기를 줄여 WebP로 바꿨습니다.',
@@ -20,6 +22,8 @@ const COPY = {
     license: 'Font copyright notices and license text',
     render: 'The thirty noodles and the tasting set',
     renderBody: 'Pictures made for this site, not photos of real products. Each noodle is modeled at its width and depth in millimeters and drawn from the same distance.',
+    chat: 'The bundles in the noodle helper (Handful) demo',
+    chatBody: '3D pictures made for this site. A 100 g bundle is 2.5 cm across and all of them are drawn to one scale. The ₩500 coin is a plain shape matched only in size.',
     source: 'Original',
     noAuthor: 'No author named at the source',
     changes: 'Cropped, color-matched, resized and converted to WebP.',
@@ -41,6 +45,13 @@ export const NoodleCredits = ({ lang }: { lang: Lang }) => {
           <span className="credits-body">
             <strong>{t.render}</strong>
             <span>{t.renderBody}</span>
+          </span>
+        </li>
+        <li>
+          {thumb('photos/chat/end-200.webp')}
+          <span className="credits-body">
+            <strong>{t.chat}</strong>
+            <span>{t.chatBody}</span>
           </span>
         </li>
         {NOODLE_CREDITS.map((credit) => (

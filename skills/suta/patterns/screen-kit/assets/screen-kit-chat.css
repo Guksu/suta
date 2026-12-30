@@ -1,0 +1,1092 @@
+/* screen-kit — AI 채팅(묻고 답하는 도우미) 부품: 틀(지난 대화 | 대화)·지난 대화 목록·빈 화면의 첫 물음과 고를 것·내 말·답·
+ * 짐작 고치기·막대·값 줄·이어서 할 말·입력창·멈춤과 오류.
+ * screen-kit.css(바탕 — 화면 틀·아이콘 버튼)와 함께 쓴다. 사람끼리 주고받는 채팅방에는 쓰지 않는다(양쪽이 다 말풍선이다).
+ * 꼴을 고르는 기준은 layout-principles의 references/web-flows.md "AI 채팅"과 conventions-work.md "AI 채팅"이다.
+ *
+ * 화면 하나를 조립하는 최소 마크업:
+ *   <main data-suta-tone="clean-product" class="kit-screen"><div class="kit-chat" data-view="talk">
+ *     <nav class="kit-chat-side" aria-label="지난 대화">
+ *       <div class="kit-chat-brand">(로고 표식) 한 줌</div>
+ *       <button class="kit-chat-new">(pencil 18) 새 대화</button>
+ *       <div class="kit-chat-past"><section class="kit-chat-group"><h2 class="kit-chat-group-title">오늘</h2><ul class="kit-chat-list">
+ *         <li><button class="kit-chat-item" aria-current="page"><img class="kit-chat-item-art" src alt=""><span class="kit-chat-item-text">
+ *           <span class="kit-chat-item-title">소면으로 두 명이 먹을 거예요</span><span class="kit-chat-item-note">200g, 3분</span></span></button></li>…</ul></section>…</div>
+ *       <button class="kit-chat-account">(아바타) 이름</button></nav>
+ *     <div class="kit-chat-main">
+ *       <header class="kit-chat-head"><button class="kit-icon-button" aria-label="지난 대화">(menu)</button><p class="kit-chat-head-title">한 줌</p><button class="kit-icon-button" aria-label="새 대화">(pencil)</button></header>
+ *     (빈 화면) <div class="kit-chat-start"><h1 class="kit-chat-ask">몇 명이 드세요?</h1>(입력창)
+ *         <ul class="kit-chat-picks"><li><button class="kit-chat-pick" aria-pressed="false"><img class="kit-chat-pick-art" src alt=""><span class="kit-chat-pick-name">2명</span><span class="kit-chat-pick-note">200g</span></button></li>…</ul></div>
+ *         <p class="kit-chat-note">…</p>
+ *     (대화) <div class="kit-chat-scroll"><div class="kit-chat-log" role="log" aria-label="대화">
+ *         <section class="kit-chat-turn"><p class="kit-chat-mine">내 말</p>
+ *           <div class="kit-chat-answer"><h2 class="kit-chat-lead">결론 한 문장</h2>(그림·막대·값 줄·글)<div class="kit-chat-actions">(복사·다시)</div>
+ *             <ul class="kit-chat-next"><li><button class="kit-chat-next-button">이어서 할 말</button></li></ul></div></section>…</div></div>
+ *         <div class="kit-chat-dock">(입력창)<p class="kit-chat-note">…</p></div>
+ *   (입력창) <form class="kit-chat-composer"><div class="kit-chat-chips">(붙인 것)</div><textarea class="kit-chat-input" rows="1" aria-label="할 말"></textarea>
+ *         <div class="kit-chat-tools"><button type="button" class="kit-chat-tool">(아이콘) 면 고르기</button><button class="kit-chat-send" aria-label="보내기" aria-disabled="true">(arrow-up)</button></div></form>
+ *
+ * 왜 이 꼴인가:
+ *   - 답에는 말풍선이 없다. 양쪽이 말풍선이면 메신저로 읽히고, 표와 그림이 말풍선 폭에 갇힌다. 내 말만 옅은 회색 덩어리다.
+ *   - 답의 결론이 화면에서 가장 큰 글자다(20/600). 그 아래 그림·막대·값 줄은 상자 없이 열 폭을 그대로 써서 왼쪽 선과 오른쪽 끝이 같다.
+ *   - 빈 화면과 대화가 같은 열(720)이다. 첫 말을 보내는 순간 틀이 바뀌지 않는다.
+ *   - 채운 것은 보내기 하나다. 고른 것은 테두리와 글자 색으로 보인다.
+ *   - 마지막 질문이 창 위에 온다. 마지막 묶음의 최소 높이가 스크롤 칸의 높이라, 답이 짧아도 질문을 위까지 올릴 수 있다.
+ *
+ * 값의 사슬은 바탕 파일과 같다: 공개 변수(--kit-chat-*) → 프로젝트 토큰 → 숫자. */
+
+/* ---------------- 틀 — 넓으면 지난 대화 264 | 대화, 좁으면 한 번에 하나 ----------------
+ * 좁은 폭에서 data-view="list"면 지난 대화가 화면을 다 쓴다. 겹쳐 뜨는 서랍이 아니라서 초점을 가두거나 뒤를 잠글 일이 없다 */
+.kit-chat {
+  --_column: var(--kit-chat-column, 720px);
+  --_inline: var(--kit-inline, var(--page-inline, 16px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  block-size: var(--kit-chat-height, 100vh);
+  block-size: var(--kit-chat-height, 100dvh);
+}
+
+.kit-chat button {
+  font-family: inherit;
+  letter-spacing: inherit;
+}
+
+.kit-chat-side,
+.kit-chat-main {
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 0;
+  flex-direction: column;
+}
+
+/* :where — 넓은 틀의 규칙(둘 다 보인다)이 이긴다 */
+.kit-chat:where([data-view='list']) > .kit-chat-main,
+.kit-chat:where(:not([data-view='list'])) > .kit-chat-side {
+  display: none;
+}
+
+.kit-chat-main {
+  position: relative;
+}
+
+/* ---------------- 지난 대화 ---------------- */
+.kit-chat-side {
+  padding: var(--space-2, 8px) var(--space-2, 8px) 0;
+  background: color-mix(in srgb, var(--color-canvas, #f4f4f4) 60%, var(--color-surface, #fff));
+}
+
+.kit-chat-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-block-size: 52px;
+  padding-inline: var(--space-3, 12px) 0;
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* 좁은 폭에서 대화로 돌아가는 단추 — 넓은 폭에는 대화가 옆에 있어 필요 없다 */
+.kit-chat-close {
+  margin-inline-start: auto;
+}
+
+.kit-chat-new,
+.kit-chat-account {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  min-block-size: 44px;
+  padding: var(--space-1, 4px) var(--space-3, 12px);
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: none;
+  color: var(--color-text, #181818);
+  font-size: var(--text-name, 15px);
+  font-weight: var(--weight-medium, 500);
+  text-align: start;
+  cursor: pointer;
+}
+
+.kit-chat-past {
+  flex: 1;
+  min-block-size: 0;
+  padding-block: var(--space-4, 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.kit-chat-group + .kit-chat-group {
+  margin-block-start: var(--space-6, 24px);
+}
+
+.kit-chat-group-title {
+  margin: 0;
+  padding: 0 var(--space-3, 12px) var(--space-1, 4px);
+  color: var(--color-text-tertiary, #6a6a6a);
+  font-size: var(--text-meta, 13px);
+  font-weight: var(--weight-regular, 400);
+}
+
+.kit-chat-list,
+.kit-chat-picks,
+.kit-chat-next {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 제목은 물었던 말, 아래 한 줄은 답의 결론 — 다시 열지 않아도 답을 찾는다 */
+.kit-chat-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: none;
+  color: var(--color-text, #181818);
+  text-align: start;
+  cursor: pointer;
+}
+
+.kit-chat-item[aria-current] {
+  background: var(--color-surface-hover, #ebebeb);
+}
+
+.kit-chat-item-art {
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: min(var(--radius-media, var(--radius-tag, 6px)), 12px);
+  object-fit: cover;
+}
+
+.kit-chat-item-text {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.kit-chat-item-title,
+.kit-chat-item-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-chat-item-title {
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-regular, 400);
+}
+
+.kit-chat-item-note {
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+.kit-chat-account {
+  margin-block: var(--space-2, 8px) calc(var(--space-2, 8px) + env(safe-area-inset-bottom, 0px));
+  font-weight: var(--weight-regular, 400);
+}
+
+/* ---------------- 좁은 폭의 머리 한 줄 — 바탕과 같은 면, 선 없음 ---------------- */
+.kit-chat-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  min-block-size: 52px;
+  padding-inline: var(--space-1, 4px);
+}
+
+.kit-chat-head-title {
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------------- 빈 화면 — 첫 물음 · 입력창 · 고를 것이 한 덩어리 ----------------
+ * 남는 여백은 덩어리의 위아래로 몬다. 폰은 입력창이 바닥에 붙고 고를 것이 바로 위에 선다(순서만 바꾼다) */
+.kit-chat-start {
+  scroll-padding-block-end: 140px; /* 바닥에 붙은 입력창 높이 — 키보드로 고를 때 그 뒤에 숨지 않는다 */
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  padding: var(--space-6, 24px) var(--_inline) 0;
+  overflow-y: auto;
+}
+
+.kit-chat-ask {
+  margin: auto 0 var(--space-8, 32px);
+  font-size: var(--kit-chat-ask-size, 32px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: var(--leading-tight, 1.3);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* 낮은 창에서도 적는 곳은 늘 보인다 — 물음과 고를 것이 그 뒤로 지나간다 */
+.kit-chat-start > .kit-chat-composer {
+  position: sticky;
+  z-index: 1;
+  inset-block-end: 0;
+  order: 1;
+  margin-block: var(--space-5, 20px) var(--space-3, 12px);
+}
+
+/* 고를 것 — 그림이 말한다. 상자에 담지 않고 같은 바닥선에 세운다. 그림은 같은 축척으로 넘긴다 */
+.kit-chat-picks {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: end;
+  max-inline-size: 480px;
+  gap: var(--space-2, 8px);
+}
+
+.kit-chat-pick {
+  display: grid;
+  justify-items: start;
+  inline-size: 100%;
+  padding: 0 0 var(--space-1, 4px);
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: none;
+  color: var(--color-text, #181818);
+  text-align: start;
+  cursor: pointer;
+}
+
+.kit-chat-pick-art {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 32dvh; /* 가로로 누인 폰 — 그림이 창을 다 쓰지 않는다. 셋이 함께 줄어 축척은 맞는다 */
+  margin-block-end: var(--space-2, 8px);
+  object-fit: contain;
+  object-position: left bottom;
+}
+
+.kit-chat-pick-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  font-size: var(--text-price, 17px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-chat-pick-note {
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-small, 14px);
+}
+
+.kit-chat-pick[aria-pressed='true'] {
+  background: none; /* 고른 것은 이름의 색과 표시로 — 그림 뒤에 면을 깔지 않는다 */
+}
+
+.kit-chat-pick[aria-pressed='true'] .kit-chat-pick-name {
+  color: var(--color-accent-text, var(--color-accent, #181818));
+}
+
+/* 그림이 필요 없는 물음 — 글자 줄 두셋. 줄마다 선 하나 */
+.kit-chat-picks[data-kind='text'] {
+  grid-auto-flow: row;
+  gap: 0;
+}
+
+.kit-chat-picks[data-kind='text'] > li + li {
+  border-block-start: 1px solid var(--color-line, #ededed);
+}
+
+.kit-chat-picks[data-kind='text'] .kit-chat-pick {
+  min-block-size: 48px;
+  align-content: center;
+  padding-block: var(--space-2, 8px);
+}
+
+.kit-chat-picks[data-kind='text'] .kit-chat-pick-name {
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-regular, 400);
+}
+
+/* ---------------- 대화 ----------------
+ * 스크롤 칸이 크기 컨테이너다 — 마지막 묶음의 최소 높이(100cqb)가 이 칸의 높이를 본다 */
+.kit-chat-scroll {
+  container: kit-chat-scroll / size;
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  mask-image: linear-gradient(to top, transparent, #000 24px); /* 입력창 뒤로 지나가는 글이 반으로 잘려 보이지 않게 옅어진다 */
+}
+
+.kit-chat-log {
+  max-inline-size: calc(var(--_column) + var(--_inline) * 2);
+  margin-inline: auto;
+  padding-inline: var(--_inline);
+}
+
+.kit-chat-turn {
+  padding-block: var(--space-6, 24px) var(--space-8, 32px);
+}
+
+.kit-chat-turn:last-child {
+  min-block-size: 100cqb;
+}
+
+/* 내 말 — 오른쪽 옅은 회색 덩어리. 답의 결론과 겨루지 않게 본문 크기다 */
+.kit-chat-mine {
+  inline-size: fit-content;
+  max-inline-size: 80%;
+  margin-block: 0;
+  margin-inline: auto 0;
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  line-height: 1.5;
+  border-radius: min(var(--radius-surface, 16px), 22px);
+  background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 말과 함께 보낸 것(사진·고른 물건) — 말풍선 위에 따로 선다 */
+.kit-chat-sent {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2, 8px);
+  margin-block-end: var(--space-2, 8px);
+}
+
+.kit-chat-sent img {
+  max-inline-size: min(60%, 280px);
+  max-block-size: 280px;
+  border-radius: var(--radius-media, var(--radius-tag, 6px));
+}
+
+/* ---------------- 답 — 결론 · 근거 · 다음 말. 상자가 없다 ---------------- */
+.kit-chat-answer {
+  margin-block-start: var(--space-6, 24px);
+  line-height: 1.6;
+}
+
+.kit-chat-answer > * + * {
+  margin-block-start: var(--space-6, 24px);
+}
+
+.kit-chat-lead {
+  margin: 0;
+  font-size: var(--text-heading, 20px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+
+.kit-chat-text {
+  margin-block-end: 0;
+}
+
+.kit-chat-text > :first-child {
+  margin-block-start: 0;
+}
+
+.kit-chat-text > :last-child {
+  margin-block-end: 0;
+}
+
+.kit-chat-lead + .kit-chat-text {
+  margin-block-start: var(--space-2, 8px);
+}
+
+/* 답 안의 작은 제목 — 막대와 값 줄이 무엇인지 */
+.kit-chat-part-title {
+  margin: 0 0 var(--space-3, 12px);
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* 견주는 그림 — 같은 바닥선, 같은 축척. 이름과 값은 그림 바로 아래 */
+.kit-chat-compare {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-8, 32px);
+}
+
+.kit-chat-compare > figure {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2, 8px);
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.kit-chat-compare figcaption {
+  font-size: var(--text-small, 14px);
+  line-height: var(--leading-body, 1.45);
+  text-align: center;
+}
+
+.kit-chat-compare figcaption span {
+  display: block;
+  color: var(--color-text-secondary, #575757);
+}
+
+/* 짐작한 값을 그 자리에서 고치기 — 다시 묻지 않는다. 고른 것은 테두리와 글자 색 */
+.kit-chat-guess {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-inline-size: 0;
+  margin-inline: 0;
+  margin-block-end: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* legend는 flex 줄에 서지 않는다 — 좁으면 칸들 위에 한 줄, 넓으면 띄워서 첫 칸으로 */
+.kit-chat-guess > legend {
+  margin-block-end: var(--space-2, 8px);
+  padding: 0;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-name, 15px);
+}
+
+.kit-chat-guess label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 40px;
+  padding-inline: var(--space-4, 16px);
+  border-radius: var(--radius-chip, var(--radius-full, 999px));
+  box-shadow: inset 0 0 0 1px var(--color-line-control, #e0e0e0);
+  font-size: var(--text-name, 15px);
+  cursor: pointer;
+}
+
+.kit-chat-guess input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kit-chat-guess label:has(:checked) {
+  box-shadow: inset 0 0 0 1.5px var(--color-accent, #181818);
+  color: var(--color-accent-text, var(--color-accent, #181818));
+  font-weight: var(--weight-semibold, 600);
+}
+
+/* 막대 — 전체 가운데 얼마인지. 조각 안에 이름과 값을 함께 적고, 좁은 조각의 것은 막대 아래에 적는다 */
+:where(.kit-chat-bar) {
+  margin: 0; /* 답의 바로 아래에 두면 덩어리 사이 간격이 이긴다 */
+}
+
+.kit-chat-bar {
+  display: flex;
+  gap: 2px;
+  padding: 0;
+  border-radius: var(--radius-control, 8px);
+  overflow: hidden;
+  list-style: none;
+}
+
+.kit-chat-bar > li {
+  display: flex;
+  flex: var(--part, 1) 1 0;
+  align-items: center;
+  min-inline-size: 4px;
+  block-size: 48px;
+  padding-inline: var(--space-3, 12px);
+  overflow: hidden;
+  background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
+  font-size: var(--text-small, 14px);
+  white-space: nowrap;
+}
+
+/* 답이 가리키는 조각 하나만 짙다 */
+.kit-chat-bar > li[data-key] {
+  background: var(--color-text, #181818);
+  color: var(--color-surface, #fff);
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-chat-bar > li[data-out] {
+  padding: 0;
+}
+
+.kit-chat-bar-out {
+  margin: var(--space-2, 8px) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 var(--space-4, 16px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-small, 14px);
+}
+
+.kit-chat-bar-out[data-align='start'] {
+  justify-content: flex-start;
+}
+
+.kit-chat-bar-out[data-align='between'] {
+  justify-content: space-between;
+}
+
+/* 값 줄 — 이름 왼쪽, 값 오른쪽. 막대나 그림에 이미 나온 값은 다시 적지 않는다 */
+.kit-chat-facts {
+  margin-block-end: 0;
+}
+
+.kit-chat-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4, 16px);
+  padding-block: var(--space-3, 12px);
+  border-block-start: 1px solid var(--color-line, #ededed);
+}
+
+.kit-chat-facts > div:last-child {
+  border-block-end: 1px solid var(--color-line, #ededed);
+}
+
+.kit-chat-facts dt {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-chat-facts dd {
+  flex: none;
+  max-inline-size: 65%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+/* 답 아래 — 무채색 아이콘 한 줄. 앞의 답은 마우스를 올리거나 초점이 들어올 때만 보인다 */
+.kit-chat-actions {
+  display: flex;
+  align-items: center;
+  margin-inline-start: calc(var(--space-3, 12px) * -1); /* 아이콘(20)의 왼쪽 끝이 글의 왼쪽 선에 온다 */
+}
+
+.kit-chat-answer > .kit-chat-actions {
+  margin-block-start: var(--space-3, 12px);
+}
+
+.kit-chat-action {
+  display: grid;
+  align-self: center;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-button, var(--radius-control, 8px));
+  background: none;
+  color: var(--color-text-secondary, #575757);
+  cursor: pointer;
+}
+
+/* 이어서 할 말 — 다음 일을 대신 해 주는 말 한둘. 마지막 답에만 있다 */
+.kit-chat-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+.kit-chat-answer > .kit-chat-next {
+  margin-block-start: var(--space-4, 16px);
+}
+
+.kit-chat-next > li {
+  max-inline-size: 100%;
+}
+
+.kit-chat-next-button {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  min-block-size: 44px;
+  padding: var(--space-2, 8px) var(--space-4, 16px);
+  border: 0;
+  border-radius: var(--radius-chip, var(--radius-full, 999px));
+  box-shadow: inset 0 0 0 1px var(--color-line-control, #e0e0e0);
+  background: none;
+  color: var(--color-text, #181818);
+  font-size: var(--text-name, 15px);
+  text-align: start;
+  cursor: pointer;
+}
+
+/* 기다림·멈춤·오류 — 모두 답의 자리에 글자로. 큰 색 상자를 만들지 않는다 */
+.kit-chat-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1, 4px) var(--space-2, 8px);
+  margin-block-end: 0;
+  color: var(--color-text-secondary, #575757);
+}
+
+.kit-chat-state > svg {
+  flex: none;
+}
+
+.kit-chat-state[data-kind='error'] > svg {
+  color: var(--color-danger, #cf2626);
+}
+
+.kit-chat-state[data-kind='error'] {
+  color: var(--color-text, #181818);
+}
+
+.kit-chat-state-button {
+  align-self: center;
+  min-block-size: 44px;
+  padding: 0 var(--space-2, 8px);
+  border: 0;
+  background: none;
+  color: var(--color-accent-text, var(--color-accent, #181818));
+  font-size: inherit;
+  font-weight: var(--weight-medium, 500);
+  cursor: pointer;
+}
+
+.kit-chat-state[data-kind='busy'] {
+  animation: kit-chat-wait 1400ms var(--motion-ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)) infinite alternate; /* 토큰 밖: 기다리는 동안 숨 쉬듯 — 화면 전환이 아니라 진행 표시다 */
+}
+
+@keyframes kit-chat-wait {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* 답이 한 덩어리씩 들어온다 — 자리는 옮기지 않고 밝아지기만 한다. 읽는 줄이 흔들리지 않는다 */
+.kit-chat-answer[data-writing] > * {
+  animation: kit-chat-in var(--motion-duration-base, 250ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes kit-chat-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 도구를 쓴 내역 — 상자 없이 접는 글자 줄 */
+.kit-chat-trace > summary {
+  inline-size: fit-content;
+  padding-block: var(--space-3, 12px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-small, 14px);
+  cursor: pointer;
+}
+
+.kit-chat-trace > :not(summary) {
+  margin-block: 0;
+  padding-inline-start: var(--space-4, 16px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-small, 14px);
+}
+
+/* 코드 — 옅은 회색 면 하나. 머리에 언어와 복사 */
+.kit-chat-code {
+  border-radius: var(--radius-card, 12px);
+  background: var(--color-canvas, #f4f4f4);
+}
+
+.kit-chat-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 44px;
+  padding-inline: var(--space-4, 16px) var(--space-1, 4px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+}
+
+.kit-chat-code pre {
+  margin: 0;
+  padding: 0 var(--space-4, 16px) var(--space-4, 16px);
+  overflow-x: auto;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-small, 14px);
+  letter-spacing: 0;
+}
+
+/* ---------------- 바닥 — 입력창 ---------------- */
+.kit-chat-dock {
+  position: relative;
+  flex: none;
+  inline-size: 100%;
+  max-inline-size: calc(var(--_column) + var(--_inline) * 2);
+  margin-inline: auto;
+  padding: 0 var(--_inline) calc(var(--space-3, 12px) + env(safe-area-inset-bottom, 0px));
+}
+
+.kit-chat-down {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: calc(100% + var(--space-3, 12px));
+  inset-inline-start: 50%;
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  margin-inline-start: -20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full, 999px);
+  box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
+  background: var(--color-surface-elevated, #fff);
+  color: var(--color-text, #181818);
+  cursor: pointer;
+}
+
+.kit-chat-note {
+  margin: var(--space-2, 8px) 0 0;
+  color: var(--color-text-tertiary, #6a6a6a);
+  font-size: var(--text-caption, 12px);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* 빈 화면의 확인 한 줄은 입력창과 고를 것을 갈라놓지 않게 창 바닥에 있다 */
+.kit-chat-main > .kit-chat-note {
+  flex: none;
+  margin: 0;
+  padding: 0 var(--_inline) calc(var(--space-3, 12px) + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------------- 입력창 — 상자 하나. 위에 글, 아래에 도구와 보내기 ----------------
+ * 안의 안내 글자와 보내기가 이미 적는 곳임을 알리므로 테두리는 옅다. 짙은 선은 화면에서 가장 센 모양이 되어 답보다 먼저 보인다 */
+.kit-chat-composer {
+  flex: none;
+  margin: 0;
+  padding: var(--space-2, 8px);
+  border-radius: min(var(--radius-surface, 16px), 24px);
+  box-shadow: inset 0 0 0 1px var(--kit-chat-composer-line, color-mix(in srgb, var(--color-line-strong, #858585) 38%, var(--color-surface, #fff)));
+  background: var(--color-surface, #fff);
+  cursor: text;
+}
+
+.kit-chat-composer:has(.kit-chat-input:focus-visible) {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: calc(var(--focus-ring-width, 2px) * -1);
+}
+
+.kit-chat-input {
+  display: block;
+  inline-size: 100%;
+  max-block-size: var(--kit-chat-input-max, min(200px, 30dvh));
+  padding: var(--space-2, 8px) var(--space-2, 8px) var(--space-1, 4px);
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--color-text, #181818);
+  font: inherit;
+  font-size: var(--text-body, 16px);
+  line-height: 1.5;
+  field-sizing: content; /* 모르는 브라우저는 React 래퍼가 높이를 맞춘다 */
+  resize: none;
+}
+
+.kit-chat-input::placeholder {
+  color: var(--color-text-tertiary, #6a6a6a);
+  opacity: 1;
+}
+
+.kit-chat-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+}
+
+/* 도구의 단추 — 이 일의 물건 이름을 적는다. "+" 하나면 무엇을 올릴 수 있는지 모른다 */
+.kit-chat-tool {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  min-inline-size: 0;
+  min-block-size: 40px;
+  padding: 0 var(--space-3, 12px) 0 var(--space-2, 8px);
+  border: 0;
+  border-radius: var(--radius-button, var(--radius-control, 8px));
+  background: none;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-name, 15px);
+  cursor: pointer;
+}
+
+.kit-chat-tool svg {
+  flex: none;
+}
+
+.kit-chat-send {
+  display: grid;
+  flex: none;
+  align-self: center;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-accent, #181818);
+  color: var(--color-on-accent, #fff);
+  cursor: pointer;
+  transition: transform var(--motion-duration-release, 220ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.kit-chat-send:active:not([aria-disabled='true']) {
+  transform: scale(var(--motion-press-scale, 0.96));
+  transition-duration: var(--motion-duration-press, 60ms);
+}
+
+.kit-chat-send:is(:disabled, [aria-disabled='true']) {
+  background: var(--disabled-surface, var(--color-surface-subtle, #f2f2f2));
+  color: var(--disabled-text, var(--color-text-tertiary, #6a6a6a));
+  cursor: default;
+}
+
+/* 멈추기의 네모 — 아이콘 한 벌에 없어 직접 그린다 */
+.kit-chat-stop {
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 2px; /* 토큰 밖: 12px 네모의 모서리 — 벌을 따르면 원이 된다 */
+  background: currentColor;
+}
+
+/* 붙인 것 — 입력창 안 위쪽에 한 줄 */
+.kit-chat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+  padding: 0 0 var(--space-1, 4px);
+}
+
+.kit-chat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  max-inline-size: 100%;
+  min-block-size: 40px;
+  padding-inline-start: var(--space-3, 12px);
+  border-radius: min(var(--radius-control, 8px), 12px);
+  background: var(--color-surface-subtle, var(--color-canvas, #f2f2f2));
+  color: var(--color-text, #181818);
+  font-size: var(--text-small, 14px);
+}
+
+.kit-chat-chip:has(> img) {
+  padding-inline-start: var(--space-1, 4px);
+}
+
+.kit-chat-chip img {
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--radius-tag, 6px);
+  object-fit: cover;
+}
+
+.kit-chat-chip > span {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-chat-chip-remove {
+  display: grid;
+  flex: none;
+  align-self: center;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  margin-inline-start: calc(var(--space-2, 8px) * -1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary, #575757);
+  cursor: pointer;
+}
+
+.kit-chat :is(.kit-chat-new, .kit-chat-account, .kit-chat-item, .kit-chat-pick, .kit-chat-action, .kit-chat-next-button, .kit-chat-state-button, .kit-chat-tool, .kit-chat-send, .kit-chat-down, .kit-chat-chip-remove, .kit-chat-trace > summary):focus-visible,
+.kit-chat-guess label:has(:focus-visible) {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.kit-chat :is(.kit-chat-new, .kit-chat-account, .kit-chat-item):focus-visible {
+  outline-offset: var(--focus-ring-offset-inset, -2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit-chat :is(.kit-chat-new, .kit-chat-account, .kit-chat-item:not([aria-current]), .kit-chat-action, .kit-chat-tool, .kit-chat-next-button):hover {
+    background: color-mix(in srgb, var(--color-text, #181818) var(--hover-mix, 5%), transparent);
+  }
+
+  /* 프로젝트의 button:hover 바탕이 새어 들지 않게 — 그림 뒤에 면이 깔리면 고른 것처럼 보인다 */
+  .kit-chat :is(.kit-chat-pick, .kit-chat-state-button, .kit-chat-chip-remove):hover {
+    background: none;
+  }
+
+  .kit-chat .kit-chat-down:hover {
+    background: var(--color-surface-hover, #ebebeb);
+  }
+
+  .kit-chat-pick:hover .kit-chat-pick-name {
+    color: var(--color-accent-text, var(--color-accent, #181818));
+  }
+
+  .kit-chat-state-button:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .kit-chat-send:hover:not([aria-disabled='true']) {
+    background: var(--color-accent-hover, var(--color-accent, #2e2e2e));
+  }
+
+  /* 앞의 답의 동작 줄 — 자리는 그대로 두고 보이지만 않게 해서, 나타날 때 아래 글이 밀리지 않는다 */
+  .kit-chat-turn:not(:last-child) .kit-chat-actions {
+    opacity: 0;
+  }
+
+  .kit-chat-turn:not(:last-child):is(:hover, :focus-within) .kit-chat-actions {
+    opacity: 1;
+  }
+}
+
+/* ---------------- 넓은 틀 ---------------- */
+@container kit (min-width: 860px) {
+  .kit-chat {
+    grid-template-columns: var(--kit-chat-side, 264px) minmax(0, 1fr);
+  }
+
+  .kit-chat > .kit-chat-side,
+  .kit-chat > .kit-chat-main {
+    display: flex;
+  }
+
+  .kit-chat-head,
+  .kit-chat-close {
+    display: none;
+  }
+
+  .kit-chat-start {
+    align-items: center;
+    padding-block: var(--space-12, 48px);
+  }
+
+  /* 위아래 여백을 같은 몫으로 — 내용이 창보다 길면 0이 되어 위가 잘리지 않는다 */
+  .kit-chat-start::before,
+  .kit-chat-start::after {
+    flex: 1;
+    order: -1;
+    content: '';
+  }
+
+  .kit-chat-start::after {
+    order: 3;
+  }
+
+  .kit-chat-start > * {
+    inline-size: 100%;
+    max-inline-size: var(--_column);
+  }
+
+  .kit-chat-start > .kit-chat-composer {
+    position: static;
+    order: 1;
+    margin-block: 0;
+  }
+
+  .kit-chat-ask {
+    --kit-chat-ask-size: 40px;
+    margin-block: 0 var(--space-6, 24px);
+  }
+
+  .kit-chat-start > .kit-chat-picks {
+    order: 2;
+    max-inline-size: var(--_column);
+    margin-block-start: var(--space-8, 32px);
+    gap: var(--space-4, 16px);
+  }
+
+  .kit-chat-turn {
+    padding-block-start: var(--space-8, 32px);
+  }
+
+  .kit-chat-guess > legend {
+    float: inline-start;
+    margin-block-end: 0;
+    margin-inline-end: var(--space-2, 8px);
+  }
+
+  .kit-chat-compare {
+    gap: var(--space-12, 48px);
+  }
+
+  .kit-chat-note {
+    font-size: var(--text-meta, 13px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-chat-state[data-kind='busy'],
+  .kit-chat-answer[data-writing] > * {
+    animation: none;
+  }
+
+  .kit-chat-send {
+    transition: none;
+  }
+
+  .kit-chat-send:active:not([aria-disabled='true']) {
+    transform: none;
+  }
+}
+
+/* 고대비에서는 배경이 지워진다 — 면으로 묶던 것을 테두리로 다시 묶는다 */
+@media (forced-colors: active) {
+  .kit-chat-mine,
+  .kit-chat-composer,
+  .kit-chat-chip,
+  .kit-chat-guess label,
+  .kit-chat-next-button,
+  .kit-chat-send,
+  .kit-chat-down,
+  .kit-chat-bar > li {
+    border: 1px solid CanvasText;
+  }
+
+  .kit-chat-bar > li[data-key] {
+    border-width: 3px;
+  }
+
+  .kit-chat-guess label:has(:checked),
+  .kit-chat-item[aria-current] {
+    outline: 2px solid Highlight;
+  }
+
+  .kit-chat-stop {
+    background: ButtonText;
+  }
+}
