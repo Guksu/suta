@@ -1,6 +1,6 @@
 ---
 name: screen-kit
-description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·사진 칸·옵션·시간 칸·담은 메뉴·상태 칩·프로필 줄·옆 패널이다. "가게 홈페이지, 정기배송 소개, 별실 예약 페이지, 앱 홈 화면, 상품 격자, 메뉴 상세, 장바구니, 내 예약 목록, 가계부, 주문 내역, 알림 설정, 매출 대시보드, 고객 관리 표, 채용 공고, 학습 홈, 레슨 목록, 커뮤니티 글, AI 채팅 입력창, restaurant website, product detail page, order history, budget screen, admin table" 요청에 쓴다.
+description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·사진 칸·옵션·시간 칸·담은 메뉴·상태 칩·프로필 줄·옆 패널이다. "가게 홈페이지, 정기배송 소개·별실 예약 페이지, 앱 홈 화면·상품 격자·메뉴 상세·장바구니·내 예약 목록·가계부·주문 내역·알림 설정·매출 대시보드·고객 관리 표·채용 공고·학습 홈·레슨 목록·커뮤니티 글, 로그인·회원가입·구독 결제, AI 채팅 입력창, restaurant website, product detail page, order history, budget screen, admin table"에 쓴다.
 ---
 
 # screen-kit — 화면 바탕 부품 한 벌
@@ -25,6 +25,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·�
 | 학습 홈·코스 상세 | `screen-kit-learn.css`(+ 주간 막대는 `-dashboard.css`) | `ScreenKitLearn.tsx`·`ScreenKitDashboard.tsx` | `learnProgress.ts`·`ringGeometry.ts` | [학습 홈·코스 상세](#학습-홈코스-상세) |
 | 커뮤니티 목록·글·댓글 | `screen-kit-community.css` | `ScreenKitCommunity.tsx` | `communityFeed.ts`·`carouselCore.ts` | [커뮤니티](#커뮤니티) |
 | AI 채팅(묻고 답하는 도우미) | `screen-kit-chat.css` | `ScreenKitChat.tsx` | `chatLog.ts` | [AI 채팅](#ai-채팅) |
+| 웹의 로그인·가입, 요금제(양만 다를 때), 카드 결제 | `screen-kit-gate.css` + `screen-kit-form.css` + `screen-kit-detail.css` | `ScreenKitGate.tsx` | `gateForm.ts` | [로그인·요금제·결제](#로그인요금제결제) |
 | 폰 대시보드(가게 앱의 오늘 매출) | `screen-kit-dashboard.css` | `ScreenKitDashboard.tsx` | — | [폰 대시보드](#폰-대시보드) |
 | 웹 판매 현황·관리 대시보드 | `screen-kit-dashboard.css` + `screen-kit-desk.css` | `ScreenKitDashboard.tsx`·`ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [웹 판매 현황](#웹-판매-현황) |
 | 웹 직원 계정·팀원·고객 표 | `screen-kit-desk.css` + `screen-kit-dashboard.css` | `ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [직원 표·고객 표](#직원-표고객-표) |
@@ -719,6 +720,48 @@ return (
 - 대화마다 묶음을 따로 둔다. 답을 만드는 동안 다른 대화를 열어도 그 답은 이어진다.
 
 상태: 한글을 조합하는 동안의 Enter로는 보내지 않는다. 폰에서 Enter는 줄을 바꾼다. 답을 만드는 동안 보내기는 멈추기가 되고, 멈춘 답은 거기까지 남긴다. 답을 받아 오는 일과 HTML 정화는 프로젝트가 한다. 모델이 준 HTML을 그대로 넣지 않는다.
+
+## 로그인·요금제·결제
+
+웹의 로그인과 가입, 양만 다른 요금제, 카드로 내는 구독 결제다. 세 화면이 한 물건과 한 색 면(`--kit-plane`)으로 이어진다. 무엇을 그릴지와 꼴을 고르는 기준은 `patterns/layout-principles/references/web-flows.md`다. 앱의 로그인에는 쓰지 않는다.
+
+| 부품 | 값 |
+|---|---|
+| 틀 `Gate` | 폼 열 11 : 그림 면 14(폼 380). 그림 면은 창의 위·아래·바깥 끝까지. 좁으면 제목 위의 띠 176~224. 로그인과 가입이 같은 틀을 쓴다 |
+| 약관 `AgreeList` | 모두 동의 16/600, 1px 선, 항목 줄 44·14, 오른쪽 "보기". 일부만 켜면 가로 막대. 선택 항목을 미리 켜지 않는다 |
+| 요금제 줄 `TierRow` | 양 88, 값 40, 버튼이 한 밑선. 그림은 줄마다 같은 축척. 권하는 줄만 색 면이고 화면 양 끝까지 닿는다 |
+| 결제 틀 `PayFrame` | 요약 면 11 : 입력 14. 결제 금액 60. 좁으면 요약이 한 줄로 접힌다 |
+| 결제 주기 `PayPicks` | 떼어 둔 두 상자, 값은 오른쪽 끝. 고른 것은 2px 강조색 테두리 |
+| 하단 결제 버튼 `.kit-pay-submit` | 좁으면 창 바닥에 붙는다. 폼 안 마지막 자리라 칸을 덮지 않는다 |
+
+```tsx
+import { FieldGroup } from './ScreenKit'
+import { Gate, checkFields, payTotals } from './ScreenKitGate'
+
+// 빈칸으로 눌러도 버튼이 잠겨 있지 않다. 오류를 적고 첫 칸으로 간다
+const { errors, first } = checkFields({ values: { email, password }, rules: { email: emailRule, password: passwordRule } })
+
+// 버튼·요약·내역의 금액은 이 셈 하나에서 나온다
+const pay = payTotals({ monthly: 168000, annual: 151200, billing }) // { months, base, discount, total }
+
+<main className="kit-screen">
+  <Gate art={<img src="/loft.webp" alt="" />} logo={logo} other={<><span className="kit-gate-ask">처음이세요? </span><a className="kit-gate-link" href="/join">회원가입</a></>}>
+    <form className="kit-gate-form" noValidate onSubmit={submit}>
+      <h1 className="kit-gate-title">로그인</h1>
+      <FieldGroup label="로그인">…</FieldGroup>
+      <button type="submit" className="kit-button">로그인</button>
+    </form>
+  </Gate>
+</main>
+```
+
+- 그림 면은 낭독하지 않는다. 그림에만 있는 정보를 두지 않는다.
+- 요금제가 기능으로 갈리면 `TierRow`가 아니다. `web-flows.md`의 다른 꼴을 쓴다.
+- `autoComplete`를 준다: 로그인 `email`·`current-password`, 가입 `organization`·`new-password`, 카드 `cc-number`·`cc-exp`.
+- 카드 번호를 직접 받아 서버로 보내지 않는다. 실제 결제는 결제 대행사의 입력 창을 이 자리에 넣는다. 그 창을 쓰지 못할 때는 `DigitsField`에 `formatCard`·`formatExpiry`를 넣는다. 적는 대로 띄어 주면서 가운데를 고쳐도 커서가 제자리다.
+- 결제를 누른 순간의 요금제와 금액을 붙잡아 둔다. 다른 탭이나 뒤 화면에서 주기를 바꿔도 영수증은 그대로다.
+- 누르면 버튼 글자를 바꾸고 다시 누르는 것을 막는다. 끝나면 폼 자리에 `.kit-pay-done`과 다음 할 일 하나를 두고 초점을 옮긴다.
+- 미리보기 틀처럼 창이 아닌 자리에서는 `--kit-gate-height`로 높이를 준다.
 
 ## 폰 대시보드
 

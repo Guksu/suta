@@ -1,4 +1,4 @@
-import { Fragment, useState, type ComponentType, type CSSProperties, type FormEvent } from 'react'
+import { Fragment, useState, type ComponentType, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { Field, FieldGroup, PageHead, SummaryPanel } from '@skills/screen-kit/assets/ScreenKit'
 import { inSlotRange, pickSlotRange, slotRangeTime, timeSlots, type SlotRange } from '@skills/screen-kit/assets/slotRange'
 import '@skills/layout-principles/assets/content-art.css'
@@ -23,6 +23,10 @@ import { JobsScreen } from './JobsScreen'
 import { LearnScreen } from './LearnScreen'
 import { CourseScreen } from './CourseScreen'
 import { ChatScreen } from './ChatScreen'
+import { GateScreen } from './GateScreen'
+import { PayScreen } from './PayScreen'
+import { PlansScreen } from './PlansScreen'
+import { MillProvider, type MillScreenId } from './millShop'
 import { CommunityScreen } from './CommunityScreen'
 import { PostScreen } from './PostScreen'
 import { LandingScreen } from './LandingScreen'
@@ -43,7 +47,7 @@ import { WareScreen } from './WareScreen'
 import { WaresScreen } from './WaresScreen'
 import { SiteCartProvider, type SiteFrame } from './siteShell'
 import type { SiteScreenId } from './siteData'
-import { CHAT_APP_SHAPE, CLASS_APP_SHAPE, ServiceShapeControl, useServiceShape } from './ServiceShape'
+import { CHAT_APP_SHAPE, CLASS_APP_SHAPE, MILL_SHAPE, ServiceShapeControl, useServiceShape } from './ServiceShape'
 import './screen-kit-demo.css'
 
 /* ---------------- 데이터 — 언어와 무관한 값(사진·가격·분류·칸 번호)은 밖에, 보이는 문구는 COPY 두 벌에 ---------------- */
@@ -130,6 +134,7 @@ const COPY = defineCopy({
     learnWidth: '학습 홈 틀',
     courseWidth: '코스 상세 틀',
     chatWidth: 'AI 채팅 틀',
+    millWidths: { login: '로그인(웹) 틀', join: '회원가입(웹) 틀', plans: '요금제(웹) 틀', pay: '결제(웹) 틀' },
     communityWidth: '커뮤니티 목록 틀',
     postWidth: '글 상세 틀',
     landingWidth: '랜딩(서비스 소개) 틀',
@@ -157,6 +162,12 @@ const COPY = defineCopy({
     courseCaption: '코스 상세 — 차례 안에서 지금 레슨에만 이름 줄에 맞춘 사진과 재생 표시 · 끝낸 단원과 잠긴 단원은 접힌 머리 줄 · 하단 고정 "레슨 3 이어서 하기"',
     chatCaption: 'AI 채팅의 빈 화면(한 줌, 국수 삶는 양을 묻는 도우미) — 고를 것은 같은 축척으로 그린 면 묶음 셋입니다. 누르면 입력창에 말이 채워집니다. 답은 정해 둔 셈에서 나오고 API를 부르지 않습니다',
     chatTalkCaption: 'AI 채팅의 답 — 묶음의 밑동이 500원 동전 옆에 같은 축척으로 놓입니다. 한 명 몫을 바꾸면 그림과 시간이 함께 바뀝니다. 지난 대화에서 멈춘 답과 끊긴 답도 볼 수 있습니다',
+    millCaptions: {
+      login: '로그인(두밤 제면소, 식당이 건조대의 막대를 맡아 두고 소면을 받는 곳) — 얌전한 폼 옆에 말리는 소면이 창 끝까지 걸려 있습니다. 적은 내용은 어디에도 보내지 않습니다',
+      join: '회원가입 — 로그인과 같은 틀입니다. 가게 이름을 적으면 맨 앞 막대의 이름표에 찍힙니다. 약관은 모두 동의와 항목이 서로 따라갑니다',
+      plans: '요금제 — 다른 점이 막대 수 하나라서 요금제마다 한 줄입니다. 막대 4·12·40개를 같은 축척으로 그렸습니다. 고르면 아래 결제로 이어집니다',
+      pay: '결제 — 요금제의 하늘색과 가입 때 적은 이름표가 이어집니다. 요약·내역·버튼의 금액은 한 셈에서 나옵니다. 데모라서 결제되지 않으니 실제 카드 번호는 적지 마세요',
+    },
     communityCaption: '커뮤니티 목록(망원동 이웃) — 분류 글자 탭 · 공감이 가장 많은 글 하나를 350×168 사진과 함께 · 이번 주 인기 글 세 줄 · 글 행(사진이 있는 글만 72 썸네일) · 내리면 원으로 접히는 글쓰기',
     postCaption: '글 상세 — 제목 · 작성자 줄 · 본문보다 먼저 오는 큰 사진 줄("1/3", 화살표 키) · 본문 · 반응 막대(내가 누른 공감만 빨강) · 댓글과 답글(글쓴이 칩) · 댓글 입력 바',
     landingCaption: '랜딩(소프트웨어 소개 · 명세서를 찍으면 장부가 되는 프로그램) — 종이와 폰의 줄이 맞물리는 첫 화면 · 글씨 확인 · 영수증 찍기 · 눌러 보는 장부 · 오려 낸 줄로 보는 단가 · 명세서 한 줄로 된 신청서',
@@ -252,6 +263,7 @@ const COPY = defineCopy({
     learnWidth: 'Learning home frame',
     courseWidth: 'Course detail frame',
     chatWidth: 'AI chat frame',
+    millWidths: { login: 'Login (web) frame', join: 'Sign-up (web) frame', plans: 'Plans (web) frame', pay: 'Payment (web) frame' },
     communityWidth: 'Community list frame',
     postWidth: 'Post detail frame',
     landingWidth: 'Landing page frame',
@@ -279,6 +291,12 @@ const COPY = defineCopy({
     courseCaption: 'Course detail: only the current lesson carries a photo, aligned with the lesson names and marked with a play sign, finished and locked units stay as folded heads, sticky “Continue lesson 3” bar',
     chatCaption: 'AI chat, empty (Handful, a helper for how much to boil): the choices are three noodle bundles drawn to one scale. Pressing one fills the input. Answers come from fixed rules, with no API calls',
     chatTalkCaption: 'AI chat, answer: the cut end of the bundle sits next to a ₩500 coin at the same scale. Changing the portion changes the picture and the times together. Past chats include a stopped answer and a failed one',
+    millCaptions: {
+      login: 'Login (Two Nights, where restaurants keep rods in a noodle drying loft): a quiet form next to noodles that hang to the edge of the window. Nothing you type is sent anywhere',
+      join: 'Sign-up: the same frame as login. The shop name you type appears on the tag of the front rod. “Agree to all” and the single terms follow each other',
+      plans: 'Plans: the number of rods is the only difference, so each plan is one row. 4, 12 and 40 rods are drawn to one scale. Picking one leads to the payment below',
+      pay: 'Payment: the sky color from the plans and the name tag from sign-up carry over. Summary, lines and button share one calculation. This is a demo and takes no payment, so don’t enter a real card number',
+    },
     communityCaption: 'Community list (Mangwon Neighbors): category text tabs, the most liked post with a 350×168 photo, three popular posts this week, post rows (72 thumbnail only on posts with photos), a write button that folds into a circle as you scroll down',
     postCaption: 'Post detail: title, author line, a large photo strip before the text (“1/3”, arrow keys), body, reaction bar (only your own like is red), comments and replies (author chip), comment bar',
     landingCaption: 'Landing page (software that turns paper delivery notes into books): paper and phone share the same rows, a handwriting check, snapping a receipt, books you can press, prices as cut-out strips, sign-up as one line on a bill',
@@ -556,6 +574,7 @@ const RECOMMENDED_TONE = {
   learn: 'clean-product',
   course: 'clean-product',
   chat: 'clean-product',
+  mill: 'clean-product',
   community: 'clean-product',
   post: 'clean-product',
   landing: 'clean-product',
@@ -586,6 +605,14 @@ const MALL_SCREENS: { id: MallScreenId; Screen: ComponentType<{ frame: SiteFrame
   { id: 'ware', Screen: WareScreen },
 ]
 
+/** 로그인 → 가입 → 요금제 → 결제 — 적은 가게 이름과 고른 막대 수가 다음 화면으로 이어진다 */
+const MILL_SCREENS: { id: MillScreenId; screen: ReactNode }[] = [
+  { id: 'login', screen: <GateScreen first="login" /> },
+  { id: 'join', screen: <GateScreen first="join" /> },
+  { id: 'plans', screen: <PlansScreen /> },
+  { id: 'pay', screen: <PayScreen /> },
+]
+
 export const ScreenKitDemo = () => {
   const lang = useDemoLang()
   const t = COPY[lang]
@@ -593,6 +620,7 @@ export const ScreenKitDemo = () => {
   const [surfaceTheme, setSurfaceTheme] = useState<'light' | 'dark'>('light')
   const shape = useServiceShape()
   const classShape = shape.service ? {} : CLASS_APP_SHAPE
+  const millShape = shape.service ? {} : MILL_SHAPE
   const chatShape = shape.service ? {} : CHAT_APP_SHAPE
   const [webWidths, setWebWidths] = useState<Record<SiteScreenId, FrameWidth>>({ store: 'wide', dish: 'wide', room: 'wide', booked: 'wide', subscribe: 'wide' })
   const [mediaWidths, setMediaWidths] = useState<Record<JournalScreenId, FrameWidth>>({ journal: 'wide', story: 'wide', bowl: 'wide' })
@@ -616,6 +644,7 @@ export const ScreenKitDemo = () => {
   const [jobsWidth, setJobsWidth] = useState<FrameWidth>('wide')
   const [learnWidth, setLearnWidth] = useState<FrameWidth>('phone')
   const [courseWidth, setCourseWidth] = useState<FrameWidth>('phone')
+  const [millWidths, setMillWidths] = useState<Record<MillScreenId, FrameWidth>>({ login: 'wide', join: 'wide', plans: 'wide', pay: 'wide' })
   const [chatWidth, setChatWidth] = useState<FrameWidth>('wide')
   const [communityWidth, setCommunityWidth] = useState<FrameWidth>('phone')
   const [postWidth, setPostWidth] = useState<FrameWidth>('phone')
@@ -714,6 +743,9 @@ export const ScreenKitDemo = () => {
         {widthControl({ legend: t.learnWidth, name: 'skd-learn-width', value: learnWidth, onChange: setLearnWidth })}
         {widthControl({ legend: t.courseWidth, name: 'skd-course-width', value: courseWidth, onChange: setCourseWidth })}
         {widthControl({ legend: t.chatWidth, name: 'skd-chat-width', value: chatWidth, onChange: setChatWidth })}
+        {MILL_SCREENS.map(({ id }) => (
+          <Fragment key={id}>{widthControl({ legend: t.millWidths[id], name: `skd-${id}-width`, value: millWidths[id], onChange: (next) => setMillWidths((now) => ({ ...now, [id]: next })) })}</Fragment>
+        ))}
         {widthControl({ legend: t.communityWidth, name: 'skd-community-width', value: communityWidth, onChange: setCommunityWidth })}
         {widthControl({ legend: t.postWidth, name: 'skd-post-width', value: postWidth, onChange: setPostWidth })}
         {widthControl({ legend: t.landingWidth, name: 'skd-landing-width', value: landingWidth, onChange: setLandingWidth })}
@@ -991,6 +1023,19 @@ export const ScreenKitDemo = () => {
           <ChatScreen key={lang} first="talk" />
         </div>
       </figure>
+      <MillProvider key={lang}>
+        {MILL_SCREENS.map(({ id, screen }) => (
+          <figure key={id} className="skd-figure">
+            <figcaption>
+              {t.millCaptions[id]}
+              {toneTag('mill')}
+            </figcaption>
+            <div className="skd-frame" data-width={millWidths[id]} data-landing="" data-mill="" data-screen={id} data-suta-tone={toneFor('mill')} {...millShape}>
+              {screen}
+            </div>
+          </figure>
+        ))}
+      </MillProvider>
       <figure className="skd-figure">
         <figcaption>
           {t.communityCaption}

@@ -282,7 +282,7 @@ describe('Field·FieldGroup — 한 면에 쌓은 입력칸', () => {
 
     it('빈 칸은 라벨이 가운데 앉고, 적기 시작하면 위로 올라간다 — 좁은 묶음에서 예시 글자가 없는 칸만', () => {
       const narrow = css.match(/@container kit-fields \(max-width: 637\.98px\) \{([\s\S]*?)\n\}/)?.[1] ?? ''
-      expect(narrow).toMatch(/\.kit-field:has\(> \.kit-field-input\[placeholder=' '\]:placeholder-shown:not\(:focus, :autofill\)\) > \.kit-field-label \{\s*transform: translateY\(calc\(var\(--_input\) \/ 2\)\)/)
+      expect(narrow).toMatch(/\.kit-field:not\(\[data-invalid\]\):has\(> \.kit-field-input\[placeholder=' '\]:placeholder-shown:not\(:focus, :autofill\)\) > \.kit-field-label \{\s*transform: translateY\(calc\(var\(--_input\) \/ 2\)\)/)
       // 명시도가 같아 뒤에 온 규칙이 이긴다 — 동작 줄이기는 전환을 켠 컨테이너 규칙보다 뒤에 있어야 한다
       const reduced = css.indexOf('@media (prefers-reduced-motion: reduce)')
       expect(reduced).toBeGreaterThan(css.lastIndexOf('@container kit-fields'))

@@ -74,6 +74,8 @@ const ownShape = (name: string) => {
 export const CLASS_APP_SHAPE = ownShape('성수 면공방')
 /** 국수 도우미 — 이름은 "한 줌" */
 export const CHAT_APP_SHAPE = ownShape('한 줌')
+/** 막대를 맡아 두고 소면을 받는 곳 — 이름은 "두밤 제면소" */
+export const MILL_SHAPE = ownShape('두밤 제면소')
 
 /** 이름 → 화면 틀에 붙일 속성. 이름이 비면 토큰 기본값 그대로다 */
 export const useServiceShape = () => {

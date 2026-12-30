@@ -465,6 +465,7 @@
 .kit-field-action {
   grid-row: 1 / span 2;
   grid-column: 2;
+  align-self: center;
   display: grid;
   place-items: center;
   min-inline-size: var(--tap-min, 44px);
@@ -542,6 +543,11 @@ textarea.kit-field-input {
 /* 전역 :focus-visible 규칙이 이 파일보다 뒤에 와도 링이 두 겹이 되지 않게 한 단계 더 좁혀 끈다 */
 .kit-field .kit-field-input:focus-visible {
   outline: none;
+}
+
+/* 오류는 칸 전체가 알린다. form-shake-error처럼 [aria-invalid] 모두에 링을 두르는 CSS가 함께 있어도 칸 안에 상자가 하나 더 생기지 않게 */
+.kit-field .kit-field-input[aria-invalid='true'] {
+  box-shadow: none !important;
 }
 
 /* 오류 — 라벨·안내가 오류 빨강, 칸 둘레 1px 빨강 선, 칸 아래 한 줄(무엇을 어떻게 고칠지).
@@ -713,7 +719,7 @@ textarea.kit-field-input {
     transition: transform var(--kit-field-duration, var(--motion-duration-fast, 150ms)) var(--kit-field-ease, var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)));
   }
 
-  .kit-field:has(> .kit-field-input[placeholder=' ']:placeholder-shown:not(:focus, :autofill)) > .kit-field-label {
+  .kit-field:not([data-invalid]):has(> .kit-field-input[placeholder=' ']:placeholder-shown:not(:focus, :autofill)) > .kit-field-label {
     transform: translateY(calc(var(--_input) / 2)); /* 라벨과 입력 두 줄의 가운데 */
   }
 }
