@@ -1226,7 +1226,11 @@ html:has(.kit-site-pass) {
     --_t: min(calc(var(--_side) - 1cqi), calc(var(--_stage) * 0.62));
     --_unit: min(var(--_title), calc((var(--_side) - var(--_site-gutter)) / var(--kit-site-hero-em-phone, 0.9)));
     --_h: clamp(600px, calc(100svh - var(--_below)), calc(200px + 74cqi)); /* 더 높으면 사진의 아래 끝이 드러난다 */
-    --_base: min(calc(var(--_stage) * 0.69), calc(var(--_over) + var(--_title) * 1.15));
+    --_say: clamp(58px, 5.95cqi, 93px); /* 두 줄 문장의 높이 */
+    --_base: max(
+      min(calc(var(--_stage) * 0.69), calc(var(--_over) + var(--_title) * 1.15)),
+      calc(var(--_over) + var(--_say) + var(--space-8, 32px) - var(--_drop))
+    ); /* 낮은 노트북에서도 물건 위의 문장이 머리 밑으로 들어가지 않는다 */
     --_wide: var(--kit-site-reach-width, 108cqi);
     --_from: var(--kit-site-reach-start, 0px);
     --_drop: var(--kit-site-reach-drop, calc(var(--_wide) * -0.182)); /* 그릇의 테가 글자의 발끝을 살짝 가린다 */

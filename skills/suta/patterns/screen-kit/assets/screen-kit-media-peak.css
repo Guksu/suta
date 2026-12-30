@@ -36,7 +36,7 @@
 .kit-article[data-layout='peak'] {
   --_side: var(--kit-peak-side, 360px);
   --_measure: var(--kit-peak-measure, 580px);
-  --_stretch: min(100%, 1680px, max(1200px, 50cqi + 480px)); /* 넓은 사진 — 1440보다 넓은 화면에서도 왼쪽 끝이 글의 여백 선에서 같은 자리에 선다 */
+  --_stretch: 100%; /* 넓은 사진 — 화면 폭을 다 쓰고, 1280부터는 왼쪽 끝을 본문 선에 맞춘다(아래) */
   --_figure-font: var(--kit-peak-figure-font, var(--kit-media-title-font, inherit));
   --_figure-weight: var(--kit-peak-figure-weight, var(--weight-regular, 400));
   --_track: var(--kit-peak-track, -0.045em);
@@ -1119,6 +1119,7 @@
     align-items: flex-end;
     inline-size: var(--_stretch);
     margin-inline: auto 0;
+    padding-inline-start: max(0px, var(--_gutter) - max(0px, 100cqi - var(--_stretch))); /* 사진이 화면 폭을 다 채우면 숫자만 여백 선으로 */
   }
 
   .kit-peak-stand .kit-peak-figure {
@@ -1221,6 +1222,13 @@
   }
 }
 
+/* 넓은 웹 — 사진과 견주는 값의 왼쪽이 본문과 한 선에 선다. 여백 선도 본문 선도 아닌 자리에 세로선을 하나 더 만들지 않는다 */
+@container kit (min-width: 1280px) {
+  .kit-article[data-layout='peak'] {
+    --_stretch: calc(100% - var(--_gutter) - var(--_side));
+  }
+}
+
 /* 좁은 웹 — 여백 열이 본문을 밀지 않게 */
 @container kit (min-width: 901px) and (max-width: 1159.98px) {
   .kit-article[data-layout='peak'] {
@@ -1253,10 +1261,6 @@
 
   .kit-peak-step > .kit-peak-note > b {
     font-size: calc(var(--size) * 0.7);
-  }
-
-  .kit-peak-stand-copy {
-    padding-inline-start: var(--_gutter);
   }
 }
 
