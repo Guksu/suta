@@ -64,11 +64,16 @@ const COPY = defineCopy({
 
 /** 이름을 정하지 않은 처음 모습에서도 다른 앱은 다른 꼴이다 — 수업 앱은 그 서비스 이름("성수 면공방")이 정한 둥근 벌을 쓴다.
  * 글꼴은 바꾸지 않는다: 처음 모습에서는 글꼴 파일을 받지 않기로 했다. 이름을 고르면 그 벌이 모든 화면을 덮는다 */
-const CLASS_APP = pickIdentity({ name: '성수 면공방' })
-export const CLASS_APP_SHAPE = {
-  style: Object.fromEntries(Object.entries(identityTokens(CLASS_APP)).filter(([token]) => token.startsWith('--radius-'))),
-  ...identityAttributes(CLASS_APP),
+const ownShape = (name: string) => {
+  const identity = pickIdentity({ name })
+  return {
+    style: Object.fromEntries(Object.entries(identityTokens(identity)).filter(([token]) => token.startsWith('--radius-'))),
+    ...identityAttributes(identity),
+  }
 }
+export const CLASS_APP_SHAPE = ownShape('성수 면공방')
+/** 국수 도우미 — 이름은 "한 줌" */
+export const CHAT_APP_SHAPE = ownShape('한 줌')
 
 /** 이름 → 화면 틀에 붙일 속성. 이름이 비면 토큰 기본값 그대로다 */
 export const useServiceShape = () => {

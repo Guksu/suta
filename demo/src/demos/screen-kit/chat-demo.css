@@ -1,0 +1,34 @@
+/* 한 줌(ChatScreen.tsx)의 데모 전용 값 — 화면의 모양은 screen-kit-chat.css가 그린다. 여기에는 로고 표식과 답 속 그림의 축척만 있다 */
+.skd-chat-mark {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+/* 1cm를 몇 px로 그리는지 한 곳에서 정한다 — 묶음과 동전이 같은 값을 쓴다 */
+.skd-chat-compare {
+  --skd-cm: 32px;
+}
+
+.skd-chat-compare :is(img, svg) {
+  display: block;
+  inline-size: calc(var(--cm) * var(--skd-cm));
+  block-size: auto;
+}
+
+@container kit (min-width: 860px) {
+  .skd-chat-compare {
+    --skd-cm: 48px;
+  }
+}
+
+/* 데모에서는 틀 하나가 창이다 */
+.skd-frame[data-screen^='chat'] {
+  --kit-chat-height: 820px;
+}
+
+.skd-frame[data-width='phone'][data-screen^='chat'] {
+  --kit-chat-height: 760px;
+
+  max-block-size: none;
+  overflow: clip;
+}

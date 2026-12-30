@@ -1,6 +1,6 @@
 ---
 name: screen-kit
-description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·사진 칸·옵션·시간 칸·담은 메뉴·합계·상태 칩·프로필 줄·옆 패널이다. "가게 홈페이지, 정기배송 소개, 별실 예약 페이지, 앱 홈 화면, 상품 격자, 메뉴 상세, 장바구니, 내 예약 목록, 가계부, 주문 내역, 알림 설정, 매출 대시보드, 고객 관리 표, 내 작업, 채용 공고, 학습 홈, 레슨 목록, 커뮤니티 글, restaurant website, product detail page, order history, budget screen, admin table" 요청에 쓴다.
+description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·사진 칸·옵션·시간 칸·담은 메뉴·상태 칩·프로필 줄·옆 패널이다. "가게 홈페이지, 정기배송 소개, 별실 예약 페이지, 앱 홈 화면, 상품 격자, 메뉴 상세, 장바구니, 내 예약 목록, 가계부, 주문 내역, 알림 설정, 매출 대시보드, 고객 관리 표, 채용 공고, 학습 홈, 레슨 목록, 커뮤니티 글, AI 채팅 입력창, restaurant website, product detail page, order history, budget screen, admin table" 요청에 쓴다.
 ---
 
 # screen-kit — 화면 바탕 부품 한 벌
@@ -24,6 +24,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·�
 | 설정·마이 | `screen-kit-settings.css` | `ScreenKitSettings.tsx` | — | [설정](#설정) |
 | 학습 홈·코스 상세 | `screen-kit-learn.css`(+ 주간 막대는 `-dashboard.css`) | `ScreenKitLearn.tsx`·`ScreenKitDashboard.tsx` | `learnProgress.ts`·`ringGeometry.ts` | [학습 홈·코스 상세](#학습-홈코스-상세) |
 | 커뮤니티 목록·글·댓글 | `screen-kit-community.css` | `ScreenKitCommunity.tsx` | `communityFeed.ts`·`carouselCore.ts` | [커뮤니티](#커뮤니티) |
+| AI 채팅(묻고 답하는 도우미) | `screen-kit-chat.css` | `ScreenKitChat.tsx` | `chatLog.ts` | [AI 채팅](#ai-채팅) |
 | 폰 대시보드(가게 앱의 오늘 매출) | `screen-kit-dashboard.css` | `ScreenKitDashboard.tsx` | — | [폰 대시보드](#폰-대시보드) |
 | 웹 판매 현황·관리 대시보드 | `screen-kit-dashboard.css` + `screen-kit-desk.css` | `ScreenKitDashboard.tsx`·`ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [웹 판매 현황](#웹-판매-현황) |
 | 웹 직원 계정·팀원·고객 표 | `screen-kit-desk.css` + `screen-kit-dashboard.css` | `ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [직원 표·고객 표](#직원-표고객-표) |
@@ -652,6 +653,72 @@ const Post = () => {
 - 사진이 없는 글은 썸네일 자리가 없다. 글 열이 폭을 다 쓴다.
 
 상태: 입력 바는 맨 끝에 두고 반응 막대를 `anchor`로 준다. 막대가 바 높이만큼 올라간 뒤에만 바가 붙어 공감 버튼을 가리지 않는다. 공감은 누르면 바로 바꾸고 서버가 실패하면 되돌린다. 사용자 사진이 없으면 회색 원 + 사람 선 아이콘이다.
+
+## AI 채팅
+
+왼쪽 지난 대화 264 | 대화다. 대화의 본문과 입력창은 빈 화면에서도 같은 열(720)이다. 좁은 폭에서는 `data-view`로 둘 중 하나만 보인다. 꼴을 고르는 기준은 `patterns/layout-principles/references/web-flows.md`의 "AI 채팅"이다. 사람끼리 주고받는 채팅방에는 쓰지 않는다.
+
+| 부품 | 값 |
+|---|---|
+| 지난 대화 `ChatSide` | 행 56, 물건 그림 40(없으면 자리도 없다), 물은 말 14, 답의 결론 13. 지금 대화만 회색 면 |
+| 첫 물음 `.kit-chat-ask` | 32/600, 넓으면 40. 고를 것과 왼쪽 선이 같다 |
+| 고를 것 `ChatPicks` | 같은 축척의 그림 + 이름 17/600 + 한 줄 14. 그림이 하나라도 없으면 글자 줄 48. 고른 것은 이름 색 + 표시 |
+| 내 말 `ChatTurn` | 옅은 회색 덩어리 16, 최대 폭 80%, 오른쪽 |
+| 답 `ChatAnswer` | 말풍선 없음. 결론 20/600 → 근거(사이 24), 본문 16(행간 1.6) |
+| 짐작 고치기 `ChatGuess` | 칸 40, 고른 것은 강조색 테두리와 글자 |
+| 막대 `ChatBar` | 높이 48, 짚는 조각 하나만 짙게. 글자가 들어가지 않는 조각은 막대 아래에 적는다(`barLabels`). 조각은 넷까지 |
+| 값 줄 `ChatFacts` | 이름 왼쪽, 값 오른쪽, 사이 1px 선 |
+| 이어서 할 말 `ChatNext` | 높이 44 윤곽선 알약 한둘. 마지막 답에만 |
+| 기다림·멈춤·오류 `ChatState` | 답의 자리에 글자 한 줄 + 글자 버튼 |
+| 입력창 `ChatComposer` | 상자 하나(모서리 최대 24), 16px, 여덟 줄쯤까지 자란다. 보내기 40 원이 화면에서 유일하게 채운 버튼 |
+
+```tsx
+import { ChatAnswer, ChatComposer, ChatFrame, ChatNext, ChatPicks, ChatScroll, ChatSide, ChatState, ChatTurn, chatBuckets } from './ScreenKitChat'
+
+const last = turns.at(-1)
+const composer = (
+  <ChatComposer value={text} onChange={setText} onSend={send} onStop={stop} busy={busy} label="물어볼 말" placeholder="예: 소면으로 세 명이 먹어요"
+    send={{ label: '보내기', icon: <Icon name="arrow-up" size={20} /> }} stopLabel="답 멈추기"
+    tools={<button type="button" className="kit-chat-tool"><Icon name="camera" size={20} />영수증 올리기</button>} />
+)
+
+return (
+  <main className="kit-screen">
+    <ChatFrame view={view} side={
+      <ChatSide label="지난 대화" brand="한 줌" newChat={<><Icon name="pencil" size={18} />새 대화</>} onNew={startNew} groups={chatBuckets({ chats, now: new Date() })}
+        groupTitle={({ kind, month }) => (kind === 'today' ? '오늘' : kind === 'week' ? '지난 7일' : `${Number(month?.slice(5))}월`)} current={chatId} onOpen={open} empty="아직 나눈 대화가 없어요"
+        close={<button type="button" className="kit-icon-button kit-chat-close" aria-label="대화로 돌아가기" onClick={() => setView('talk')}><Icon name="close" /></button>} />
+    }>
+      {/* 좁은 폭의 머리(.kit-chat-head)는 screen-kit-chat.css 머리 주석의 마크업 그대로 */}
+      {turns.length === 0 ? (
+        <div className="kit-chat-start"><h1 className="kit-chat-ask">국수, 몇 명이 드세요?</h1>{composer}<ChatPicks label="몇 명" picks={picks} picked={picked} onPick={pick} /></div>
+      ) : (
+        <ChatScroll label="나눈 대화" turnKey={`${chatId}-${last?.id}`} dock={composer} down={{ label: '맨 아래로', icon: <Icon name="chevron-down" size={20} /> }}>
+          {turns.map((turn) => (
+            <ChatTurn key={turn.id} mine={turn.mine} mineLabel="내가 한 말:">
+              <ChatAnswer lead={turn.lead} writing={turn.writing}>
+                {turn.body}
+                {turn.waiting && <ChatState kind="busy">답을 준비하고 있어요</ChatState>}
+                {turn === last && !turn.writing && <ChatNext label="이어서 할 말" says={turn.next} onSay={say} />}
+              </ChatAnswer>
+            </ChatTurn>
+          ))}
+        </ChatScroll>
+      )}
+    </ChatFrame>
+  </main>
+)
+```
+
+- 답마다 내용에 맞는 꼴이 다르다. 모든 답에 막대와 값 줄을 붙이지 않는다. 글로 충분하면 결론과 `.kit-chat-text` 한 문단이다.
+- 견주는 그림은 `.kit-chat-compare`에 같은 축척으로 놓는다. 1cm를 몇 px로 그릴지 변수 하나로 정하면 둘이 어긋나지 않는다.
+- 코드는 `.kit-chat-code`, 도구를 쓴 내역은 `<details class="kit-chat-trace">`, 붙인 파일은 `ChatChip`이다.
+- `ChatScroll`의 `turnKey`가 바뀔 때만 마지막 질문을 창 위로 올린다. 답이 길어지는 동안에는 화면을 끌고 가지 않는다.
+
+- 첫 말을 보내면 입력창이 빈 화면에서 바닥으로 옮겨 가고, 이어서 할 말과 다시 시도는 누르면 사라진다. 그때마다 `inputRef`로 입력창에 초점을 옮긴다. 폰(`pointer: coarse`)에서는 화면 자판이 올라오므로 옮기지 않는다.
+- 대화마다 묶음을 따로 둔다. 답을 만드는 동안 다른 대화를 열어도 그 답은 이어진다.
+
+상태: 한글을 조합하는 동안의 Enter로는 보내지 않는다. 폰에서 Enter는 줄을 바꾼다. 답을 만드는 동안 보내기는 멈추기가 되고, 멈춘 답은 거기까지 남긴다. 답을 받아 오는 일과 HTML 정화는 프로젝트가 한다. 모델이 준 HTML을 그대로 넣지 않는다.
 
 ## 폰 대시보드
 

@@ -32,6 +32,7 @@
     "국숫집 홈페이지 만들어줘, 첫 화면에 큰 사진 깔고 메뉴 격자랑 매장 안내",
     "생면 정기배송 소개 페이지 만들어줘, 사진 위주로 하고 아래에서 세트 골라 신청하게",
     "별실 예약 웹사이트 만들어줘, 방 사진이랑 달력, 시간 고르고 오른쪽에 예약 패널",
+    "AI 채팅 화면 만들어줘, 왼쪽에 지난 대화 목록이랑 아래 입력창",
     "build a restaurant website homepage with a full-width photo and a menu grid"
   ],
   "shouldNot": [
