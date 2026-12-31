@@ -1,0 +1,70 @@
+/* 밀대방의 데모 전용 값 — 화면의 모양은 screen-kit-plans.css가 그린다 */
+.skd-bench {
+  --kit-plane: #c0d5bd; /* 그림에서 잰 벽의 색. 이 위의 글자는 거의 검정 */
+  --kit-on-plane: #181818;
+  --kit-plans-wall: #c0d5bd; /* 그림은 다크에서도 그대로다 */
+  --kit-plans-on-wall: #181818;
+  position: relative;
+}
+
+[data-theme='dark'] .skd-bench {
+  --kit-plane: #2f4a38;
+  --kit-on-plane: #f3f3f3;
+}
+
+.skd-bench-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 64px;
+  padding-inline: var(--space-5);
+  background: #c0d5bd;
+  color: #181818;
+}
+
+.skd-bench-head > a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--tap-min);
+  color: inherit;
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.skd-bench-brand {
+  font-size: var(--text-section);
+}
+
+.skd-bench-login {
+  padding-inline: var(--space-1);
+  margin-inline-end: calc(var(--space-1) * -1);
+}
+
+@container kit (min-width: 600px) and (max-width: 767.98px) {
+  .skd-bench-head {
+    padding-inline: var(--space-8);
+  }
+}
+
+@container kit (min-width: 768px) {
+  .skd-bench-head {
+    position: absolute;
+    inset: 0 auto auto 0; /* 오른쪽 끝은 국수가 걸린 방이다 — 이름 옆, 빈 벽 위에 함께 선다 */
+    z-index: 2;
+    gap: var(--space-6);
+    padding-inline: clamp(20px, 2.8cqi, 56px);
+    background: none;
+  }
+
+}
+
+@container kit (min-width: 768px) and (max-width: 859.98px) {
+  .skd-bench-head {
+    padding-inline: var(--space-8);
+  }
+}
+
+.skd-frame[data-bench] {
+  --kit-gate-height: 820px;
+}

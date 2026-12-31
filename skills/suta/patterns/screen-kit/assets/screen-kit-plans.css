@@ -1,0 +1,419 @@
+/* screen-kit — 웹의 요금제가 기능으로 갈릴 때의 이어진 열. screen-kit.css(바탕·버튼)와 함께 쓴다. 월·연 전환은 screen-kit-landing.css의 .kit-land-billing이다.
+ * 꼴을 고르는 기준은 patterns/layout-principles/references/web-flows.md다. 다른 점이 양 하나뿐이면 screen-kit-gate.css의 .kit-tiers를 쓴다.
+ *
+ * 생각: 그림 한 장이 화면 끝까지 이어지고, 열마다 그 요금제에서 갖는 것이 바로 위에 놓여 있다. 열은 카드가 아니라 그림에 붙은 칸이다.
+ * 권하는 열은 그림의 바탕색(--kit-plane)을 이어받아 배지 없이 보인다.
+ *
+ *   <div class="kit-plans" style="--kit-plans-lines: 5">                       ← 견주는 줄의 수
+ *     <div class="kit-plans-head"><h1>…</h1><div class="kit-land-billing" role="group" aria-label="결제 주기">…</div></div>
+ *     <div class="kit-plans-scene" aria-hidden="true"><img src="…" width="2880" height="1040" alt=""></div>
+ *     <div class="kit-plans-tabs" role="radiogroup" aria-label="요금제 고르기">  ← 폰에서만 보인다. 라디오의 차례 = 열의 차례
+ *       <label class="kit-plans-tab"><input type="radio" name="plan"><span>함께 쓰는 자리</span> <strong>90,000원</strong></label>
+ *       <label class="kit-plans-tab"><input type="radio" name="plan" checked>…</label>…</div>
+ *     <ul class="kit-plans-list"><li class="kit-plan" data-pick>
+ *       <h2 class="kit-plan-name">내 자리<span class="kit-sr"> 추천</span></h2><p class="kit-plan-fit">…</p>
+ *       <p class="kit-plan-price">240,000원 <small>/ 달</small></p><p class="kit-plan-note">1년 2,592,000원</p>  ← 적을 것이 없어도 빈 채로 둔다
+ *       <div class="kit-plan-action"><a class="kit-button" href="…">…</a></div>
+ *       <dl class="kit-plan-lines"><div><dt>쓰는 시간</dt><dd>매일 6–22시</dd></div><div><dt>제면기</dt><dd data-none>없음</dd></div>…</dl></li>…</ul>
+ *     <p class="kit-plans-foot">…</p></div>
+ *
+ * 폰에서는 고른 열 하나만 펼치고 그림도 그 칸으로 미끄러진다. JS 없이 라디오와 :has()로 움직이며 다섯 열까지 센다. */
+
+.kit-plans {
+  --_edge: clamp(var(--space-5, 20px), 2.8cqi, 56px);
+  --_n: 3;
+  --_at: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kit-plans:has(.kit-plan:nth-child(2):last-child) {
+  --_n: 2;
+}
+
+.kit-plans:has(.kit-plan:nth-child(4)) {
+  --_n: 4;
+}
+
+.kit-plans:has(.kit-plan:nth-child(5)) {
+  --_n: 5;
+}
+
+.kit-plans:has(.kit-plans-tab:nth-child(2) > input:checked) {
+  --_at: 1;
+}
+
+.kit-plans:has(.kit-plans-tab:nth-child(3) > input:checked) {
+  --_at: 2;
+}
+
+.kit-plans:has(.kit-plans-tab:nth-child(4) > input:checked) {
+  --_at: 3;
+}
+
+.kit-plans:has(.kit-plans-tab:nth-child(5) > input:checked) {
+  --_at: 4;
+}
+
+/* 제목은 그림의 빈 벽 위에 선다 — 그림의 색은 다크에서도 그대로라 글자 색을 따로 둔다 */
+.kit-plans-head {
+  display: grid;
+  gap: var(--space-5, 20px);
+  justify-items: start;
+  padding: var(--space-6, 24px) var(--_edge) 0;
+  background: var(--kit-plans-wall, var(--kit-plane, var(--color-surface-subtle, #f2f2f2)));
+  color: var(--kit-plans-on-wall, var(--kit-on-plane, var(--color-text, #181818)));
+}
+
+.kit-plans-head > :is(h1, h2) {
+  margin: 0;
+  font-size: var(--text-display, 30px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.22;
+  letter-spacing: -0.03em;
+  white-space: pre-line;
+}
+
+/* ---------------- 폰 — 그림 한 칸, 이름 탭, 고른 열 하나 ---------------- */
+.kit-plans-scene {
+  position: relative;
+  block-size: var(--kit-plans-band, clamp(224px, 74cqi, 540px));
+  overflow: hidden;
+  background: var(--kit-plans-wall, var(--kit-plane, var(--color-surface-subtle, #f2f2f2)));
+}
+
+.kit-plans-scene > img {
+  position: absolute;
+  inset-block-end: 0;
+  left: 0; /* 그림의 칸은 언제나 왼쪽부터다 */
+  display: block;
+  inline-size: calc(100% * var(--_n));
+  max-inline-size: none;
+  block-size: auto;
+  transform: translateX(calc(-100% * var(--_at) / var(--_n)));
+  transition: transform var(--motion-duration-page, 420ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.kit-plans-tabs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  border-block-end: 1px solid var(--color-line, #ededed);
+}
+
+.kit-plans-tab {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  justify-items: center;
+  min-block-size: 64px;
+  padding: var(--space-2, 8px) var(--space-1, 4px);
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-meta, 13px);
+  text-align: center;
+  cursor: pointer;
+}
+
+.kit-plans-tab > input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kit-plans-tab > strong {
+  font-size: var(--text-body, 16px);
+  font-weight: var(--weight-medium, 500);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.kit-plans-tab:has(:checked) {
+  color: var(--color-text, #181818);
+  box-shadow: inset 0 -2px 0 currentColor;
+}
+
+.kit-plans-tab:has(:checked) > :is(span, strong) {
+  font-weight: var(--weight-semibold, 600);
+}
+
+.kit-plans-tab:has(:focus-visible) {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--color-accent, #181818));
+  outline-offset: -4px;
+}
+
+.kit-plans-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-plan {
+  padding: var(--space-6, 24px) var(--_edge) var(--space-8, 32px);
+}
+
+.kit-plan > :is(h2, h3, p) {
+  margin: 0;
+}
+
+.kit-plan-name {
+  font-size: var(--text-section, 18px);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.4;
+}
+
+.kit-plan-fit {
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-small, 14px);
+}
+
+.kit-plan > .kit-plan-price {
+  margin-block-start: var(--space-3, 12px);
+  font-size: var(--text-display, 30px);
+  font-weight: var(--weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.kit-plan-price > small {
+  font-size: var(--text-small, 14px);
+  font-weight: var(--weight-regular, 400);
+  letter-spacing: 0;
+}
+
+/* 매달일 때 비어 있어도 자리를 지켜, 매년으로 바꿔도 아래가 밀리지 않는다 */
+.kit-plan-note {
+  min-block-size: 1.45em;
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-small, 14px);
+}
+
+.kit-plan-action {
+  margin-block-start: var(--space-4, 16px);
+}
+
+.kit-plan-action > .kit-button {
+  inline-size: 100%;
+}
+
+.kit-plan-lines {
+  margin: var(--space-6, 24px) 0 0;
+}
+
+.kit-plan-lines > div {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: var(--space-3, 12px);
+  align-items: baseline;
+  padding-block: var(--space-3, 12px);
+  border-block-start: 1px solid var(--color-line, #ededed);
+}
+
+.kit-plan-lines dt {
+  color: var(--color-text-secondary, #575757);
+  font-size: var(--text-small, 14px);
+}
+
+.kit-plan-lines dd {
+  margin: 0;
+}
+
+.kit-plan-lines dd[data-none] {
+  color: var(--color-text-tertiary, #6a6a6a);
+}
+
+.kit-plans-foot {
+  margin: 0;
+  padding: var(--space-5, 20px) var(--_edge) var(--space-12, 48px);
+  border-block-start: 1px solid var(--color-line, #ededed);
+  color: var(--color-text-secondary, #575757);
+}
+
+/* 그림이 없으면 제목은 바탕 위에 서고, 열은 선으로만 나뉜다 */
+.kit-plans:not(:has(> .kit-plans-scene)) > .kit-plans-head {
+  padding-block-end: var(--space-8, 32px);
+  background: none;
+  color: inherit;
+}
+
+.kit-plans:not(:has(> .kit-plans-scene)) > .kit-plans-list {
+  border-block-start: 1px solid var(--color-line, #ededed);
+}
+
+/* 고른 열만 — :has()를 모르는 브라우저에서는 모두 쌓여 보인다 */
+@container kit (max-width: 859.98px) {
+  .kit-plans:has(.kit-plans-tab:nth-child(1) > input:checked) .kit-plan:not(:nth-child(1)),
+  .kit-plans:has(.kit-plans-tab:nth-child(2) > input:checked) .kit-plan:not(:nth-child(2)),
+  .kit-plans:has(.kit-plans-tab:nth-child(3) > input:checked) .kit-plan:not(:nth-child(3)),
+  .kit-plans:has(.kit-plans-tab:nth-child(4) > input:checked) .kit-plan:not(:nth-child(4)),
+  .kit-plans:has(.kit-plans-tab:nth-child(5) > input:checked) .kit-plan:not(:nth-child(5)) {
+    display: none;
+  }
+
+  /* 열이 하나만 보이면 버튼도 하나다 — 권하지 않는 요금제에서도 채운다 */
+  .kit-plan-action > .kit-button-outline,
+  .kit-plan-action > .kit-button-outline:hover:not(:disabled) {
+    background: var(--color-accent, #181818);
+    box-shadow: none;
+    color: var(--color-on-accent, #fff);
+    font-weight: var(--weight-semibold, 600);
+  }
+
+  .kit-plan-action > .kit-button-outline:active:not(:disabled) {
+    background: var(--color-accent-active, var(--color-accent, #181818));
+  }
+}
+
+/* 태블릿 — 값과 버튼은 왼쪽, 견주는 줄은 오른쪽 */
+@container kit (min-width: 600px) and (max-width: 859.98px) {
+  .kit-plans {
+    --_edge: var(--space-8, 32px);
+  }
+
+  .kit-plans-head > :is(h1, h2) {
+    font-size: var(--text-hero, 40px);
+  }
+
+  .kit-plan {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: repeat(4, auto) 1fr;
+    column-gap: var(--space-8, 32px);
+  }
+
+  .kit-plan-lines {
+    grid-area: 1 / 2 / -1;
+    margin: 0;
+  }
+
+  .kit-plan-lines > div:first-child {
+    border: 0;
+    padding-block-start: 0;
+  }
+
+  .kit-plan-action > .kit-button {
+    inline-size: auto;
+  }
+}
+
+/* 그림이 한 장으로 보이는 폭 — 제목은 빈 벽 위에 서고, 탭이나 열이 그림의 칸 바로 아래에 온다 */
+@container kit (min-width: 768px) {
+  .kit-plans {
+    --_room: calc(var(--kit-gate-height, 100dvh) - 276px); /* 창에서 이름·값·버튼의 몫을 뺀 높이 */
+  }
+
+  .kit-plans-head,
+  .kit-plans-scene {
+    grid-area: 1 / 1;
+  }
+
+  .kit-plans-head {
+    z-index: 1;
+    align-self: start;
+    justify-self: start;
+    padding-block-start: var(--kit-plans-head-space, clamp(64px, min(7cqi, var(--_room) * 0.17), 112px));
+    background: none;
+  }
+
+  .kit-plans-head > :is(h1, h2) {
+    font-size: clamp(32px, min(4.2cqi, var(--_room) * 0.11), 68px);
+    line-height: 1.16;
+  }
+
+  /* 창이 낮으면 위쪽 빈 벽부터 잘려, 값과 버튼이 첫 화면에 남는다. 제목도 함께 작아져 작업대에 닿지 않는다 */
+  .kit-plans-scene {
+    block-size: auto;
+  }
+
+  .kit-plans-scene > img {
+    position: static;
+    inline-size: 100%;
+    max-block-size: max(320px, var(--_room));
+    object-fit: cover;
+    object-position: 50% 100%;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ---------------- 웹 — 그림 아래에 붙은 칸 ---------------- */
+@container kit (min-width: 860px) {
+  .kit-plans-tabs {
+    display: none;
+  }
+
+  .kit-plans-list {
+    display: grid;
+    grid-template-columns: repeat(var(--_n), minmax(0, 1fr));
+  }
+
+  .kit-plan {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: 1 / span calc(5 + var(--kit-plans-lines, 5));
+    padding: var(--space-6, 24px) var(--_edge) var(--space-8, 32px);
+  }
+
+  .kit-plan + .kit-plan {
+    border-inline-start: 1px solid var(--color-line, #ededed);
+  }
+
+  .kit-plan[data-pick] {
+    border-color: transparent;
+    background: var(--kit-plane, var(--color-surface-subtle, #f2f2f2));
+    color: var(--kit-on-plane, var(--color-text, #181818));
+  }
+
+  .kit-plan[data-pick] + .kit-plan {
+    border-color: transparent;
+  }
+
+  .kit-plan[data-pick] :is(.kit-plan-fit, .kit-plan-note, dt, dd[data-none]) {
+    color: inherit;
+  }
+
+  .kit-plan > .kit-plan-price {
+    margin-block-start: var(--space-2, 8px);
+    font-size: clamp(24px, calc(10cqi / var(--_n)), 56px);
+  }
+
+  .kit-plan-action > .kit-button {
+    inline-size: auto;
+    min-inline-size: 136px;
+  }
+
+  .kit-plan-lines {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: 6 / span var(--kit-plans-lines, 5);
+  }
+
+  .kit-plan-lines > div {
+    align-content: start;
+  }
+
+  .kit-plan[data-pick] .kit-plan-lines > div {
+    border-color: color-mix(in srgb, currentColor 18%, transparent);
+  }
+}
+
+/* 열이 좁으면 항목 이름이 값 위로 간다 */
+@container kit (min-width: 860px) and (max-width: 1099.98px) {
+  .kit-plan-lines > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-plans-scene > img {
+    transition: none;
+  }
+}

@@ -76,6 +76,8 @@ export const CLASS_APP_SHAPE = ownShape('성수 면공방')
 export const CHAT_APP_SHAPE = ownShape('한 줌')
 /** 막대를 맡아 두고 소면을 받는 곳 — 이름은 "두밤 제면소" */
 export const MILL_SHAPE = ownShape('두밤 제면소')
+/** 면 뽑는 자리를 빌려주는 작업실 — 이름은 "밀대방" */
+export const BENCH_SHAPE = ownShape('밀대방')
 
 /** 이름 → 화면 틀에 붙일 속성. 이름이 비면 토큰 기본값 그대로다 */
 export const useServiceShape = () => {
