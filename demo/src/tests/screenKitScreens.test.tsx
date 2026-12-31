@@ -25,6 +25,16 @@ describe('OptionSection — 옵션 구역 머리', () => {
 })
 
 describe('PickGroup — 하나 고르는 칸', () => {
+  it('고르지 않고 내면 묶음에 오류를 잇고, 고르면 사라진다', () => {
+    const { rerender } = render(<PickGroup name="size" label="면 양" options={OPTIONS} value="" onChange={() => {}} error="하나를 골라 주세요." />)
+    const group = screen.getByRole('radiogroup', { name: '면 양' })
+    expect(group).toHaveAttribute('aria-invalid', 'true')
+    expect(group).toHaveAccessibleDescription('하나를 골라 주세요.')
+    rerender(<PickGroup name="size" label="면 양" options={OPTIONS} value="regular" onChange={() => {}} />)
+    expect(group).not.toHaveAttribute('aria-invalid')
+    expect(screen.queryByText('하나를 골라 주세요.')).toBeNull()
+  })
+
   const OPTIONS = [
     { value: 'regular', label: '보통' },
     { value: 'large', label: '곱빼기', extra: '+1,500원' },

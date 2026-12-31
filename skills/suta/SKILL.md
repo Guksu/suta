@@ -80,14 +80,13 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 학습 홈·코스 | `screen-kit-learn.css` + `screen-kit-dashboard.css`(주간 막대) |
 | 커뮤니티 목록·글·댓글 | `screen-kit-community.css` |
 | AI 채팅(묻고 답하는 도우미) | `screen-kit-chat.css` |
-| 웹 로그인·가입, 양만 다른 요금제, 구독 결제 | `screen-kit-gate.css` + `screen-kit-form.css`·`-detail.css` |
 | 웹 판매 현황·대시보드 | `screen-kit-dashboard.css` + `screen-kit-desk.css`(옆 메뉴 틀) |
 | 웹 팀원·직원·고객 표, 작업 목록, 채용 목록 | `screen-kit-desk.css` + `screen-kit-dashboard.css`(표) |
 | 업무 도구의 판(접수·예약·주방·재고·배차·상담) | `screen-kit-desk.css` → `screen-kit-desk-frame.css`·`-desk-work.css`·`-desk-work-look.css`·`-desk-board.css`(쓰는 법 `patterns/screen-kit/references/desk-board.md`) |
 | 상품이 서른 개를 넘는 웹 가게의 목록·상세 | `screen-kit-site.css` + 고른 꼴의 `screen-kit-catalog*.css`와 `screen-kit-shop-head.css`(쓰는 법 `patterns/screen-kit/references/`의 `catalog.md`·`catalog-scene.md`·`catalog-axis.md`·`shop-head.md`) |
 | 웹진·매거진의 홈·기사 | `screen-kit-site.css` + `screen-kit-media.css`·`-media-cover.css`·`-media-article.css`·`-media-peak.css`(쓰는 법 `patterns/screen-kit/references/media.md`·`media-peak.md`). 홈의 지면은 부품보다 이름과 재료가 먼저고, 제목 글꼴은 `identity.mjs`의 것과 따로 고른다 |
 | 소프트웨어·앱 소개 랜딩 | `screen-kit-landing.css` + 첫 화면 `screen-kit-landing-heroes.css`(눈금·시간표 꼴은 `screen-kit-landing-scale-board.css`) + 아래 구역과 닫는 장면 `screen-kit-landing-sections.css` |
-| 웹의 로그인·가입, 요금제, 카드 결제 | `screen-kit-form.css`(칸 묶음) + 약관 동의는 `screen-kit-detail.css`(`.kit-check`), 월·연 전환은 `screen-kit-landing.css` |
+| 웹의 로그인·가입, 요금제, 카드 결제 | `screen-kit-gate.css` + `screen-kit-form.css`(칸 묶음)·`-detail.css`(`.kit-check`·`.kit-pick`), 월·연 전환은 `screen-kit-landing.css` |
 | 주문 내역·알림처럼 위에 없는 앱 화면 | `screen-kit-app.css`만으로 |
 
 디자인 기준이 없는 화면은 부품을 고치거나 새로 그릴 때도 이 다섯 줄을 지킨다.

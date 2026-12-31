@@ -314,16 +314,27 @@ describe('evaluateViewport — 6가지 렌더 검사 규칙', () => {
     expect(result.errors).toBe(1)
   })
 
-  it('createResourceLog: 스크립트·스타일·문서만 담고, 취소된 요청은 빼고, 화면과 같은 곳에서 온 것을 가른다', () => {
+  it('resource-failed: 받지 못한 그림은 한 줄로 묶어 warn으로 알린다', () => {
+    const image = (name: string) => ({ url: `http://localhost/${name}`, type: 'image' as const, reason: '404', own: true })
+    const result = evaluateViewport({ viewport: { width: 390, height: 844 }, scrollWidth: 390, texts: [makeText()], targets: [], failedResources: [image('a.webp'), image('b.webp')] })
+    expect(result.findings.map((f) => [f.rule, f.severity])).toEqual([['resource-failed', 'warn']])
+    expect(result.findings[0].message).toContain('그림 2개')
+    expect(result.findings[0].detail).toContain('/a.webp')
+    expect(result.findings[0].detail).toContain('/b.webp')
+  })
+
+  it('createResourceLog: 스크립트·스타일·문서·그림만 담고, 취소된 요청은 빼고, 화면과 같은 곳에서 온 것을 가른다', () => {
     const log = createResourceLog()
     log.fail({ url: 'http://localhost:5173/a.js', type: 'Script', reason: '404' })
     log.fail({ url: 'http://localhost:5173/a.js', type: 'Script', reason: '404' })
     log.fail({ url: 'https://cdn.example.com/a.css', type: 'stylesheet', reason: 'net::ERR_FAILED' })
     log.fail({ url: 'http://localhost:5173/a.png', type: 'image', reason: '404' })
+    log.fail({ url: 'http://localhost:5173/a.woff2', type: 'font', reason: '404' })
     log.fail({ url: 'http://localhost:5173/b.js', type: 'script', reason: 'net::ERR_ABORTED' })
     expect(log.list({ pageUrl: 'http://localhost:5173/menu' })).toEqual([
       { url: 'http://localhost:5173/a.js', type: 'script', reason: '404', own: true },
       { url: 'https://cdn.example.com/a.css', type: 'stylesheet', reason: 'net::ERR_FAILED', own: false },
+      { url: 'http://localhost:5173/a.png', type: 'image', reason: '404', own: true },
     ])
     const local = createResourceLog()
     local.fail({ url: 'file:///assets/a.css', type: 'stylesheet', reason: 'net::ERR_FILE_NOT_FOUND' })

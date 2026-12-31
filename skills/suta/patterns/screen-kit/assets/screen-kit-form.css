@@ -719,8 +719,8 @@ textarea.kit-field-input {
     transition: transform var(--kit-field-duration, var(--motion-duration-fast, 150ms)) var(--kit-field-ease, var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)));
   }
 
-  .kit-field:not([data-invalid]):has(> .kit-field-input[placeholder=' ']:placeholder-shown:not(:focus, :autofill)) > .kit-field-label {
-    transform: translateY(calc(var(--_input) / 2)); /* 라벨과 입력 두 줄의 가운데 */
+  .kit-field:has(> .kit-field-input[placeholder=' ']:placeholder-shown:not(:focus, :autofill)) > .kit-field-label {
+    transform: translateY(calc(var(--_input) / 2)); /* 라벨과 입력 두 줄의 가운데 — 빈칸으로 눌러 오류가 붙어도 여기 있어야 라벨과 오류 문장이 떨어지지 않는다 */
   }
 }
 

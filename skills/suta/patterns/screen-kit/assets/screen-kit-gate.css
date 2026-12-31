@@ -107,6 +107,11 @@ html:has(.kit-pay-submit) {
   cursor: pointer;
 }
 
+/* 머리 오른쪽 끝의 링크 — 누르는 자리의 여백만큼 밖으로 밀어 글자 끝이 입력칸의 오른쪽 선에 온다 */
+.kit-gate-head p > .kit-gate-link:last-child {
+  margin-inline-end: calc(var(--space-1, 4px) * -1);
+}
+
 .kit-gate-form {
   display: grid;
   gap: var(--space-4, 16px);
@@ -375,8 +380,15 @@ html:has(.kit-pay-submit) {
   gap: var(--space-4, 16px);
 }
 
+.kit-pay-lines dt {
+  flex: none;
+  max-inline-size: 60%; /* 값이 길어도(긴 이름·기간) 줄 이름이 먼저 꺾이지 않는다 */
+}
+
 .kit-pay-lines dd {
+  min-inline-size: 0;
   margin: 0;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
@@ -574,7 +586,8 @@ html:has(.kit-pay-submit) {
   }
 
   /* 접은 줄이 이미 말한 것 */
-  .kit-pay-what {
+  .kit-pay-what,
+  .kit-pay-amount {
     display: none;
   }
 }
@@ -660,9 +673,29 @@ html:has(.kit-pay-submit) {
   }
 
   .kit-pay-side {
+    position: sticky; /* 폼이 창보다 길어도 요약과 그림은 창에 남는다 — 함께 늘어나면 물건이 접힌 자리로 내려간다 */
+    inset-block-start: 0;
     display: flex;
     flex-direction: column;
+    align-self: start;
+    min-block-size: var(--_height);
     padding: 0 var(--space-12, 48px);
+  }
+
+  /* 그림은 요약 아래 남은 자리를 면의 양 끝까지 채운다 */
+  .kit-pay-art {
+    position: relative;
+    flex: 1;
+    min-block-size: 280px;
+    margin-inline: calc(var(--space-12, 48px) * -1);
+  }
+
+  .kit-pay-art > :is(img, svg) {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
   }
 
   .kit-pay-fold {

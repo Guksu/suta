@@ -228,6 +228,9 @@ const lengthKey = (value: string) => {
   return px == null ? raw : `${+px.toFixed(2)}px`
 }
 
+/** 부모 글자 크기에 곱하는 em — rem은 아니다 */
+const isParentEm = (value: string) => /\dem$/i.test(value.trim())
+
 const formatPx = (px: number) => `${+px.toFixed(1)}px`
 
 /** 최상위에서만 나눈다 — rgba(0, 0, 0, 0.1)·calc(a - b) 괄호 안은 자르지 않는다 */
@@ -1100,7 +1103,7 @@ const auditCssFacts = ({ facts, boxRules, isFloating, tally, push, remBase }: { 
         if (px != null && input && px < INPUT_ZOOM_PX) push(inputZoomFinding({ line, px }))
         const resolved = resolveTypeValue({ value, own, locals: typeLocals })
         if (resolved != null && !RESET_VALUES.test(resolved) && resolved !== '0') {
-          remember({ map: tally.sizes, key: lengthKey(resolved), line })
+          remember({ map: tally.sizes, key: isParentEm(resolved) ? resolved.trim().toLowerCase() : lengthKey(resolved), line })
           if (!hidden) rememberType({ ...typeRule, line, size: titlePx({ value: resolved, remBase }) ?? 0 })
         }
       } else if (prop === 'font') {
@@ -1630,7 +1633,8 @@ const summarizeTally = ({ tally, radiusVars, push }: { tally: Tally; radiusVars:
   const firstLine = (map: Map<string, number[]>) => linesOf(map)[0]
   const list = (map: Map<string, number[]>) => [...map.keys()].join('·')
   // 토큰 단계만 쓰면 역할로 고른 것이다 — 토큰 밖 값(눈대중 11·19·26px)이 둘 이상 섞여 9종 이상일 때만 알린다. 값을 모르는 종류(clamp 등)는 종류로만 센다
-  const offSizes = [...tally.sizes.keys()].map((key) => toPx(key)).filter((px): px is number => px != null && px !== METRIC_SIZE_PX && px < DISPLAY_SIZE_PX && !TEXT_SCALE.includes(px))
+  // em은 부모 글자에 곱하는 값이라(값 옆의 작은 단위 0.6em) px로 몇인지 알 수 없다
+  const offSizes = [...tally.sizes.keys()].filter((key) => !isParentEm(key)).map((key) => toPx(key)).filter((px): px is number => px != null && px !== METRIC_SIZE_PX && px < DISPLAY_SIZE_PX && !TEXT_SCALE.includes(px))
   if (tally.sizes.size >= SIZE_VARIETY && offSizes.length >= SIZE_OFF_SCALE) {
     const nearestSize = (px: number) => TEXT_SCALE.reduce((best, step) => (Math.abs(step - px) < Math.abs(best - px) ? step : best))
     const examples = offSizes.slice(0, 3).map((px) => `${formatPx(px)} → ${formatPx(nearestSize(px))}`)

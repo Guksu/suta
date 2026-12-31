@@ -15,7 +15,7 @@
  *     <div class="kit-chat-main">
  *       <header class="kit-chat-head"><button class="kit-icon-button" aria-label="지난 대화">(menu)</button><p class="kit-chat-head-title">한 줌</p><button class="kit-icon-button" aria-label="새 대화">(pencil)</button></header>
  *     (빈 화면) <div class="kit-chat-start"><h1 class="kit-chat-ask">몇 명이 드세요?</h1>(입력창)
- *         <ul class="kit-chat-picks"><li><button class="kit-chat-pick" aria-pressed="false"><img class="kit-chat-pick-art" src alt=""><span class="kit-chat-pick-name">2명</span><span class="kit-chat-pick-note">200g</span></button></li>…</ul></div>
+ *         <ul class="kit-chat-picks" data-kind="art"><li><button class="kit-chat-pick" aria-pressed="false"><img class="kit-chat-pick-art" src alt=""><span class="kit-chat-pick-name">2명</span><span class="kit-chat-pick-note">200g</span></button></li>…</ul></div>
  *         <p class="kit-chat-note">…</p>
  *     (대화) <div class="kit-chat-scroll"><div class="kit-chat-log" role="log" aria-label="대화">
  *         <section class="kit-chat-turn"><p class="kit-chat-mine">내 말</p>
@@ -297,6 +297,23 @@
   color: var(--color-accent-text, var(--color-accent, #181818));
 }
 
+/* 넷 — 좁은 창에서 한 줄이면 한 칸이 80도 안 된다. 둘씩 두 줄로 세우고, 둘째 줄까지 입력창 위에 들어오게 그림을 낮춘다 */
+.kit-chat-picks[data-kind='art']:has(> :nth-child(4)) {
+  max-inline-size: var(--_column);
+}
+
+@container kit (max-width: 599.98px) {
+  .kit-chat-picks[data-kind='art']:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    gap: var(--space-4, 16px) var(--space-6, 24px);
+  }
+
+  .kit-chat-picks[data-kind='art']:has(> :nth-child(4)) .kit-chat-pick-art {
+    max-block-size: 18dvh;
+  }
+}
+
 /* 그림이 필요 없는 물음 — 글자 줄 두셋. 줄마다 선 하나 */
 .kit-chat-picks[data-kind='text'] {
   grid-auto-flow: row;
@@ -368,7 +385,7 @@
 
 .kit-chat-sent img {
   max-inline-size: min(60%, 280px);
-  max-block-size: 280px;
+  max-block-size: min(280px, 24dvh); /* 사진이 창을 다 쓰면 답의 근거가 첫 화면 밖으로 밀린다 */
   border-radius: var(--radius-media, var(--radius-tag, 6px));
 }
 
@@ -525,6 +542,36 @@
 
 .kit-chat-bar > li[data-out] {
   padding: 0;
+}
+
+/* 이름 셋부터가 조각에 들어가지 않는 좁은 폭 — 조각마다 이름과 막대 한 줄. --part는 가장 긴 조각을 1로 본 비율 */
+.kit-chat-bar[data-rows] {
+  display: grid;
+  gap: var(--space-3, 12px);
+  border-radius: 0;
+}
+
+.kit-chat-bar[data-rows] > li {
+  display: block;
+  block-size: auto;
+  padding: 0;
+  background: none;
+  color: inherit;
+  white-space: normal;
+}
+
+.kit-chat-bar[data-rows] > li::after {
+  content: '';
+  display: block;
+  inline-size: calc(var(--part, 1) * 100%);
+  block-size: 16px;
+  margin-block-start: var(--space-1, 4px);
+  border-radius: var(--radius-tag, 6px);
+  background: var(--color-line-control, #e0e0e0);
+}
+
+.kit-chat-bar[data-rows] > li[data-key]::after {
+  background: var(--color-text, #181818);
 }
 
 .kit-chat-bar-out {
@@ -741,13 +788,12 @@
 .kit-chat-down {
   position: absolute;
   z-index: 1;
-  inset-block-end: calc(100% + var(--space-3, 12px));
-  inset-inline-start: 50%;
+  inset-block-end: calc(100% - 12px); /* 입력창 윗선에 걸친다 — 위로 나온 28은 글이 옅어지는 자리라 답의 고르는 칸과 값을 가리지 않는다 */
+  inset-inline-start: calc(50% - 20px);
   display: grid;
   place-items: center;
   inline-size: 40px;
   block-size: 40px;
-  margin-inline-start: -20px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-full, 999px);

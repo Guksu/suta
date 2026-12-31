@@ -91,31 +91,49 @@ type PickGroupProps = {
   labelledBy?: string
   /** 둘째 글자를 아랫줄에 — 칸마다 둘째 글자가 있을 때("보통" 아래 "200g", "곱빼기" 아래 "300g, +1,500원"). 한 칸만 두 줄이 되는 일을 막는다 */
   stacked?: boolean
+  /** 고르지 않고 냈을 때 묶음 아래 한 문장 */
+  error?: ReactNode
   className?: string
 }
 
 /** 숨긴 네이티브 라디오 + 회색 채움 칸 — 화살표 키로 옮기고, 고른 칸은 강조색 채움 + 600 */
-export const PickGroup = ({ name, options, value, onChange, label, labelledBy, stacked, className }: PickGroupProps) => (
-  <div className={className ? `kit-picks ${className}` : 'kit-picks'} data-stacked={stacked ? '' : undefined} role="radiogroup" aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy}>
-    {options.map((option) => (
-      <label key={option.value} className="kit-pick">
-        <input
-          className="kit-pick-input"
-          type="radio"
-          name={name}
-          value={option.value}
-          checked={value === option.value}
-          disabled={option.disabled}
-          onChange={() => onChange(option.value)}
-        />
-        <span className="kit-pick-face">
-          {option.label}
-          {option.extra && <span className="kit-pick-extra"> {option.extra}</span>}
-        </span>
-      </label>
-    ))}
-  </div>
-)
+export const PickGroup = ({ name, options, value, onChange, label, labelledBy, stacked, error, className }: PickGroupProps) => {
+  const messageId = useId()
+  return (
+    <div
+      className={className ? `kit-picks ${className}` : 'kit-picks'}
+      data-stacked={stacked ? '' : undefined}
+      role="radiogroup"
+      aria-label={labelledBy ? undefined : label}
+      aria-labelledby={labelledBy}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={error ? messageId : undefined}
+    >
+      {options.map((option) => (
+        <label key={option.value} className="kit-pick">
+          <input
+            className="kit-pick-input"
+            type="radio"
+            name={name}
+            value={option.value}
+            checked={value === option.value}
+            disabled={option.disabled}
+            onChange={() => onChange(option.value)}
+          />
+          <span className="kit-pick-face">
+            {option.label}
+            {option.extra && <span className="kit-pick-extra"> {option.extra}</span>}
+          </span>
+        </label>
+      ))}
+      {error && (
+        <p id={messageId} className="kit-picks-message">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
 
 /* ---------------- 여러 개 고르는 체크 행 ---------------- */
 

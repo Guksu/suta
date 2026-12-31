@@ -65,6 +65,9 @@ export const outsideAlign = (inside: boolean[]): 'start' | 'end' | 'between' => 
   return first ? (last ? 'between' : 'start') : 'end'
 }
 
+/** 이름 셋부터가 막대 밖이면 어느 조각의 것인지 알 수 없다 — 조각마다 한 줄로 세운다 */
+export const needsRows = (inside: boolean[]) => inside.filter((fits) => !fits).length > 2
+
 /** 보내기를 두 번 누르면 두 번째가 같은 자리의 멈추기를 누른다 — 보낸 직후의 멈추기는 흘려보낸다 */
 export const STOP_GUARD = 400
 export const canStop = ({ sentAt, now }: { sentAt: number | null; now: number }) => sentAt === null || now - sentAt >= STOP_GUARD
