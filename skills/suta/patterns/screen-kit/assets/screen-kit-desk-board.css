@@ -400,14 +400,13 @@ button.kit-lane-item {
   line-height: 20px;
 }
 
-/* 지금 선이 지나는 막대의 글 — 선에 닿으면 취소선 그은 이름으로 읽힌다. 글이 걸리는 높이(--_text)면 선 아래 6px에서 시작하고, 아래에 한 줄도 안 남으면 위에 둔다.
- * 다 못 들어가는 줄은 반쯤 잘리지 않고 통째로 빠진다 */
+/* 지금 선이 지나는 막대의 글 — 선에 닿으면 취소선 그은 이름으로 읽힌다. 글이 걸리는 높이(--_text)면 선 아래에서 시작하고, 한 줄도 안 남으면 위에 둔다. 다 못 들어가는 줄은 통째로 빠진다 */
 .kit-desk-board:not([data-axis='rows']) .kit-lane-item[data-through] > .kit-lane-in {
   --_line: calc(var(--kit-now, 0) * 100cqb);
-  --_from: max(4px, min(var(--_line) + 6px, (var(--_text, 70px) - var(--_line)) * 999, (100cqb - var(--_line) - 26px) * 999));
+  --_from: max(0px, var(--_off, 6px) - 2px, min(var(--_line) + var(--_off, 6px), (var(--_text, 70px) - var(--_line)) * 999, (100cqb - var(--_line) - var(--_off, 6px) - 1lh) * 999));
   overflow: hidden;
   align-content: start;
-  max-block-size: calc(var(--_from) + round(down, 100cqb - var(--_from), 20px));
+  max-block-size: calc(var(--_from) + round(down, 100cqb - var(--_from), 1lh));
   padding-block: var(--_from) 0;
 }
 
@@ -450,21 +449,22 @@ button.kit-lane-item {
 }
 
 @container kit-item ((height < 92px) and (width >= 220px)) or (height < 48px) {
-  :is([data-through], [data-state='missing']) > .kit-lane-in {
+  :is([data-through], [data-state='missing']:not([data-acts])) > .kit-lane-in {
     --_text: 30px;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: baseline;
     column-gap: var(--space-2, 8px);
   }
 
-  [data-through] .kit-lane-when {
+  :is([data-through], [data-acts]) .kit-lane-when {
     display: none;
   }
 }
 
-/* 두 줄이 꼭 맞는 높이(창이 낮을 때의 한 시간) — 위아래 여백을 버리고 두 줄을 지킨다. 한 줄로 접으면 하는 일이 "휠 얼라…"로 잘린다 */
+/* 창이 낮을 때의 한 시간 — 여백과 선의 틈(--_off)을 줄인다 */
 @container kit-item (height < 48px) {
   .kit-lane-in {
+    --_off: 2px;
     align-content: center;
     block-size: 100%;
     padding-block: 0;
@@ -473,6 +473,8 @@ button.kit-lane-item {
 
 @container kit-item (height < 40px) {
   .kit-lane-in {
+    --_off: 1px;
+    line-height: 18px;
     grid-template-columns: auto minmax(0, 1fr);
     align-content: center;
     gap: 0 var(--space-2, 8px);

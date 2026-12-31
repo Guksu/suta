@@ -92,3 +92,49 @@ test('매거진 홈 — 태블릿 폭에서 읽는 시간별 기사가 두 칸·
   )
   expect(rows).toEqual([{ tops: 1, gap: 0 }, { tops: 1, gap: 0 }])
 })
+
+test('낮은 노트북 창 — 지금 선이 손님 이름을 긋지 않고, 담기가 첫 화면에 있고, 첫 문장이 머리와 떨어진다', async ({ page, isMobile }) => {
+  test.skip(isMobile, '넓은 화면의 배치다')
+  test.slow()
+  await page.goto('./#/screen-kit')
+  for (const name of ['store', 'dish', 'rooms']) await page.locator(`input[name=skd-${name}-width]`).nth(1).check()
+  await page.addStyleTag({
+    content: '.skd-frame[data-screen] { inline-size: var(--test-width) !important; max-inline-size: none !important; border: 0 !important; --kit-desk-frame-height: 100vh !important }',
+  })
+  // 1366×768 노트북에서 브라우저의 탭·주소·즐겨찾기 줄을 뺀 창
+  for (const { width, height } of [{ width: 1366, height: 650 }, { width: 1280, height: 600 }]) {
+    const name = `${width}×${height}`
+    await page.setViewportSize({ width: width + 40, height })
+    await page.evaluate((value) => document.documentElement.style.setProperty('--test-width', `${value}px`), width)
+
+    const struck = await page.locator('[data-screen=rooms] .kit-desk-board').evaluate((board) =>
+      [...board.querySelectorAll('.kit-lane')].flatMap((lane) => {
+        const track = lane.querySelector('.kit-lane-track')!
+        const now = track.getBoundingClientRect().top + parseFloat(getComputedStyle(track, '::after').top)
+        return [...lane.querySelectorAll('.kit-lane-code')]
+          .filter((code) => {
+            // 글자의 몸통 — 줄 상자의 위아래 여백은 뺀다
+            const box = code.getBoundingClientRect()
+            const middle = (box.top + box.bottom) / 2
+            return Math.abs(now - middle) < 7
+          })
+          .map((code) => code.textContent)
+      }),
+    )
+    expect(struck, `${name} 지금 선이 지나는 이름`).toEqual([])
+    const late = await page.locator('[data-screen=rooms] .kit-lane-late').evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth + 1).length)
+    expect(late, `${name} 잘린 늦은 시간`).toBe(0)
+
+    const gap = await page.locator('[data-screen=store]').evaluate((frame) => {
+      window.scrollTo({ top: frame.getBoundingClientRect().top + scrollY, behavior: 'instant' }) // 머리는 스크롤을 따라온다
+      return frame.querySelector('.kit-site-hero-lead')!.getBoundingClientRect().top - frame.querySelector('.kit-site-head-in')!.getBoundingClientRect().bottom
+    })
+    expect(gap, `${name} 문장과 머리 사이`).toBeGreaterThanOrEqual(20)
+
+    const button = await page.locator('[data-screen=dish]').evaluate((frame) => {
+      window.scrollTo({ top: frame.getBoundingClientRect().top + scrollY, behavior: 'instant' })
+      return new Promise<number>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(frame.querySelector('.kit-site-buy-button')!.getBoundingClientRect().bottom))))
+    })
+    expect(button, `${name} 담기`).toBeLessThanOrEqual(height)
+  }
+})

@@ -147,7 +147,7 @@
 `LanesBoard` `{ label, lanes, items, from, to, now?, axis?='columns'|'rows', narrowList?, marks?, step?=15, format?, picked?, onPick?, onMove?({ id, lane, start }), onBlocked?({ id, with }), moveText?({ start, end, clash, past }), gaps?, fresh?, tabsLabel?, stateText? }`
 - `Lane` `{ id, no, name?, until?, free?, facts?: [이름, 값|null][], action?, foot? }`
 - `LaneItem` `{ id, lane, start, end, state: 'done'|'now'|'booked'|'late'|'shut'|'want', code?, what?, when?, late?, movable?, clash?, quiet?, acts? }`. `late`는 지금 선까지 자라고 약속 뒤의 부분만 빨간 테두리와 빗금. 찾기에 안 걸린 것은 빼지 말고 `quiet`. `acts`는 막대 안 오른쪽에서 바로 하는 처리(작은 버튼 하나둘) — 글이 비켜설 폭을 `--kit-lane-acts-width`(200px)로 맞춘다. 1200 미만에서는 마지막 버튼만 남는다.
-- 지금 선은 판 끝에서 끝까지 막대 위를 지나는 1px 한 줄이다. 막대마다 따로 그리지 않는다. 선이 지나는 막대는 `data-through`와 `--kit-now`(막대 안의 비율)를 받아 글이 선 아래 6px로 내려간다.
+- 지금 선은 판 끝에서 끝까지 막대 위를 지나는 1px 한 줄이다. 막대마다 따로 그리지 않는다. 선이 지나는 막대는 `data-through`와 `--kit-now`(막대 안의 비율)를 받아 글이 선 아래 6px로 내려간다(높이 48 미만의 막대는 1~2px).
 - 줄이 240 이상으로 넓으면 `action`이 이름 줄 오른쪽 끝에 선다(112~140 × 36). 쇠 번호는 글자 앞에(`<Kbd>1</Kbd>나갔어요`) — 뒤에 서면 수로 읽힌다.
 - `narrowList`(rows)면 600 미만에서 막대 대신 48 높이의 줄 목록이다.
 - `LaneGaps` `{ least, text(분), need?, by?, after?, most?=6, placeText?(시작), onPlace?({ lane, start }) }`. 고른 것이 들어가고 나갈 시각을 지키는 빈 때에만 말한다. 말이 없는 빈 때도 누를 수 있다.
