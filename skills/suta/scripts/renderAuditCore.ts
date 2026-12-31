@@ -134,7 +134,7 @@ export type ContentBoxProbe = {
 /** 받지 못한 것(문서는 오류 응답) — 빠지면 잰 화면이 실제 화면이 아닐 수 있다 */
 export type FailedResource = {
   url: string
-  type: 'script' | 'stylesheet' | 'document'
+  type: 'script' | 'stylesheet' | 'document' | 'image'
   /** 응답 코드(404) 또는 브라우저가 알린 이유(net::ERR_FAILED) */
   reason: string
   /** 화면과 같은 곳(같은 origin·로컬 파일)에서 불러온 것 */
@@ -469,7 +469,7 @@ const originOf = (raw: string): string => {
 }
 
 /**
- * 화면이 열리는 동안 받지 못한 문서·스크립트·스타일을 모은다. 브라우저를 모는 두 길(Playwright·CDP)이 함께 쓴다.
+ * 화면이 열리는 동안 받지 못한 문서·스크립트·스타일·그림을 모은다. 브라우저를 모는 두 길(Playwright·CDP)이 함께 쓴다.
  * - 화면이 스스로 취소한 요청은 담지 않는다
  * - 같은 주소를 나중에 받았으면 지운다(다시 시도해 성공)
  * - 화면이 새로 열리면 비운다(개발 서버가 준비된 뒤 스스로 새로고침하는 꼴)
@@ -479,7 +479,7 @@ export const createResourceLog = () => {
   return {
     fail: ({ url, type, reason }: { url: string; type: string; reason: string }) => {
       const kind = type.toLowerCase()
-      if ((kind !== 'script' && kind !== 'stylesheet' && kind !== 'document') || /ERR_ABORTED/.test(reason)) return
+      if ((kind !== 'script' && kind !== 'stylesheet' && kind !== 'document' && kind !== 'image') || /ERR_ABORTED/.test(reason)) return
       if (!failed.has(url)) failed.set(url, { url, type: kind, reason })
     },
     succeed: ({ url }: { url: string }) => {
@@ -569,7 +569,19 @@ export const evaluateViewport = (probe: ViewportProbe): ViewportEvaluation => {
   const findings: RenderFinding[] = []
 
   // 0. 잰 화면이 실제 화면인가 — 스크립트가 막혀 비어 버린 화면은 아래 규칙에 걸릴 것이 없어 통과로 읽힌다
-  for (const { url, type, reason, own } of failedResources) {
+  const lostImages = failedResources.filter(({ type }) => type === 'image')
+  if (lostImages.length > 0) {
+    findings.push({
+      viewport: viewport.width,
+      rule: 'resource-failed',
+      severity: 'warn', // 대신 보일 그림을 넣어 둔 화면(onerror)도 있어 알리기만 한다
+      selector: 'document',
+      message: `그림 ${lostImages.length}개를 받지 못했다 — 그 자리가 비거나 깨진 그림으로 보인다`,
+      fix: '파일이 있는지, 주소가 맞는지 본다. 다른 곳의 그림이고 네트워크가 막힌 환경이면 받을 수 있는 곳에서 다시 잰다',
+      detail: `${lostImages.slice(0, 3).map(({ url, reason }) => `url=${url.slice(0, 200)}, reason=${reason}`).join(' / ')}${lostImages.length > 3 ? ` 외 ${lostImages.length - 3}개` : ''}`,
+    })
+  }
+  for (const { url, type, reason, own } of failedResources.filter((item) => item.type !== 'image')) {
     const isPage = type === 'document'
     findings.push({
       viewport: viewport.width,

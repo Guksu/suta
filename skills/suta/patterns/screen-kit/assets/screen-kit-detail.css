@@ -291,6 +291,13 @@ html:has(.kit-hero-head) {
   gap: var(--space-2, 8px);
 }
 
+.kit-picks-message {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-danger, #cf2626);
+  font-size: var(--text-small, 14px);
+}
+
 .kit-pick {
   position: relative;
   display: block;
@@ -341,6 +348,11 @@ html:has(.kit-hero-head) {
   background: var(--kit-pick-on, var(--color-accent, #181818));
   color: var(--kit-pick-on-text, var(--color-on-accent, #fff));
   font-weight: var(--weight-semibold, 600);
+}
+
+/* 고르지 않고 낸 묶음 — 칸마다 입력칸과 같은 빨간 선. 안쪽에 그려 칸 크기가 바뀌지 않는다 */
+.kit-picks[aria-invalid='true'] .kit-pick-face {
+  box-shadow: inset 0 0 0 1px var(--color-danger, #cf2626);
 }
 
 .kit-pick-input:focus-visible + .kit-pick-face {

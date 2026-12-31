@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import './screen-kit.css'
 import './screen-kit-chat.css'
 
-import { atEnd, barLabels, canStop, composerState, enterAction, outsideAlign, questionOffset, type ChatBucket } from './chatLog'
+import { atEnd, barLabels, canStop, composerState, enterAction, needsRows, outsideAlign, questionOffset, type ChatBucket } from './chatLog'
 
 export { atEnd, barLabels, chatBuckets, composerState, enterAction, textWidth, type ChatBucket, type ComposerState } from './chatLog'
 
@@ -313,14 +313,16 @@ export const ChatBar = ({ label, parts: given }: { label: string; parts: BarPart
   }, [])
 
   const inside = barLabels({ parts, width })
-  const out = parts.filter((_, at) => !inside[at])
+  const rows = needsRows(inside)
+  const longest = Math.max(...parts.map(({ value }) => value))
+  const out = rows ? [] : parts.filter((_, at) => !inside[at])
 
   return (
     <div>
-      <ul className="kit-chat-bar" ref={ref} aria-label={label}>
+      <ul className="kit-chat-bar" data-rows={rows ? '' : undefined} ref={ref} aria-label={label}>
         {parts.map((part, at) => (
-          <li key={part.label} data-key={part.key ? '' : undefined} data-out={inside[at] ? undefined : ''} style={{ '--part': part.value } as CSSProperties}>
-            {inside[at] ? part.label : <span className="kit-sr">{part.label}</span>}
+          <li key={part.label} data-key={part.key ? '' : undefined} data-out={rows || inside[at] ? undefined : ''} style={{ '--part': rows ? part.value / longest : part.value } as CSSProperties}>
+            {rows || inside[at] ? part.label : <span className="kit-sr">{part.label}</span>}
           </li>
         ))}
       </ul>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { atEnd, barLabels, canStop, chatBuckets, composerState, enterAction, outsideAlign, questionOffset, textWidth } from '@skills/screen-kit/assets/chatLog'
+import { atEnd, barLabels, canStop, chatBuckets, composerState, enterAction, needsRows, outsideAlign, questionOffset, textWidth } from '@skills/screen-kit/assets/chatLog'
 
 describe('enterAction — Enter가 하는 일', () => {
   const enter = { key: 'Enter', shiftKey: false, isComposing: false, keyCode: 13, touch: false }
@@ -109,5 +109,17 @@ describe('누르고 읽는 동안의 자리', () => {
     expect(outsideAlign([false, true, true])).toBe('start')
     expect(outsideAlign([true, true, false])).toBe('end')
     expect(outsideAlign([false, true, false])).toBe('between')
+  })
+})
+
+describe('needsRows — 막대를 줄로 세울 때', () => {
+  it('밖에 적을 이름이 셋부터면 어느 조각의 이름인지 알 수 없다', () => {
+    expect(needsRows([true, false, false, false])).toBe(true)
+    expect(needsRows([false, false, false])).toBe(true)
+  })
+  it('둘까지는 막대 아래에 적는다', () => {
+    expect(needsRows([false, true, false])).toBe(false)
+    expect(needsRows([true, true])).toBe(false)
+    expect(needsRows([])).toBe(false)
   })
 })

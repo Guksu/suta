@@ -122,22 +122,6 @@
   color: var(--color-text-secondary);
 }
 
-@container kit (min-width: 860px) {
-  .kit-pay-side:has(.skd-mill-art) .kit-pay-art {
-    position: relative;
-    flex: 1;
-    min-block-size: 280px;
-    margin-inline: calc(var(--space-12) * -1);
-  }
-
-  .kit-pay-art > .skd-mill-art {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-  }
-}
-
 /* 데모에서는 틀 하나가 창이다 */
 .skd-frame[data-mill] {
   --kit-gate-height: 820px;

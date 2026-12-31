@@ -48,7 +48,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install-deps ${{ matrix.browser }}
+      # 우분투 패키지 서버(azure 미러)가 초당 100KB도 안 나올 때가 있다 — 4분 안에 끝나지 않으면 끊고 그 미러를 빼고 다시 받는다.
+      # 이미 받은 패키지는 남아 있어 이어서 받는다
+      - run: |
+          for i in 1 2 3; do
+            timeout -k 10 240 npx playwright install-deps ${{ matrix.browser }} && exit 0
+            sudo pkill -x apt-get || true
+            while pgrep -x apt-get > /dev/null; do sleep 1; done
+            sudo dpkg --configure -a
+            sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt
+          done
+          exit 1
         working-directory: demo
       # 브라우저 내려받기가 가끔 멈춘다 — 3분 안에 끝나지 않으면 끊고 다시 받는다
       - run: for i in 1 2 3; do timeout -k 10 180 npx playwright install ${{ matrix.browser }} && exit 0; done; exit 1

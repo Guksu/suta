@@ -313,7 +313,7 @@ It also checks that the measured page is the real one.
 |---|---|
 | `empty-page` | A page with no text and nothing to press. This is an error. If only images, canvas, iframes or web components are visible, it is a warning that their contents cannot be measured |
 | `unread-text` | Text whose contrast could not be measured: it stays covered by an open dialog or a bar wherever the page is scrolled, it keeps moving during the capture, the photo behind it never loads, it is rotated in 3D, or the page is too long to reach it. One warning per width gives the count and the reasons |
-| `resource-failed` | A file that did not load. It is an error for a stylesheet from the same place as the page. Scripts, files from elsewhere (such as web fonts) and an error response from the page address itself (such as 404) are warnings |
+| `resource-failed` | A file that did not load. It is an error for a stylesheet from the same place as the page. Scripts, images, files from elsewhere (such as web fonts) and an error response from the page address itself (such as 404) are warnings |
 
 A build opened as a file cannot find addresses that start with `/assets/`. Start a server (for example `npx vite preview`) and measure that address instead. When a page is opened as a file, its scripts can also read other files on your computer, so do not open HTML you do not trust this way.
 

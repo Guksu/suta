@@ -12,7 +12,7 @@
  * 재지 못하는 것: iframe과 웹 컴포넌트(shadow DOM) 안의 글자. 형제가 깐 색 면 위의 글자는 조상의 바탕색으로 기준에 못 미칠 때만 픽셀로 확인한다 — 조상이 흰 바탕이라 통과한 짙은 글자가 짙은 면에 놓인 것은 놓친다
  * missing-token은 값이 없는 변수를 대체값 없이 써서 브라우저가 버린 선언이다(토큰 파일을 불러오지 않은 화면). suta 토큰이면 error, 다른 이름과 움직임 토큰은 warn.
  * 잰 화면이 실제 화면인지도 본다:
- *   empty-page(글자도 누를 것도 없음 — 재지 못하는 그림·캔버스만 있으면 warn) · resource-failed(화면 자신의 스타일을 받지 못하면 error, 스크립트·다른 곳의 파일은 warn)
+ *   empty-page(글자도 누를 것도 없음 — 재지 못하는 그림·캔버스만 있으면 warn) · resource-failed(화면 자신의 스타일을 받지 못하면 error, 스크립트·그림·다른 곳의 파일은 warn)
  *
  * 드라이버 탐색 순서:
  *   1) playwright / playwright-core (cwd · 스크립트 상위 · BENCH_NODE_PATH · npm root -g)

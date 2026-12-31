@@ -138,3 +138,31 @@ test('낮은 노트북 창 — 지금 선이 손님 이름을 긋지 않고, 담
     expect(button, `${name} 담기`).toBeLessThanOrEqual(height)
   }
 })
+
+test('결제·채팅 — 폼을 끝까지 내려도 결제 금액이 창에 남고, "맨 아래로"가 답의 글을 덮지 않는다', async ({ page, isMobile }) => {
+  test.skip(isMobile, '넓은 화면의 배치다')
+  test.slow()
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('./#/screen-kit')
+  for (const name of ['pay', 'chat']) await page.locator(`input[name=skd-${name}-width]`).nth(1).check()
+  // 틀 하나를 창으로 — 데모의 미리보기 틀은 스스로 스크롤하지 않는다
+  await page.addStyleTag({
+    content: '.skd-frame[data-test] { position: fixed !important; inset: 0; z-index: 9999; inline-size: auto !important; max-inline-size: none !important; block-size: auto !important; max-block-size: none !important; overflow: auto !important; border: 0 !important; --kit-gate-height: 100vh !important; --kit-chat-height: 100vh !important }',
+  })
+  const pay = page.locator('[data-screen=pay]')
+  await pay.evaluate((frame) => {
+    frame.dataset.test = ''
+    frame.scrollTo({ top: frame.scrollHeight, behavior: 'instant' })
+  })
+  const at = await pay.evaluate((frame) => ({ scrolled: frame.scrollTop, top: frame.querySelector('.kit-pay-amount')!.getBoundingClientRect().top }))
+  expect(at.scrolled).toBeGreaterThan(100)
+  expect(at.top, '결제 금액').toBeGreaterThan(0)
+
+  await pay.evaluate((frame) => delete frame.dataset.test)
+  const chat = page.locator('[data-screen=chat-talk]')
+  await chat.evaluate((frame) => (frame.dataset.test = ''))
+  await expect(chat.locator('.kit-chat-down')).toBeVisible()
+  const over = await chat.evaluate((frame) => frame.querySelector('.kit-chat-scroll')!.getBoundingClientRect().bottom - frame.querySelector('.kit-chat-down')!.getBoundingClientRect().top)
+  // 스크롤 칸의 아래 24는 글이 옅어지는 자리다
+  expect(over, '답을 덮는 높이').toBeLessThanOrEqual(30)
+})

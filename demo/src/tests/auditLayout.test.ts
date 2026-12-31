@@ -389,6 +389,11 @@ describe('auditLayout — 규격 (font-size·font-weight·radius 종류, spacing
     expect(audit('b.css', sizes).find((f) => f.rule === 'font-size-variety')?.lines).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
   })
 
+  it('em으로 적은 글자 크기는 부모에 따라 달라져 토큰 밖 px로 치지 않는다 — 값 옆의 작은 단위 0.6em', () => {
+    const tokens = [12, 13, 14, 15, 16, 17, 18, 20].map((px, at) => `.t${at} { font-size: ${px}px; }`)
+    expect(rules(audit('a.css', [...tokens, '.won { font-size: 0.6em; }', '.per { font-size: 0.45em; }'].join('\n')))).not.toContain('font-size-variety')
+  })
+
   it('글자 크기 토큰(12·13·14·15·16·17·18·20·24·30·40)만 쓰거나 토큰 밖 값이 하나뿐이면 9종을 넘어도 조용하다', () => {
     const tokens = [12, 13, 14, 15, 16, 17, 18, 20, 24, 30, 40].map((px, i) => `.s${i} { font-size: ${px}px; }`)
     expect(rules(audit('a.css', tokens.join('\n')))).not.toContain('font-size-variety')
