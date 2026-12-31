@@ -35,7 +35,7 @@ test('태블릿·작은 노트북 — 제목이 머리와 떨어지고, 폼이 �
   test.skip(isMobile, '넓은 화면의 배치다')
   test.slow()
   await page.goto('./#/screen-kit')
-  const screens = ['subscribe', 'login', 'pay', 'jobs', 'tasks', 'sales']
+  const screens = ['subscribe', 'login', 'pay', 'jobs', 'tasks', 'sales', 'rooms']
   for (const name of screens) await page.locator(`input[name=skd-${name}-width]`).nth(1).check()
   // 테두리를 빼야 안쪽 폭이 딱 1024다(1022면 태블릿 배치로 갈린다)
   await page.addStyleTag({ content: '.skd-frame[data-screen] { inline-size: var(--test-width) !important; max-inline-size: none !important; border: 0 !important }' })
@@ -59,6 +59,9 @@ test('태블릿·작은 노트북 — 제목이 머리와 떨어지고, 폼이 �
     const width = await page.locator(`[data-screen=${name}] ${selector}`).evaluate((form) => form.getBoundingClientRect().width)
     expect(width, `${name} 폼의 폭`).toBeLessThanOrEqual(max)
   }
+  // 안 온 손님의 칸 — 처리 버튼이 이름과 인원을 가리지 않는다
+  const guests = await page.locator('[data-screen=rooms] .kit-lane-code').evaluateAll((codes) => codes.filter((code) => code.scrollWidth > code.clientWidth + 1).map((code) => code.textContent))
+  expect(guests, '별실 예약의 잘린 이름').toEqual([])
 
   await resize({ width: 1024, height: 768 })
   const cut = await page.evaluate(() => {
