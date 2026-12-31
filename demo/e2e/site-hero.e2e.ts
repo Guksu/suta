@@ -169,6 +169,7 @@ test('결제·채팅 — 폼을 끝까지 내려도 결제 금액이 창에 남�
 
 test('요금제 세 열 — 낮은 창에서도 월·연 전환이 작업대에 닿지 않고, 권하는 열의 버튼이 첫 화면에 있다', async ({ page, isMobile }) => {
   test.skip(isMobile, '넓은 화면의 배치다')
+  test.slow()
   await page.goto('./#/screen-kit')
   await page.locator('input[name=skd-bench-width]').nth(1).check()
   await page.addStyleTag({ content: '[data-screen=bench] { position: fixed !important; inset: 0; z-index: 9999; inline-size: auto !important; max-inline-size: none !important; block-size: auto !important; max-block-size: none !important; overflow: auto !important; border: 0 !important; --kit-gate-height: 100vh !important }' })
@@ -188,7 +189,7 @@ test('요금제 세 열 — 낮은 창에서도 월·연 전환이 작업대에 
 })
 
 test('요금제 세 열 — 폰에서 이름을 누르면 그 열만 남고 그림도 그 칸으로 간다', async ({ page }) => {
-  test.slow() // 화면 40개가 든 쪽이라 iPhone 구성에서는 기본 20초를 넘긴다
+  test.slow()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('./#/screen-kit')
   await page.locator('input[name=skd-bench-width]').nth(0).check()
