@@ -2871,6 +2871,32 @@ html:has(.kit-site-bar) {
     margin-block-start: var(--space-3, 12px);
   }
 
+  /* 구매 열보다 낮은 창(노트북) — 붙여 두면 담기가 창 밖에 갇힌다. 열은 쪽과 함께 넘어가고 담기만 창 아래에 남는다 */
+  @media (max-height: 820px) {
+    .kit-site-buy {
+      position: static;
+    }
+
+    .kit-site-buy-go {
+      position: sticky;
+      z-index: 1;
+      inset-block-end: 0;
+      margin-block-start: 0;
+      padding-block: var(--space-4, 16px);
+      background: var(--color-surface, #fff);
+      border-block-start-width: 1px;
+    }
+
+    .kit-site-buy-note {
+      margin-block-start: 0;
+    }
+
+    /* 키보드로 옮긴 옵션이 담기 줄 밑에 가리지 않게 */
+    .kit-site-buy input {
+      scroll-margin-block: calc(var(--_site-head) + var(--space-4, 16px)) 112px;
+    }
+  }
+
   /* 신청 */
   .kit-site-apply {
     display: grid;

@@ -1229,7 +1229,7 @@ html:has(.kit-site-pass) {
     --_say: clamp(58px, 5.95cqi, 93px); /* 두 줄 문장의 높이 */
     --_base: max(
       min(calc(var(--_stage) * 0.69), calc(var(--_over) + var(--_title) * 1.15)),
-      calc(var(--_over) + var(--_say) + var(--space-8, 32px) - var(--_drop))
+      calc(var(--_over) + var(--_say) + var(--space-12, 48px) - var(--_drop))
     ); /* 낮은 노트북에서도 물건 위의 문장이 머리 밑으로 들어가지 않는다 */
     --_wide: var(--kit-site-reach-width, 108cqi);
     --_from: var(--kit-site-reach-start, 0px);
