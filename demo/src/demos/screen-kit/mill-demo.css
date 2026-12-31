@@ -78,6 +78,19 @@
   color: var(--color-text-secondary);
 }
 
+/* 태블릿 — 줄(.kit-tier)과 같은 여백 선에 */
+@container kit (min-width: 600px) and (max-width: 859.98px) {
+  .skd-plans-head,
+  .skd-plans-top,
+  .skd-plans-same {
+    padding-inline: var(--space-8);
+  }
+
+  .skd-plans-top h1 {
+    font-size: 44px;
+  }
+}
+
 @container kit (min-width: 860px) {
   .skd-plans-top {
     display: grid;

@@ -160,7 +160,7 @@ export const SubscribeScreen = ({ frame }: { frame: SiteFrame }) => {
           </>
         }
         at="22%"
-        style={{ '--kit-site-hero-size': 'min(8.75cqi, 136px)', '--kit-site-hero-size-phone': 'min(12.3cqi, 72px)', '--kit-site-hero-weight': 700, '--kit-site-hero-track': '-0.03em' }}
+        style={{ '--kit-site-hero-size': 'min(8.75cqi, 14svh, 136px)', '--kit-site-hero-size-phone': 'min(12.3cqi, 72px)', '--kit-site-hero-weight': 700, '--kit-site-hero-track': '-0.03em' }}
         action={{ label: t.submit(won(SETS[0].amount)), href: `#${APPLY_ID}` }}
         lanesLabel={t.lanes}
         lanes={SETS.map(({ value, label, amount }) => ({ name: label[lang], unit: t.weekly, value: won(amount), href: `#${APPLY_ID}`, onClick: () => choice('site-set').onChange(value) }))}

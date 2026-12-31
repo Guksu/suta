@@ -1029,6 +1029,54 @@
   }
 }
 
+/* 1024~1279 — 거르기 칸과 옆 칸 사이에서 공고 이름이 잘린다. 거르기를 "조건 N" 단추로 접고, 열면 줄 위에 잠깐 뜬다 */
+@container kit (min-width: 1024px) and (width < 1280px) {
+  .kit-work-board > .kit-desk-browse {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kit-work-board > .kit-desk-browse > .kit-desk-filters {
+    display: none;
+  }
+
+  .kit-work-board > .kit-desk-browse[data-filters-open] > .kit-desk-filters {
+    position: absolute;
+    z-index: 4; /* 열 이름 줄(3) 위 */
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: block;
+    inline-size: var(--kit-desk-filters-width, 216px);
+    background: var(--color-surface, #fff);
+    box-shadow: var(--shadow-raised, 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12));
+  }
+
+  .kit-work:has(> .kit-work-board > .kit-desk-browse) > .kit-work-tools > .kit-chips {
+    display: flex;
+  }
+
+  .kit-work-tools .kit-desk-filter-toggle {
+    display: inline-flex;
+  }
+
+  /* 작업 행 — 이름이 먼저다. 맡은 사람은 폰에서처럼 물러나고(옆 칸에 있다) 나머지 칸은 글자 폭만큼만 */
+  .kit-desk-tasks[data-lead='due'] {
+    --kit-desk-task-columns: 72px 36px minmax(0, 1fr) var(--kit-desk-task-project, 80px) 88px var(--kit-desk-task-level, 40px) 88px;
+  }
+
+  .kit-desk-tasks[data-lead='due'] .kit-desk-people {
+    display: none;
+  }
+
+  /* 날과 남은 시간을 두 줄로 — 한 줄에 두면 옆 날과 붙거나 끝에서 잘린다 */
+  .kit-load-head {
+    display: grid;
+    align-content: start;
+    justify-content: start;
+    gap: 0;
+  }
+}
+
 /* ---------------- 좁은 화면 ---------------- */
 @container kit (width < 1024px) {
   .kit-load {

@@ -272,6 +272,7 @@ export const JobsScreen = () => {
   const [sideOpen, setSideOpen] = useState(false)
   const screenRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const filterToggleRef = useRef<HTMLButtonElement>(null)
   const press = usePressGate()
 
   // 영어는 지점 뒤에 오는 이름의 첫 글자를 낮춘다 — Mangwon floor manager
@@ -603,7 +604,7 @@ export const JobsScreen = () => {
 
   // 좁은 화면에서 거르기 칸을 여는 버튼
   const filterToggle = (
-    <button type="button" className="kit-button kit-button-outline kit-desk-filter-toggle" aria-expanded={filtersOpen} aria-controls={railId} onClick={() => setFiltersOpen(!filtersOpen)}>
+    <button ref={filterToggleRef} type="button" className="kit-button kit-button-outline kit-desk-filter-toggle" aria-expanded={filtersOpen} aria-controls={railId} onClick={() => setFiltersOpen(!filtersOpen)}>
       <Icon name="filter" size={16} strokeWidth={2} />
       {t.filterToggle}
       {chosen.length > 0 && (
@@ -730,7 +731,17 @@ export const JobsScreen = () => {
             </BoardFoot>
           }
         >
-          <div className="kit-desk-browse" data-filters-open={filtersOpen || undefined}>
+          <div
+            className="kit-desk-browse"
+            data-filters-open={filtersOpen || undefined}
+            onKeyDown={(event) => {
+              // 노트북 폭에서는 거르기 칸이 줄 위에 뜬다 — Esc로 닫고 연 단추로 돌아간다
+              if (event.key !== 'Escape' || !filtersOpen) return
+              event.stopPropagation()
+              setFiltersOpen(false)
+              filterToggleRef.current?.focus()
+            }}
+          >
             <FilterRail
               id={railId}
               title={t.filtersTitle}

@@ -1,7 +1,7 @@
 /* screen-kit — 매체의 홈 일곱 꼴(제호가 표지인 여덟째 꼴은 screen-kit-media-cover.css)과 홈·기사가 함께 쓰는 부품. screen-kit.css와 screen-kit-site.css 뒤에 부른다.
- * 기사의 몸은 screen-kit-media-article.css, React는 ScreenKitMedia.tsx(괄호 안), 셈은 mediaLine.ts.
+ * 기사는 screen-kit-media-article.css, React는 ScreenKitMedia.tsx(괄호 안), 셈은 mediaLine.ts.
  *
- * 자리를 정하는 것은 이 매체가 무엇으로 묶이는가다(media-shapes.md). 첫 화면에 3~5편, 첫 사진은 어느 변도 200 이상.
+ * 꼴은 매체가 무엇으로 묶이는가가 정한다(media-shapes.md). 첫 화면에 3~5편, 첫 사진의 변은 200 이상.
  * 가게와 다르게: 여백 56(가게 40), 버튼 대신 밑줄 글자, 표 대신 한 줄 문장.
  *
  * 머리·바닥글은 SiteHeader·SiteFooter 그대로. 로고 옆의 날짜나 호 이름은 <span class="kit-media-date">12월 27일</span>을 brand에 함께 넣는다.
@@ -10,7 +10,7 @@
  *   (글 하나) <a class="kit-issue-story" href>(사진)<span class="kit-issue-copy"><span class="kit-issue-name">제목</span><span class="kit-issue-lead">한 줄</span><span class="kit-issue-by">글쓴이</span></span></a>
  *   (밑줄 글자) <a class="kit-media-more" href>이어서 읽기</a>
  *
- *   profile (IssueProfile) — 기사 자리에 값이 있을 때. 사진이 주인공이고 선은 그 밑을 지나는 가는 한 줄이다. 좌표는 mediaLine.ts의 issueCover가 낸다(손으로 적지 않는다).
+ *   profile (IssueProfile) — 기사 자리에 값이 있을 때. 사진이 주인공이고 선은 그 밑을 지나는 가는 한 줄이다. 좌표는 mediaLine.ts의 issueCover가 낸다.
  *     section에 style="--drop: 0.2485"(제목이 판 위로 겹치는 깊이 ÷ 판 폭). <div class="kit-issue-front" data-side="start|end">(제목·앞글)<p class="kit-issue-go">(밑줄 글자) <span>3.1km, 1시간 20분</span></p></div>
  *     <div class="kit-issue-plate" style="--plate: 1328 / 778; --tall: 1240"><svg class="kit-issue-line" data-for="web|phone" …><path/><path class="kit-issue-line-mark"/></svg><span class="kit-issue-line-name" data-for="web|phone" data-before style="--x --y">87칸</span>
  *       <a class="kit-issue-shot" data-bleed style="--x --y --w --h --px --py --pw --ph"><span class="kit-issue-shot-name">얼음 공장 옆 <b>87칸</b></span>(사진)</a>…</div>
@@ -646,7 +646,7 @@
   aspect-ratio: var(--pic, 1);
 }
 
-@container kit (max-width: 900px) {
+@container kit (max-width: 599.98px) {
   .kit-issue-share .kit-media-pic {
     flex: none;
     inline-size: calc(var(--share) * 100%);
@@ -1621,12 +1621,8 @@
 
 /* ==== 폭이 좁은 웹 ==== */
 @container kit (min-width: 901px) and (max-width: 1159.98px) {
-  .kit-issue-wall {
-    grid-template-columns: repeat(var(--kit-issue-wall-columns, 4), minmax(0, 1fr));
-  }
-
-  .kit-issue-wall[data-ratio='work'],
-  .kit-issue-wall[data-ratio='mixed'] {
+  .kit-issue-wall,
+  .kit-issue-wall:is([data-ratio='work'], [data-ratio='mixed']) {
     grid-template-columns: repeat(var(--kit-issue-wall-columns, 4), minmax(0, 1fr));
   }
 
@@ -1641,17 +1637,20 @@
   }
 }
 
-/* 태블릿 세로 — 한 열 사진이 화면을 다 먹지 않게 */
+/* 태블릿 세로 — 한 열 사진이 화면을 다 먹지 않게(shares는 2·3열) */
 @container kit (min-width: 600px) and (max-width: 900.98px) {
   .kit-issue-trio,
+  .kit-issue-share[data-size='middle'] > ul,
   .kit-issue-wall[data-ratio='square'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .kit-issue-share[data-size='small'] > ul,
   .kit-issue-wall:not([data-ratio='square']) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .kit-issue-share[data-size='large'] .kit-media-pic,
   .kit-issue-cover > .kit-media-pic,
   .kit-issue-main > .kit-media-pic,
   .kit-issue-read-photo > .kit-media-pic {
