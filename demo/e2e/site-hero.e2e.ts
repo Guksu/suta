@@ -188,6 +188,7 @@ test('요금제 세 열 — 낮은 창에서도 월·연 전환이 작업대에 
 })
 
 test('요금제 세 열 — 폰에서 이름을 누르면 그 열만 남고 그림도 그 칸으로 간다', async ({ page }) => {
+  test.slow() // 화면 40개가 든 쪽이라 iPhone 구성에서는 기본 20초를 넘긴다
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('./#/screen-kit')
   await page.locator('input[name=skd-bench-width]').nth(0).check()
