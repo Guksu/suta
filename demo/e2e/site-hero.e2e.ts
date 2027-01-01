@@ -166,3 +166,43 @@ test('결제·채팅 — 폼을 끝까지 내려도 결제 금액이 창에 남�
   // 스크롤 칸의 아래 24는 글이 옅어지는 자리다
   expect(over, '답을 덮는 높이').toBeLessThanOrEqual(30)
 })
+
+test('요금제 세 열 — 낮은 창에서도 월·연 전환이 작업대에 닿지 않고, 권하는 열의 버튼이 첫 화면에 있다', async ({ page, isMobile }) => {
+  test.skip(isMobile, '넓은 화면의 배치다')
+  test.slow()
+  await page.goto('./#/screen-kit')
+  await page.locator('input[name=skd-bench-width]').nth(1).check()
+  await page.addStyleTag({ content: '[data-screen=bench] { position: fixed !important; inset: 0; z-index: 9999; inline-size: auto !important; max-inline-size: none !important; block-size: auto !important; max-block-size: none !important; overflow: auto !important; border: 0 !important; --kit-gate-height: 100vh !important }' })
+  const frame = page.locator('[data-screen=bench]')
+  for (const [width, height] of [[1440, 900], [1366, 650], [1024, 768]]) {
+    await page.setViewportSize({ width, height })
+    const at = await frame.evaluate((box) => {
+      const of = (selector: string) => box.querySelector(selector)!.getBoundingClientRect()
+      const rows = [...box.querySelectorAll('.kit-plan-action')].map((node) => Math.round(node.getBoundingClientRect().top))
+      return { cycle: of('.kit-land-billing').bottom, scene: of('.kit-plans-scene').bottom, wide: of('.kit-plans-scene').width, button: of('[data-pick] .kit-button').bottom, rows: new Set(rows).size }
+    })
+    // 반죽의 꼭대기는 그림 바닥에서 폭의 8.5%다
+    expect(at.cycle, `${width}×${height} 전환 단추`).toBeLessThan(at.scene - at.wide * 0.085)
+    expect(at.button, `${width}×${height} 버튼`).toBeLessThanOrEqual(height)
+    expect(at.rows, '버튼의 높이').toBe(1)
+  }
+})
+
+test('요금제 세 열 — 폰에서 이름을 누르면 그 열만 남고 그림도 그 칸으로 간다', async ({ page }) => {
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('./#/screen-kit')
+  await page.locator('input[name=skd-bench-width]').nth(0).check()
+  const frame = page.locator('[data-screen=bench]')
+  const columns = frame.locator('.kit-plan')
+  await expect(columns.nth(1)).toBeVisible()
+  await expect(columns.nth(0)).toBeHidden()
+  await frame.getByRole('radio').nth(2).check()
+  await expect(columns.nth(2)).toBeVisible()
+  await expect(columns.nth(1)).toBeHidden()
+  const shift = await frame.evaluate((box) => {
+    const scene = box.querySelector('.kit-plans-scene')!.getBoundingClientRect()
+    return (scene.left - box.querySelector('.kit-plans-scene > img')!.getBoundingClientRect().left) / scene.width
+  })
+  expect(shift).toBeCloseTo(2, 1)
+})

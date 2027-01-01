@@ -26,6 +26,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·�
 | 커뮤니티 목록·글·댓글 | `screen-kit-community.css` | `ScreenKitCommunity.tsx` | `communityFeed.ts`·`carouselCore.ts` | [커뮤니티](#커뮤니티) |
 | AI 채팅(묻고 답하는 도우미) | `screen-kit-chat.css` | `ScreenKitChat.tsx` | `chatLog.ts` | [AI 채팅](#ai-채팅) |
 | 웹의 로그인·가입, 요금제(양만 다를 때), 카드 결제 | `screen-kit-gate.css` + `screen-kit-form.css` + `screen-kit-detail.css` | `ScreenKitGate.tsx` | `gateForm.ts` | [로그인·요금제·결제](#로그인요금제결제) |
+| 웹의 요금제(받는 것이 다를 때) | `screen-kit-plans.css` + `screen-kit-landing.css`(월·연 전환) | `ScreenKitPlans.tsx` | | [이어진 요금제 열](#이어진-요금제-열) |
 | 폰 대시보드(가게 앱의 오늘 매출) | `screen-kit-dashboard.css` | `ScreenKitDashboard.tsx` | — | [폰 대시보드](#폰-대시보드) |
 | 웹 판매 현황·관리 대시보드 | `screen-kit-dashboard.css` + `screen-kit-desk.css` | `ScreenKitDashboard.tsx`·`ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [웹 판매 현황](#웹-판매-현황) |
 | 웹 직원 계정·팀원·고객 표 | `screen-kit-desk.css` + `screen-kit-dashboard.css` | `ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [직원 표·고객 표](#직원-표고객-표) |
@@ -759,11 +760,45 @@ const pay = payTotals({ monthly: 168000, annual: 151200, billing }) // { months,
 
 - 그림 면은 낭독하지 않는다. 그림에만 있는 정보를 두지 않는다.
 - 로그인과 가입을 한 쪽 안에서 바꾸면 새 제목(`tabIndex={-1}`)으로 초점을 옮긴다. 로그인한 뒤에는 들어오려던 화면으로 보낸다. 요청에 그 화면이 없으면 제목 한 줄로 끝났음을 알린다.
-- 요금제가 기능으로 갈리면 `TierRow`가 아니다. `web-flows.md`의 다른 꼴을 쓴다.
+- 요금제가 기능으로 갈리면 `TierRow`가 아니다. 아래의 이어진 열을 쓴다.
 - `autoComplete`를 준다: 로그인 `email`(휴대폰 번호로 로그인하면 `username`에 `type="tel"`)·`current-password`, 가입 `organization`·`new-password`, 카드 `cc-number`·`cc-exp`.
 - 카드 번호를 직접 받아 서버로 보내지 않는다. 실제 결제는 결제 대행사의 입력 창을 이 자리에 넣는다. 그 창을 쓰지 못할 때는 `DigitsField`에 `formatCard`·`formatExpiry`를 넣는다. 적는 대로 띄어 주면서 가운데를 고쳐도 커서가 제자리다.
 - 결제를 누른 순간의 요금제와 금액을 붙잡아 둔다. 다른 탭이나 뒤 화면에서 주기를 바꿔도 영수증은 그대로다.
 - 누르면 버튼 글자를 바꾸고 다시 누르는 것을 막는다. 끝나면 폼 자리에 `.kit-pay-done`과 다음 할 일 하나를 두고 초점을 옮긴다.
+- 미리보기 틀처럼 창이 아닌 자리에서는 `--kit-gate-height`로 높이를 준다.
+
+## 이어진 요금제 열
+
+요금제마다 받는 것이 달라서 "무엇이 맞는지" 고르는 쪽이다. 띄운 카드 셋 대신, 그림 한 장 아래에 열이 붙는다. 요금제마다 갖는 것이 그 열 바로 위에 놓여 있어 표를 읽기 전에 차이가 보인다.
+
+| 자리 | 값 |
+|---|---|
+| 그림 `scene` | 한 장을 열의 수만큼 똑같이 나눠 그린다(3열이면 2880×1040). 왼쪽 위는 제목이 설 빈 벽이고, 바닥은 열과 맞닿는 선이다. 창이 낮으면 위쪽부터 잘린다 |
+| 제목 `head` | 768부터 그림의 벽 위. 그림의 벽 색을 `--kit-plans-wall`에, 그 위의 글자 색을 `--kit-plans-on-wall`에 준다 |
+| 열 | 이름 18/600 → 한 줄 14 → 값 24~56/600 → 낼 돈 한 줄 14 → 버튼 → 견주는 줄. 열마다 같은 높이에 선다(`subgrid`) |
+| 권하는 열 `pick` | 벽의 색(`--kit-plane`)을 이어받는다. 버튼도 이것만 채운다. 배지는 없고 `pickLabel`이 낭독된다 |
+| 860 미만 | 이름과 값의 탭, 고른 열 하나. 768 미만에서는 그림이 고른 칸으로 미끄러진다 |
+
+```tsx
+import { PlanColumns } from './ScreenKitPlans'
+
+<main className="kit-screen">
+  <PlanColumns
+    pick="own" pickLabel="추천" tabsLabel="이용권 고르기" noneText="없음"
+    head={<><h1>{'면 뽑을 자리를\n달마다 빌려드려요'}</h1>{billingSwitch /* .kit-land-billing */}</>}
+    scene={<img src="/bench.webp" width={2880} height={1034} alt="" />}
+    plans={[{ id: 'own', name: '내 자리', fit: '팔 면을 연습하는 분', price: '240,000원', unit: '/ 달', note: '매년 내면 한 달 216,000원',
+      action: <a className="kit-button" href="/pay?plan=own">내 자리 고르기</a>, lines: [{ label: '제면기', value: '달마다 20시간' }] }, /* … */]}
+    foot="값에 부가세가 들어 있어요."
+  />
+</main>
+```
+
+- **그림과 표가 같은 말을 한다.** 건조대 막대가 2개라고 적었으면 그 열 위에 두 개가 걸려 있다. 맞출 그림이 없으면 `scene`을 뺀다. 열은 선으로만 나뉜다.
+- `lines`에는 다른 점만 적는다. 한 요금제에만 있는 항목도 모든 열에 줄이 생기고, 없는 열에는 `noneText`가 들어간다. 모두에 들어 있는 것은 `foot`에 한 번 적는다.
+- 월·연을 바꾸면 `note`가 바뀐다. 매달이면 매년 낼 때의 달 값, 매년이면 1년에 낼 돈이다.
+- 바깥 머리는 그림 위에 얹는다(`position: absolute`). 오른쪽 위에 그림이 차 있으면 메뉴를 왼쪽 로고 옆에 둔다.
+- 순수 HTML에서는 `--kit-plans-lines`에 견주는 줄의 수를 준다. 탭은 라디오와 `:has()`로 움직여 스크립트가 없다. 열은 다섯까지다.
 - 미리보기 틀처럼 창이 아닌 자리에서는 `--kit-gate-height`로 높이를 준다.
 
 ## 폰 대시보드

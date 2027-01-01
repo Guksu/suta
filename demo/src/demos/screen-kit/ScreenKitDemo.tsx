@@ -26,6 +26,7 @@ import { ChatScreen } from './ChatScreen'
 import { GateScreen } from './GateScreen'
 import { PayScreen } from './PayScreen'
 import { PlansScreen } from './PlansScreen'
+import { BenchScreen } from './BenchScreen'
 import { MillProvider, type MillScreenId } from './millShop'
 import { CommunityScreen } from './CommunityScreen'
 import { PostScreen } from './PostScreen'
@@ -47,7 +48,7 @@ import { WareScreen } from './WareScreen'
 import { WaresScreen } from './WaresScreen'
 import { SiteCartProvider, type SiteFrame } from './siteShell'
 import type { SiteScreenId } from './siteData'
-import { CHAT_APP_SHAPE, CLASS_APP_SHAPE, MILL_SHAPE, ServiceShapeControl, useServiceShape } from './ServiceShape'
+import { BENCH_SHAPE, CHAT_APP_SHAPE, CLASS_APP_SHAPE, MILL_SHAPE, ServiceShapeControl, useServiceShape } from './ServiceShape'
 import './screen-kit-demo.css'
 
 /* ---------------- 데이터 — 언어와 무관한 값(사진·가격·분류·칸 번호)은 밖에, 보이는 문구는 COPY 두 벌에 ---------------- */
@@ -134,6 +135,8 @@ const COPY = defineCopy({
     learnWidth: '학습 홈 틀',
     courseWidth: '코스 상세 틀',
     chatWidth: 'AI 채팅 틀',
+    benchWidth: '요금제 세 열(웹) 틀',
+    benchCaption: '요금제 세 열 — 이용권마다 받는 것이 다를 때입니다. 작업대 하나가 화면 끝까지 이어지고, 이용권마다 쓰게 되는 것이 그 열 바로 위에 놓여 있습니다. 권하는 열은 벽의 색을 이어받습니다. 폰에서는 이름을 누르면 작업대가 옆으로 미끄러집니다',
     millWidths: { login: '로그인(웹) 틀', join: '회원가입(웹) 틀', plans: '요금제(웹) 틀', pay: '결제(웹) 틀' },
     communityWidth: '커뮤니티 목록 틀',
     postWidth: '글 상세 틀',
@@ -263,6 +266,8 @@ const COPY = defineCopy({
     learnWidth: 'Learning home frame',
     courseWidth: 'Course detail frame',
     chatWidth: 'AI chat frame',
+    benchWidth: 'Plan columns (web) frame',
+    benchCaption: 'Plan columns: for passes that include different things. One counter runs edge to edge, and what each pass gives you sits right above its column. The recommended column carries on the color of the wall. On a phone, picking a name slides the counter sideways',
     millWidths: { login: 'Login (web) frame', join: 'Sign-up (web) frame', plans: 'Plans (web) frame', pay: 'Payment (web) frame' },
     communityWidth: 'Community list frame',
     postWidth: 'Post detail frame',
@@ -575,6 +580,7 @@ const RECOMMENDED_TONE = {
   course: 'clean-product',
   chat: 'clean-product',
   mill: 'clean-product',
+  bench: 'crisp-commerce',
   community: 'clean-product',
   post: 'clean-product',
   landing: 'clean-product',
@@ -621,6 +627,8 @@ export const ScreenKitDemo = () => {
   const shape = useServiceShape()
   const classShape = shape.service ? {} : CLASS_APP_SHAPE
   const millShape = shape.service ? {} : MILL_SHAPE
+  const benchShape = shape.service ? {} : BENCH_SHAPE
+  const [benchWidth, setBenchWidth] = useState<FrameWidth>('wide')
   const chatShape = shape.service ? {} : CHAT_APP_SHAPE
   const [webWidths, setWebWidths] = useState<Record<SiteScreenId, FrameWidth>>({ store: 'wide', dish: 'wide', room: 'wide', booked: 'wide', subscribe: 'wide' })
   const [mediaWidths, setMediaWidths] = useState<Record<JournalScreenId, FrameWidth>>({ journal: 'wide', story: 'wide', bowl: 'wide' })
@@ -746,6 +754,7 @@ export const ScreenKitDemo = () => {
         {MILL_SCREENS.map(({ id }) => (
           <Fragment key={id}>{widthControl({ legend: t.millWidths[id], name: `skd-${id}-width`, value: millWidths[id], onChange: (next) => setMillWidths((now) => ({ ...now, [id]: next })) })}</Fragment>
         ))}
+        {widthControl({ legend: t.benchWidth, name: 'skd-bench-width', value: benchWidth, onChange: setBenchWidth })}
         {widthControl({ legend: t.communityWidth, name: 'skd-community-width', value: communityWidth, onChange: setCommunityWidth })}
         {widthControl({ legend: t.postWidth, name: 'skd-post-width', value: postWidth, onChange: setPostWidth })}
         {widthControl({ legend: t.landingWidth, name: 'skd-landing-width', value: landingWidth, onChange: setLandingWidth })}
@@ -1036,6 +1045,15 @@ export const ScreenKitDemo = () => {
           </figure>
         ))}
       </MillProvider>
+      <figure className="skd-figure">
+        <figcaption>
+          {t.benchCaption}
+          {toneTag('bench')}
+        </figcaption>
+        <div className="skd-frame" data-width={benchWidth} data-landing="" data-bench="" data-screen="bench" data-suta-tone={toneFor('bench')} {...benchShape}>
+          <BenchScreen />
+        </div>
+      </figure>
       <figure className="skd-figure">
         <figcaption>
           {t.communityCaption}
