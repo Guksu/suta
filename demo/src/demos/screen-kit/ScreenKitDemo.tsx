@@ -28,6 +28,7 @@ import { PayScreen } from './PayScreen'
 import { PlansScreen } from './PlansScreen'
 import { BenchScreen } from './BenchScreen'
 import { EventScreen } from './EventScreen'
+import { StudioScreen } from './StudioScreen'
 import { MOMENTS, type Moment } from './tableEvent'
 import { MillProvider, type MillScreenId } from './millShop'
 import { CommunityScreen } from './CommunityScreen'
@@ -50,7 +51,7 @@ import { WareScreen } from './WareScreen'
 import { WaresScreen } from './WaresScreen'
 import { SiteCartProvider, type SiteFrame } from './siteShell'
 import type { SiteScreenId } from './siteData'
-import { BENCH_SHAPE, EVENT_SHAPE, CHAT_APP_SHAPE, CLASS_APP_SHAPE, MILL_SHAPE, ServiceShapeControl, useServiceShape } from './ServiceShape'
+import { BENCH_SHAPE, EVENT_SHAPE, STUDIO_SHAPE, CHAT_APP_SHAPE, CLASS_APP_SHAPE, MILL_SHAPE, ServiceShapeControl, useServiceShape } from './ServiceShape'
 import './screen-kit-demo.css'
 
 /* ---------------- 데이터 — 언어와 무관한 값(사진·가격·분류·칸 번호)은 밖에, 보이는 문구는 COPY 두 벌에 ---------------- */
@@ -137,6 +138,8 @@ const COPY = defineCopy({
     learnWidth: '학습 홈 틀',
     courseWidth: '코스 상세 틀',
     chatWidth: 'AI 채팅 틀',
+    studioWidth: '작업실(웹) 틀',
+    studioCaption: '작업실 — 일한 결과를 보여 주는 웹입니다. 국숫집만 짓는 작업실이 일을 자리 수로 셉니다. 모형 일곱 채는 모두 같은 축척이라 마흔 자리는 크고 한 자리는 작습니다. 소개 구역이나 숫자 자랑은 없습니다. 모형을 누르면 그 집의 상세가 열립니다',
     eventWidth: '행사(웹) 틀',
     eventMoment: '행사의 때',
     moments: { selling: '자리 파는 중', running: '여는 날', over: '끝난 뒤' },
@@ -272,6 +275,8 @@ const COPY = defineCopy({
     learnWidth: 'Learning home frame',
     courseWidth: 'Course detail frame',
     chatWidth: 'AI chat frame',
+    studioWidth: 'Studio (web) frame',
+    studioCaption: 'Studio: a site that shows finished work. This studio builds only noodle shops and counts them by seats. All seven models share one scale, so forty seats is large and one seat is small. There is no about section and no row of statistics. Select a model to open its page',
     eventWidth: 'Event (web) frame',
     eventMoment: 'Time of the event',
     moments: { selling: 'Seats on sale', running: 'On the day', over: 'After it ends' },
@@ -592,6 +597,7 @@ const RECOMMENDED_TONE = {
   mill: 'clean-product',
   bench: 'crisp-commerce',
   event: 'crisp-commerce',
+  studio: 'crisp-commerce',
   community: 'clean-product',
   post: 'clean-product',
   landing: 'clean-product',
@@ -640,6 +646,8 @@ export const ScreenKitDemo = () => {
   const millShape = shape.service ? {} : MILL_SHAPE
   const benchShape = shape.service ? {} : BENCH_SHAPE
   const eventShape = shape.service ? {} : EVENT_SHAPE
+  const studioShape = shape.service ? {} : STUDIO_SHAPE
+  const [studioWidth, setStudioWidth] = useState<FrameWidth>('wide')
   const [eventWidth, setEventWidth] = useState<FrameWidth>('wide')
   const [moment, setMoment] = useState<Moment>('selling')
   const [benchWidth, setBenchWidth] = useState<FrameWidth>('wide')
@@ -768,6 +776,7 @@ export const ScreenKitDemo = () => {
         {MILL_SCREENS.map(({ id }) => (
           <Fragment key={id}>{widthControl({ legend: t.millWidths[id], name: `skd-${id}-width`, value: millWidths[id], onChange: (next) => setMillWidths((now) => ({ ...now, [id]: next })) })}</Fragment>
         ))}
+        {widthControl({ legend: t.studioWidth, name: 'skd-studio-width', value: studioWidth, onChange: setStudioWidth })}
         {widthControl({ legend: t.eventWidth, name: 'skd-event-width', value: eventWidth, onChange: setEventWidth })}
         <fieldset>
           <legend>{t.eventMoment}</legend>
@@ -1069,6 +1078,15 @@ export const ScreenKitDemo = () => {
           </figure>
         ))}
       </MillProvider>
+      <figure className="skd-figure">
+        <figcaption>
+          {t.studioCaption}
+          {toneTag('studio')}
+        </figcaption>
+        <div className="skd-frame" data-width={studioWidth} data-landing="" data-screen="studio" data-suta-tone={toneFor('studio')} {...studioShape}>
+          <StudioScreen />
+        </div>
+      </figure>
       <figure className="skd-figure">
         <figcaption>
           {t.eventCaption}
