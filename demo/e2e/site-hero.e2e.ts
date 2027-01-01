@@ -206,3 +206,49 @@ test('요금제 세 열 — 폰에서 이름을 누르면 그 열만 남고 그�
   })
   expect(shift).toBeCloseTo(2, 1)
 })
+
+test('행사 첫 화면 — 어느 창에서나 이름·사실·한 줄의 이름표까지 들어오고, 넘기면 조각이 이어진다', async ({ page, isMobile }) => {
+  test.skip(isMobile, '넓은 화면의 배치다')
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('./#/screen-kit')
+  await page.locator('input[name=skd-event-width]').nth(1).check()
+  await page.addStyleTag({ content: '[data-screen=event] { position: fixed !important; inset: 0; z-index: 9999; inline-size: auto !important; max-inline-size: none !important; block-size: auto !important; max-block-size: none !important; overflow: auto !important; border: 0 !important; --kit-event-height: 100vh !important }' })
+  const frame = page.locator('[data-screen=event]')
+  for (const [width, height] of [[1440, 900], [1366, 650], [1280, 720], [1024, 768]]) {
+    await page.setViewportSize({ width, height })
+    const at = await frame.evaluate((box) => {
+      const arts = [...box.querySelectorAll('.kit-longline-art > img')].map((node) => node.getBoundingClientRect())
+      return {
+        name: box.querySelector('.kit-longline-text strong')!.getBoundingClientRect().bottom,
+        gap: Math.max(...arts.slice(1).map((art, index) => art.left - arts[index].right)),
+      }
+    })
+    expect(at.name, `${width}×${height} 이름표`).toBeLessThanOrEqual(height)
+    expect(at.gap, '조각 사이의 틈').toBeLessThanOrEqual(0)
+  }
+  const back = frame.locator('.kit-longline-move[data-to=start]')
+  await expect(back).toBeHidden()
+  await frame.locator('.kit-longline-move[data-to=end]').click()
+  await expect(back).toBeVisible()
+})
+
+test('행사 — 폰에서는 상이 세로로 서고, 집과 시간을 고르면 낼 돈이 적힌다', async ({ page }) => {
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('./#/screen-kit')
+  await page.locator('input[name=skd-event-width]').nth(0).check()
+  const frame = page.locator('[data-screen=event]')
+  const line = await frame.evaluate((box) => {
+    const arts = [...box.querySelectorAll('.kit-longline-art > img')].map((node) => node.getBoundingClientRect())
+    return { down: arts[1].top - arts[0].top, side: arts[1].left - arts[0].left, over: box.scrollWidth - box.clientWidth }
+  })
+  expect(line.down).toBeGreaterThan(100)
+  expect(Math.abs(line.side)).toBeLessThan(1)
+  expect(line.over, '가로 넘침').toBeLessThanOrEqual(0)
+  await frame.locator('.kit-longline-pick').nth(6).click()
+  await frame.locator('.skd-event-order .kit-slot').nth(2).click()
+  await expect(frame.locator('.skd-event-pay')).toBeEnabled()
+  await frame.locator('.skd-event-pay').click()
+  await expect(frame.getByRole('status')).toBeVisible()
+})

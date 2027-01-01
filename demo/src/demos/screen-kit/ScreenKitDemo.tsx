@@ -27,6 +27,8 @@ import { GateScreen } from './GateScreen'
 import { PayScreen } from './PayScreen'
 import { PlansScreen } from './PlansScreen'
 import { BenchScreen } from './BenchScreen'
+import { EventScreen } from './EventScreen'
+import { MOMENTS, type Moment } from './tableEvent'
 import { MillProvider, type MillScreenId } from './millShop'
 import { CommunityScreen } from './CommunityScreen'
 import { PostScreen } from './PostScreen'
@@ -48,7 +50,7 @@ import { WareScreen } from './WareScreen'
 import { WaresScreen } from './WaresScreen'
 import { SiteCartProvider, type SiteFrame } from './siteShell'
 import type { SiteScreenId } from './siteData'
-import { BENCH_SHAPE, CHAT_APP_SHAPE, CLASS_APP_SHAPE, MILL_SHAPE, ServiceShapeControl, useServiceShape } from './ServiceShape'
+import { BENCH_SHAPE, EVENT_SHAPE, CHAT_APP_SHAPE, CLASS_APP_SHAPE, MILL_SHAPE, ServiceShapeControl, useServiceShape } from './ServiceShape'
 import './screen-kit-demo.css'
 
 /* ---------------- 데이터 — 언어와 무관한 값(사진·가격·분류·칸 번호)은 밖에, 보이는 문구는 COPY 두 벌에 ---------------- */
@@ -135,6 +137,10 @@ const COPY = defineCopy({
     learnWidth: '학습 홈 틀',
     courseWidth: '코스 상세 틀',
     chatWidth: 'AI 채팅 틀',
+    eventWidth: '행사(웹) 틀',
+    eventMoment: '행사의 때',
+    moments: { selling: '자리 파는 중', running: '여는 날', over: '끝난 뒤' },
+    eventCaption: '행사 — 날짜와 장소가 있는 웹입니다. 첫 화면에서 가장 큰 것은 이름이고, 날짜·곳·값·남은 자리가 그 아래 한 줄로 섭니다. 나온 국숫집 열두 곳은 카드 격자가 아니라 실제로 앉는 차례대로 상 하나에 늘어서 있습니다. 폰에서는 상이 세로로 섭니다. 행사의 때를 바꾸면 첫 화면의 사실과 버튼이 함께 바뀝니다',
     benchWidth: '요금제 세 열(웹) 틀',
     benchCaption: '요금제 세 열 — 이용권마다 받는 것이 다를 때입니다. 작업대 하나가 화면 끝까지 이어지고, 이용권마다 쓰게 되는 것이 그 열 바로 위에 놓여 있습니다. 권하는 열은 벽의 색을 이어받습니다. 폰에서는 이름을 누르면 작업대가 옆으로 미끄러집니다',
     millWidths: { login: '로그인(웹) 틀', join: '회원가입(웹) 틀', plans: '요금제(웹) 틀', pay: '결제(웹) 틀' },
@@ -266,6 +272,10 @@ const COPY = defineCopy({
     learnWidth: 'Learning home frame',
     courseWidth: 'Course detail frame',
     chatWidth: 'AI chat frame',
+    eventWidth: 'Event (web) frame',
+    eventMoment: 'Time of the event',
+    moments: { selling: 'Seats on sale', running: 'On the day', over: 'After it ends' },
+    eventCaption: 'Event: a site with a date and a place. The name is the largest thing on the first screen, and the dates, place, price and seats left stand in one row below it. The twelve kitchens are not a grid of cards; they line one table in the order they sit. On a phone the table stands upright. Change the time of the event and the facts and the button change with it',
     benchWidth: 'Plan columns (web) frame',
     benchCaption: 'Plan columns: for passes that include different things. One counter runs edge to edge, and what each pass gives you sits right above its column. The recommended column carries on the color of the wall. On a phone, picking a name slides the counter sideways',
     millWidths: { login: 'Login (web) frame', join: 'Sign-up (web) frame', plans: 'Plans (web) frame', pay: 'Payment (web) frame' },
@@ -581,6 +591,7 @@ const RECOMMENDED_TONE = {
   chat: 'clean-product',
   mill: 'clean-product',
   bench: 'crisp-commerce',
+  event: 'crisp-commerce',
   community: 'clean-product',
   post: 'clean-product',
   landing: 'clean-product',
@@ -628,6 +639,9 @@ export const ScreenKitDemo = () => {
   const classShape = shape.service ? {} : CLASS_APP_SHAPE
   const millShape = shape.service ? {} : MILL_SHAPE
   const benchShape = shape.service ? {} : BENCH_SHAPE
+  const eventShape = shape.service ? {} : EVENT_SHAPE
+  const [eventWidth, setEventWidth] = useState<FrameWidth>('wide')
+  const [moment, setMoment] = useState<Moment>('selling')
   const [benchWidth, setBenchWidth] = useState<FrameWidth>('wide')
   const chatShape = shape.service ? {} : CHAT_APP_SHAPE
   const [webWidths, setWebWidths] = useState<Record<SiteScreenId, FrameWidth>>({ store: 'wide', dish: 'wide', room: 'wide', booked: 'wide', subscribe: 'wide' })
@@ -754,6 +768,16 @@ export const ScreenKitDemo = () => {
         {MILL_SCREENS.map(({ id }) => (
           <Fragment key={id}>{widthControl({ legend: t.millWidths[id], name: `skd-${id}-width`, value: millWidths[id], onChange: (next) => setMillWidths((now) => ({ ...now, [id]: next })) })}</Fragment>
         ))}
+        {widthControl({ legend: t.eventWidth, name: 'skd-event-width', value: eventWidth, onChange: setEventWidth })}
+        <fieldset>
+          <legend>{t.eventMoment}</legend>
+          {(Object.keys(MOMENTS) as Moment[]).map((id) => (
+            <label key={id}>
+              <input type="radio" name="skd-event-moment" checked={moment === id} onChange={() => setMoment(id)} />
+              {t.moments[id]}
+            </label>
+          ))}
+        </fieldset>
         {widthControl({ legend: t.benchWidth, name: 'skd-bench-width', value: benchWidth, onChange: setBenchWidth })}
         {widthControl({ legend: t.communityWidth, name: 'skd-community-width', value: communityWidth, onChange: setCommunityWidth })}
         {widthControl({ legend: t.postWidth, name: 'skd-post-width', value: postWidth, onChange: setPostWidth })}
@@ -1045,6 +1069,15 @@ export const ScreenKitDemo = () => {
           </figure>
         ))}
       </MillProvider>
+      <figure className="skd-figure">
+        <figcaption>
+          {t.eventCaption}
+          {toneTag('event')}
+        </figcaption>
+        <div className="skd-frame" data-width={eventWidth} data-landing="" data-event="" data-screen="event" data-suta-tone={toneFor('event')} {...eventShape}>
+          <EventScreen key={moment} moment={moment} />
+        </div>
+      </figure>
       <figure className="skd-figure">
         <figcaption>
           {t.benchCaption}

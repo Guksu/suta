@@ -141,6 +141,7 @@
 | 생활 앱·소통·폼·설정 | [`conventions-app.md`](conventions-app.md) | **내 예약(예약 목록)** · **금융·가계부(지출 요약)** · 채팅방 · 알림 · 내 프로필 · 폼·로그인·인증 · 글쓰기·작성 · 설정·마이 · 빈 상태 · 시작 안내·권한 · 시트·팝업 | `clean-product` |
 | 업무·금융·랜딩 | [`conventions-work.md`](conventions-work.md) · 하루 종일 켜 두는 업무 도구의 판 [`desk-boards.md`](desk-boards.md) · 소프트웨어 소개의 첫 화면과 구역 [`landing-shapes.md`](landing-shapes.md) | 대시보드·리포트(판매 현황) · 관리 표·작업 목록(팀원·직원·고객 표) · 랜딩(소프트웨어·앱 소개) · AI 채팅 · 은행·자산 홈 · 증권·투자 | `clean-product` |
 | 웹의 로그인·요금제·결제·AI 채팅 | [`web-flows.md`](web-flows.md) | 넓은 창의 로그인·가입(약관 동의) · 요금제 쪽 · 구독 결제와 카드 등록 · 지난 대화 열이 있는 AI 채팅 | `clean-product` |
+| 행사·전시·축제·공연 웹 | [`event-shapes.md`](event-shapes.md) | 첫 화면의 꼴, 시간표, 표, 때마다 바뀌는 자리 |
 | 가게·브랜드·예약 웹사이트 | [`conventions-site.md`](conventions-site.md) · 첫 화면 [`site-first-screens.md`](site-first-screens.md) · 아래 구역 [`site-sections.md`](site-sections.md) · 상품이 서른 개를 넘는 목록·상세 [`catalog-shapes.md`](catalog-shapes.md) | 넓은 창에서 여는 홈 · 상품·메뉴 상세 · 숙소·별실·자리 예약과 예약 완료 · 소비재 소개(정기배송·식품·생활용품) | 사진이 이끄는 화면 `crisp-commerce` · 사진이 없으면 `clean-product` |
 | 읽기·학습·리워드 | [`conventions-learn.md`](conventions-learn.md) · 매체의 홈과 기사 [`media-shapes.md`](media-shapes.md) | 매체의 홈 · 기사·리뷰 상세 · 학습 홈(코스 상세 포함) · 게이미피케이션·리워드 | `editorial-calm` |
 

@@ -27,6 +27,7 @@ description: 앱·웹 화면의 바탕 부품 한 벌을 구현한다. 분류·�
 | AI 채팅(묻고 답하는 도우미) | `screen-kit-chat.css` | `ScreenKitChat.tsx` | `chatLog.ts` | [AI 채팅](#ai-채팅) |
 | 웹의 로그인·가입, 요금제(양만 다를 때), 카드 결제 | `screen-kit-gate.css` + `screen-kit-form.css` + `screen-kit-detail.css` | `ScreenKitGate.tsx` | `gateForm.ts` | [로그인·요금제·결제](#로그인요금제결제) |
 | 웹의 요금제(받는 것이 다를 때) | `screen-kit-plans.css` + `screen-kit-landing.css`(월·연 전환) | `ScreenKitPlans.tsx` | | [이어진 요금제 열](#이어진-요금제-열) |
+| 행사·전시·축제·공연 웹 | `screen-kit-event.css` + `screen-kit-form.css`(회차 칸) | `ScreenKitEvent.tsx` | `eventPhase.ts` | [`references/event.md`](references/event.md) |
 | 폰 대시보드(가게 앱의 오늘 매출) | `screen-kit-dashboard.css` | `ScreenKitDashboard.tsx` | — | [폰 대시보드](#폰-대시보드) |
 | 웹 판매 현황·관리 대시보드 | `screen-kit-dashboard.css` + `screen-kit-desk.css` | `ScreenKitDashboard.tsx`·`ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [웹 판매 현황](#웹-판매-현황) |
 | 웹 직원 계정·팀원·고객 표 | `screen-kit-desk.css` + `screen-kit-dashboard.css` | `ScreenKitDesk.tsx` | `deskList.ts`·`deadline.ts` | [직원 표·고객 표](#직원-표고객-표) |
