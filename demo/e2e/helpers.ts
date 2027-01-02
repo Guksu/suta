@@ -24,6 +24,8 @@ export const collectErrors = (page: Page) => {
 export const openDemo = async ({ page, slug, lang = 'ko' }: { page: Page; slug: string; lang?: 'ko' | 'en' }) => {
   await page.goto(`./?lang=${lang}#/${slug}`)
   await expect(page.locator('main')).toBeVisible()
+  // 데모 화면은 페이지를 열 때 받는다 — 받기 전에 재면 빈 자리를 재게 된다
+  await expect(page.locator('.demo-wait')).toHaveCount(0)
 }
 
 /** 이 뒤에 눌린(click이 난) 요소를 모은다. 창을 닫은 누름이 뒤로 샜는지 볼 때 쓴다 */

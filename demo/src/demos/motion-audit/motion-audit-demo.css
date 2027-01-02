@@ -16,16 +16,6 @@
   flex-wrap: wrap;
 }
 
-.controls input[type='text'] {
-  font: inherit;
-  font-size: 1rem;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  padding: var(--space-2);
-}
-
 .ma-stage {
   display: grid;
   /* 좁은 화면에서는 한 열 — min()이 없으면 320px 최소 폭이 화면 밖으로 밀려난다 */
@@ -108,9 +98,5 @@
 @media (pointer: fine) {
   .ma-input {
     font-size: 0.8rem;
-  }
-
-  .controls input[type='text'] {
-    font-size: 0.85rem;
   }
 }

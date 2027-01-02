@@ -1,0 +1,46 @@
+import { expect, test } from '@playwright/test'
+
+// 데모 화면을 열 때 받는 일을 실제 빌드에서 본다 — 첫 화면이 다시 무거워지거나, 받지 못했을 때 화면이 비는 것을 막는다
+
+/** 압축하기 전 크기. 나누기 전에는 1,842KB + 1,216KB였고 나눈 뒤 약 410KB + 42KB다 */
+const LIMIT = { js: 560 * 1024, css: 90 * 1024 }
+
+test('첫 화면은 패턴 데모의 코드와 모양을 받지 않는다', async ({ page }) => {
+  const got: { url: string; kind: 'js' | 'css'; size: Promise<number> }[] = []
+  page.on('response', (response) => {
+    const { pathname } = new URL(response.url())
+    const kind = /^\/suta\/assets\/.+\.(js|css)$/.exec(pathname)?.[1] as 'js' | 'css' | undefined
+    if (kind) got.push({ url: pathname, kind, size: response.body().then((body) => body.length, () => 0) })
+  })
+  await page.goto('./?lang=ko')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+
+  expect(got.map(({ url }) => url).filter((url) => /Demo-/.test(url))).toEqual([])
+  // 글꼴 CSS(글자 조각 목록)는 첫 화면이 일부러 늦게 받는다. 그리기를 막는 것만 센다
+  const blocking = await page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]')].map((link) => new URL(link.href).pathname).filter((path) => !path.includes('/runs/')))
+  const sum = async (items: typeof got) => (await Promise.all(items.map(({ size }) => size))).reduce((all, size) => all + size, 0)
+  const js = await sum(got.filter(({ kind }) => kind === 'js'))
+  const css = await sum(got.filter(({ url }) => url === blocking[0]))
+  expect(js, 'JS').toBeGreaterThan(0)
+  expect(js, 'JS').toBeLessThanOrEqual(LIMIT.js)
+  expect(css, 'CSS').toBeGreaterThan(0)
+  expect(css, 'CSS').toBeLessThanOrEqual(LIMIT.css)
+})
+
+test('데모를 받지 못하면 메뉴는 남고, 다시 불러오면 열린다', async ({ page }) => {
+  // 새로 배포한 뒤 전에 열어 둔 탭에서 일어나는 일이다 — 찾는 파일이 이미 없다
+  const missing = (url: URL) => /\/assets\/SwitchDemo-.+\.js$/.test(url.pathname)
+  await page.route(missing, (route) => route.fulfill({ status: 404 }))
+  await page.goto('./?lang=ko#/accordion')
+  await expect(page.locator('.demo-wait')).toHaveCount(0)
+  await page.evaluate(() => {
+    window.location.hash = '#/switch'
+  })
+  await expect(page.getByRole('alert')).toContainText('데모를 불러오지 못했어요')
+  await expect(page.locator('#pattern-nav a')).not.toHaveCount(0)
+
+  await page.unroute(missing)
+  await page.getByRole('button', { name: '다시 불러오기' }).click()
+  await expect(page.getByRole('switch').first()).toBeVisible()
+})

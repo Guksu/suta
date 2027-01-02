@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { App } from '../App'
 import { demos } from '../demos'
 
@@ -43,9 +43,12 @@ const skippedHeadings = (page: ParentNode) => {
 /** 창 역할을 줄 수 없는 요소 — 이미 다른 뜻(곁다리 내용·글 한 편)이 있는 태그다(ARIA in HTML) */
 const MISPLACED_DIALOG = ['article', 'aside', 'nav', 'main', 'header', 'footer'].map((tag) => `${tag}[role="dialog"]`).join()
 
-const open = (slug: string) => {
+/** 데모 화면은 페이지를 열 때 받으므로 다 그려질 때까지 기다린다 */
+const open = async (slug: string) => {
   window.history.replaceState(null, '', `/suta/?lang=ko#/${slug}`)
-  return render(<App />).container
+  const { container } = render(<App />)
+  await waitFor(() => expect(container.querySelector('.demo-wait')).toBeNull(), { timeout: 15_000 })
+  return container
 }
 
 /** 역할이 없어 이름표(aria-label)를 읽지 않는 요소 — ARIA가 이름 붙이기를 금지한다 */
@@ -53,8 +56,8 @@ const UNNAMEABLE = ['span', 'div', 'p', 'pre', 'code', 'strong', 'em', 'b', 'i']
 
 describe('데모 페이지의 뼈대', () => {
   // 빈 글자는 첫 화면
-  it.each(['', 'credits', ...demos.map((demo) => demo.slug)])('#/%s', (slug) => {
-    const page = open(slug)
+  it.each(['', 'credits', ...demos.map((demo) => demo.slug)])('#/%s', async (slug) => {
+    const page = await open(slug)
     expect(page.querySelectorAll('main, [role="main"]'), 'main은 페이지에 하나').toHaveLength(1)
 
     expect(skippedHeadings(page), '머리글 단계를 건너뛰지 않는다').toEqual([])
@@ -66,15 +69,15 @@ describe('데모 페이지의 뼈대', () => {
     expect([...page.querySelectorAll(UNNAMEABLE)].map((element) => element.outerHTML.slice(0, 120)), '역할 없는 요소에 이름표를 달지 않는다').toEqual([])
   })
 
-  it('카드 확장 — 열린 상세도 단계를 건너뛰지 않고, 창 역할은 div에 둔다', () => {
-    const page = open('card-expand')
+  it('카드 확장 — 열린 상세도 단계를 건너뛰지 않고, 창 역할은 div에 둔다', async () => {
+    const page = await open('card-expand')
     fireEvent.click(page.querySelector('[data-card-id]')!)
     expect(screen.getByRole('dialog').tagName).toBe('DIV')
     expect(skippedHeadings(page)).toEqual([])
   })
 
-  it('하단 탭 — 장바구니 버튼의 이름에 배지 숫자가 보이는 그대로 든다', () => {
-    open('bottom-nav')
+  it('하단 탭 — 장바구니 버튼의 이름에 배지 숫자가 보이는 그대로 든다', async () => {
+    await open('bottom-nav')
     const cart = screen.getByRole('button', { name: /^장바구니/ })
     // 이름표(aria-label)로 덮으면 숫자가 바뀌어도 어긋날 수 있고, "2개"는 화면의 "2"와 다른 낱말로 견준다
     expect(cart).not.toHaveAttribute('aria-label')

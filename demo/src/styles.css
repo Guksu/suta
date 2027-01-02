@@ -87,7 +87,7 @@ button:hover {
 
 /* 데모 공용 음식 사진(shared/DishPhoto.tsx) — 틀(부모)이 크기·비율을 정하고 사진은 잘라 채운다.
  * 불러오는 동안은 옅은 바탕 칸이 자리를 지킨다.
- * :where()로 우선순위를 0으로 둔다 — 이 파일은 데모 CSS보다 늦게 실리므로, 그냥 클래스로 두면 데모의 같은 우선순위 규칙을 덮는다 */
+ * :where()로 우선순위를 0으로 둔다 — 부르는 자리의 규칙이 실리는 순서와 상관없이 늘 이긴다 */
 :where(.dish-photo) {
   display: block;
   width: 100%;
@@ -287,6 +287,36 @@ button:hover {
 
 .demo-lang-note {
   font-size: var(--text-small);
+}
+
+/* 데모를 받는 동안의 자리 — 받은 뒤에 사용 예시가 아래로 밀려나는 것이 보이지 않게 한 화면을 비워 둔다 */
+.demo-wait {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* 금방 받으면 글이 번쩍이지 않게 0.4초 뒤에 나온다. 움직임이 아니라 늦게 보이는 것이라 동작 줄이기에서도 같다 */
+.demo-wait p {
+  margin: 0;
+  color: var(--text-dim);
+  animation: demo-wait-show 1ms 400ms both;
+}
+
+@keyframes demo-wait-show {
+  from {
+    opacity: 0;
+  }
+}
+
+.demo-failed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-8) 0;
+}
+
+.demo-failed p {
+  margin: 0;
 }
 
 .home-intro {
@@ -494,7 +524,27 @@ button:hover {
 }
 
 .controls-note kbd {
+  padding: 1px var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-tag);
   font-size: var(--text-caption);
+}
+
+/* 터치 기기에서는 16px — 16px 미만 입력칸은 iOS가 초점을 받을 때 화면을 확대한다. 마우스 화면만 작게 */
+.controls input[type='text'] {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: var(--space-2);
+}
+
+@media (pointer: fine) {
+  .controls input[type='text'] {
+    font-size: var(--text-small);
+  }
 }
 
 .controls-note {

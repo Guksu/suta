@@ -575,7 +575,8 @@ for (const { lang, widths } of [
       // 화면 바탕 부품은 한 쪽에 화면이 서른 개 넘게 있어 세 폭을 재는 데 2분쯤 걸린다
       if (slug === 'screen-kit') test.setTimeout(360_000)
       // 들어오는 움직임이 끝난 뒤에 잰다
-      const { findings, stderr } = await run({ args: [`${baseURL}?lang=${lang}#/${slug}`, '--widths', widths, '--wait', '1200'] })
+      // 데모 화면은 load 뒤에 받아 그린다. 화면 마흔 개짜리는 그리는 데만 오래 걸려 더 기다린다 — 빈 자리를 재고 통과하지 않게
+      const { findings, stderr } = await run({ args: [`${baseURL}?lang=${lang}#/${slug}`, '--widths', widths, '--wait', slug === 'screen-kit' ? '3000' : '1200'] })
       expect(stderr).toBe('')
       const left = findings.filter((finding) => !isIntended({ slug, finding }))
       expect(left.map(({ rule, selector, detail }) => `${rule} ${selector} ${detail ?? ''}`)).toEqual([])

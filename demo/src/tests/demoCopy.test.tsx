@@ -57,11 +57,12 @@ beforeAll(() => {
 afterEach(cleanup)
 
 describe('데모 문구 — 영어 화면에 한국어가 남지 않는다', () => {
-  it.each(demos.filter((demo) => !KOREAN_OUTPUT.has(demo.slug)).map((demo) => [demo.slug, demo] as const))('%s', (_slug, demo) => {
+  it.each(demos.filter((demo) => !KOREAN_OUTPUT.has(demo.slug)).map((demo) => [demo.slug, demo] as const))('%s', async (_slug, demo) => {
+    const Page = await demo.load()
     render(
       <DemoLangContext.Provider value="en">
         <div lang="en">
-          <demo.Component />
+          <Page />
         </div>
       </DemoLangContext.Provider>,
     )
@@ -71,8 +72,9 @@ describe('데모 문구 — 영어 화면에 한국어가 남지 않는다', () 
 })
 
 describe('데모 문구 — 기본(한국어)은 그대로다', () => {
-  it.each(demos.map((demo) => [demo.slug, demo] as const))('%s', (_slug, demo) => {
-    const { container } = render(<demo.Component />)
+  it.each(demos.map((demo) => [demo.slug, demo] as const))('%s', async (_slug, demo) => {
+    const Page = await demo.load()
+    const { container } = render(<Page />)
     expect(HANGUL.test(container.textContent ?? '')).toBe(true)
   })
 })
