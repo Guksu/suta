@@ -85,10 +85,3 @@
 .wallet-card[data-theme='regular'] {
   background: #7d6430;
 }
-
-.controls kbd {
-  padding: 1px var(--space-1);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  font-size: 0.85em;
-}

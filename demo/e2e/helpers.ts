@@ -24,6 +24,9 @@ export const collectErrors = (page: Page) => {
 export const openDemo = async ({ page, slug, lang = 'ko' }: { page: Page; slug: string; lang?: 'ko' | 'en' }) => {
   await page.goto(`./?lang=${lang}#/${slug}`)
   await expect(page.locator('main')).toBeVisible()
+  // 데모 화면은 페이지를 열 때 받는다 — 받기 전에 재면 빈 자리를 재게 된다.
+  // 화면 마흔 개를 그리는 screen-kit은 WebKit에서 4초(기본 한도)를 넘는다. 쪽을 여는 시간이라 넉넉히 기다린다
+  await expect(page.locator('.demo-wait')).toHaveCount(0, { timeout: 20_000 })
 }
 
 /** 이 뒤에 눌린(click이 난) 요소를 모은다. 창을 닫은 누름이 뒤로 샜는지 볼 때 쓴다 */

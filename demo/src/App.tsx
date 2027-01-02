@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Icon } from '@skills/layout-principles/assets/Icon'
+import { DemoBody } from './DemoBody'
 import { DemoLangContext } from './demoLang'
 import { CATEGORIES, demos, type DemoEntry } from './demos'
 import { Home } from './home/Home'
@@ -155,7 +156,7 @@ const DemoPage = ({ demo, lang }: { demo: DemoEntry; lang: Lang }) => {
       {/* 데모 안 문구는 각 데모가 두 벌(defineCopy) 가진다 — 고른 언어를 내려 주고 lang도 맞춘다 */}
       <DemoLangContext.Provider value={lang}>
         <div lang={lang}>
-          <demo.Component />
+          <DemoBody demo={demo} lang={lang} />
         </div>
       </DemoLangContext.Provider>
       <UsageBlock demo={demo} lang={lang} />

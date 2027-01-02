@@ -1,62 +1,4 @@
 import type { ComponentType } from 'react'
-import { EnterExitDemo } from './enter-exit/EnterExitDemo'
-import { ScrollRevealDemo } from './scroll-reveal/ScrollRevealDemo'
-import { SkeletonDemo } from './skeleton/SkeletonDemo'
-import { CountUpDemo } from './count-up/CountUpDemo'
-import { LikePopDemo } from './like-pop/LikePopDemo'
-import { CelebrationDemo } from './celebration/CelebrationDemo'
-import { TabIndicatorDemo } from './tab-indicator/TabIndicatorDemo'
-import { BottomSheetDemo } from './bottom-sheet/BottomSheetDemo'
-import { StickyHeaderDemo } from './sticky-header/StickyHeaderDemo'
-import { CarouselDemo } from './carousel/CarouselDemo'
-import { StoryProgressDemo } from './story-progress/StoryProgressDemo'
-import { FlipListDemo } from './flip-list/FlipListDemo'
-import { CartFlyDemo } from './cart-fly/CartFlyDemo'
-import { PullToRefreshDemo } from './pull-to-refresh/PullToRefreshDemo'
-import { PressFeedbackDemo } from './press-feedback/PressFeedbackDemo'
-import { ToastStackDemo } from './toast-stack/ToastStackDemo'
-import { ZoomLightboxDemo } from './zoom-lightbox/ZoomLightboxDemo'
-import { HamburgerMenuDemo } from './hamburger-menu/HamburgerMenuDemo'
-import { TooltipDemo } from './tooltip/TooltipDemo'
-import { SelectDemo } from './select/SelectDemo'
-import { AccordionDemo } from './accordion/AccordionDemo'
-import { SwitchDemo } from './switch/SwitchDemo'
-import { FloatingLabelDemo } from './floating-label/FloatingLabelDemo'
-import { ModalDialogDemo } from './modal-dialog/ModalDialogDemo'
-import { CheckboxRadioDemo } from './checkbox-radio/CheckboxRadioDemo'
-import { FormShakeErrorDemo } from './form-shake-error/FormShakeErrorDemo'
-import { SwipeToDeleteDemo } from './swipe-to-delete/SwipeToDeleteDemo'
-import { PinchZoomDemo } from './pinch-zoom/PinchZoomDemo'
-import { SpringPhysicsDemo } from './spring-physics/SpringPhysicsDemo'
-import { SwipeDismissViewerDemo } from './swipe-dismiss-viewer/SwipeDismissViewerDemo'
-import { LoadingButtonDemo } from './loading-button/LoadingButtonDemo'
-import { InfiniteScrollDemo } from './infinite-scroll/InfiniteScrollDemo'
-import { DragToReorderDemo } from './drag-to-reorder/DragToReorderDemo'
-import { PageTransitionDemo } from './page-transition/PageTransitionDemo'
-import { OtpInputDemo } from './otp-input/OtpInputDemo'
-import { ThemeToggleDemo } from './theme-toggle/ThemeToggleDemo'
-import { SearchSuggestDemo } from './search-suggest/SearchSuggestDemo'
-import { VirtualListDemo } from './virtual-list/VirtualListDemo'
-import { DropdownMenuDemo } from './dropdown-menu/DropdownMenuDemo'
-import { RangeSliderDemo } from './range-slider/RangeSliderDemo'
-import { QuantityStepperDemo } from './quantity-stepper/QuantityStepperDemo'
-import { FileUploadDemo } from './file-upload/FileUploadDemo'
-import { GlassSurfaceDemo } from './glass-surface/GlassSurfaceDemo'
-import { SegmentedControlDemo } from './segmented-control/SegmentedControlDemo'
-import { WheelPickerDemo } from './wheel-picker/WheelPickerDemo'
-import { LongPressMenuDemo } from './long-press-menu/LongPressMenuDemo'
-import { CardExpandDemo } from './card-expand/CardExpandDemo'
-import { ProgressRingDemo } from './progress-ring/ProgressRingDemo'
-import { CardStackDemo } from './card-stack/CardStackDemo'
-import { StretchyHeaderDemo } from './stretchy-header/StretchyHeaderDemo'
-import { EdgeSwipeBackDemo } from './edge-swipe-back/EdgeSwipeBackDemo'
-import { MotionPrinciplesDemo } from './motion-principles/MotionPrinciplesDemo'
-import { MotionAuditDemo } from './motion-audit/MotionAuditDemo'
-import { LayoutPrinciplesDemo } from './layout-principles/LayoutPrinciplesDemo'
-import { LayoutAuditDemo } from './layout-audit/LayoutAuditDemo'
-import { GlassNavDemo } from './glass-nav/GlassNavDemo'
-import { BottomNavDemo } from './bottom-nav/BottomNavDemo'
-import { ScreenKitDemo } from './screen-kit/ScreenKitDemo'
 
 export type DemoCategory = '등장과 전환' | '로딩과 진행' | '피드백' | '내비게이션' | '제스처' | '컨트롤' | '표면과 스타일' | '원칙과 검토'
 export type DemoTier = 'core' | 'specialty'
@@ -74,7 +16,8 @@ export type DemoEntry = {
   tier: DemoTier
   /** 패턴 문서의 대표 사용 예시 — 데모 페이지의 "사용 예시" 코드 블록에 그대로 노출·복사된다 */
   usage: string
-  Component: ComponentType
+  /** 데모 화면. 그 페이지를 열 때 받는다 — 목록만 쓰는 첫 화면이 모든 패턴의 코드를 받지 않게 한다 */
+  load: () => Promise<ComponentType>
 }
 
 export const CATEGORIES: DemoCategory[] = ['등장과 전환', '로딩과 진행', '피드백', '내비게이션', '제스처', '컨트롤', '표면과 스타일', '원칙과 검토']
@@ -99,7 +42,7 @@ const Toast = ({ open, message }) => (
     </div>
   </Presence>
 )`,
-    Component: EnterExitDemo,
+    load: () => import('./enter-exit/EnterExitDemo').then((page) => page.EnterExitDemo),
   },
   {
     slug: 'scroll-reveal',
@@ -117,7 +60,7 @@ import './scroll-reveal.css'
     <article className="card">{text}</article>
   </ScrollReveal>
 ))}`,
-    Component: ScrollRevealDemo,
+    load: () => import('./scroll-reveal/ScrollRevealDemo').then((page) => page.ScrollRevealDemo),
   },
   {
     slug: 'sticky-header',
@@ -135,7 +78,7 @@ const { headerRef, sentinelRef } = useStickyHeader()
   <span className="sticky-header-title">성수동 손칼국수</span>
 </header>
 <h1 ref={sentinelRef}>성수동 손칼국수</h1>`,
-    Component: StickyHeaderDemo,
+    load: () => import('./sticky-header/StickyHeaderDemo').then((page) => page.StickyHeaderDemo),
   },
   {
     slug: 'flip-list',
@@ -154,7 +97,7 @@ const { containerRef } = useFlipList()
     <li key={item} data-flip-id={item}>{item}</li>
   ))}
 </ul>`,
-    Component: FlipListDemo,
+    load: () => import('./flip-list/FlipListDemo').then((page) => page.FlipListDemo),
   },
   {
     slug: 'zoom-lightbox',
@@ -172,7 +115,7 @@ import './zoom-lightbox.css'
   className="zoomable"
   onClick={(e) => openZoom({ source: e.currentTarget })}
 />`,
-    Component: ZoomLightboxDemo,
+    load: () => import('./zoom-lightbox/ZoomLightboxDemo').then((page) => page.ZoomLightboxDemo),
   },
   {
     slug: 'skeleton',
@@ -188,7 +131,7 @@ import './zoom-lightbox.css'
   <Skeleton variant="circle" width={48} />
   <Skeleton variant="text" lines={2} />
 </article>`,
-    Component: SkeletonDemo,
+    load: () => import('./skeleton/SkeletonDemo').then((page) => page.SkeletonDemo),
   },
   {
     slug: 'count-up',
@@ -206,7 +149,7 @@ import './zoom-lightbox.css'
     format={(v) => \`\${Math.round(v).toLocaleString('ko-KR')}원\`}
   />
 </strong>`,
-    Component: CountUpDemo,
+    load: () => import('./count-up/CountUpDemo').then((page) => page.CountUpDemo),
   },
   {
     slug: 'story-progress',
@@ -230,7 +173,7 @@ const story = useStoryProgress({ count: scenes.length, durationMs: 4000 })
   </div>
   <section>{scenes[story.index]}</section>
 </div>`,
-    Component: StoryProgressDemo,
+    load: () => import('./story-progress/StoryProgressDemo').then((page) => page.StoryProgressDemo),
   },
   {
     slug: 'loading-button',
@@ -249,7 +192,7 @@ const story = useStoryProgress({ count: scenes.length, durationMs: 4000 })
 >
   주문하기
 </LoadingButton>`,
-    Component: LoadingButtonDemo,
+    load: () => import('./loading-button/LoadingButtonDemo').then((page) => page.LoadingButtonDemo),
   },
   {
     slug: 'infinite-scroll',
@@ -271,7 +214,7 @@ const feed = useInfiniteScroll({
 })
 
 <div ref={feed.sentinelRef} className="infinite-sentinel" aria-hidden="true" />`,
-    Component: InfiniteScrollDemo,
+    load: () => import('./infinite-scroll/InfiniteScrollDemo').then((page) => page.InfiniteScrollDemo),
   },
   {
     slug: 'virtual-list',
@@ -295,7 +238,7 @@ const list = useVirtualList({ itemCount: orders.length, itemHeight: ITEM_HEIGHT 
     </div>
   </div>
 </div>`,
-    Component: VirtualListDemo,
+    load: () => import('./virtual-list/VirtualListDemo').then((page) => page.VirtualListDemo),
   },
   {
     slug: 'press-feedback',
@@ -309,7 +252,7 @@ const list = useVirtualList({ itemCount: orders.length, itemHeight: ITEM_HEIGHT 
 <button class="pressable">주문하기</button>
 <a class="pressable pressable-dim card" href="/menu">오늘의 국수</a>
 <button class="pressable pressable-lift">찜하기</button>`,
-    Component: PressFeedbackDemo,
+    load: () => import('./press-feedback/PressFeedbackDemo').then((page) => page.PressFeedbackDemo),
   },
   {
     slug: 'toast-stack',
@@ -324,7 +267,7 @@ const list = useVirtualList({ itemCount: orders.length, itemHeight: ITEM_HEIGHT 
 const { toast } = useToastStack()
 
 <button onClick={() => toast('저장되었습니다 ✓')}>저장</button>`,
-    Component: ToastStackDemo,
+    load: () => import('./toast-stack/ToastStackDemo').then((page) => page.ToastStackDemo),
   },
   {
     slug: 'like-pop',
@@ -341,7 +284,7 @@ import { DoubleTapArea } from './DoubleTapArea'
   <img src={image} alt="" draggable={false} />
 </DoubleTapArea>
 <LikeButton liked={liked} onChange={setLiked} count={128} />`,
-    Component: LikePopDemo,
+    load: () => import('./like-pop/LikePopDemo').then((page) => page.LikePopDemo),
   },
   {
     slug: 'celebration',
@@ -363,7 +306,7 @@ import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
   figure={<Icon name="trophy" />}
 />
 // 자주 생기는 작은 적립(+3P)은 축하가 아니라 위쪽 토스트 한 줄(toast-stack)`,
-    Component: CelebrationDemo,
+    load: () => import('./celebration/CelebrationDemo').then((page) => page.CelebrationDemo),
   },
   {
     slug: 'cart-fly',
@@ -384,7 +327,7 @@ const { targetRef, flyFrom } = useCartFly()
   arc: 'horizontal-first', // 'vertical-first'면 r자 궤적
   onArrive: () => setCount((prev) => prev + 1),
 })}>담기</button>`,
-    Component: CartFlyDemo,
+    load: () => import('./cart-fly/CartFlyDemo').then((page) => page.CartFlyDemo),
   },
   {
     slug: 'tab-indicator',
@@ -407,7 +350,7 @@ const { registerTab, indicatorRef } = useTabIndicator({ activeIndex })
   ))}
   <span ref={indicatorRef} className="tab-indicator" aria-hidden="true" />
 </nav>`,
-    Component: TabIndicatorDemo,
+    load: () => import('./tab-indicator/TabIndicatorDemo').then((page) => page.TabIndicatorDemo),
   },
   {
     slug: 'carousel',
@@ -426,7 +369,7 @@ const { trackRef, activeIndex, goTo } = useCarousel()
     <div key={item} className="carousel-slide">{item}</div>
   ))}
 </div>`,
-    Component: CarouselDemo,
+    load: () => import('./carousel/CarouselDemo').then((page) => page.CarouselDemo),
   },
   {
     slug: 'bottom-sheet',
@@ -441,7 +384,7 @@ const { trackRef, activeIndex, goTo } = useCarousel()
 <BottomSheet open={open} onClose={() => setOpen(false)}>
   <ul>…메뉴 항목…</ul>
 </BottomSheet>`,
-    Component: BottomSheetDemo,
+    load: () => import('./bottom-sheet/BottomSheetDemo').then((page) => page.BottomSheetDemo),
   },
   {
     slug: 'pull-to-refresh',
@@ -456,7 +399,7 @@ const { trackRef, activeIndex, goTo } = useCarousel()
 <PullToRefresh onRefresh={reload}>
   <ul>…피드 항목…</ul>
 </PullToRefresh>`,
-    Component: PullToRefreshDemo,
+    load: () => import('./pull-to-refresh/PullToRefreshDemo').then((page) => page.PullToRefreshDemo),
   },
   {
     slug: 'hamburger-menu',
@@ -472,7 +415,7 @@ const { trackRef, activeIndex, goTo } = useCarousel()
 <Drawer open={open} onClose={() => setOpen(false)}>
   <nav>…메뉴 링크…</nav>
 </Drawer>`,
-    Component: HamburgerMenuDemo,
+    load: () => import('./hamburger-menu/HamburgerMenuDemo').then((page) => page.HamburgerMenuDemo),
   },
   {
     slug: 'page-transition',
@@ -494,7 +437,7 @@ const stack = usePageStack({ initial: { name: 'list' } })
     ? <MenuList onSelect={(id) => stack.push({ name: 'detail', id })} />
     : <MenuDetail id={stack.current.id} />}
 </main>`,
-    Component: PageTransitionDemo,
+    load: () => import('./page-transition/PageTransitionDemo').then((page) => page.PageTransitionDemo),
   },
   {
     slug: 'dropdown-menu',
@@ -514,7 +457,7 @@ const stack = usePageStack({ initial: { name: 'list' } })
     { id: 'cancel', label: '주문 취소', onSelect: cancel, danger: true },
   ]}
 />`,
-    Component: DropdownMenuDemo,
+    load: () => import('./dropdown-menu/DropdownMenuDemo').then((page) => page.DropdownMenuDemo),
   },
   {
     slug: 'tooltip',
@@ -530,7 +473,7 @@ import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
 <Tooltip label="장바구니에 담기" place="bottom">
   <button type="button" aria-label="담기"><Icon name="cart" /></button>
 </Tooltip>`,
-    Component: TooltipDemo,
+    load: () => import('./tooltip/TooltipDemo').then((page) => page.TooltipDemo),
   },
   {
     slug: 'select',
@@ -548,7 +491,7 @@ import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
   onChange={setValue}
   placeholder="면 종류 선택"
 />`,
-    Component: SelectDemo,
+    load: () => import('./select/SelectDemo').then((page) => page.SelectDemo),
   },
   {
     slug: 'accordion',
@@ -563,7 +506,7 @@ import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
 <Accordion
   items={[{ id: 'takeout', title: '포장 되나요?', content: '네, 가능합니다.' }]}
 />`,
-    Component: AccordionDemo,
+    load: () => import('./accordion/AccordionDemo').then((page) => page.AccordionDemo),
   },
   {
     slug: 'switch',
@@ -576,7 +519,7 @@ import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
     usage: `import { Switch } from './Switch'
 
 <Switch checked={extra} onChange={setExtra} label="곱빼기 (+1,000원)" />`,
-    Component: SwitchDemo,
+    load: () => import('./switch/SwitchDemo').then((page) => page.SwitchDemo),
   },
   {
     slug: 'floating-label',
@@ -589,7 +532,7 @@ import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
     usage: `import { TextField } from './TextField'
 
 <TextField label="예약자 이름" value={name} onChange={(e) => setName(e.target.value)} />`,
-    Component: FloatingLabelDemo,
+    load: () => import('./floating-label/FloatingLabelDemo').then((page) => page.FloatingLabelDemo),
   },
   {
     slug: 'modal-dialog',
@@ -605,7 +548,7 @@ import { Icon } from './Icon' // layout-principles의 선 아이콘 한 벌
   <h2 id="cancel-title">주문을 취소할까요?</h2>
   <button type="button" onClick={() => setOpen(false)}>돌아가기</button>
 </Modal>`,
-    Component: ModalDialogDemo,
+    load: () => import('./modal-dialog/ModalDialogDemo').then((page) => page.ModalDialogDemo),
   },
   {
     slug: 'checkbox-radio',
@@ -620,7 +563,7 @@ import { Radio } from './Radio'
 
 <Radio name="noodle" value="somyeon" checked={noodle === 'somyeon'} onChange={() => setNoodle('somyeon')} label="소면" />
 <Checkbox checked={agree} onChange={(e) => setAgree(e.target.checked)} label="주문 안내에 동의합니다" />`,
-    Component: CheckboxRadioDemo,
+    load: () => import('./checkbox-radio/CheckboxRadioDemo').then((page) => page.CheckboxRadioDemo),
   },
   {
     slug: 'otp-input',
@@ -642,7 +585,7 @@ const otp = useRef<OtpHandle>(null)
     otp.current?.clear()
   }}
 />`,
-    Component: OtpInputDemo,
+    load: () => import('./otp-input/OtpInputDemo').then((page) => page.OtpInputDemo),
   },
   {
     slug: 'search-suggest',
@@ -673,7 +616,7 @@ const search = useSearchSuggest({
     </ul>
   )}
 </div>`,
-    Component: SearchSuggestDemo,
+    load: () => import('./search-suggest/SearchSuggestDemo').then((page) => page.SearchSuggestDemo),
   },
   {
     slug: 'range-slider',
@@ -697,7 +640,7 @@ const [price, setPrice] = useState({ lower: 8000, upper: 20000 })
   label={{ lower: '최저 가격', upper: '최고 가격' }}
   format={(v) => \`\${v.toLocaleString('ko-KR')}원\`}
 />`,
-    Component: RangeSliderDemo,
+    load: () => import('./range-slider/RangeSliderDemo').then((page) => page.RangeSliderDemo),
   },
   {
     slug: 'quantity-stepper',
@@ -717,7 +660,7 @@ const [price, setPrice] = useState({ lower: 8000, upper: 20000 })
   label={\`\${item.name} 수량\`}
   onBelowMin={() => removeFromCart(item.id)}
 />`,
-    Component: QuantityStepperDemo,
+    load: () => import('./quantity-stepper/QuantityStepperDemo').then((page) => page.QuantityStepperDemo),
   },
   {
     slug: 'file-upload',
@@ -738,7 +681,7 @@ const [price, setPrice] = useState({ lower: 8000, upper: 20000 })
   maxSizeBytes={5 * 1024 * 1024}
   maxFiles={5}
 />`,
-    Component: FileUploadDemo,
+    load: () => import('./file-upload/FileUploadDemo').then((page) => page.FileUploadDemo),
   },
   {
     slug: 'form-shake-error',
@@ -755,7 +698,7 @@ const field = useShake<HTMLInputElement>()
 
 <input ref={field.ref} aria-invalid={Boolean(error)} aria-describedby="phone-error" />
 <FieldError id="phone-error" message={error} />`,
-    Component: FormShakeErrorDemo,
+    load: () => import('./form-shake-error/FormShakeErrorDemo').then((page) => page.FormShakeErrorDemo),
   },
   {
     slug: 'swipe-to-delete',
@@ -774,7 +717,7 @@ const field = useShake<HTMLInputElement>()
     </SwipeToDelete>
   </li>
 ))}`,
-    Component: SwipeToDeleteDemo,
+    load: () => import('./swipe-to-delete/SwipeToDeleteDemo').then((page) => page.SwipeToDeleteDemo),
   },
   {
     slug: 'pinch-zoom',
@@ -789,7 +732,7 @@ const field = useShake<HTMLInputElement>()
 <PinchZoom maxScale={4}>
   <img src={post.image} alt={post.alt} draggable={false} />
 </PinchZoom>`,
-    Component: PinchZoomDemo,
+    load: () => import('./pinch-zoom/PinchZoomDemo').then((page) => page.PinchZoomDemo),
   },
   {
     slug: 'spring-physics',
@@ -805,7 +748,7 @@ const x = useSpring({ onUpdate: (v) => { el.current.style.transform = \`translat
 
 // 드래그 중: x.set(x.get() + e.movementX)
 // 놓는 순간: x.to(0, velocityPxPerSec)`,
-    Component: SpringPhysicsDemo,
+    load: () => import('./spring-physics/SpringPhysicsDemo').then((page) => page.SpringPhysicsDemo),
   },
   {
     slug: 'theme-toggle',
@@ -828,7 +771,7 @@ const x = useSpring({ onUpdate: (v) => { el.current.style.transform = \`translat
   --text: #e8eaf0;
   color-scheme: dark;
 }`,
-    Component: ThemeToggleDemo,
+    load: () => import('./theme-toggle/ThemeToggleDemo').then((page) => page.ThemeToggleDemo),
   },
   {
     slug: 'swipe-dismiss-viewer',
@@ -849,7 +792,7 @@ const x = useSpring({ onUpdate: (v) => { el.current.style.transform = \`translat
     onClose={() => setOpened(null)}
   />
 )}`,
-    Component: SwipeDismissViewerDemo,
+    load: () => import('./swipe-dismiss-viewer/SwipeDismissViewerDemo').then((page) => page.SwipeDismissViewerDemo),
   },
   {
     slug: 'drag-to-reorder',
@@ -871,7 +814,7 @@ const reorder = useDragReorder({ onReorder: move })
     </li>
   ))}
 </ul>`,
-    Component: DragToReorderDemo,
+    load: () => import('./drag-to-reorder/DragToReorderDemo').then((page) => page.DragToReorderDemo),
   },
   {
     slug: 'glass-surface',
@@ -891,7 +834,7 @@ const reorder = useDragReorder({ onReorder: move })
 </Glass>
 
 <dialog className="glass glass-modal">…</dialog>`,
-    Component: GlassSurfaceDemo,
+    load: () => import('./glass-surface/GlassSurfaceDemo').then((page) => page.GlassSurfaceDemo),
   },
   {
     slug: 'screen-kit',
@@ -929,7 +872,7 @@ const kind = listKindOf({ items: MENU, hasPhoto: (item) => Boolean(item.photo) }
     ))}
   </ul>
 </main>`,
-    Component: ScreenKitDemo,
+    load: () => import('./screen-kit/ScreenKitDemo').then((page) => page.ScreenKitDemo),
   },
   {
     slug: 'segmented-control',
@@ -949,7 +892,7 @@ const ORDERS = [
 const [order, setOrder] = useState('dine-in')
 
 <SegmentedControl name="order" label="주문 방식" options={ORDERS} value={order} onChange={setOrder} />`,
-    Component: SegmentedControlDemo,
+    load: () => import('./segmented-control/SegmentedControlDemo').then((page) => page.SegmentedControlDemo),
   },
   {
     slug: 'wheel-picker',
@@ -968,7 +911,7 @@ const ReservationHour = () => {
   const [hour, setHour] = useState('18')
   return <WheelPicker aria-label="시" options={HOURS} value={hour} onChange={setHour} visibleCount={5} />
 }`,
-    Component: WheelPickerDemo,
+    load: () => import('./wheel-picker/WheelPickerDemo').then((page) => page.WheelPickerDemo),
   },
   {
     slug: 'long-press-menu',
@@ -990,7 +933,7 @@ const ReservationHour = () => {
 >
   <article className="menu-card">{item.name}</article>
 </LongPressMenu>`,
-    Component: LongPressMenuDemo,
+    load: () => import('./long-press-menu/LongPressMenuDemo').then((page) => page.LongPressMenuDemo),
   },
   {
     slug: 'card-expand',
@@ -1019,7 +962,7 @@ const { expandedId, expand, collapse } = useCardExpand({ containerRef, detailRef
     </div>
   )}
 </div>`,
-    Component: CardExpandDemo,
+    load: () => import('./card-expand/CardExpandDemo').then((page) => page.CardExpandDemo),
   },
   {
     slug: 'progress-ring',
@@ -1043,7 +986,7 @@ import { ActivityRings } from './ActivityRings'
     { value: 130, max: 200, color: '#ffd166', label: '만두 빚기' },
   ]}
 />`,
-    Component: ProgressRingDemo,
+    load: () => import('./progress-ring/ProgressRingDemo').then((page) => page.ProgressRingDemo),
   },
   {
     slug: 'card-stack',
@@ -1062,7 +1005,7 @@ const CARDS = [
 ]
 
 <CardStack cards={CARDS} cardHeight={180} peekPx={56} fanGapPx={72} label="국수집 멤버십 카드" />`,
-    Component: CardStackDemo,
+    load: () => import('./card-stack/CardStackDemo').then((page) => page.CardStackDemo),
   },
   {
     slug: 'stretchy-header',
@@ -1085,7 +1028,7 @@ const { containerRef, imageRef } = useStretchyHeader({ headerHeight: 240 })
   </div>
   <main>…본문…</main>
 </div>`,
-    Component: StretchyHeaderDemo,
+    load: () => import('./stretchy-header/StretchyHeaderDemo').then((page) => page.StretchyHeaderDemo),
   },
   {
     slug: 'edge-swipe-back',
@@ -1107,7 +1050,7 @@ const { containerRef, screenRef, underlayRef, dimRef } = useEdgeSwipeBack({
   <div ref={dimRef} className="edge-swipe-dim" aria-hidden="true" />
   <div ref={screenRef} className="edge-swipe-screen">{current}</div>
 </div>`,
-    Component: EdgeSwipeBackDemo,
+    load: () => import('./edge-swipe-back/EdgeSwipeBackDemo').then((page) => page.EdgeSwipeBackDemo),
   },
   {
     slug: 'motion-principles',
@@ -1130,7 +1073,7 @@ const { containerRef, screenRef, underlayRef, dimRef } = useEdgeSwipeBack({
 .card[data-state='exiting'] {
   transition-duration: calc(var(--motion-duration-base) * var(--motion-exit-ratio));
 }`,
-    Component: MotionPrinciplesDemo,
+    load: () => import('./motion-principles/MotionPrinciplesDemo').then((page) => page.MotionPrinciplesDemo),
   },
   {
     slug: 'motion-audit',
@@ -1149,7 +1092,7 @@ const findings = auditMotion([{ file: 'menu.css', text: cssSource }])
 console.log(formatFindings(findings))
 // menu.css:41 [error] layout-animation — height를 transition — 매 프레임 레이아웃이 돈다
 //     → 높이 변화는 grid-template-rows: 0fr→1fr (accordion 스킬) 또는 transform: scaleY`,
-    Component: MotionAuditDemo,
+    load: () => import('./motion-audit/MotionAuditDemo').then((page) => page.MotionAuditDemo),
   },
   {
     slug: 'layout-principles',
@@ -1176,7 +1119,7 @@ console.log(formatFindings(findings))
   aspect-ratio: var(--ratio-photo);
   object-fit: cover; /* 늘이지 않고 잘라 채운다 */
 }`,
-    Component: LayoutPrinciplesDemo,
+    load: () => import('./layout-principles/LayoutPrinciplesDemo').then((page) => page.LayoutPrinciplesDemo),
   },
   {
     slug: 'layout-audit',
@@ -1195,7 +1138,7 @@ const findings = auditLayout([{ file: 'Menu.tsx', text: tsxSource }])
 console.log(formatFindings(findings))
 // Menu.tsx:8 [warn] nested-card — 상자 안에 상자 — 바깥 상자(3줄) 안에 …
 //     → 안쪽 상자를 걷어 내고 간격·얇은 선·정렬로 나눈다 (P5)`,
-    Component: LayoutAuditDemo,
+    load: () => import('./layout-audit/LayoutAuditDemo').then((page) => page.LayoutAuditDemo),
   },
   {
     slug: 'glass-nav',
@@ -1223,7 +1166,7 @@ const { navRef, activeId } = useGlassNav({ mode: 'hide', spy: true }) // 'elevat
     <span className="gnav-current" aria-hidden="true">메뉴</span>
   </div>
 </header>`,
-    Component: GlassNavDemo,
+    load: () => import('./glass-nav/GlassNavDemo').then((page) => page.GlassNavDemo),
   },
   {
     slug: 'bottom-nav',
@@ -1256,6 +1199,6 @@ const showTabs = shouldShowBottomNav({ path, tabs: ['/', '/category', '/search',
     navigate(href)
   }}
 />`,
-    Component: BottomNavDemo,
+    load: () => import('./bottom-nav/BottomNavDemo').then((page) => page.BottomNavDemo),
   },
 ]

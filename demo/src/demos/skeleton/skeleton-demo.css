@@ -44,7 +44,3 @@
   color: var(--text-dim);
   font-size: 0.9rem;
 }
-
-.controls button {
-  align-self: flex-start;
-}
