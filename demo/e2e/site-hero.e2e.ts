@@ -252,3 +252,41 @@ test('행사 — 폰에서는 상이 세로로 서고, 집과 시간을 고르�
   await frame.locator('.skd-event-pay').click()
   await expect(frame.getByRole('status')).toBeVisible()
 })
+
+test('작업실의 벽 — 모든 모형이 같은 축척이고 한 줄의 아래 끝이 맞으며, 누르면 그 집의 상세가 맨 위부터 열린다', async ({ page, isMobile }) => {
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('./#/screen-kit')
+  const frame = page.locator('[data-screen=studio]')
+  for (const width of isMobile ? [0] : [0, 1]) {
+    await page.locator('input[name=skd-studio-width]').nth(width).check()
+    const wall = await frame.evaluate((box) => {
+      const items = [...box.querySelectorAll<HTMLElement>('.kit-folio-item')].map((item) => {
+        const art = item.querySelector('img')!.getBoundingClientRect()
+        return { scale: art.width / Number(item.style.getPropertyValue('--span')), top: Math.round(item.querySelector('strong')!.getBoundingClientRect().top), bottom: art.bottom }
+      })
+      return { items, over: box.scrollWidth - box.clientWidth }
+    })
+    const scales = wall.items.map(({ scale }) => scale)
+    expect(Math.max(...scales) - Math.min(...scales), '축척').toBeLessThan(0.1)
+    expect(new Set(wall.items.map(({ top }) => top)).size, '한 줄에 둘 이상 서는 줄이 있다').toBeLessThan(wall.items.length)
+    for (const item of wall.items) for (const other of wall.items) if (item.top === other.top) expect(Math.abs(item.bottom - other.bottom), '아래 끝').toBeLessThan(1)
+    expect(wall.over, '가로 넘침').toBeLessThanOrEqual(0)
+  }
+  await page.locator('input[name=skd-studio-width]').nth(0).check()
+  // 좁은 폰 — 작은 작품 둘은 여전히 한 줄에 선다. 모두 한 줄에 하나씩 서면 크기 차이를 견줄 수 없다
+  for (const width of [393, 352]) {
+    await page.setViewportSize({ width, height: 800 })
+    const lines = await frame.evaluate((box) => [...box.querySelectorAll('.kit-folio-item strong')].map((name) => Math.round(name.getBoundingClientRect().top)))
+    expect(new Set(lines).size, `창 ${width} — 줄 수`).toBeLessThan(lines.length)
+  }
+  await frame.locator('.kit-folio-link').nth(2).click()
+  await expect(frame.locator('h1')).toBeFocused()
+  const order = await frame.evaluate((box) => {
+    const top = (selector: string) => box.querySelector(selector)!.getBoundingClientRect().top
+    return { scroll: box.scrollTop, title: top('h1'), shot: top('.kit-folio-shots img'), facts: top('.kit-folio-facts') }
+  })
+  expect(order.scroll).toBe(0)
+  expect(order.shot, '폰에서는 사진이 글보다 먼저').toBeGreaterThan(order.title)
+  expect(order.facts).toBeGreaterThan(order.shot)
+})

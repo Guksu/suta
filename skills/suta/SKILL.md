@@ -1,6 +1,6 @@
 ---
 name: suta
-description: 웹·React Native 앱의 UI를 만들거나 고칠 때 AI 슬롭(AI slop) — 과한 카드·제각각 여백·탁한 색·아무 데나 붙인 transition·레이아웃 애니메이션·동작 줄이기 무시·키보드 미지원 — 을 없앤다. 비주얼 톤 프리셋 3종, 화면 유형별 바탕 부품(장바구니·예약·가계부·대시보드·표), 레이아웃·색·글꼴·문구·모션 기준, 검증된 UI 패턴 58종의 코드(모달·바텀시트·토스트·드롭다운·캐러셀·탭·폼·제스처)를 제공한다. "로그인·목록·상세·설정·채팅 화면 만들어줘, 페이지 구현, 컴포넌트 추가, 레이아웃·여백 다듬어줘, 버튼 애니메이션 넣어줘, 문구 다듬어줘, 모바일 제스처, AI 티 안 나게" 요청과 UI, landing page, screen, layout, spacing, component, modal, dropdown, toast, animation, keyboard accessibility 작업에 쓴다. 화면이 없는 백엔드·데이터·문서 작업에는 쓰지 않는다.
+description: 웹·React Native 앱의 UI를 만들거나 고칠 때 AI 슬롭(AI slop) — 과한 카드·제각각 여백·탁한 색·아무 데나 붙인 transition·레이아웃 애니메이션·동작 줄이기 무시·키보드 미지원 — 을 없앤다. 비주얼 톤 프리셋 3종, 화면 유형별 바탕 부품(장바구니·예약·가계부·대시보드·표), 레이아웃·색·글꼴·문구·모션 기준, 검증된 UI 패턴 58종의 코드(모달·바텀시트·토스트·드롭다운·캐러셀·탭·폼·제스처)를 제공한다. "로그인·목록·상세·설정·채팅 화면 만들어줘, 페이지·사이트 구현, 컴포넌트 추가, 레이아웃·여백 다듬어줘, 버튼 애니메이션 넣어줘, 문구 다듬어줘, 모바일 제스처, AI 티 안 나게" 요청과 UI, landing page, screen, layout, spacing, component, modal, dropdown, toast, animation, keyboard accessibility 작업에 쓴다. 화면이 없는 백엔드·데이터·문서 작업에는 쓰지 않는다.
 ---
 
 # suta — 편안하고 AI 슬롭 없는 UI
@@ -86,6 +86,7 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 상품이 서른 개를 넘는 웹 가게의 목록·상세 | `screen-kit-site.css` + 고른 꼴의 `screen-kit-catalog*.css`와 `screen-kit-shop-head.css`(쓰는 법 `patterns/screen-kit/references/`의 `catalog.md`·`catalog-scene.md`·`catalog-axis.md`·`shop-head.md`) |
 | 웹진·매거진의 홈·기사 | `screen-kit-site.css` + `screen-kit-media.css`·`-media-cover.css`·`-media-article.css`·`-media-peak.css`(쓰는 법 `patterns/screen-kit/references/media.md`·`media-peak.md`). 홈의 지면은 부품보다 이름과 재료가 먼저고, 제목 글꼴은 `identity.mjs`의 것과 따로 고른다 |
 | 행사·전시·축제·공연 웹 | `screen-kit-event.css` + `-form.css`(쓰는 법 `patterns/screen-kit/references/event.md`) |
+| 작업실·사무소·개인 포트폴리오 웹 | `screen-kit-folio.css`(쓰는 법 `patterns/screen-kit/references/folio.md`) |
 | 소프트웨어·앱 소개 랜딩 | `screen-kit-landing.css` + 첫 화면 `screen-kit-landing-heroes.css`(눈금·시간표 꼴은 `screen-kit-landing-scale-board.css`) + 아래 구역과 닫는 장면 `screen-kit-landing-sections.css` |
 | 웹의 로그인·가입, 요금제(받는 것이 다르면 `screen-kit-plans.css`), 카드 결제 | `screen-kit-gate.css` + `screen-kit-form.css`(칸 묶음)·`-detail.css`(`.kit-check`·`.kit-pick`), 월·연 전환은 `screen-kit-landing.css` |
 | 주문 내역·알림처럼 위에 없는 앱 화면 | `screen-kit-app.css`만으로 |
@@ -110,15 +111,15 @@ suta의 목표는 **10년차 이상 디자이너가 실무에서 낸 시안처�
 | 여백·글자 크기·문구·모션의 기본값 | `references/defaults.md` |
 | 화면 뼈대 잡기 · 요청한 요소 끝까지 마감하기 | `references/design.md` (구조) · `references/detail.md` (조작·상태·마감) |
 | 가게·브랜드·예약 웹사이트, 소비재 소개 페이지 | `references/concept.md`(생각 하나) → `patterns/layout-principles/references/` 아래 `site-first-screens.md`(첫 화면 꼴 열한 가지) · `site-sections.md`(아래 구역과 닫는 장면) · `conventions-site.md`(틀·간격·메뉴·상세·예약·폰). 상품이 서른 개를 넘으면 `catalog-shapes.md`(머리·목록·상세·바닥글의 꼴 — 네 자리를 그 가게의 사실로 고른다) |
-| 웹진·매거진의 홈과 기사·리뷰 | `references/concept.md` → `patterns/layout-principles/references/media-shapes.md` — 꼴보다 먼저 정하는 넷(제호·차례·지면·제목 글꼴), 홈 여덟 꼴·기사 네 꼴과 절정, 활자와 폭, 들키는 자리 |
-| 행사·전시·축제·공연 웹 | `references/concept.md` → `patterns/layout-principles/references/event-shapes.md` — 첫 화면·시간표의 꼴 |
+| 웹진·매거진의 홈과 기사·리뷰 | `references/concept.md` → `patterns/layout-principles/references/media-shapes.md` — 꼴보다 먼저 정하는 넷, 홈·기사의 꼴과 절정 |
+| 행사·전시·축제·공연 웹, 작업실·포트폴리오 웹 | `references/concept.md` → `patterns/layout-principles/references/` 아래 `event-shapes.md` · `work-shapes.md` |
 | 소프트웨어·앱 소개 페이지 | `references/concept.md` → `patterns/layout-principles/references/` 아래 `landing-shapes.md`(첫 화면 꼴 열두 가지·제품 화면 그리는 법·아래 구역) · `conventions-work.md`의 "랜딩"(사실 정보·요금·글자) |
 | 앱의 홈, 주문·예약·배송처럼 진행 중인 일의 화면 | `patterns/layout-principles/references/app-first-block.md` — 가장 큰 덩어리 하나를 고르는 순서와 아홉 꼴, 빈 날과 끝난 뒤 → 가게·쇼핑이면 `conventions-commerce.md`, 학습이면 `conventions-learn.md`, 은행이면 `conventions-work.md`. 나머지 앱은 여기까지만 읽는다 |
 | 하루 종일 켜 두는 업무 도구(접수·예약판·주방·재고·배차·상담) | `patterns/layout-principles/references/desk-boards.md` — 가장 큰 면을 그 일의 축으로 세우는 여덟 꼴, 서비스마다 갈리는 바깥 틀(`identity.mjs '이름' --menus <수> --side`), 처리하는 조작 → `conventions-work.md`의 "관리 표" |
-| 웹의 로그인·가입, 요금제 쪽, 구독 결제, AI 채팅 | `patterns/layout-principles/references/web-flows.md` — 꼴 고르는 순서, 값, 폰에서 바꾸는 법, 들키는 자리 |
+| 웹의 로그인·가입, 요금제 쪽, 구독 결제, AI 채팅 | `patterns/layout-principles/references/web-flows.md` — 꼴 고르는 순서와 값 |
 | 그 밖의 화면 유형의 세부 관례가 필요할 때 | `patterns/layout-principles/references/screen-conventions.md`(공통·안내) → 화면군 파일 1개(`conventions-commerce.md` · `conventions-app.md` · `conventions-work.md` · `conventions-learn.md`) |
 | 색 과학 · 그림자/층 · 문구 상세 · React Native | `patterns/layout-principles/references/tone.md` · `elevation.md` · `copy.md` · `react-native.md` |
-| 만든 화면을 캡처로 열어 볼 때, 사진을 구하거나 고를 때 | `references/eye-pass.md` — 순서·들키는 곳·사진 고르는 법·브라우저가 없을 때 |
+| 만든 화면을 캡처로 열어 볼 때, 사진을 구하거나 고를 때 | `references/eye-pass.md` — 순서·들키는 곳·사진 고르는 법 |
 | 컴포넌트·제스처 패턴 고르기 | `references/catalog.md` → 고른 패턴의 `PATTERN.md` |
 | 실제 데이터·거친 조작에서 깨지는지 확인 (긴 글자·빈 목록·제출 연타·닫히는 중 다시 열기·늦게 온 내용) | `references/stress-check.md` — 최악 데이터·인터럽트·레이아웃 이동 점검표 |
 | 마무리 점검 | 이 문서의 "끝내기 전에" + `references/checklist.md` |

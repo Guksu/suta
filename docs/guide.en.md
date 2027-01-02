@@ -511,6 +511,7 @@ The layout principles pattern contains these parts.
 - Guides to magazine homes and articles (`media-shapes.md`) and to large catalogs (`catalog-shapes.md`), with values measured on 39 magazines and 48 shops
 - A guide to web sign-in and sign-up, pricing pages, subscription checkout and AI chat (`web-flows.md`), with values measured on 15 sign-in screens and 18 pricing pages
 - A guide to event, exhibition and festival sites (`event-shapes.md`), with values measured on 35 event sites
+- A guide to studio and portfolio sites (`work-shapes.md`), with values measured on 37 sites
 - One set of line icons for the frame (tab bars, headers, buttons).
 - One set of 57 illustrated icons (`illustrations.ts`) for large content slots such as empty states, banners and benefits (Microsoft Fluent Emoji Flat, MIT). List rows use line icons, and product, menu and store photo slots and category rows never use them.
 - Content art (`content-art.css`): 14 simple scenes, a logo mark and a shortcut tile in 7 palettes for banner, empty-state and logo slots.

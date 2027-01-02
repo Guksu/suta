@@ -80,6 +80,8 @@ export const MILL_SHAPE = ownShape('두밤 제면소')
 export const BENCH_SHAPE = ownShape('밀대방')
 /** 상 하나에 국숫집 열두 곳이 앉는 이틀 — 이름은 "긴 상" */
 export const EVENT_SHAPE = ownShape('긴 상')
+/** 국숫집만 짓는 작업실 — 이름은 "몇 자리" */
+export const STUDIO_SHAPE = ownShape('몇 자리')
 
 /** 이름 → 화면 틀에 붙일 속성. 이름이 비면 토큰 기본값 그대로다 */
 export const useServiceShape = () => {
