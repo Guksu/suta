@@ -35,6 +35,15 @@ const FAILURES: { name: string; fail: (route: Route) => Promise<void> }[] = [
   { name: '연결이 끊김', fail: (route) => route.abort() },
 ]
 for (const { name, fail } of FAILURES) test(`데모를 받지 못하면(${name}) 메뉴는 남고, 다시 불러오면 열린다`, async ({ page }) => {
+  const log: string[] = []
+  const note = (what: string) => log.push(`${Math.round(performance.now())} ${what}`)
+  page.on('request', (request) => /SwitchDemo|index-/.test(request.url()) && note(`요청 ${request.url().split('/').pop()}`))
+  page.on('response', (response) => /SwitchDemo|index-/.test(response.url()) && note(`응답 ${response.status()} ${response.url().split('/').pop()}`))
+  page.on('requestfailed', (request) => note(`실패 ${request.url().split('/').pop()} ${request.failure()?.errorText}`))
+  page.on('load', () => note('load'))
+  page.on('framenavigated', (frame) => note(`이동 ${frame.url()}`))
+  page.on('console', (message) => note(`콘솔 ${message.text()}`))
+  page.on('pageerror', (error) => note(`예외 ${error.message}`))
   const missing = (url: URL) => /\/assets\/SwitchDemo-.+\.js$/.test(url.pathname)
   await page.route(missing, fail)
   await page.goto('./?lang=ko#/accordion')
@@ -47,5 +56,16 @@ for (const { name, fail } of FAILURES) test(`데모를 받지 못하면(${name})
 
   await page.unroute(missing)
   await page.getByRole('button', { name: '다시 불러오기' }).click()
-  await expect(page.getByRole('switch').first()).toBeVisible()
+  note('누름')
+  const opened = await page.getByRole('switch').first().waitFor({ timeout: 4_000 }).then(() => true, () => false)
+  note(`열림 ${opened}`)
+  if (!opened) {
+    note(await page.evaluate(async () => {
+      const links = [...document.querySelectorAll('link')].map((link) => `${link.rel} ${link.href.split('/').pop()}`).filter((text) => /Switch/.test(text))
+      return `timeOrigin ${Math.round(performance.timeOrigin)} now ${Math.round(performance.now())} nav ${(performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type} links ${links.join(',')}`
+    }))
+    await page.reload()
+    note(`page.reload 뒤 ${await page.getByRole('switch').first().waitFor({ timeout: 3_000 }).then(() => true, () => false)}`)
+  }
+  expect(opened, log.join('\n')).toBe(true)
 })
