@@ -15,6 +15,8 @@ const COPY = {
     mill: '두밤 제면소(로그인·요금제·결제) 데모의 말리는 소면',
     bench: '밀대방(요금제 세 열) 데모의 작업대',
     benchBody: '직접 만든 3D 그림입니다. 열 위에 걸린 막대의 수는 그 열에 적힌 수와 같습니다.',
+    table: '긴 상(행사) 데모의 상',
+    tableBody: '직접 만든 3D 그림입니다. 120m 상 하나를 위에서 내려다보고 10m마다 잘라 열두 조각으로 두었습니다.',
     millBody: '직접 만든 3D 그림입니다. 요금제의 막대 4·12·40개는 같은 축척으로 그렸습니다.',
     source: '원본',
     noAuthor: '원본에 작가 이름 없음',
@@ -27,6 +29,8 @@ const COPY = {
     render: 'The thirty noodles and the tasting set',
     bench: 'The counter in the Pin Room (plan columns) demo',
     benchBody: 'A 3D picture made for this site. The rods hanging above each column match the number in its list.',
+    table: 'The table in the Long Table (event) demo',
+    tableBody: 'A 3D picture made for this site. One 120 m table seen from straight above, cut into twelve pieces of 10 m.',
     renderBody: 'Pictures made for this site, not photos of real products. Each noodle is modeled at its width and depth in millimeters and drawn from the same distance.',
     chat: 'The bundles in the noodle helper (Handful) demo',
     chatBody: '3D pictures made for this site. A 100 g bundle is 2.5 cm across and all of them are drawn to one scale. The ₩500 coin is a plain shape matched only in size.',
@@ -74,6 +78,13 @@ export const NoodleCredits = ({ lang }: { lang: Lang }) => {
           <span className="credits-body">
             <strong>{t.bench}</strong>
             <span>{t.benchBody}</span>
+          </span>
+        </li>
+        <li>
+          {thumb('photos/table/02.webp')}
+          <span className="credits-body">
+            <strong>{t.table}</strong>
+            <span>{t.tableBody}</span>
           </span>
         </li>
         {NOODLE_CREDITS.map((credit) => (

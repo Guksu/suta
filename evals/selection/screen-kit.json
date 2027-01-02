@@ -35,6 +35,7 @@
     "AI 채팅 화면 만들어줘, 왼쪽에 지난 대화 목록이랑 아래 입력창",
     "웹 로그인이랑 회원가입 페이지 만들어줘, 옆에 큰 그림 있고 약관 모두 동의",
     "구독 결제 페이지 만들어줘, 왼쪽 요약에 결제 금액, 오른쪽에 카드 입력칸",
+    "동네 축제 홈페이지 만들어줘, 첫 화면에 날짜랑 장소 크게, 회차별로 표 예매",
     "build a restaurant website homepage with a full-width photo and a menu grid"
   ],
   "shouldNot": [

@@ -1,0 +1,228 @@
+/* 긴 상의 데모 전용 값 — 화면의 모양은 screen-kit-event.css가 그린다 */
+.skd-event {
+  --kit-event-plane: #ff5326; /* 그림에서 잰 바닥의 색. 이 위의 글자는 거의 검정이다 */
+  --kit-event-on-plane: #181818;
+  --_edge: clamp(var(--space-5), 2.8cqi, 56px);
+}
+
+/* 폰은 짧은 이름, 웹은 긴 이름 */
+.skd-event .kit-event-name > svg:first-of-type {
+  display: none;
+}
+
+.skd-event-part {
+  --_edge: clamp(var(--space-5), 2.8cqi, 56px);
+  padding: var(--space-16) var(--_edge) 0;
+  scroll-margin-block-start: 56px;
+}
+
+.skd-event [data-part='line'] {
+  scroll-margin-block-start: 56px;
+}
+
+.skd-event-part h2 {
+  margin: 0;
+  font-size: var(--text-display);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.skd-event-part p {
+  margin: 0;
+}
+
+.skd-event-ticket {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.skd-event-terms {
+  display: grid;
+  align-content: start;
+  gap: var(--space-8);
+}
+
+.skd-event-terms > p,
+.skd-event-head p {
+  max-inline-size: 30em;
+  color: var(--color-text-secondary);
+}
+
+.skd-event-order {
+  --kit-slot-columns-wide: 4;
+
+  outline: none; /* 사라진 버튼 대신 잠깐 초점을 맡는 칸(tabindex="-1") — 누를 수 있는 것이 아니다 */
+  display: grid;
+  align-content: start;
+  gap: var(--space-6);
+}
+
+.skd-event-seat {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.skd-event-seat > img {
+  inline-size: 88px;
+  block-size: 88px;
+  object-fit: cover;
+}
+
+.skd-event-seat > p {
+  display: grid;
+}
+
+.skd-event-seat strong {
+  font-size: var(--text-heading);
+  font-weight: var(--weight-semibold);
+}
+
+.skd-event-seat > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+  color: inherit;
+  text-underline-offset: 4px;
+}
+
+.skd-event-people {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.skd-event-people > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.skd-event .skd-event-pay {
+  inline-size: 100%;
+}
+
+.skd-event-done {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.skd-event-done > strong {
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+}
+
+.skd-event-done > button {
+  margin-block-start: var(--space-4);
+}
+
+.skd-event-head {
+  display: grid;
+  gap: var(--space-4);
+  margin-block-end: var(--space-8);
+}
+
+.skd-event-head h2 + p {
+  margin-block-start: var(--space-2);
+}
+
+.skd-event-days {
+  display: flex;
+  gap: var(--space-6);
+}
+
+.skd-event-days > button {
+  min-block-size: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-block-end: 3px solid transparent;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-section);
+  cursor: pointer;
+}
+
+.skd-event-days > button[aria-pressed='true'] {
+  border-color: currentColor;
+  color: inherit;
+  font-weight: var(--weight-semibold);
+}
+
+.skd-event-days > button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.skd-event-closed > p {
+  max-inline-size: 42em;
+  margin-block-start: var(--space-4);
+}
+
+.skd-event-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  margin-block-start: var(--space-16);
+  padding: var(--space-6) var(--_edge) var(--space-8);
+  border-block-start: 1px solid var(--color-line);
+  color: var(--color-text-secondary);
+  font-size: var(--text-small);
+}
+
+.skd-event-foot > p {
+  margin: 0;
+}
+
+@container kit (min-width: 768px) {
+  .skd-event .kit-event-name > svg:first-of-type {
+    display: block;
+  }
+
+  .skd-event .kit-event-name > svg:last-of-type {
+    display: none;
+  }
+
+  .skd-event-part {
+    padding-block-start: 96px;
+  }
+
+  .skd-event-part h2 {
+    font-size: var(--text-hero);
+    line-height: 1.2;
+  }
+
+  .skd-event-ticket {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    column-gap: 9cqi;
+  }
+
+  .skd-event-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .skd-event-foot {
+    margin-block-start: 96px;
+  }
+}
+
+/* 틀은 창이 아니다 — 첫 화면이 이 높이에 들어온다. 넓은 틀의 머리는 데모 셸의 머리와 겹치지 않게 틀 안에서만 흐른다 */
+.skd-frame[data-event] {
+  --kit-event-height: 820px;
+}
+
+.skd-frame[data-event][data-width='wide'] .kit-event-bar {
+  position: static;
+}
+
+@container kit (min-width: 1024px) {
+  .skd-event-people {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-8);
+  }
+}
