@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Route } from '@playwright/test'
 
 // 데모 화면을 열 때 받는 일을 실제 빌드에서 본다 — 첫 화면이 다시 무거워지거나, 받지 못했을 때 화면이 비는 것을 막는다
 
@@ -28,10 +28,15 @@ test('첫 화면은 패턴 데모의 코드와 모양을 받지 않는다', asyn
   expect(css, 'CSS').toBeLessThanOrEqual(LIMIT.css)
 })
 
-test('데모를 받지 못하면 메뉴는 남고, 다시 불러오면 열린다', async ({ page }) => {
-  // 새로 배포한 뒤 전에 열어 둔 탭에서 일어나는 일이다 — 찾는 파일이 이미 없다
+// 새로 배포한 뒤 전에 열어 둔 탭은 찾는 파일이 이미 없고(404), 지하철에서는 연결이 끊긴다.
+// 404에 no-store를 붙인다 — WebKit은 표시가 없는 404를 새로고침 뒤에도 다시 쓰는 것으로 보인다(실제 배포에서는 새로고침하면 파일 이름이 바뀐다)
+const FAILURES: { name: string; fail: (route: Route) => Promise<void> }[] = [
+  { name: '파일이 없음', fail: (route) => route.fulfill({ status: 404, headers: { 'cache-control': 'no-store' } }) },
+  { name: '연결이 끊김', fail: (route) => route.abort() },
+]
+for (const { name, fail } of FAILURES) test(`데모를 받지 못하면(${name}) 메뉴는 남고, 다시 불러오면 열린다`, async ({ page }) => {
   const missing = (url: URL) => /\/assets\/SwitchDemo-.+\.js$/.test(url.pathname)
-  await page.route(missing, (route) => route.fulfill({ status: 404 }))
+  await page.route(missing, fail)
   await page.goto('./?lang=ko#/accordion')
   await expect(page.locator('.demo-wait')).toHaveCount(0)
   await page.evaluate(() => {
