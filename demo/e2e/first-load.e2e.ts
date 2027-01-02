@@ -64,6 +64,10 @@ for (const { name, fail } of FAILURES) test(`데모를 받지 못하면(${name})
       const links = [...document.querySelectorAll('link')].map((link) => `${link.rel} ${link.href.split('/').pop()}`).filter((text) => /Switch/.test(text))
       return `timeOrigin ${Math.round(performance.timeOrigin)} now ${Math.round(performance.now())} nav ${(performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type} links ${links.join(',')}`
     }))
+    note(await page.evaluate(async () => {
+      const href = [...document.querySelectorAll('link')].map((link) => link.href).find((text) => /SwitchDemo.+js$/.test(text))!
+      return import(/* @vite-ignore */ `${href}?again=1`).then(() => '물음표 import 됨', (error) => `물음표 import 실패 ${error}`)
+    }))
     await page.reload()
     note(`page.reload 뒤 ${await page.getByRole('switch').first().waitFor({ timeout: 3_000 }).then(() => true, () => false)}`)
   }
