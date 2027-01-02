@@ -40,7 +40,7 @@ import { FolioHead, FolioIndex, FolioWall, FolioWork } from './ScreenKitFolio'
 |---|---|---|
 | `--kit-folio-unit` | 3.3cqi | 1단위의 화면 폭. 폰에서는 크게(4.5cqi 안팎) 다시 준다 |
 | `--kit-folio-gap` · `--kit-folio-row` | 20 → 40 · 56 → 96 | 작품의 가로 사이 · 줄 사이. 둘레에 빈칸이 없는 사진은 가로를 8~12로 |
-| `--kit-folio-label` | 150px | 아주 작은 작품이라도 이름이 갖는 폭 |
+| `--kit-folio-label` | 150px | 아주 작은 작품이라도 이름이 갖는 폭. 벽의 절반을 넘지 않는다 |
 | `--kit-folio-side` | 400px | 상세의 글 칸 |
 | `--kit-folio-shot-gap` | 8px | 상세의 사진 사이. 설명이 달린 사진 뒤에는 24가 더 붙는다 |
 | `--kit-folio-term` | 96px | 사실표의 이름 칸 |

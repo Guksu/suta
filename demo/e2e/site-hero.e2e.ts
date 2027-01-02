@@ -274,6 +274,12 @@ test('작업실의 벽 — 모든 모형이 같은 축척이고 한 줄의 아�
     expect(wall.over, '가로 넘침').toBeLessThanOrEqual(0)
   }
   await page.locator('input[name=skd-studio-width]').nth(0).check()
+  // 좁은 폰 — 작은 작품 둘은 여전히 한 줄에 선다. 모두 한 줄에 하나씩 서면 크기 차이를 견줄 수 없다
+  for (const width of [393, 352]) {
+    await page.setViewportSize({ width, height: 800 })
+    const lines = await frame.evaluate((box) => [...box.querySelectorAll('.kit-folio-item strong')].map((name) => Math.round(name.getBoundingClientRect().top)))
+    expect(new Set(lines).size, `창 ${width} — 줄 수`).toBeLessThan(lines.length)
+  }
   await frame.locator('.kit-folio-link').nth(2).click()
   await expect(frame.locator('h1')).toBeFocused()
   const order = await frame.evaluate((box) => {

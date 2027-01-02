@@ -75,7 +75,7 @@ a.kit-folio-link:hover > strong,
 .kit-folio-item {
   --_unit: var(--kit-folio-unit, 3.3cqi);
   flex: none;
-  inline-size: max(calc((var(--span) - 2 * var(--pad, 0)) * var(--_unit)), var(--kit-folio-label, 150px)); /* 아주 작은 작품도 이름이 들어갈 폭은 갖는다 */
+  inline-size: max(calc((var(--span) - 2 * var(--pad, 0)) * var(--_unit)), min(var(--kit-folio-label, 150px), calc(50% - var(--kit-folio-gap, 20px) / 2))); /* 아주 작은 작품도 이름이 들어갈 폭은 갖는다. 벽의 절반을 넘지 않아 좁은 폰에서도 작은 것 둘이 한 줄에 선다 */
   max-inline-size: 100%;
   margin: 0;
 }
